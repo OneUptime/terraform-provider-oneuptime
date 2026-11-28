@@ -266,6 +266,9 @@ func (r *SnmpCredentialProfileResource) Configure(ctx context.Context, req resou
 
 
 func (r *SnmpCredentialProfileResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_snmp_credential_profile")
+
     var data SnmpCredentialProfileResourceModel
 
     // Read Terraform plan data into the model
@@ -2025,6 +2028,9 @@ func (r *SnmpCredentialProfileResource) Read(ctx context.Context, req resource.R
 }
 
 func (r *SnmpCredentialProfileResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_snmp_credential_profile")
+
     var data SnmpCredentialProfileResourceModel
     var state SnmpCredentialProfileResourceModel
 

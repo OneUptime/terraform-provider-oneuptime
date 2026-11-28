@@ -106,6 +106,9 @@ type DataStoreResourceModel struct {
     TableHealthAssetCount types.Number `tfsdk:"table_health_asset_count"`
     TableHealthSkippedTables JSONSubsetValue `tfsdk:"table_health_skipped_tables"`
     NewPersonalDataColumns JSONSubsetValue `tfsdk:"new_personal_data_columns"`
+    TableHealthRemovedAt RFC3339Value `tfsdk:"table_health_removed_at"`
+    TableHealthDatabaseServerId types.String `tfsdk:"table_health_database_server_id"`
+    TableHealthDatabaseName types.String `tfsdk:"table_health_database_name"`
     FindingCount types.Number `tfsdk:"finding_count"`
     OpenIssueCount types.Number `tfsdk:"open_issue_count"`
     HighestIssueSeverity types.String `tfsdk:"highest_issue_severity"`
@@ -162,7 +165,7 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("AWS S3 Bucket", "AWS RDS Instance", "AWS Aurora Cluster", "AWS RDS Snapshot", "AWS DynamoDB Table", "AWS Redshift Cluster", "AWS DocumentDB Cluster", "AWS OpenSearch Domain", "AWS ElastiCache Cluster", "AWS EFS File System", "Azure Storage Account", "Azure SQL Database", "Azure Cosmos DB Account", "Azure PostgreSQL Server", "Azure MySQL Server", "Google Cloud Storage Bucket", "Google Cloud SQL Instance", "Google BigQuery Dataset", "Google Firestore Database", "Google Spanner Instance", "Google Bigtable Instance", "PostgreSQL", "MySQL", "MongoDB", "SQL Server", "Oracle", "Redis", "Elasticsearch", "Snowflake", "ClickHouse", "Databricks", "Amazon Athena", "Microsoft Dataverse", "Logs", "Traces", "Exceptions", "Session Replays", "AI Conversations", "Metrics", "Security Events", "Network Flows", "Security Address Vault", "Security User Vault"),
+                    stringvalidator.OneOf("AWS S3 Bucket", "AWS RDS Instance", "AWS Aurora Cluster", "AWS RDS Snapshot", "AWS DynamoDB Table", "AWS Redshift Cluster", "AWS DocumentDB Cluster", "AWS OpenSearch Domain", "AWS ElastiCache Cluster", "AWS EFS File System", "Azure Storage Account", "Azure SQL Database", "Azure Cosmos DB Account", "Azure PostgreSQL Server", "Azure MySQL Server", "Google Cloud Storage Bucket", "Google Cloud SQL Instance", "Google BigQuery Dataset", "Google Firestore Database", "Google Spanner Instance", "Google Bigtable Instance", "PostgreSQL", "MySQL", "MongoDB", "SQL Server", "Oracle", "Redis", "Elasticsearch", "OpenSearch", "Snowflake", "ClickHouse", "Databricks", "Amazon Athena", "Microsoft Dataverse", "Logs", "Traces", "Exceptions", "Session Replays", "AI Conversations", "Metrics", "Security Events", "Network Flows", "Security Address Vault", "Security User Vault"),
                 },
             },
             "environment": schema.StringAttribute{
@@ -510,6 +513,19 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
+            "table_health_removed_at": schema.StringAttribute{
+                MarkdownDescription: "When the database was removed from Data Observability. Data Security keeps it, with its connection and what its scans found.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
+            "table_health_database_server_id": schema.StringAttribute{
+                MarkdownDescription: "The database server whose Database Agent reads this database for Data Observability. The ID of a `oneuptime_database`.",
+                Computed: true,
+            },
+            "table_health_database_name": schema.StringAttribute{
+                MarkdownDescription: "The database on that server the Database Agent reads for Data Observability.",
+                Computed: true,
+            },
             "finding_count": schema.NumberAttribute{
                 MarkdownDescription: "How many data types were found at how many locations.",
                 Computed: true,
@@ -595,6 +611,9 @@ func (r *DataStoreResource) Configure(ctx context.Context, req resource.Configur
 
 
 func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_store")
+
     var data DataStoreResourceModel
 
     // Read Terraform plan data into the model
@@ -792,6 +811,9 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
+        "tableHealthRemovedAt": true,
+        "tableHealthDatabaseServerId": true,
+        "tableHealthDatabaseName": true,
         "findingCount": true,
         "openIssueCount": true,
         "highestIssueSeverity": true,
@@ -2838,6 +2860,105 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.NewPersonalDataColumns = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["tableHealthRemovedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.TableHealthRemovedAt = NewRFC3339Value(val)
+        } else {
+            data.TableHealthRemovedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["tableHealthRemovedAt"].(string); ok && val != "" {
+        data.TableHealthRemovedAt = NewRFC3339Value(val)
+    } else {
+        data.TableHealthRemovedAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseServerId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseServerId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseServerId"].(string); ok {
+        data.TableHealthDatabaseServerId = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseServerId = types.StringNull()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseName"].(string); ok {
+        data.TableHealthDatabaseName = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseName = types.StringNull()
+    }
     data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
     data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])
     if obj, ok := dataMap["highestIssueSeverity"].(map[string]interface{}); ok {
@@ -3054,6 +3175,9 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
+        "tableHealthRemovedAt": true,
+        "tableHealthDatabaseServerId": true,
+        "tableHealthDatabaseName": true,
         "findingCount": true,
         "openIssueCount": true,
         "highestIssueSeverity": true,
@@ -5101,6 +5225,105 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.NewPersonalDataColumns = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["tableHealthRemovedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.TableHealthRemovedAt = NewRFC3339Value(val)
+        } else {
+            data.TableHealthRemovedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["tableHealthRemovedAt"].(string); ok && val != "" {
+        data.TableHealthRemovedAt = NewRFC3339Value(val)
+    } else {
+        data.TableHealthRemovedAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseServerId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseServerId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseServerId"].(string); ok {
+        data.TableHealthDatabaseServerId = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseServerId = types.StringNull()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseName"].(string); ok {
+        data.TableHealthDatabaseName = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseName = types.StringNull()
+    }
     data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
     data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])
     if obj, ok := dataMap["highestIssueSeverity"].(map[string]interface{}); ok {
@@ -5231,6 +5454,9 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
 }
 
 func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_store")
+
     var data DataStoreResourceModel
     var state DataStoreResourceModel
 
@@ -5427,6 +5653,9 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
+        "tableHealthRemovedAt": true,
+        "tableHealthDatabaseServerId": true,
+        "tableHealthDatabaseName": true,
         "findingCount": true,
         "openIssueCount": true,
         "highestIssueSeverity": true,
@@ -7467,6 +7696,105 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         data.NewPersonalDataColumns = NewJSONSubsetValue(val)
     } else {
         data.NewPersonalDataColumns = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["tableHealthRemovedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.TableHealthRemovedAt = NewRFC3339Value(val)
+        } else {
+            data.TableHealthRemovedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["tableHealthRemovedAt"].(string); ok && val != "" {
+        data.TableHealthRemovedAt = NewRFC3339Value(val)
+    } else {
+        data.TableHealthRemovedAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseServerId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseServerId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseServerId"].(string); ok {
+        data.TableHealthDatabaseServerId = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseServerId = types.StringNull()
+    }
+    if obj, ok := dataMap["tableHealthDatabaseName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["tableHealthDatabaseName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if val, ok := dataMap["tableHealthDatabaseName"].(string); ok {
+        data.TableHealthDatabaseName = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseName = types.StringNull()
     }
     data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
     data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])

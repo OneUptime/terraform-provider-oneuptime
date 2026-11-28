@@ -245,6 +245,9 @@ func (r *ScheduledMaintenanceFeedResource) Configure(ctx context.Context, req re
 
 
 func (r *ScheduledMaintenanceFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_feed")
+
     var data ScheduledMaintenanceFeedResourceModel
 
     // Read Terraform plan data into the model

@@ -231,6 +231,9 @@ func (r *ApiKeyPermissionResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *ApiKeyPermissionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_api_key_permission")
+
     var data ApiKeyPermissionResourceModel
 
     // Read Terraform plan data into the model
@@ -1511,6 +1514,9 @@ func (r *ApiKeyPermissionResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *ApiKeyPermissionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_api_key_permission")
+
     var data ApiKeyPermissionResourceModel
     var state ApiKeyPermissionResourceModel
 

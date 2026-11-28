@@ -261,6 +261,9 @@ func (r *OnCallTimeLogResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *OnCallTimeLogResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_time_log")
+
     var data OnCallTimeLogResourceModel
 
     // Read Terraform plan data into the model
@@ -1721,6 +1724,9 @@ func (r *OnCallTimeLogResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *OnCallTimeLogResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_time_log")
+
     var data OnCallTimeLogResourceModel
     var state OnCallTimeLogResourceModel
 

@@ -33,10 +33,11 @@ data "oneuptime_monitor" "by_id" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
+- `created_from_monitor_template_id` (String) ID of the Monitor Template this monitor was created from, kept when it is linked to another template or unlinked. Imports, auto import rules and alert policies never make that template's monitor again for the device this monitor checks. Empty for a monitor made from no template, and for one made before this was recorded that is still linked to its template.
 - `current_monitor_status_id` (String) Whats the current status ID of this monitor? The ID of a `oneuptime_monitor_status`.
 - `description` (String) Friendly description that will help you remember.
 - `disable_active_monitoring` (Boolean) Disable active monitoring for this resource?
-- `disable_active_monitoring_because_of_manual_incident` (Boolean) Disable Monitoring because of Incident which is creeated manually by user.
+- `disable_active_monitoring_because_of_manual_incident` (Boolean) True while an open incident declared by hand pauses this monitor's checks: one that lists it and pauses monitoring, on a monitor that does not keep monitoring during incidents. Set by OneUptime; it cannot be written.
 - `disable_active_monitoring_because_of_scheduled_maintenance_event` (Boolean) Disable Monitoring because of Ongoing Maintenance Event.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `incoming_email_custom_local_part` (String) This field is for Incoming Email Monitor only. A custom name for this monitor's inbound email address: the part before the @, on the server's inbound email domain. While set, it replaces the generated monitor-{secret key} address. Must be unique across all monitors. Set to null to go back to the generated address.
@@ -45,12 +46,13 @@ data "oneuptime_monitor" "by_id" {
 - `is_archived` (Boolean) Archived monitors are hidden from monitor lists and status pages, are not checked, and open no incidents or alerts. Unarchiving resumes monitoring.
 - `is_no_probe_enabled_on_this_monitor` (Boolean) No Probe Enabled On This Monitor. Is this monitor not being monitored?
 - `is_owner_notified_of_resource_creation` (Boolean) Are owners notified of when this resource is created?
+- `keep_monitoring_during_incidents` (Boolean) Keep checking this monitor while an incident declared by hand is open on it. Off, such an incident pauses its checks until the incident is resolved.
 - `keep_response_content` (Boolean) Keep the response part that matched, and the response body and headers, in this monitor's logs and on its incidents and alerts. Secrets are masked either way.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `minimum_probe_agreement` (Number) Minimum number of probes that must agree on a status before the monitor status changes. If null, all enabled and connected probes must agree.
-- `monitor_template_id` (String) ID of the Monitor Template this monitor was created from. Null for monitors not created from a template. The ID of a `oneuptime_monitor_template`.
+- `monitor_template_id` (String) ID of the Monitor Template this monitor is linked to. Null for a monitor linked to no template. The ID of a `oneuptime_monitor_template`.
 - `monitor_type` (String) What is the type of this monitor? Website? API? etc.
 - `monitoring_interval` (String) How often would you like OneUptime to monitor this resource? A 5-field cron expression, not a label: "*/5 * * * *" is every five minutes.
 - `name` (String) Any friendly name for this monitor.
@@ -100,3 +102,4 @@ data "oneuptime_monitor" "by_id" {
 - `telemetry_monitor_next_monitor_at` (String) This field is for Telemetry Monitor only. When is the next time we should monitor?
 - `updated_at` (String) Date and Time when the object was updated.
 - `vmware_v_centers` (Set of String) VMware vCenters this monitor watches. Incidents and alerts it creates are linked to them, so OneUptime AI can investigate and fix them there. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) XCP-ng pools this monitor watches. Incidents and alerts it creates are linked to them. IDs of `oneuptime_xcp_ng_pool` resources.

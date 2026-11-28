@@ -194,6 +194,9 @@ func (r *StatusPageSubscriberNotificationTemplateResource) Configure(ctx context
 
 
 func (r *StatusPageSubscriberNotificationTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_subscriber_notification_template")
+
     var data StatusPageSubscriberNotificationTemplateResourceModel
 
     // Read Terraform plan data into the model
@@ -1191,6 +1194,9 @@ func (r *StatusPageSubscriberNotificationTemplateResource) Read(ctx context.Cont
 }
 
 func (r *StatusPageSubscriberNotificationTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_subscriber_notification_template")
+
     var data StatusPageSubscriberNotificationTemplateResourceModel
     var state StatusPageSubscriberNotificationTemplateResourceModel
 

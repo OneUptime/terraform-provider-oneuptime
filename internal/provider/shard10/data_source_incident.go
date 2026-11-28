@@ -55,6 +55,7 @@ type IncidentDataSourceModel struct {
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
     OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
     IotFleets types.Set `tfsdk:"iot_fleets"`
@@ -72,6 +73,7 @@ type IncidentDataSourceModel struct {
     CurrentIncidentStateId types.String `tfsdk:"current_incident_state_id"`
     IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
     ChangeMonitorStatusToId types.String `tfsdk:"change_monitor_status_to_id"`
+    PauseMonitoring types.Bool `tfsdk:"pause_monitoring"`
     SubscriberNotificationStatusOnIncidentCreated types.String `tfsdk:"subscriber_notification_status_on_incident_created"`
     SubscriberNotificationStatusMessage types.String `tfsdk:"subscriber_notification_status_message"`
     SubscriberNotificationStatusOnPostmortemPublished types.String `tfsdk:"subscriber_notification_status_on_postmortem_published"`
@@ -246,6 +248,11 @@ func (d *IncidentDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Computed: true,
                 ElementType: types.StringType,
             },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "List of XCP-ng pools affected by this incident. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
             "open_stack_clouds": schema.SetAttribute{
                 MarkdownDescription: "List of OpenStack clouds affected by this incident. IDs of `oneuptime_openstack_cloud` resources.",
                 Computed: true,
@@ -333,6 +340,11 @@ func (d *IncidentDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_monitor_status"),
+            },
+            "pause_monitoring": schema.BoolAttribute{
+                MarkdownDescription: "Whether this incident, declared by hand, pauses the checks of its monitors until it is resolved. Monitors set to keep monitoring during incidents are never paused, and incidents OneUptime declares pause nothing.",
+                Optional: true,
+                Computed: true,
             },
             "subscriber_notification_status_on_incident_created": schema.StringAttribute{
                 MarkdownDescription: "Status of notification sent to subscribers about this incident.",
@@ -604,6 +616,10 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["changeMonitorStatusToId"] = data.ChangeMonitorStatusToId.ValueString()
         filterNames = append(filterNames, "change_monitor_status_to_id = "+fmt.Sprintf("%q", data.ChangeMonitorStatusToId.ValueString()))
     }
+    if !data.PauseMonitoring.IsNull() && !data.PauseMonitoring.IsUnknown() {
+        filters["pauseMonitoring"] = data.PauseMonitoring.ValueBool()
+        filterNames = append(filterNames, "pause_monitoring = "+fmt.Sprintf("%t", data.PauseMonitoring.ValueBool()))
+    }
     if !data.SubscriberNotificationStatusOnIncidentCreated.IsNull() && !data.SubscriberNotificationStatusOnIncidentCreated.IsUnknown() {
         filters["subscriberNotificationStatusOnIncidentCreated"] = data.SubscriberNotificationStatusOnIncidentCreated.ValueString()
         filterNames = append(filterNames, "subscriber_notification_status_on_incident_created = "+fmt.Sprintf("%q", data.SubscriberNotificationStatusOnIncidentCreated.ValueString()))
@@ -750,6 +766,7 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -767,6 +784,7 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         "currentIncidentStateId": true,
         "incidentSeverityId": true,
         "changeMonitorStatusToId": true,
+        "pauseMonitoring": true,
         "subscriberNotificationStatusOnIncidentCreated": true,
         "subscriberNotificationStatusMessage": true,
         "subscriberNotificationStatusOnPostmortemPublished": true,
@@ -1490,6 +1508,30 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.ProxmoxClusters = types.SetNull(types.StringType)
     }
+    if val, ok := item["xcpNgPools"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.XcpNgPools = types.SetNull(types.StringType)
+    }
     if val, ok := item["openStackClouds"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {
@@ -1897,6 +1939,11 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.ChangeMonitorStatusToId = types.StringValue(val)
     } else {
         data.ChangeMonitorStatusToId = types.StringNull()
+    }
+    if val, ok := item["pauseMonitoring"].(bool); ok {
+        data.PauseMonitoring = types.BoolValue(val)
+    } else {
+        data.PauseMonitoring = types.BoolNull()
     }
     if obj, ok := item["subscriberNotificationStatusOnIncidentCreated"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

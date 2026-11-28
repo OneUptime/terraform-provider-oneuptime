@@ -41,6 +41,7 @@ type CloudAccountDataSourceModel struct {
     ProjectId types.String `tfsdk:"project_id"`
     Name types.String `tfsdk:"name"`
     Description types.String `tfsdk:"description"`
+    Environment types.String `tfsdk:"environment"`
     ProviderValue types.String `tfsdk:"provider_value"`
     AccountId types.String `tfsdk:"account_id"`
     ProviderAccountName types.String `tfsdk:"provider_account_name"`
@@ -127,6 +128,11 @@ func (d *CloudAccountDataSource) Schema(ctx context.Context, req datasource.Sche
             },
             "description": schema.StringAttribute{
                 MarkdownDescription: "What the account is for, in your team's words.",
+                Optional: true,
+                Computed: true,
+            },
+            "environment": schema.StringAttribute{
+                MarkdownDescription: "Whether the account holds production: Production, NonProduction or Unknown. A resource of a non-production account is non-production unless its own tags say production; off-hours schedules stop only non-production resources, and no AI rule acts on production without a person.",
                 Optional: true,
                 Computed: true,
             },
@@ -295,6 +301,10 @@ func (d *CloudAccountDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["description"] = data.Description.ValueString()
         filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
     }
+    if !data.Environment.IsNull() && !data.Environment.IsUnknown() {
+        filters["environment"] = data.Environment.ValueString()
+        filterNames = append(filterNames, "environment = "+fmt.Sprintf("%q", data.Environment.ValueString()))
+    }
     if !data.ProviderValue.IsNull() && !data.ProviderValue.IsUnknown() {
         filters["provider"] = data.ProviderValue.ValueString()
         filterNames = append(filterNames, "provider_value = "+fmt.Sprintf("%q", data.ProviderValue.ValueString()))
@@ -367,6 +377,7 @@ func (d *CloudAccountDataSource) Read(ctx context.Context, req datasource.ReadRe
         "projectId": true,
         "name": true,
         "description": true,
+        "environment": true,
         "provider": true,
         "accountId": true,
         "providerAccountName": true,
@@ -736,6 +747,30 @@ func (d *CloudAccountDataSource) Read(ctx context.Context, req datasource.ReadRe
         data.Description = types.StringValue(val)
     } else {
         data.Description = types.StringNull()
+    }
+    if obj, ok := item["environment"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Environment = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if arr, ok := item["environment"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if val, ok := item["environment"].(string); ok {
+        data.Environment = types.StringValue(val)
+    } else {
+        data.Environment = types.StringNull()
     }
     if obj, ok := item["provider"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

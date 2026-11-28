@@ -253,6 +253,9 @@ func (r *VideoCallConnectionResource) Configure(ctx context.Context, req resourc
 
 
 func (r *VideoCallConnectionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_video_call_connection")
+
     var data VideoCallConnectionResourceModel
 
     // Read Terraform plan data into the model
@@ -1863,6 +1866,9 @@ func (r *VideoCallConnectionResource) Read(ctx context.Context, req resource.Rea
 }
 
 func (r *VideoCallConnectionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_video_call_connection")
+
     var data VideoCallConnectionResourceModel
     var state VideoCallConnectionResourceModel
 

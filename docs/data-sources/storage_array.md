@@ -31,13 +31,13 @@ data "oneuptime_storage_array" "by_id" {
 - `agent_version` (String) Version of the OneUptime Storage Array Agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.
 - `archived_by_user_id` (String) User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).
 - `bucket_count` (Number) Cached count of object store buckets on the array (FlashBlade).
-- `capacity_bytes` (Number) Cached usable capacity of the array in bytes (purefa_array_space_bytes{space="capacity"} / purefb_array_space_bytes{type="array",space="capacity"}). Null until the first array metric batch arrives.
-- `capacity_used_percent` (Number) Cached array space utilization in percent (purefa_array_space_utilization / purefb_array_space_utilization). Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.
+- `capacity_bytes` (Number) Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.
+- `capacity_used_percent` (Number) Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `critical_alert_count` (Number) Cached count of open array alerts with critical severity.
-- `data_reduction_ratio` (Number) Cached data reduction ratio of the array (purefa_array_space_data_reduction_ratio / purefb_array_space_data_reduction_ratio), for example 4.2 for 4.2:1. Null until the first array metric batch arrives.
+- `data_reduction_ratio` (Number) Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.
 - `description` (String) Friendly description for this storage array.
 - `file_system_count` (Number) Cached count of file systems on the array (FlashBlade).
 - `hardware_component_count` (Number) Cached count of hardware components the array reports (chassis, controllers, drive bays, power supplies, fans, ports, blades...).
@@ -49,16 +49,16 @@ data "oneuptime_storage_array" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Name of this storage array in OneUptime. This is the join key — it must match the storage.array.name OTel resource attribute stamped by the OneUptime Storage Array Agent.
-- `open_alert_count` (Number) Cached count of alerts open on the array itself (purefa_alerts_open / purefb_alerts_open series, hidden alerts excluded).
-- `os_name` (String) Name of the array's operating system as it reports it (os on purefa_info / purefb_info).
-- `os_version` (String) Version of the array's operating system as it reports it (version on purefa_info / purefb_info).
+- `open_alert_count` (Number) Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).
+- `os_name` (String) Name of the array's operating system as it reports it on its platform's identity series.
+- `os_version` (String) Version of the array's operating system as it reports it on its platform's identity series.
 - `otel_collector_status` (String) Connection status of the OTel Collector agent (connected or disconnected).
 - `pod_count` (Number) Cached count of pods (ActiveCluster / ActiveDR replication containers) on the array (FlashArray).
-- `reported_name` (String) The name the array reports for itself (array_name on purefa_info / purefb_info). Can differ from the OneUptime name, which comes from the agent configuration.
+- `reported_name` (String) The name the array reports for itself (the array name on its platform's identity series). Can differ from the OneUptime name, which comes from the agent configuration.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this storage array. Leave blank to use the project-wide default.
 - `slug` (String) Friendly globally unique name for your object.
 - `storage_system` (String) The storage platform this array runs, normalized from the storage.system OTel resource attribute (or detected from the metric names): purestorage.flasharray or purestorage.flashblade.
-- `system_id` (String) The array's own system identifier (system_id on purefa_info / purefb_info).
+- `system_id` (String) The array's own system identifier, as its platform's identity series reports it.
 - `unhealthy_hardware_count` (Number) Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.
 - `used_bytes` (Number) Cached physical space used on the array in bytes: capacity minus empty space, or capacity times utilization when the empty series is missing. Null until the first array metric batch arrives.
 - `volume_count` (Number) Cached count of volumes on the array (FlashArray).
@@ -67,6 +67,7 @@ data "oneuptime_storage_array" "by_id" {
 ### Read-Only
 
 - `archived_at` (String) When was this storage array archived?
+- `counts_by_kind` (String) Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {"Volume": 120, "Host": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

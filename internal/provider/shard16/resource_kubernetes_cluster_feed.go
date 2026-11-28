@@ -239,6 +239,9 @@ func (r *KubernetesClusterFeedResource) Configure(ctx context.Context, req resou
 
 
 func (r *KubernetesClusterFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_kubernetes_cluster_feed")
+
     var data KubernetesClusterFeedResourceModel
 
     // Read Terraform plan data into the model

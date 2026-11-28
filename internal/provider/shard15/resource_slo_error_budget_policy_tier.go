@@ -500,6 +500,9 @@ func (r *SloErrorBudgetPolicyTierResource) Configure(ctx context.Context, req re
 
 
 func (r *SloErrorBudgetPolicyTierResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_error_budget_policy_tier")
+
     var data SloErrorBudgetPolicyTierResourceModel
 
     // Read Terraform plan data into the model
@@ -3119,6 +3122,9 @@ func (r *SloErrorBudgetPolicyTierResource) Read(ctx context.Context, req resourc
 }
 
 func (r *SloErrorBudgetPolicyTierResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_error_budget_policy_tier")
+
     var data SloErrorBudgetPolicyTierResourceModel
     var state SloErrorBudgetPolicyTierResourceModel
 

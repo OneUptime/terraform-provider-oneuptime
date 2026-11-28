@@ -50,6 +50,7 @@ type CallAndSmsConfigResourceModel struct {
     TwilioPrimaryPhoneNumber PhoneValue `tfsdk:"twilio_primary_phone_number"`
     TwilioSecondaryPhoneNumbers types.String `tfsdk:"twilio_secondary_phone_numbers"`
     TwilioSmsPhoneNumbers types.String `tfsdk:"twilio_sms_phone_numbers"`
+    TwilioCallVoice types.String `tfsdk:"twilio_call_voice"`
     IsProjectDefault types.Bool `tfsdk:"is_project_default"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
@@ -159,6 +160,17 @@ func (r *CallAndSmsConfigResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "twilio_call_voice": schema.StringAttribute{
+                MarkdownDescription: "The voice calls through this config speak with: a neural Amazon Polly or Google voice, which Twilio charges for. Leave it empty for the voice the Twilio account uses by default (Twilio's free Basic voice unless you changed it in the Twilio Console).",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Polly.Joanna-Neural", "Polly.Matthew-Neural", "Polly.Amy-Neural", "Polly.Brian-Neural", "Google.en-US-Neural2-F", "Google.en-US-Neural2-J"),
                 },
             },
             "is_project_default": schema.BoolAttribute{
@@ -276,6 +288,9 @@ func (r *CallAndSmsConfigResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_call_and_sms_config")
+
     var data CallAndSmsConfigResourceModel
 
     // Read Terraform plan data into the model
@@ -326,6 +341,9 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
     }
     if !data.TwilioSmsPhoneNumbers.IsNull() && !data.TwilioSmsPhoneNumbers.IsUnknown() {
         requestDataMap["twilioSmsPhoneNumbers"] = data.TwilioSmsPhoneNumbers.ValueString()
+    }
+    if !data.TwilioCallVoice.IsNull() && !data.TwilioCallVoice.IsUnknown() {
+        requestDataMap["twilioCallVoice"] = data.TwilioCallVoice.ValueString()
     }
     if !data.IsProjectDefault.IsNull() && !data.IsProjectDefault.IsUnknown() {
         requestDataMap["isProjectDefault"] = data.IsProjectDefault.ValueBool()
@@ -391,6 +409,7 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
         "twilioPrimaryPhoneNumber": true,
         "twilioSecondaryPhoneNumbers": true,
         "twilioSmsPhoneNumbers": true,
+        "twilioCallVoice": true,
         "isProjectDefault": true,
         "createdAt": true,
         "updatedAt": true,
@@ -765,6 +784,50 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
         data.TwilioSmsPhoneNumbers = types.StringValue(val)
     } else {
         data.TwilioSmsPhoneNumbers = types.StringNull()
+    }
+    if obj, ok := dataMap["twilioCallVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["twilioCallVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["twilioCallVoice"].(string); ok {
+        data.TwilioCallVoice = types.StringValue(val)
+    } else {
+        data.TwilioCallVoice = types.StringNull()
     }
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
@@ -1156,6 +1219,7 @@ func (r *CallAndSmsConfigResource) Read(ctx context.Context, req resource.ReadRe
         "twilioPrimaryPhoneNumber": true,
         "twilioSecondaryPhoneNumbers": true,
         "twilioSmsPhoneNumbers": true,
+        "twilioCallVoice": true,
         "isProjectDefault": true,
         "createdAt": true,
         "updatedAt": true,
@@ -1532,6 +1596,50 @@ func (r *CallAndSmsConfigResource) Read(ctx context.Context, req resource.ReadRe
     } else {
         data.TwilioSmsPhoneNumbers = types.StringNull()
     }
+    if obj, ok := dataMap["twilioCallVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["twilioCallVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["twilioCallVoice"].(string); ok {
+        data.TwilioCallVoice = types.StringValue(val)
+    } else {
+        data.TwilioCallVoice = types.StringNull()
+    }
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
     }
@@ -1893,6 +2001,9 @@ func (r *CallAndSmsConfigResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_call_and_sms_config")
+
     var data CallAndSmsConfigResourceModel
     var state CallAndSmsConfigResourceModel
 
@@ -1949,6 +2060,9 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
     if !data.TwilioSmsPhoneNumbers.IsUnknown() && !state.TwilioSmsPhoneNumbers.IsUnknown() && !data.TwilioSmsPhoneNumbers.Equal(state.TwilioSmsPhoneNumbers) {
         requestDataMap["twilioSmsPhoneNumbers"] = data.TwilioSmsPhoneNumbers.ValueString()
     }
+    if !data.TwilioCallVoice.IsUnknown() && !state.TwilioCallVoice.IsUnknown() && !data.TwilioCallVoice.Equal(state.TwilioCallVoice) {
+        requestDataMap["twilioCallVoice"] = data.TwilioCallVoice.ValueString()
+    }
     if !data.IsProjectDefault.IsUnknown() && !state.IsProjectDefault.IsUnknown() && !data.IsProjectDefault.Equal(state.IsProjectDefault) {
         requestDataMap["isProjectDefault"] = data.IsProjectDefault.ValueBool()
     }
@@ -1987,6 +2101,7 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
         "twilioPrimaryPhoneNumber": true,
         "twilioSecondaryPhoneNumbers": true,
         "twilioSmsPhoneNumbers": true,
+        "twilioCallVoice": true,
         "isProjectDefault": true,
         "createdAt": true,
         "updatedAt": true,
@@ -2356,6 +2471,50 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
         data.TwilioSmsPhoneNumbers = types.StringValue(val)
     } else {
         data.TwilioSmsPhoneNumbers = types.StringNull()
+    }
+    if obj, ok := dataMap["twilioCallVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["twilioCallVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["twilioCallVoice"].(string); ok {
+        data.TwilioCallVoice = types.StringValue(val)
+    } else {
+        data.TwilioCallVoice = types.StringNull()
     }
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
@@ -2784,6 +2943,9 @@ func (r *CallAndSmsConfigResource) keepPlannedValues(data *CallAndSmsConfigResou
     }
     if config.TwilioSmsPhoneNumbers.IsNull() && !plan.TwilioSmsPhoneNumbers.IsUnknown() {
         data.TwilioSmsPhoneNumbers = plan.TwilioSmsPhoneNumbers
+    }
+    if config.TwilioCallVoice.IsNull() && !plan.TwilioCallVoice.IsUnknown() {
+        data.TwilioCallVoice = plan.TwilioCallVoice
     }
     if config.IsProjectDefault.IsNull() && !plan.IsProjectDefault.IsUnknown() {
         data.IsProjectDefault = plan.IsProjectDefault

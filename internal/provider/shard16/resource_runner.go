@@ -277,6 +277,9 @@ func (r *RunnerResource) Configure(ctx context.Context, req resource.ConfigureRe
 
 
 func (r *RunnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_runner")
+
     var data RunnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1889,6 +1892,9 @@ func (r *RunnerResource) Read(ctx context.Context, req resource.ReadRequest, res
 }
 
 func (r *RunnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_runner")
+
     var data RunnerResourceModel
     var state RunnerResourceModel
 

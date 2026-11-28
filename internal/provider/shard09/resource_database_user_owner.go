@@ -203,6 +203,9 @@ func (r *DatabaseUserOwnerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *DatabaseUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_database_user_owner")
+
     var data DatabaseUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *DatabaseUserOwnerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *DatabaseUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_database_user_owner")
+
     var data DatabaseUserOwnerResourceModel
     var state DatabaseUserOwnerResourceModel
 

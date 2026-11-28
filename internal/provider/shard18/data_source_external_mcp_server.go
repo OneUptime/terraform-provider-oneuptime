@@ -64,7 +64,7 @@ func (d *ExternalMcpServerDataSource) Metadata(ctx context.Context, req datasour
 
 func (d *ExternalMcpServerDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts. Look up an existing external mcp server by `id`, or by any of its other arguments (`name`, `auth_type`, `created_by_actor_id`, ...): each one set must match, and exactly one external mcp server may match them all.",
+        MarkdownDescription: "MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts. Look up an existing external mcp server by `id`, or by any of its other arguments (`name`, `auth_type`, `created_by_actor_id`, ...): each one set must match, and exactly one external mcp server may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -185,7 +185,7 @@ func (d *ExternalMcpServerDataSource) Schema(ctx context.Context, req datasource
                 Computed: true,
             },
             "tools": schema.StringAttribute{
-                MarkdownDescription: "The tools the server offered when OneUptime last connected: each one's name, description and whether the server marks it read-only. A JSON value: read it with `jsondecode()`.",
+                MarkdownDescription: "The tools the server offered when OneUptime last connected: each one's name, description and argument names, whether the server marks it read-only or as a change, and the fingerprint of its definition that a Project Admin's read-only mark holds. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "last_checked_at": schema.StringAttribute{

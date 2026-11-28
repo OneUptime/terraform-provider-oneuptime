@@ -47,6 +47,7 @@ type CallAndSmsConfigDataSourceModel struct {
     TwilioPrimaryPhoneNumber types.String `tfsdk:"twilio_primary_phone_number"`
     TwilioSecondaryPhoneNumbers types.String `tfsdk:"twilio_secondary_phone_numbers"`
     TwilioSmsPhoneNumbers types.String `tfsdk:"twilio_sms_phone_numbers"`
+    TwilioCallVoice types.String `tfsdk:"twilio_call_voice"`
     IsProjectDefault types.Bool `tfsdk:"is_project_default"`
     IsProjectDefaultForSms types.Bool `tfsdk:"is_project_default_for_sms"`
     IsProjectDefaultForCalls types.Bool `tfsdk:"is_project_default_for_calls"`
@@ -158,6 +159,11 @@ func (d *CallAndSmsConfigDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
+            "twilio_call_voice": schema.StringAttribute{
+                MarkdownDescription: "The voice calls through this config speak with: a neural Amazon Polly or Google voice, which Twilio charges for. Leave it empty for the voice the Twilio account uses by default (Twilio's free Basic voice unless you changed it in the Twilio Console).",
+                Optional: true,
+                Computed: true,
+            },
             "is_project_default": schema.BoolAttribute{
                 MarkdownDescription: "Whether the SMS and calls sent to project team members (on-call notifications, alerts, verification codes, etc.) go through this Twilio config instead of the global config - the ones it is used for. A project has one default for SMS and one for calls, so a config used for SMS only and one used for calls only can both be the default. Setting this to true makes the config the project default for everything it is used for, taking that from the project's other configs; false makes it the default for nothing. It reads true while the config is the default for SMS, calls or both: isProjectDefaultForSms and isProjectDefaultForCalls say which. A project's first Twilio config becomes the project default when this is not set on create; an explicit false is kept. This does not affect status pages — they use the config explicitly assigned to each status page.",
                 Optional: true,
@@ -264,6 +270,10 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         filters["twilioSmsPhoneNumbers"] = data.TwilioSmsPhoneNumbers.ValueString()
         filterNames = append(filterNames, "twilio_sms_phone_numbers = "+fmt.Sprintf("%q", data.TwilioSmsPhoneNumbers.ValueString()))
     }
+    if !data.TwilioCallVoice.IsNull() && !data.TwilioCallVoice.IsUnknown() {
+        filters["twilioCallVoice"] = data.TwilioCallVoice.ValueString()
+        filterNames = append(filterNames, "twilio_call_voice = "+fmt.Sprintf("%q", data.TwilioCallVoice.ValueString()))
+    }
     if !data.IsProjectDefault.IsNull() && !data.IsProjectDefault.IsUnknown() {
         filters["isProjectDefault"] = data.IsProjectDefault.ValueBool()
         filterNames = append(filterNames, "is_project_default = "+fmt.Sprintf("%t", data.IsProjectDefault.ValueBool()))
@@ -312,6 +322,7 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         "twilioPrimaryPhoneNumber": true,
         "twilioSecondaryPhoneNumbers": true,
         "twilioSmsPhoneNumbers": true,
+        "twilioCallVoice": true,
         "isProjectDefault": true,
         "isProjectDefaultForSms": true,
         "isProjectDefaultForCalls": true,
@@ -855,6 +866,30 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         data.TwilioSmsPhoneNumbers = types.StringValue(val)
     } else {
         data.TwilioSmsPhoneNumbers = types.StringNull()
+    }
+    if obj, ok := item["twilioCallVoice"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TwilioCallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TwilioCallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if arr, ok := item["twilioCallVoice"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TwilioCallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.TwilioCallVoice = types.StringNull()
+        }
+    } else if val, ok := item["twilioCallVoice"].(string); ok {
+        data.TwilioCallVoice = types.StringValue(val)
+    } else {
+        data.TwilioCallVoice = types.StringNull()
     }
     if val, ok := item["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)

@@ -322,6 +322,9 @@ func (r *FormResource) Configure(ctx context.Context, req resource.ConfigureRequ
 
 
 func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_form")
+
     var data FormResourceModel
 
     // Read Terraform plan data into the model
@@ -2292,6 +2295,9 @@ func (r *FormResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 }
 
 func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_form")
+
     var data FormResourceModel
     var state FormResourceModel
 

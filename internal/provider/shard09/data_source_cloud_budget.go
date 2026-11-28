@@ -43,15 +43,30 @@ type CloudBudgetDataSourceModel struct {
     Description types.String `tfsdk:"description"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     CloudAccountId types.String `tfsdk:"cloud_account_id"`
+    Scope types.String `tfsdk:"scope"`
+    CloudCostGroupId types.String `tfsdk:"cloud_cost_group_id"`
+    FilterRules types.String `tfsdk:"filter_rules"`
     MonthlyAmount types.Number `tfsdk:"monthly_amount"`
     Currency types.String `tfsdk:"currency"`
+    CostBasis types.String `tfsdk:"cost_basis"`
+    Period types.String `tfsdk:"period"`
+    FiscalYearStartMonth types.Number `tfsdk:"fiscal_year_start_month"`
+    PlanSplit types.String `tfsdk:"plan_split"`
+    MonthlyPlan types.String `tfsdk:"monthly_plan"`
     AlertThresholds types.String `tfsdk:"alert_thresholds"`
     AlertOnProjection types.Bool `tfsdk:"alert_on_projection"`
     AlertOnAnomaly types.Bool `tfsdk:"alert_on_anomaly"`
+    UnusualDayThreshold types.Number `tfsdk:"unusual_day_threshold"`
+    UnusualDayThresholdUnit types.String `tfsdk:"unusual_day_threshold_unit"`
     AlertSeverityId types.String `tfsdk:"alert_severity_id"`
     OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
+    NotifyCostGroupTeam types.Bool `tfsdk:"notify_cost_group_team"`
+    NotifyUsers types.Set `tfsdk:"notify_users"`
+    NotifyTeams types.Set `tfsdk:"notify_teams"`
     SpentThisMonth types.Number `tfsdk:"spent_this_month"`
     ProjectedThisMonth types.Number `tfsdk:"projected_this_month"`
+    SpentThisPeriod types.Number `tfsdk:"spent_this_period"`
+    ProjectedThisPeriod types.Number `tfsdk:"projected_this_period"`
     LastCheckedAt types.String `tfsdk:"last_checked_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -62,7 +77,7 @@ func (d *CloudBudgetDataSource) Metadata(ctx context.Context, req datasource.Met
 
 func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Monthly budgets for what your connected cloud accounts cost. OneUptime alerts the first time in a month the spend passes each threshold, and when the month is on course to pass the budget. Look up an existing cloud budget by `id`, or by any of its other arguments (`name`, `alert_on_anomaly`, `alert_on_projection`, ...): each one set must match, and exactly one cloud budget may match them all.",
+        MarkdownDescription: "Budgets for what your connected clouds cost: for every account, one account, a cost group or a filter of services, Regions and tags, each month, quarter or year. OneUptime tells the budget's people as the spend passes each threshold, and alerts at the budget and when the period is on course to pass it. Look up an existing cloud budget by `id`, or by any of its other arguments (`name`, `alert_on_anomaly`, `alert_on_projection`, ...): each one set must match, and exactly one cloud budget may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -133,8 +148,23 @@ func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_cloud_account"),
             },
+            "scope": schema.StringAttribute{
+                MarkdownDescription: "What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match).",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_cost_group_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the cost group the budget is for, when its scope is costGroup. The ID of a `oneuptime_cloud_cost_group`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_cloud_cost_group"),
+            },
+            "filter_rules": schema.StringAttribute{
+                MarkdownDescription: "The costs a filter budget counts, as a cost group's rules are written: a list of rules, any of which matches. A rule is {\"conditions\": [...]}, all of which must match; a condition is {\"field\", \"operator\", \"values\"} and, for a tag, \"key\". Fields: account, provider, service, region, resource, tag, ownerTeam, label, environment, app, kubernetesCluster, kubernetesNamespace. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
             "monthly_amount": schema.NumberAttribute{
-                MarkdownDescription: "What the accounts may cost in a calendar month (UTC), in the budget's currency.",
+                MarkdownDescription: "What each period may cost, in its currency. A year split by month: the year's total.",
                 Optional: true,
                 Computed: true,
             },
@@ -143,18 +173,52 @@ func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
+            "cost_basis": schema.StringAttribute{
+                MarkdownDescription: "The cost the budget watches: billed, amortized or net. Empty follows the project's cost basis, set in Cloud settings.",
+                Optional: true,
+                Computed: true,
+            },
+            "period": schema.StringAttribute{
+                MarkdownDescription: "How long the amount is for: month (a calendar month), quarter or year. Quarters and years start in the Fiscal Year Start Month. All in UTC, as the clouds bill.",
+                Optional: true,
+                Computed: true,
+            },
+            "fiscal_year_start_month": schema.NumberAttribute{
+                MarkdownDescription: "The month a quarterly or yearly budget's year starts in, 1 (January) to 12 (December): 4 for a fiscal year from April.",
+                Optional: true,
+                Computed: true,
+            },
+            "plan_split": schema.StringAttribute{
+                MarkdownDescription: "How a yearly budget's amount is spread: none (the whole year), equal (twelve equal months) or byMonth (the Monthly Plan's amounts). A split budget is checked month by month against each month's share.",
+                Optional: true,
+                Computed: true,
+            },
+            "monthly_plan": schema.StringAttribute{
+                MarkdownDescription: "A yearly budget's twelve monthly amounts, in its currency, from the fiscal year's first month on, when its Plan is byMonth. Their total is the budget's amount. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
             "alert_thresholds": schema.StringAttribute{
-                MarkdownDescription: "The shares of the budget, in percent, an alert is raised at, comma separated: the first time in a month the spend passes each.",
+                MarkdownDescription: "The shares of the budget, in percent, comma separated, that tell someone the first time in a period the spend passes each: below 100 the budget's people, with no alert when it names any; from 100, an alert.",
                 Optional: true,
                 Computed: true,
             },
             "alert_on_projection": schema.BoolAttribute{
-                MarkdownDescription: "Also alert when the month is on course to pass the budget, at the pace of the last full week: before the money is spent.",
+                MarkdownDescription: "Also alert when the period is on course to pass the budget - the rest of this month at the pace of the last full week, the months after it as forecast - before the money is spent.",
                 Optional: true,
                 Computed: true,
             },
             "alert_on_anomaly": schema.BoolAttribute{
                 MarkdownDescription: "Also alert when a day costs far more than usual: a service at twice its usual day, or the whole account at one and a half times.",
+                Optional: true,
+                Computed: true,
+            },
+            "unusual_day_threshold": schema.NumberAttribute{
+                MarkdownDescription: "How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times).",
+                Optional: true,
+                Computed: true,
+            },
+            "unusual_day_threshold_unit": schema.StringAttribute{
+                MarkdownDescription: "What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, with at least 10 more than usual).",
                 Optional: true,
                 Computed: true,
             },
@@ -169,6 +233,21 @@ func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
                 ElementType: types.StringType,
             },
+            "notify_cost_group_team": schema.BoolAttribute{
+                MarkdownDescription: "For a cost group's budget: whether the group's team is notified, with the Notify Users and Notify Teams.",
+                Optional: true,
+                Computed: true,
+            },
+            "notify_users": schema.SetAttribute{
+                MarkdownDescription: "The people told as the spend passes each threshold, each through their own notification settings. Below 100% they are told with no alert; from 100% they own the alert. IDs of `oneuptime_user` records.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "notify_teams": schema.SetAttribute{
+                MarkdownDescription: "The teams whose members are told as the spend passes each threshold, each through their own notification settings. Below 100% they are told with no alert; from 100% they own the alert. IDs of `oneuptime_team` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
             "spent_this_month": schema.NumberAttribute{
                 MarkdownDescription: "What the accounts cost this month so far, when last checked.",
                 Optional: true,
@@ -176,6 +255,16 @@ func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "projected_this_month": schema.NumberAttribute{
                 MarkdownDescription: "What the accounts are on course to cost this month, at the pace of the last full week, when last checked.",
+                Optional: true,
+                Computed: true,
+            },
+            "spent_this_period": schema.NumberAttribute{
+                MarkdownDescription: "What the budget's scope cost in its current period so far (its month, quarter or year), when last checked.",
+                Optional: true,
+                Computed: true,
+            },
+            "projected_this_period": schema.NumberAttribute{
+                MarkdownDescription: "What the budget's scope is on course to cost by the end of its period, when last checked: the rest of this month at the pace of the last full week, and the period's later months as forecast.",
                 Optional: true,
                 Computed: true,
             },
@@ -264,6 +353,14 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["cloudAccountId"] = data.CloudAccountId.ValueString()
         filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
     }
+    if !data.Scope.IsNull() && !data.Scope.IsUnknown() {
+        filters["scope"] = data.Scope.ValueString()
+        filterNames = append(filterNames, "scope = "+fmt.Sprintf("%q", data.Scope.ValueString()))
+    }
+    if !data.CloudCostGroupId.IsNull() && !data.CloudCostGroupId.IsUnknown() {
+        filters["cloudCostGroupId"] = data.CloudCostGroupId.ValueString()
+        filterNames = append(filterNames, "cloud_cost_group_id = "+fmt.Sprintf("%q", data.CloudCostGroupId.ValueString()))
+    }
     if !data.MonthlyAmount.IsNull() && !data.MonthlyAmount.IsUnknown() {
         filters["monthlyAmount"] = LookupNumber(data.MonthlyAmount)
         filterNames = append(filterNames, "monthly_amount = "+data.MonthlyAmount.ValueBigFloat().String())
@@ -271,6 +368,22 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
     if !data.Currency.IsNull() && !data.Currency.IsUnknown() {
         filters["currency"] = data.Currency.ValueString()
         filterNames = append(filterNames, "currency = "+fmt.Sprintf("%q", data.Currency.ValueString()))
+    }
+    if !data.CostBasis.IsNull() && !data.CostBasis.IsUnknown() {
+        filters["costBasis"] = data.CostBasis.ValueString()
+        filterNames = append(filterNames, "cost_basis = "+fmt.Sprintf("%q", data.CostBasis.ValueString()))
+    }
+    if !data.Period.IsNull() && !data.Period.IsUnknown() {
+        filters["period"] = data.Period.ValueString()
+        filterNames = append(filterNames, "period = "+fmt.Sprintf("%q", data.Period.ValueString()))
+    }
+    if !data.FiscalYearStartMonth.IsNull() && !data.FiscalYearStartMonth.IsUnknown() {
+        filters["fiscalYearStartMonth"] = LookupNumber(data.FiscalYearStartMonth)
+        filterNames = append(filterNames, "fiscal_year_start_month = "+data.FiscalYearStartMonth.ValueBigFloat().String())
+    }
+    if !data.PlanSplit.IsNull() && !data.PlanSplit.IsUnknown() {
+        filters["planSplit"] = data.PlanSplit.ValueString()
+        filterNames = append(filterNames, "plan_split = "+fmt.Sprintf("%q", data.PlanSplit.ValueString()))
     }
     if !data.AlertThresholds.IsNull() && !data.AlertThresholds.IsUnknown() {
         filters["alertThresholds"] = data.AlertThresholds.ValueString()
@@ -284,9 +397,21 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["alertOnAnomaly"] = data.AlertOnAnomaly.ValueBool()
         filterNames = append(filterNames, "alert_on_anomaly = "+fmt.Sprintf("%t", data.AlertOnAnomaly.ValueBool()))
     }
+    if !data.UnusualDayThreshold.IsNull() && !data.UnusualDayThreshold.IsUnknown() {
+        filters["unusualDayThreshold"] = LookupNumber(data.UnusualDayThreshold)
+        filterNames = append(filterNames, "unusual_day_threshold = "+data.UnusualDayThreshold.ValueBigFloat().String())
+    }
+    if !data.UnusualDayThresholdUnit.IsNull() && !data.UnusualDayThresholdUnit.IsUnknown() {
+        filters["unusualDayThresholdUnit"] = data.UnusualDayThresholdUnit.ValueString()
+        filterNames = append(filterNames, "unusual_day_threshold_unit = "+fmt.Sprintf("%q", data.UnusualDayThresholdUnit.ValueString()))
+    }
     if !data.AlertSeverityId.IsNull() && !data.AlertSeverityId.IsUnknown() {
         filters["alertSeverityId"] = data.AlertSeverityId.ValueString()
         filterNames = append(filterNames, "alert_severity_id = "+fmt.Sprintf("%q", data.AlertSeverityId.ValueString()))
+    }
+    if !data.NotifyCostGroupTeam.IsNull() && !data.NotifyCostGroupTeam.IsUnknown() {
+        filters["notifyCostGroupTeam"] = data.NotifyCostGroupTeam.ValueBool()
+        filterNames = append(filterNames, "notify_cost_group_team = "+fmt.Sprintf("%t", data.NotifyCostGroupTeam.ValueBool()))
     }
     if !data.SpentThisMonth.IsNull() && !data.SpentThisMonth.IsUnknown() {
         filters["spentThisMonth"] = LookupNumber(data.SpentThisMonth)
@@ -295,6 +420,14 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
     if !data.ProjectedThisMonth.IsNull() && !data.ProjectedThisMonth.IsUnknown() {
         filters["projectedThisMonth"] = LookupNumber(data.ProjectedThisMonth)
         filterNames = append(filterNames, "projected_this_month = "+data.ProjectedThisMonth.ValueBigFloat().String())
+    }
+    if !data.SpentThisPeriod.IsNull() && !data.SpentThisPeriod.IsUnknown() {
+        filters["spentThisPeriod"] = LookupNumber(data.SpentThisPeriod)
+        filterNames = append(filterNames, "spent_this_period = "+data.SpentThisPeriod.ValueBigFloat().String())
+    }
+    if !data.ProjectedThisPeriod.IsNull() && !data.ProjectedThisPeriod.IsUnknown() {
+        filters["projectedThisPeriod"] = LookupNumber(data.ProjectedThisPeriod)
+        filterNames = append(filterNames, "projected_this_period = "+data.ProjectedThisPeriod.ValueBigFloat().String())
     }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
@@ -330,15 +463,30 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         "description": true,
         "isEnabled": true,
         "cloudAccountId": true,
+        "scope": true,
+        "cloudCostGroupId": true,
+        "filterRules": true,
         "monthlyAmount": true,
         "currency": true,
+        "costBasis": true,
+        "period": true,
+        "fiscalYearStartMonth": true,
+        "planSplit": true,
+        "monthlyPlan": true,
         "alertThresholds": true,
         "alertOnProjection": true,
         "alertOnAnomaly": true,
+        "unusualDayThreshold": true,
+        "unusualDayThresholdUnit": true,
         "alertSeverityId": true,
         "onCallDutyPolicies": true,
+        "notifyCostGroupTeam": true,
+        "notifyUsers": true,
+        "notifyTeams": true,
         "spentThisMonth": true,
         "projectedThisMonth": true,
+        "spentThisPeriod": true,
+        "projectedThisPeriod": true,
         "lastCheckedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -719,6 +867,78 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.CloudAccountId = types.StringNull()
     }
+    if obj, ok := item["scope"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Scope = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Scope = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Scope = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Scope = types.StringValue(string(jsonBytes))
+        } else {
+            data.Scope = types.StringNull()
+        }
+    } else if arr, ok := item["scope"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Scope = types.StringValue(string(jsonBytes))
+        } else {
+            data.Scope = types.StringNull()
+        }
+    } else if val, ok := item["scope"].(string); ok {
+        data.Scope = types.StringValue(val)
+    } else {
+        data.Scope = types.StringNull()
+    }
+    if obj, ok := item["cloudCostGroupId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudCostGroupId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudCostGroupId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudCostGroupId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudCostGroupId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudCostGroupId = types.StringNull()
+        }
+    } else if arr, ok := item["cloudCostGroupId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudCostGroupId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudCostGroupId = types.StringNull()
+        }
+    } else if val, ok := item["cloudCostGroupId"].(string); ok {
+        data.CloudCostGroupId = types.StringValue(val)
+    } else {
+        data.CloudCostGroupId = types.StringNull()
+    }
+    if obj, ok := item["filterRules"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FilterRules = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FilterRules = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FilterRules = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FilterRules = types.StringValue(string(jsonBytes))
+        } else {
+            data.FilterRules = types.StringNull()
+        }
+    } else if arr, ok := item["filterRules"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FilterRules = types.StringValue(string(jsonBytes))
+        } else {
+            data.FilterRules = types.StringNull()
+        }
+    } else if val, ok := item["filterRules"].(string); ok {
+        data.FilterRules = types.StringValue(val)
+    } else {
+        data.FilterRules = types.StringNull()
+    }
     data.MonthlyAmount = NumberFromAPI(data.MonthlyAmount, item["monthlyAmount"])
     if obj, ok := item["currency"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -743,6 +963,103 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.Currency = types.StringValue(val)
     } else {
         data.Currency = types.StringNull()
+    }
+    if obj, ok := item["costBasis"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CostBasis = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CostBasis = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CostBasis = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CostBasis = types.StringValue(string(jsonBytes))
+        } else {
+            data.CostBasis = types.StringNull()
+        }
+    } else if arr, ok := item["costBasis"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CostBasis = types.StringValue(string(jsonBytes))
+        } else {
+            data.CostBasis = types.StringNull()
+        }
+    } else if val, ok := item["costBasis"].(string); ok {
+        data.CostBasis = types.StringValue(val)
+    } else {
+        data.CostBasis = types.StringNull()
+    }
+    if obj, ok := item["period"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Period = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Period = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Period = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Period = types.StringValue(string(jsonBytes))
+        } else {
+            data.Period = types.StringNull()
+        }
+    } else if arr, ok := item["period"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Period = types.StringValue(string(jsonBytes))
+        } else {
+            data.Period = types.StringNull()
+        }
+    } else if val, ok := item["period"].(string); ok {
+        data.Period = types.StringValue(val)
+    } else {
+        data.Period = types.StringNull()
+    }
+    data.FiscalYearStartMonth = NumberFromAPI(data.FiscalYearStartMonth, item["fiscalYearStartMonth"])
+    if obj, ok := item["planSplit"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlanSplit = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PlanSplit = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PlanSplit = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PlanSplit = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlanSplit = types.StringNull()
+        }
+    } else if arr, ok := item["planSplit"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PlanSplit = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlanSplit = types.StringNull()
+        }
+    } else if val, ok := item["planSplit"].(string); ok {
+        data.PlanSplit = types.StringValue(val)
+    } else {
+        data.PlanSplit = types.StringNull()
+    }
+    if obj, ok := item["monthlyPlan"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonthlyPlan = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MonthlyPlan = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MonthlyPlan = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MonthlyPlan = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonthlyPlan = types.StringNull()
+        }
+    } else if arr, ok := item["monthlyPlan"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MonthlyPlan = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonthlyPlan = types.StringNull()
+        }
+    } else if val, ok := item["monthlyPlan"].(string); ok {
+        data.MonthlyPlan = types.StringValue(val)
+    } else {
+        data.MonthlyPlan = types.StringNull()
     }
     if obj, ok := item["alertThresholds"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -777,6 +1094,31 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.AlertOnAnomaly = types.BoolValue(val)
     } else {
         data.AlertOnAnomaly = types.BoolNull()
+    }
+    data.UnusualDayThreshold = NumberFromAPI(data.UnusualDayThreshold, item["unusualDayThreshold"])
+    if obj, ok := item["unusualDayThresholdUnit"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UnusualDayThresholdUnit = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UnusualDayThresholdUnit = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UnusualDayThresholdUnit = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UnusualDayThresholdUnit = types.StringValue(string(jsonBytes))
+        } else {
+            data.UnusualDayThresholdUnit = types.StringNull()
+        }
+    } else if arr, ok := item["unusualDayThresholdUnit"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UnusualDayThresholdUnit = types.StringValue(string(jsonBytes))
+        } else {
+            data.UnusualDayThresholdUnit = types.StringNull()
+        }
+    } else if val, ok := item["unusualDayThresholdUnit"].(string); ok {
+        data.UnusualDayThresholdUnit = types.StringValue(val)
+    } else {
+        data.UnusualDayThresholdUnit = types.StringNull()
     }
     if obj, ok := item["alertSeverityId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -826,8 +1168,63 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.OnCallDutyPolicies = types.SetNull(types.StringType)
     }
+    if val, ok := item["notifyCostGroupTeam"].(bool); ok {
+        data.NotifyCostGroupTeam = types.BoolValue(val)
+    } else {
+        data.NotifyCostGroupTeam = types.BoolNull()
+    }
+    if val, ok := item["notifyUsers"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.NotifyUsers = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.NotifyUsers = types.SetNull(types.StringType)
+    }
+    if val, ok := item["notifyTeams"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.NotifyTeams = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.NotifyTeams = types.SetNull(types.StringType)
+    }
     data.SpentThisMonth = NumberFromAPI(data.SpentThisMonth, item["spentThisMonth"])
     data.ProjectedThisMonth = NumberFromAPI(data.ProjectedThisMonth, item["projectedThisMonth"])
+    data.SpentThisPeriod = NumberFromAPI(data.SpentThisPeriod, item["spentThisPeriod"])
+    data.ProjectedThisPeriod = NumberFromAPI(data.ProjectedThisPeriod, item["projectedThisPeriod"])
     if obj, ok := item["lastCheckedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastCheckedAt = types.StringValue(val)

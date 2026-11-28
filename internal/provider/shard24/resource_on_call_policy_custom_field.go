@@ -225,6 +225,9 @@ func (r *OnCallPolicyCustomFieldResource) Configure(ctx context.Context, req res
 
 
 func (r *OnCallPolicyCustomFieldResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_policy_custom_field")
+
     var data OnCallPolicyCustomFieldResourceModel
 
     // Read Terraform plan data into the model
@@ -1605,6 +1608,9 @@ func (r *OnCallPolicyCustomFieldResource) Read(ctx context.Context, req resource
 }
 
 func (r *OnCallPolicyCustomFieldResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_policy_custom_field")
+
     var data OnCallPolicyCustomFieldResourceModel
     var state OnCallPolicyCustomFieldResourceModel
 

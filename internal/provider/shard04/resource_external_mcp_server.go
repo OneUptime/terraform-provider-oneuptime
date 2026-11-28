@@ -84,7 +84,7 @@ func (r *ExternalMcpServerResource) Schema(ctx context.Context, req resource.Sch
 
 func (r *ExternalMcpServerResource) schemaDefinition() schema.Schema {
     return schema.Schema{
-        MarkdownDescription: "MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts.",
+        MarkdownDescription: "MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -256,7 +256,7 @@ func (r *ExternalMcpServerResource) schemaDefinition() schema.Schema {
                 Computed: true,
             },
             "tools": schema.StringAttribute{
-                MarkdownDescription: "The tools the server offered when OneUptime last connected: each one's name, description and whether the server marks it read-only. A JSON value: read it with `jsondecode()`.",
+                MarkdownDescription: "The tools the server offered when OneUptime last connected: each one's name, description and argument names, whether the server marks it read-only or as a change, and the fingerprint of its definition that a Project Admin's read-only mark holds. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
@@ -321,6 +321,9 @@ func (r *ExternalMcpServerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *ExternalMcpServerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_external_mcp_server")
+
     var data ExternalMcpServerResourceModel
 
     // Read Terraform plan data into the model
@@ -2587,6 +2590,9 @@ func (r *ExternalMcpServerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *ExternalMcpServerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_external_mcp_server")
+
     var data ExternalMcpServerResourceModel
     var state ExternalMcpServerResourceModel
 

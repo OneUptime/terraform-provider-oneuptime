@@ -276,6 +276,9 @@ func (r *LogScrubRuleResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *LogScrubRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_log_scrub_rule")
+
     var data LogScrubRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1952,6 +1955,9 @@ func (r *LogScrubRuleResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *LogScrubRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_log_scrub_rule")
+
     var data LogScrubRuleResourceModel
     var state LogScrubRuleResourceModel
 

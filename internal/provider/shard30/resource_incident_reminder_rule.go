@@ -272,6 +272,9 @@ func (r *IncidentReminderRuleResource) Configure(ctx context.Context, req resour
 
 
 func (r *IncidentReminderRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_reminder_rule")
+
     var data IncidentReminderRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1721,6 +1724,9 @@ func (r *IncidentReminderRuleResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *IncidentReminderRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_reminder_rule")
+
     var data IncidentReminderRuleResourceModel
     var state IncidentReminderRuleResourceModel
 

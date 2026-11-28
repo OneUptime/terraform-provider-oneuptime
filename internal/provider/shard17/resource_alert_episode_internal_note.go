@@ -225,6 +225,9 @@ func (r *AlertEpisodeInternalNoteResource) Configure(ctx context.Context, req re
 
 
 func (r *AlertEpisodeInternalNoteResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_episode_internal_note")
+
     var data AlertEpisodeInternalNoteResourceModel
 
     // Read Terraform plan data into the model
@@ -1517,6 +1520,9 @@ func (r *AlertEpisodeInternalNoteResource) Read(ctx context.Context, req resourc
 }
 
 func (r *AlertEpisodeInternalNoteResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_episode_internal_note")
+
     var data AlertEpisodeInternalNoteResourceModel
     var state AlertEpisodeInternalNoteResourceModel
 

@@ -203,6 +203,9 @@ func (r *ProbeUserOwnerResource) Configure(ctx context.Context, req resource.Con
 
 
 func (r *ProbeUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_probe_user_owner")
+
     var data ProbeUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *ProbeUserOwnerResource) Read(ctx context.Context, req resource.ReadRequ
 }
 
 func (r *ProbeUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_probe_user_owner")
+
     var data ProbeUserOwnerResourceModel
     var state ProbeUserOwnerResourceModel
 

@@ -56,6 +56,7 @@ type MonitorResourceModel struct {
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
     OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
     CephClusters types.Set `tfsdk:"ceph_clusters"`
@@ -74,6 +75,7 @@ type MonitorResourceModel struct {
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     DisableActiveMonitoring types.Bool `tfsdk:"disable_active_monitoring"`
     KeepResponseContent types.Bool `tfsdk:"keep_response_content"`
+    KeepMonitoringDuringIncidents types.Bool `tfsdk:"keep_monitoring_during_incidents"`
     MinimumProbeAgreement types.Number `tfsdk:"minimum_probe_agreement"`
     IncomingEmailCustomLocalPart types.String `tfsdk:"incoming_email_custom_local_part"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
@@ -88,6 +90,7 @@ type MonitorResourceModel struct {
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
+    CreatedFromMonitorTemplateId types.String `tfsdk:"created_from_monitor_template_id"`
     AutoProvisionedNetworkDeviceId types.String `tfsdk:"auto_provisioned_network_device_id"`
     NetworkDeviceTieSource types.String `tfsdk:"network_device_tie_source"`
     NetworkAlertPolicyId types.String `tfsdk:"network_alert_policy_id"`
@@ -242,6 +245,16 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 },
                 Validators: RecordIDSetValidators("oneuptime_proxmox_cluster"),
             },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "XCP-ng pools this monitor watches. Incidents and alerts it creates are linked to them. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_xcp_ng_pool"),
+            },
             "open_stack_clouds": schema.SetAttribute{
                 MarkdownDescription: "OpenStack clouds this monitor watches. Incidents and alerts it creates are linked to them, so OneUptime AI can investigate and fix them there. IDs of `oneuptime_openstack_cloud` resources.",
                 Optional: true,
@@ -333,7 +346,7 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 Validators: RecordIDSetValidators("oneuptime_service"),
             },
             "monitor_template_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the Monitor Template this monitor was created from. Null for monitors not created from a template. The ID of a `oneuptime_monitor_template`.",
+                MarkdownDescription: "ID of the Monitor Template this monitor is linked to. Null for a monitor linked to no template. The ID of a `oneuptime_monitor_template`.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -357,7 +370,7 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
+                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "XCP-ng", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
                 },
             },
             "current_monitor_status_id": schema.StringAttribute{
@@ -406,6 +419,15 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "keep_monitoring_during_incidents": schema.BoolAttribute{
+                MarkdownDescription: "Keep checking this monitor while an incident declared by hand is open on it. Off, such an incident pauses its checks until the incident is resolved.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
                 },
@@ -494,6 +516,10 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
+            "created_from_monitor_template_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Monitor Template this monitor was created from, kept when it is linked to another template or unlinked. Imports, auto import rules and alert policies never make that template's monitor again for the device this monitor checks. Empty for a monitor made from no template, and for one made before this was recorded that is still linked to its template.",
+                Computed: true,
+            },
             "auto_provisioned_network_device_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the Network Device that caused this monitor to be provisioned automatically. The ID of a `oneuptime_network_device`.",
                 Computed: true,
@@ -535,7 +561,7 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 Computed: true,
             },
             "disable_active_monitoring_because_of_manual_incident": schema.BoolAttribute{
-                MarkdownDescription: "Disable Monitoring because of Incident which is creeated manually by user.",
+                MarkdownDescription: "True while an open incident declared by hand pauses this monitor's checks: one that lists it and pauses monitoring, on a monitor that does not keep monitoring during incidents. Set by OneUptime; it cannot be written.",
                 Computed: true,
             },
             "server_monitor_request_received_at": schema.StringAttribute{
@@ -652,6 +678,9 @@ func (r *MonitorResource) Configure(ctx context.Context, req resource.ConfigureR
 
 
 func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor")
+
     var data MonitorResourceModel
 
     // Read Terraform plan data into the model
@@ -712,6 +741,9 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     if !data.ProxmoxClusters.IsNull() && !data.ProxmoxClusters.IsUnknown() {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
     }
+    if !data.XcpNgPools.IsNull() && !data.XcpNgPools.IsUnknown() {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
+    }
     if !data.OpenStackClouds.IsNull() && !data.OpenStackClouds.IsUnknown() {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
     }
@@ -770,6 +802,9 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     }
     if !data.KeepResponseContent.IsNull() && !data.KeepResponseContent.IsUnknown() {
         requestDataMap["keepResponseContent"] = data.KeepResponseContent.ValueBool()
+    }
+    if !data.KeepMonitoringDuringIncidents.IsNull() && !data.KeepMonitoringDuringIncidents.IsUnknown() {
+        requestDataMap["keepMonitoringDuringIncidents"] = data.KeepMonitoringDuringIncidents.ValueBool()
     }
     if !data.MinimumProbeAgreement.IsNull() && !data.MinimumProbeAgreement.IsUnknown() {
         requestDataMap["minimumProbeAgreement"] = r.bigFloatToFloat64(data.MinimumProbeAgreement.ValueBigFloat())
@@ -838,6 +873,7 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "cephClusters": true,
@@ -856,6 +892,7 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "customFields": true,
         "disableActiveMonitoring": true,
         "keepResponseContent": true,
+        "keepMonitoringDuringIncidents": true,
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
@@ -870,6 +907,7 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
+        "createdFromMonitorTemplateId": true,
         "autoProvisionedNetworkDeviceId": true,
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
@@ -1283,6 +1321,38 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -1847,6 +1917,9 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["keepResponseContent"].(bool); ok {
         data.KeepResponseContent = types.BoolValue(val)
     }
+    if val, ok := dataMap["keepMonitoringDuringIncidents"].(bool); ok {
+        data.KeepMonitoringDuringIncidents = types.BoolValue(val)
+    }
     data.MinimumProbeAgreement = NumberFromAPI(data.MinimumProbeAgreement, dataMap["minimumProbeAgreement"])
     if obj, ok := dataMap["incomingEmailCustomLocalPart"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2287,6 +2360,50 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
+    }
+    if obj, ok := dataMap["createdFromMonitorTemplateId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdFromMonitorTemplateId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdFromMonitorTemplateId"].(string); ok {
+        data.CreatedFromMonitorTemplateId = types.StringValue(val)
+    } else {
+        data.CreatedFromMonitorTemplateId = types.StringNull()
     }
     if obj, ok := dataMap["autoProvisionedNetworkDeviceId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2893,6 +3010,7 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "cephClusters": true,
@@ -2911,6 +3029,7 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "customFields": true,
         "disableActiveMonitoring": true,
         "keepResponseContent": true,
+        "keepMonitoringDuringIncidents": true,
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
@@ -2925,6 +3044,7 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
+        "createdFromMonitorTemplateId": true,
         "autoProvisionedNetworkDeviceId": true,
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
@@ -3339,6 +3459,38 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -3903,6 +4055,9 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["keepResponseContent"].(bool); ok {
         data.KeepResponseContent = types.BoolValue(val)
     }
+    if val, ok := dataMap["keepMonitoringDuringIncidents"].(bool); ok {
+        data.KeepMonitoringDuringIncidents = types.BoolValue(val)
+    }
     data.MinimumProbeAgreement = NumberFromAPI(data.MinimumProbeAgreement, dataMap["minimumProbeAgreement"])
     if obj, ok := dataMap["incomingEmailCustomLocalPart"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4343,6 +4498,50 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
+    }
+    if obj, ok := dataMap["createdFromMonitorTemplateId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdFromMonitorTemplateId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdFromMonitorTemplateId"].(string); ok {
+        data.CreatedFromMonitorTemplateId = types.StringValue(val)
+    } else {
+        data.CreatedFromMonitorTemplateId = types.StringNull()
     }
     if obj, ok := dataMap["autoProvisionedNetworkDeviceId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4912,6 +5111,9 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor")
+
     var data MonitorResourceModel
     var state MonitorResourceModel
 
@@ -4993,6 +5195,9 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.ProxmoxClusters.IsUnknown() && !state.ProxmoxClusters.IsUnknown() && !data.ProxmoxClusters.Equal(state.ProxmoxClusters) {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
     }
+    if !data.XcpNgPools.IsUnknown() && !state.XcpNgPools.IsUnknown() && !data.XcpNgPools.Equal(state.XcpNgPools) {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
+    }
     if !data.OpenStackClouds.IsUnknown() && !state.OpenStackClouds.IsUnknown() && !data.OpenStackClouds.Equal(state.OpenStackClouds) {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
     }
@@ -5032,6 +5237,15 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         if resp.Diagnostics.HasError() {
             return
         }
+        if monitorStepsValue != nil {
+            // What OneUptime holds of the steps that this provider cannot write stays as it is (see monitorstepsunmanaged.go).
+            heldMonitorSteps, heldErr := MonitorStepsHeld(ctx, r.client, "/monitor/" + data.Id.ValueString() + "/get-item", "monitorSteps")
+            if heldErr != nil {
+                resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read the steps OneUptime holds of the monitor before writing its new ones, which keeps the settings this provider cannot write: %s", heldErr))
+                return
+            }
+            monitorStepsValue = MonitorStepsKeepUnmanaged(ctx, monitorStepsValue, state.MonitorSteps.ListValue, heldMonitorSteps)
+        }
         requestDataMap["monitorSteps"] = monitorStepsValue
     }
     if !data.MonitoringInterval.IsUnknown() && !state.MonitoringInterval.IsUnknown() && !data.MonitoringInterval.Equal(state.MonitoringInterval) {
@@ -5050,6 +5264,9 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     }
     if !data.KeepResponseContent.IsUnknown() && !state.KeepResponseContent.IsUnknown() && !data.KeepResponseContent.Equal(state.KeepResponseContent) {
         requestDataMap["keepResponseContent"] = data.KeepResponseContent.ValueBool()
+    }
+    if !data.KeepMonitoringDuringIncidents.IsUnknown() && !state.KeepMonitoringDuringIncidents.IsUnknown() && !data.KeepMonitoringDuringIncidents.Equal(state.KeepMonitoringDuringIncidents) {
+        requestDataMap["keepMonitoringDuringIncidents"] = data.KeepMonitoringDuringIncidents.ValueBool()
     }
     if !data.IncomingEmailCustomLocalPart.IsUnknown() && !state.IncomingEmailCustomLocalPart.IsUnknown() && !data.IncomingEmailCustomLocalPart.Equal(state.IncomingEmailCustomLocalPart) {
         requestDataMap["incomingEmailCustomLocalPart"] = data.IncomingEmailCustomLocalPart.ValueString()
@@ -5096,6 +5313,7 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "cephClusters": true,
@@ -5114,6 +5332,7 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "customFields": true,
         "disableActiveMonitoring": true,
         "keepResponseContent": true,
+        "keepMonitoringDuringIncidents": true,
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
@@ -5128,6 +5347,7 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
+        "createdFromMonitorTemplateId": true,
         "autoProvisionedNetworkDeviceId": true,
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
@@ -5536,6 +5756,38 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -6100,6 +6352,9 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["keepResponseContent"].(bool); ok {
         data.KeepResponseContent = types.BoolValue(val)
     }
+    if val, ok := dataMap["keepMonitoringDuringIncidents"].(bool); ok {
+        data.KeepMonitoringDuringIncidents = types.BoolValue(val)
+    }
     data.MinimumProbeAgreement = NumberFromAPI(data.MinimumProbeAgreement, dataMap["minimumProbeAgreement"])
     if obj, ok := dataMap["incomingEmailCustomLocalPart"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -6540,6 +6795,50 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
+    }
+    if obj, ok := dataMap["createdFromMonitorTemplateId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdFromMonitorTemplateId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdFromMonitorTemplateId"].(string); ok {
+        data.CreatedFromMonitorTemplateId = types.StringValue(val)
+    } else {
+        data.CreatedFromMonitorTemplateId = types.StringNull()
     }
     if obj, ok := dataMap["autoProvisionedNetworkDeviceId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7207,6 +7506,9 @@ func (r *MonitorResource) keepPlannedValues(data *MonitorResourceModel, plan *Mo
     if config.ProxmoxClusters.IsNull() && !plan.ProxmoxClusters.IsUnknown() {
         data.ProxmoxClusters = plan.ProxmoxClusters
     }
+    if config.XcpNgPools.IsNull() && !plan.XcpNgPools.IsUnknown() {
+        data.XcpNgPools = plan.XcpNgPools
+    }
     if config.OpenStackClouds.IsNull() && !plan.OpenStackClouds.IsUnknown() {
         data.OpenStackClouds = plan.OpenStackClouds
     }
@@ -7257,6 +7559,9 @@ func (r *MonitorResource) keepPlannedValues(data *MonitorResourceModel, plan *Mo
     }
     if config.KeepResponseContent.IsNull() && !plan.KeepResponseContent.IsUnknown() {
         data.KeepResponseContent = plan.KeepResponseContent
+    }
+    if config.KeepMonitoringDuringIncidents.IsNull() && !plan.KeepMonitoringDuringIncidents.IsUnknown() {
+        data.KeepMonitoringDuringIncidents = plan.KeepMonitoringDuringIncidents
     }
     if config.MinimumProbeAgreement.IsNull() && !plan.MinimumProbeAgreement.IsUnknown() {
         data.MinimumProbeAgreement = plan.MinimumProbeAgreement

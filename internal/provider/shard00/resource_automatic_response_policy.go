@@ -292,6 +292,9 @@ func (r *AutomaticResponsePolicyResource) Configure(ctx context.Context, req res
 
 
 func (r *AutomaticResponsePolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_automatic_response_policy")
+
     var data AutomaticResponsePolicyResourceModel
 
     // Read Terraform plan data into the model
@@ -2178,6 +2181,9 @@ func (r *AutomaticResponsePolicyResource) Read(ctx context.Context, req resource
 }
 
 func (r *AutomaticResponsePolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_automatic_response_policy")
+
     var data AutomaticResponsePolicyResourceModel
     var state AutomaticResponsePolicyResourceModel
 

@@ -203,6 +203,9 @@ func (r *KubernetesClusterUserOwnerResource) Configure(ctx context.Context, req 
 
 
 func (r *KubernetesClusterUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_kubernetes_cluster_user_owner")
+
     var data KubernetesClusterUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *KubernetesClusterUserOwnerResource) Read(ctx context.Context, req resou
 }
 
 func (r *KubernetesClusterUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_kubernetes_cluster_user_owner")
+
     var data KubernetesClusterUserOwnerResourceModel
     var state KubernetesClusterUserOwnerResourceModel
 

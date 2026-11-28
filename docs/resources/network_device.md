@@ -53,6 +53,7 @@ resource "oneuptime_network_device" "example" {
 - `snmp_v3_auth` (String, Sensitive) Deprecated: SNMP v3 auth is now stored in the snmpV3* columns below. Retained for reading legacy devices. Its authKey and privKey are kept encrypted at rest. A JSON value: write it with `jsonencode()`.
 - `snmp_v3_auth_key` (String, Sensitive) SNMP v3 authentication passphrase. Kept encrypted at rest.
 - `snmp_v3_auth_protocol` (String) SNMP v3 authentication protocol: MD5, SHA, SHA256, or SHA512.
+- `snmp_v3_context_name` (String) SNMPv3 context the device is polled in, such as VF:128 for a Brocade logical switch. Empty for the agent's default context.
 - `snmp_v3_priv_key` (String, Sensitive) SNMP v3 privacy (encryption) passphrase. Kept encrypted at rest.
 - `snmp_v3_priv_protocol` (String) SNMP v3 privacy (encryption) protocol: DES, AES, or AES256.
 - `snmp_v3_security_level` (String) SNMP v3 security level: noAuthNoPriv, authNoPriv, or authPriv.
@@ -100,6 +101,7 @@ resource "oneuptime_network_device" "example" {
 - `rule_assigned_name` (String) The name a naming rule gave this device. While the device is still called exactly this, applying the naming rules again may rename it when the rules change. Rename the device yourself and the naming rules leave it alone unless you choose to rename it.
 - `serial_number` (String) Chassis serial number from ENTITY-MIB (entPhysicalSerialNum). Managed by the probe.
 - `slug` (String) Friendly globally unique name for your object.
+- `snmp_engine_id` (String) The SNMP engine ID the device's agent answered with when it was last polled over SNMPv3, as hex. Tells apart devices that send SNMPv3 traps from one address. Set by OneUptime.
 - `snmp_table_snapshot` (String) The rows of every SNMP table collected on the last successful walk - tunnels, radios, neighbours and so on - with their values. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `software_version` (String) Operating system / software revision from ENTITY-MIB (entPhysicalSoftwareRev). Managed by the probe.
 - `sys_contact` (String) System contact (sysContact) enriched from SNMP walks of this device.

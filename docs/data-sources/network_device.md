@@ -70,8 +70,10 @@ data "oneuptime_network_device" "by_id" {
 - `site_id` (String) ID of the Network Site this network device belongs to. The ID of a `oneuptime_network_site`.
 - `slug` (String) Friendly globally unique name for your object.
 - `snmp_credential_profile_id` (String) ID of the SNMP Credential Profile this device is walked with. The ID of a `oneuptime_snmp_credential_profile`.
+- `snmp_engine_id` (String) The SNMP engine ID the device's agent answered with when it was last polled over SNMPv3, as hex. Tells apart devices that send SNMPv3 traps from one address. Set by OneUptime.
 - `snmp_port` (Number) UDP port used for SNMP polling.
 - `snmp_v3_auth_protocol` (String) SNMP v3 authentication protocol: MD5, SHA, SHA256, or SHA512.
+- `snmp_v3_context_name` (String) SNMPv3 context the device is polled in, such as VF:128 for a Brocade logical switch. Empty for the agent's default context.
 - `snmp_v3_priv_protocol` (String) SNMP v3 privacy (encryption) protocol: DES, AES, or AES256.
 - `snmp_v3_security_level` (String) SNMP v3 security level: noAuthNoPriv, authNoPriv, or authPriv.
 - `snmp_v3_username` (String) Security name (username) used for SNMP v3 polling.

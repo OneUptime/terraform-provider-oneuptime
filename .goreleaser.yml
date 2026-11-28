@@ -10,6 +10,9 @@ env:
 builds:
   - binary: terraform-provider-oneuptime
     main: ./
+    # The binary's time is the commit's, not the build's: the same commit
+    # builds the same zip.
+    mod_timestamp: "{{ .CommitTimestamp }}"
     goos:
       - darwin
       - linux
@@ -42,6 +45,17 @@ archives:
   - formats:
       - zip
     name_template: "terraform-provider-oneuptime_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Beside the binary, with the commit's time too: from the disk they bring
+    # when they were checked out.
+    files:
+      - src: LICENSE
+        info:
+          mtime: "{{ .CommitDate }}"
+          mode: 0644
+      - src: README.md
+        info:
+          mtime: "{{ .CommitDate }}"
+          mode: 0644
 
 checksum:
   name_template: "terraform-provider-oneuptime_{{ .Version }}_SHA256SUMS"

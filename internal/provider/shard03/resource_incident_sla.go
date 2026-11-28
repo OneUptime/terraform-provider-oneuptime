@@ -237,6 +237,9 @@ func (r *IncidentSlaResource) Configure(ctx context.Context, req resource.Config
 
 
 func (r *IncidentSlaResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_sla")
+
     var data IncidentSlaResourceModel
 
     // Read Terraform plan data into the model
@@ -1516,6 +1519,9 @@ func (r *IncidentSlaResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *IncidentSlaResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_sla")
+
     var data IncidentSlaResourceModel
     var state IncidentSlaResourceModel
 

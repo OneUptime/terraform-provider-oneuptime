@@ -240,6 +240,9 @@ func (r *CollectorConfigResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *CollectorConfigResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_collector_config")
+
     var data CollectorConfigResourceModel
 
     // Read Terraform plan data into the model
@@ -1604,6 +1607,9 @@ func (r *CollectorConfigResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *CollectorConfigResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_collector_config")
+
     var data CollectorConfigResourceModel
     var state CollectorConfigResourceModel
 

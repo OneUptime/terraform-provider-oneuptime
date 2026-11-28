@@ -239,6 +239,9 @@ func (r *DatabaseFeedResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *DatabaseFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_database_feed")
+
     var data DatabaseFeedResourceModel
 
     // Read Terraform plan data into the model

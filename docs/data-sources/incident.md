@@ -53,6 +53,7 @@ data "oneuptime_incident" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `notify_subscribers_on_postmortem_published` (Boolean) Should subscribers be notified when the postmortem is published?
+- `pause_monitoring` (Boolean) Whether this incident, declared by hand, pauses the checks of its monitors until it is resolved. Monitors set to keep monitoring during incidents are never paused, and incidents OneUptime declares pause nothing.
 - `postmortem_note` (String) Document the postmortem summary for this incident.
 - `postmortem_status_id` (String) ID of the incident's postmortem status. Left out on create, the postmortem starts in the project's not started status - or its draft status when the incident is created with a postmortem note, its completed status when that note is published on a status page. The ID of a `oneuptime_postmortem_status`.
 - `remediation_notes` (String) Notes on how to remediate this incident. This is in markdown.
@@ -112,3 +113,4 @@ data "oneuptime_incident" "by_id" {
 - `telemetry_query` (String) Telemetry query for this incident. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this incident. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools affected by this incident. IDs of `oneuptime_xcp_ng_pool` resources.

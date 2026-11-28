@@ -85,3 +85,4 @@ data "oneuptime_scheduled_maintenance_event" "by_id" {
 - `storage_arrays` (Set of String) List of storage arrays affected by this event. IDs of `oneuptime_storage_array` resources.
 - `updated_at` (String) Date and Time when the object was updated.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this event. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools affected by this event. IDs of `oneuptime_xcp_ng_pool` resources.

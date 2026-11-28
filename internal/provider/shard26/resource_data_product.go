@@ -316,6 +316,9 @@ func (r *DataProductResource) Configure(ctx context.Context, req resource.Config
 
 
 func (r *DataProductResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_product")
+
     var data DataProductResourceModel
 
     // Read Terraform plan data into the model
@@ -2331,6 +2334,9 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_product")
+
     var data DataProductResourceModel
     var state DataProductResourceModel
 

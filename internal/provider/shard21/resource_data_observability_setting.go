@@ -193,6 +193,9 @@ func (r *DataObservabilitySettingResource) Configure(ctx context.Context, req re
 
 
 func (r *DataObservabilitySettingResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_observability_setting")
+
     var data DataObservabilitySettingResourceModel
 
     // Read Terraform plan data into the model
@@ -954,6 +957,9 @@ func (r *DataObservabilitySettingResource) Read(ctx context.Context, req resourc
 }
 
 func (r *DataObservabilitySettingResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_observability_setting")
+
     var data DataObservabilitySettingResourceModel
     var state DataObservabilitySettingResourceModel
 

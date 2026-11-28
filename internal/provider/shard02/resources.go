@@ -9,19 +9,19 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard02", []OrderedResource{
-        {Order: 59, New: NewPipelineUserOwnerResource},
-        {Order: 96, New: NewUserOverrideResource},
-        {Order: 158, New: NewAlertEpisodeLabelRuleResource},
-        {Order: 224, New: NewCephClusterOwnerRuleResource},
-        {Order: 238, New: NewDomainResource},
-        {Order: 262, New: NewRunbookResource},
-        {Order: 321, New: NewAiAgentResource},
-        {Order: 325, New: NewAiConversationResource},
-        {Order: 361, New: NewVcenterFeedResource},
-        {Order: 385, New: NewNetworkSiteResource},
-        {Order: 427, New: NewHostUserOwnerResource},
-        {Order: 475, New: NewVcenterFeedLegacyResource},
+        {Order: 60, New: NewPipelineUserOwnerResource},
+        {Order: 97, New: NewUserOverrideResource},
+        {Order: 159, New: NewAlertEpisodeLabelRuleResource},
+        {Order: 225, New: NewCephClusterOwnerRuleResource},
+        {Order: 242, New: NewDomainResource},
+        {Order: 266, New: NewRunbookResource},
+        {Order: 325, New: NewAiAgentResource},
+        {Order: 329, New: NewAiConversationResource},
+        {Order: 366, New: NewVcenterFeedResource},
+        {Order: 390, New: NewNetworkSiteResource},
+        {Order: 435, New: NewHostUserOwnerResource},
+        {Order: 492, New: NewVcenterFeedLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 361, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
+        {Order: 366, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
     })
 }

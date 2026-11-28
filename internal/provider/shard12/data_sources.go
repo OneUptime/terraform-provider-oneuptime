@@ -11,13 +11,15 @@ func init() {
     RegisterDataSources("shard12", []OrderedDataSource{
         {Order: 15, New: NewMetricSavedViewDataSource},
         {Order: 38, New: NewSecurityCasePriorityDataSource},
-        {Order: 75, New: NewDataReconciliationDataSource},
-        {Order: 209, New: NewIncidentEpisodeOnCallRuleDataSource},
-        {Order: 219, New: NewScheduledMaintenanceMeasurementDataSource},
-        {Order: 314, New: NewStatusPageSsoDataSource},
-        {Order: 356, New: NewIncomingCallPolicyTeamOwnerDataSource},
-        {Order: 388, New: NewSourceMapDataSource},
-        {Order: 397, New: NewDashboardSsoDataSource},
-        {Order: 487, New: NewHostUserOwnerDataSource},
+        {Order: 76, New: NewDataReconciliationDataSource},
+        {Order: 210, New: NewIncidentEpisodeOnCallRuleDataSource},
+        {Order: 220, New: NewScheduledMaintenanceMeasurementDataSource},
+        {Order: 318, New: NewStatusPageSsoDataSource},
+        {Order: 360, New: NewIncomingCallPolicyTeamOwnerDataSource},
+        {Order: 392, New: NewSourceMapDataSource},
+        {Order: 401, New: NewDashboardSsoDataSource},
+        {Order: 495, New: NewHostUserOwnerDataSource},
+        {Order: 516, New: NewCloudCostSettingDataSource},
+        {Order: 518, New: NewCloudSavingsActionDataSource},
     }, nil)
 }

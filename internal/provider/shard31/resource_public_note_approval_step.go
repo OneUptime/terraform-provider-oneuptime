@@ -238,6 +238,9 @@ func (r *PublicNoteApprovalStepResource) Configure(ctx context.Context, req reso
 
 
 func (r *PublicNoteApprovalStepResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_public_note_approval_step")
+
     var data PublicNoteApprovalStepResourceModel
 
     // Read Terraform plan data into the model
@@ -1404,6 +1407,9 @@ func (r *PublicNoteApprovalStepResource) Read(ctx context.Context, req resource.
 }
 
 func (r *PublicNoteApprovalStepResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_public_note_approval_step")
+
     var data PublicNoteApprovalStepResourceModel
     var state PublicNoteApprovalStepResourceModel
 

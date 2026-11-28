@@ -241,6 +241,9 @@ func (r *EscalationRuleUserResource) Configure(ctx context.Context, req resource
 
 
 func (r *EscalationRuleUserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_escalation_rule_user")
+
     var data EscalationRuleUserResourceModel
 
     // Read Terraform plan data into the model
@@ -1368,6 +1371,9 @@ func (r *EscalationRuleUserResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *EscalationRuleUserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_escalation_rule_user")
+
     var data EscalationRuleUserResourceModel
     var state EscalationRuleUserResourceModel
 

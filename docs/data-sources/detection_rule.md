@@ -55,6 +55,7 @@ data "oneuptime_detection_rule" "by_id" {
 
 ### Read-Only
 
+- `added_by_one_uptime_at` (String) When OneUptime added this rule on its own: a new recommended rule, added on upgrade to a project that had every other recommended rule on. Empty for a rule a person, an API key or a workflow added.
 - `created_at` (String) Date and Time when the object was created.
 - `evaluating_until` (String) While the detection engine records what a run found: the end of the events that run judged. Null when no run is recording.
 - `last_evaluated_at` (String) When the detection engine last evaluated this rule. Null means it has never run.

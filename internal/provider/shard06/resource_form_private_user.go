@@ -207,6 +207,9 @@ func (r *FormPrivateUserResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *FormPrivateUserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_form_private_user")
+
     var data FormPrivateUserResourceModel
 
     // Read Terraform plan data into the model
@@ -1247,6 +1250,9 @@ func (r *FormPrivateUserResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *FormPrivateUserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_form_private_user")
+
     var data FormPrivateUserResourceModel
     var state FormPrivateUserResourceModel
 

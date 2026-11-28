@@ -297,6 +297,9 @@ func (r *SecurityCasePriorityResource) Configure(ctx context.Context, req resour
 
 
 func (r *SecurityCasePriorityResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_priority")
+
     var data SecurityCasePriorityResourceModel
 
     // Read Terraform plan data into the model
@@ -1709,6 +1712,9 @@ func (r *SecurityCasePriorityResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *SecurityCasePriorityResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_priority")
+
     var data SecurityCasePriorityResourceModel
     var state SecurityCasePriorityResourceModel
 

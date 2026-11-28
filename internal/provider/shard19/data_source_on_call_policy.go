@@ -50,6 +50,7 @@ type OnCallPolicyDataSourceModel struct {
     RepeatPolicyIfNoOneAcknowledges types.Bool `tfsdk:"repeat_policy_if_no_one_acknowledges"`
     RepeatPolicyIfNoOneAcknowledgesNoOfTimes types.Number `tfsdk:"repeat_policy_if_no_one_acknowledges_no_of_times"`
     AcknowledgementTimeoutInMinutes types.Number `tfsdk:"acknowledgement_timeout_in_minutes"`
+    IncidentRoleId types.String `tfsdk:"incident_role_id"`
     CustomFields types.String `tfsdk:"custom_fields"`
 }
 
@@ -165,6 +166,12 @@ func (d *OnCallPolicyDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
+            "incident_role_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the incident role given to everybody this policy pages about an incident or an incident episode. Empty: no role. The ID of a `oneuptime_incident_role`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_incident_role"),
+            },
             "custom_fields": schema.StringAttribute{
                 MarkdownDescription: "Custom Fields on this resource. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
@@ -264,6 +271,10 @@ func (d *OnCallPolicyDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["acknowledgementTimeoutInMinutes"] = LookupNumber(data.AcknowledgementTimeoutInMinutes)
         filterNames = append(filterNames, "acknowledgement_timeout_in_minutes = "+data.AcknowledgementTimeoutInMinutes.ValueBigFloat().String())
     }
+    if !data.IncidentRoleId.IsNull() && !data.IncidentRoleId.IsUnknown() {
+        filters["incidentRoleId"] = data.IncidentRoleId.ValueString()
+        filterNames = append(filterNames, "incident_role_id = "+fmt.Sprintf("%q", data.IncidentRoleId.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -301,6 +312,7 @@ func (d *OnCallPolicyDataSource) Read(ctx context.Context, req datasource.ReadRe
         "repeatPolicyIfNoOneAcknowledges": true,
         "repeatPolicyIfNoOneAcknowledgesNoOfTimes": true,
         "acknowledgementTimeoutInMinutes": true,
+        "incidentRoleId": true,
         "customFields": true,
         "_id": true,
     }
@@ -783,6 +795,30 @@ func (d *OnCallPolicyDataSource) Read(ctx context.Context, req datasource.ReadRe
     }
     data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes = NumberFromAPI(data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes, item["repeatPolicyIfNoOneAcknowledgesNoOfTimes"])
     data.AcknowledgementTimeoutInMinutes = NumberFromAPI(data.AcknowledgementTimeoutInMinutes, item["acknowledgementTimeoutInMinutes"])
+    if obj, ok := item["incidentRoleId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if arr, ok := item["incidentRoleId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if val, ok := item["incidentRoleId"].(string); ok {
+        data.IncidentRoleId = types.StringValue(val)
+    } else {
+        data.IncidentRoleId = types.StringNull()
+    }
     if obj, ok := item["customFields"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CustomFields = types.StringValue(val)

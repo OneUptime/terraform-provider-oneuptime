@@ -225,6 +225,9 @@ func (r *AlertCustomFieldResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *AlertCustomFieldResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_custom_field")
+
     var data AlertCustomFieldResourceModel
 
     // Read Terraform plan data into the model
@@ -1605,6 +1608,9 @@ func (r *AlertCustomFieldResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *AlertCustomFieldResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_custom_field")
+
     var data AlertCustomFieldResourceModel
     var state AlertCustomFieldResourceModel
 

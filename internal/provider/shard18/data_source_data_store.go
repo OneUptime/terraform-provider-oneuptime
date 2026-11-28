@@ -90,6 +90,9 @@ type DataStoreDataSourceModel struct {
     TableHealthAssetCount types.Number `tfsdk:"table_health_asset_count"`
     TableHealthSkippedTables types.String `tfsdk:"table_health_skipped_tables"`
     NewPersonalDataColumns types.String `tfsdk:"new_personal_data_columns"`
+    TableHealthRemovedAt types.String `tfsdk:"table_health_removed_at"`
+    TableHealthDatabaseServerId types.String `tfsdk:"table_health_database_server_id"`
+    TableHealthDatabaseName types.String `tfsdk:"table_health_database_name"`
     FindingCount types.Number `tfsdk:"finding_count"`
     OpenIssueCount types.Number `tfsdk:"open_issue_count"`
     HighestIssueSeverity types.String `tfsdk:"highest_issue_severity"`
@@ -403,6 +406,21 @@ func (d *DataStoreDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 MarkdownDescription: "Columns added lately whose names say they hold personal data, as a collection saw them appear. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
+            "table_health_removed_at": schema.StringAttribute{
+                MarkdownDescription: "When the database was removed from Data Observability. Data Security keeps it, with its connection and what its scans found.",
+                Computed: true,
+            },
+            "table_health_database_server_id": schema.StringAttribute{
+                MarkdownDescription: "The database server whose Database Agent reads this database for Data Observability. The ID of a `oneuptime_database`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_database"),
+            },
+            "table_health_database_name": schema.StringAttribute{
+                MarkdownDescription: "The database on that server the Database Agent reads for Data Observability.",
+                Optional: true,
+                Computed: true,
+            },
             "finding_count": schema.NumberAttribute{
                 MarkdownDescription: "How many data types were found at how many locations.",
                 Optional: true,
@@ -650,6 +668,14 @@ func (d *DataStoreDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["tableHealthAssetCount"] = LookupNumber(data.TableHealthAssetCount)
         filterNames = append(filterNames, "table_health_asset_count = "+data.TableHealthAssetCount.ValueBigFloat().String())
     }
+    if !data.TableHealthDatabaseServerId.IsNull() && !data.TableHealthDatabaseServerId.IsUnknown() {
+        filters["tableHealthDatabaseServerId"] = data.TableHealthDatabaseServerId.ValueString()
+        filterNames = append(filterNames, "table_health_database_server_id = "+fmt.Sprintf("%q", data.TableHealthDatabaseServerId.ValueString()))
+    }
+    if !data.TableHealthDatabaseName.IsNull() && !data.TableHealthDatabaseName.IsUnknown() {
+        filters["tableHealthDatabaseName"] = data.TableHealthDatabaseName.ValueString()
+        filterNames = append(filterNames, "table_health_database_name = "+fmt.Sprintf("%q", data.TableHealthDatabaseName.ValueString()))
+    }
     if !data.FindingCount.IsNull() && !data.FindingCount.IsUnknown() {
         filters["findingCount"] = LookupNumber(data.FindingCount)
         filterNames = append(filterNames, "finding_count = "+data.FindingCount.ValueBigFloat().String())
@@ -751,6 +777,9 @@ func (d *DataStoreDataSource) Read(ctx context.Context, req datasource.ReadReque
         "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
+        "tableHealthRemovedAt": true,
+        "tableHealthDatabaseServerId": true,
+        "tableHealthDatabaseName": true,
         "findingCount": true,
         "openIssueCount": true,
         "highestIssueSeverity": true,
@@ -2116,6 +2145,78 @@ func (d *DataStoreDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.NewPersonalDataColumns = types.StringValue(val)
     } else {
         data.NewPersonalDataColumns = types.StringNull()
+    }
+    if obj, ok := item["tableHealthRemovedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthRemovedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TableHealthRemovedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TableHealthRemovedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TableHealthRemovedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthRemovedAt = types.StringNull()
+        }
+    } else if arr, ok := item["tableHealthRemovedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TableHealthRemovedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthRemovedAt = types.StringNull()
+        }
+    } else if val, ok := item["tableHealthRemovedAt"].(string); ok {
+        data.TableHealthRemovedAt = types.StringValue(val)
+    } else {
+        data.TableHealthRemovedAt = types.StringNull()
+    }
+    if obj, ok := item["tableHealthDatabaseServerId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TableHealthDatabaseServerId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TableHealthDatabaseServerId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if arr, ok := item["tableHealthDatabaseServerId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TableHealthDatabaseServerId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseServerId = types.StringNull()
+        }
+    } else if val, ok := item["tableHealthDatabaseServerId"].(string); ok {
+        data.TableHealthDatabaseServerId = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseServerId = types.StringNull()
+    }
+    if obj, ok := item["tableHealthDatabaseName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TableHealthDatabaseName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TableHealthDatabaseName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if arr, ok := item["tableHealthDatabaseName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TableHealthDatabaseName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TableHealthDatabaseName = types.StringNull()
+        }
+    } else if val, ok := item["tableHealthDatabaseName"].(string); ok {
+        data.TableHealthDatabaseName = types.StringValue(val)
+    } else {
+        data.TableHealthDatabaseName = types.StringNull()
     }
     data.FindingCount = NumberFromAPI(data.FindingCount, item["findingCount"])
     data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, item["openIssueCount"])

@@ -31,7 +31,9 @@ data "oneuptime_network_interface" "by_id" {
 - `alias` (String) Interface alias (ifAlias) from SNMP.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
+- `down_reason` (String) Why the port is down, in the switch's own words: No light, SFP not present, Link failure or not-connected. Empty while it is up.
 - `errors_per_second` (Number) Error rate (in + out errors per second) computed from SNMP counters between two polls. Written again when errors start or stop, when it moves by a tenth or more, and at least every 15 minutes.
+- `fibre_channel_port_type` (String) What a Fibre Channel port is to the fabric, as the SAN switch reports it: E (an inter-switch link), F (a host or an array), N and the rest. Kept while the port is down.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `in_rate_mbps` (Number) Inbound throughput in Mbps, computed from SNMP counters between two polls. Written again when it moves by a tenth or more (and by more than 1% of the link speed), and at least every 15 minutes.
 - `interface_index` (Number) SNMP ifIndex of this interface on the device.

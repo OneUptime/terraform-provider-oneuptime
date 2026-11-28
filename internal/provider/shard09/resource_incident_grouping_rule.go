@@ -643,6 +643,9 @@ func (r *IncidentGroupingRuleResource) Configure(ctx context.Context, req resour
 
 
 func (r *IncidentGroupingRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_grouping_rule")
+
     var data IncidentGroupingRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -3698,6 +3701,9 @@ func (r *IncidentGroupingRuleResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *IncidentGroupingRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_grouping_rule")
+
     var data IncidentGroupingRuleResourceModel
     var state IncidentGroupingRuleResourceModel
 

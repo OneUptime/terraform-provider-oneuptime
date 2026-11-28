@@ -403,6 +403,9 @@ func (r *ThreatIntelFeedResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *ThreatIntelFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_threat_intel_feed")
+
     var data ThreatIntelFeedResourceModel
 
     // Read Terraform plan data into the model
@@ -2759,6 +2762,9 @@ func (r *ThreatIntelFeedResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *ThreatIntelFeedResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_threat_intel_feed")
+
     var data ThreatIntelFeedResourceModel
     var state ThreatIntelFeedResourceModel
 

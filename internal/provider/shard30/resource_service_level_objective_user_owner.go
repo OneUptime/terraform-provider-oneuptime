@@ -203,6 +203,9 @@ func (r *ServiceLevelObjectiveUserOwnerResource) Configure(ctx context.Context, 
 
 
 func (r *ServiceLevelObjectiveUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_service_level_objective_user_owner")
+
     var data ServiceLevelObjectiveUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *ServiceLevelObjectiveUserOwnerResource) Read(ctx context.Context, req r
 }
 
 func (r *ServiceLevelObjectiveUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_service_level_objective_user_owner")
+
     var data ServiceLevelObjectiveUserOwnerResourceModel
     var state ServiceLevelObjectiveUserOwnerResourceModel
 

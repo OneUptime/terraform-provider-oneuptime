@@ -237,6 +237,9 @@ func (r *IotFleetUserOwnerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *IotFleetUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_iot_fleet_user_owner")
+
     var data IotFleetUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1279,6 +1282,9 @@ func (r *IotFleetUserOwnerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *IotFleetUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_iot_fleet_user_owner")
+
     var data IotFleetUserOwnerResourceModel
     var state IotFleetUserOwnerResourceModel
 

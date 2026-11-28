@@ -522,6 +522,9 @@ func (r *SloBurnRateRuleResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *SloBurnRateRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_burn_rate_rule")
+
     var data SloBurnRateRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -3065,6 +3068,9 @@ func (r *SloBurnRateRuleResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *SloBurnRateRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_burn_rate_rule")
+
     var data SloBurnRateRuleResourceModel
     var state SloBurnRateRuleResourceModel
 

@@ -382,6 +382,9 @@ func (r *CephClusterResource) Configure(ctx context.Context, req resource.Config
 
 
 func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ceph_cluster")
+
     var data CephClusterResourceModel
 
     // Read Terraform plan data into the model
@@ -2547,6 +2550,9 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ceph_cluster")
+
     var data CephClusterResourceModel
     var state CephClusterResourceModel
 

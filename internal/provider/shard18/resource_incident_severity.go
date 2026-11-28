@@ -232,6 +232,9 @@ func (r *IncidentSeverityResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *IncidentSeverityResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_severity")
+
     var data IncidentSeverityResourceModel
 
     // Read Terraform plan data into the model
@@ -1555,6 +1558,9 @@ func (r *IncidentSeverityResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *IncidentSeverityResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_severity")
+
     var data IncidentSeverityResourceModel
     var state IncidentSeverityResourceModel
 

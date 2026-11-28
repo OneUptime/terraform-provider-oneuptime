@@ -383,6 +383,9 @@ func (r *AiAgentTaskPullRequestResource) Configure(ctx context.Context, req reso
 
 
 func (r *AiAgentTaskPullRequestResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_agent_task_pull_request")
+
     var data AiAgentTaskPullRequestResourceModel
 
     // Read Terraform plan data into the model
@@ -3418,6 +3421,9 @@ func (r *AiAgentTaskPullRequestResource) Read(ctx context.Context, req resource.
 }
 
 func (r *AiAgentTaskPullRequestResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_agent_task_pull_request")
+
     var data AiAgentTaskPullRequestResourceModel
     var state AiAgentTaskPullRequestResourceModel
 

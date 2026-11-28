@@ -310,6 +310,9 @@ func (r *RunbookResource) Configure(ctx context.Context, req resource.ConfigureR
 
 
 func (r *RunbookResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_runbook")
+
     var data RunbookResourceModel
 
     // Read Terraform plan data into the model
@@ -2034,6 +2037,9 @@ func (r *RunbookResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *RunbookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_runbook")
+
     var data RunbookResourceModel
     var state RunbookResourceModel
 

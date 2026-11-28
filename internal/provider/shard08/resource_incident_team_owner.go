@@ -189,6 +189,9 @@ func (r *IncidentTeamOwnerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *IncidentTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_team_owner")
+
     var data IncidentTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1194,6 +1197,9 @@ func (r *IncidentTeamOwnerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *IncidentTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_team_owner")
+
     var data IncidentTeamOwnerResourceModel
     var state IncidentTeamOwnerResourceModel
 

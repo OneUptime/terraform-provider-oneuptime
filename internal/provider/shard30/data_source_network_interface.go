@@ -51,6 +51,8 @@ type NetworkInterfaceDataSourceModel struct {
     OutRateMbps types.Number `tfsdk:"out_rate_mbps"`
     UtilizationPercent types.Number `tfsdk:"utilization_percent"`
     ErrorsPerSecond types.Number `tfsdk:"errors_per_second"`
+    FibreChannelPortType types.String `tfsdk:"fibre_channel_port_type"`
+    DownReason types.String `tfsdk:"down_reason"`
     LastSeenAt types.String `tfsdk:"last_seen_at"`
 }
 
@@ -181,6 +183,16 @@ func (d *NetworkInterfaceDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
+            "fibre_channel_port_type": schema.StringAttribute{
+                MarkdownDescription: "What a Fibre Channel port is to the fabric, as the SAN switch reports it: E (an inter-switch link), F (a host or an array), N and the rest. Kept while the port is down.",
+                Optional: true,
+                Computed: true,
+            },
+            "down_reason": schema.StringAttribute{
+                MarkdownDescription: "Why the port is down, in the switch's own words: No light, SFP not present, Link failure or not-connected. Empty while it is up.",
+                Optional: true,
+                Computed: true,
+            },
             "last_seen_at": schema.StringAttribute{
                 MarkdownDescription: "When an SNMP walk last saw this interface, to within 15 minutes: a walk that finds an interface unchanged writes it again only every 15 minutes.",
                 Computed: true,
@@ -300,6 +312,14 @@ func (d *NetworkInterfaceDataSource) Read(ctx context.Context, req datasource.Re
         filters["errorsPerSecond"] = LookupNumber(data.ErrorsPerSecond)
         filterNames = append(filterNames, "errors_per_second = "+data.ErrorsPerSecond.ValueBigFloat().String())
     }
+    if !data.FibreChannelPortType.IsNull() && !data.FibreChannelPortType.IsUnknown() {
+        filters["fibreChannelPortType"] = data.FibreChannelPortType.ValueString()
+        filterNames = append(filterNames, "fibre_channel_port_type = "+fmt.Sprintf("%q", data.FibreChannelPortType.ValueString()))
+    }
+    if !data.DownReason.IsNull() && !data.DownReason.IsUnknown() {
+        filters["downReason"] = data.DownReason.ValueString()
+        filterNames = append(filterNames, "down_reason = "+fmt.Sprintf("%q", data.DownReason.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -340,6 +360,8 @@ func (d *NetworkInterfaceDataSource) Read(ctx context.Context, req datasource.Re
         "outRateMbps": true,
         "utilizationPercent": true,
         "errorsPerSecond": true,
+        "fibreChannelPortType": true,
+        "downReason": true,
         "lastSeenAt": true,
         "_id": true,
     }
@@ -760,6 +782,54 @@ func (d *NetworkInterfaceDataSource) Read(ctx context.Context, req datasource.Re
     data.OutRateMbps = NumberFromAPI(data.OutRateMbps, item["outRateMbps"])
     data.UtilizationPercent = NumberFromAPI(data.UtilizationPercent, item["utilizationPercent"])
     data.ErrorsPerSecond = NumberFromAPI(data.ErrorsPerSecond, item["errorsPerSecond"])
+    if obj, ok := item["fibreChannelPortType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FibreChannelPortType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FibreChannelPortType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FibreChannelPortType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FibreChannelPortType = types.StringValue(string(jsonBytes))
+        } else {
+            data.FibreChannelPortType = types.StringNull()
+        }
+    } else if arr, ok := item["fibreChannelPortType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FibreChannelPortType = types.StringValue(string(jsonBytes))
+        } else {
+            data.FibreChannelPortType = types.StringNull()
+        }
+    } else if val, ok := item["fibreChannelPortType"].(string); ok {
+        data.FibreChannelPortType = types.StringValue(val)
+    } else {
+        data.FibreChannelPortType = types.StringNull()
+    }
+    if obj, ok := item["downReason"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DownReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.DownReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.DownReason = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.DownReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.DownReason = types.StringNull()
+        }
+    } else if arr, ok := item["downReason"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.DownReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.DownReason = types.StringNull()
+        }
+    } else if val, ok := item["downReason"].(string); ok {
+        data.DownReason = types.StringValue(val)
+    } else {
+        data.DownReason = types.StringNull()
+    }
     if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastSeenAt = types.StringValue(val)

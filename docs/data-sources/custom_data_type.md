@@ -42,7 +42,7 @@ data "oneuptime_custom_data_type" "by_id" {
 - `name` (String) The data type's name, such as Employee ID.
 - `pattern` (String) A JavaScript regular expression for one value. Leave empty to find it from field names alone.
 - `requires_keyword` (Boolean) Count a value only when a keyword is nearby or the field's name hints at the type.
-- `sensitivity` (String) How sensitive it is: Restricted, Confidential, Internal or Public.
+- `sensitivity` (String) How sensitive it is.
 - `validator` (String) A checksum a value must pass: None, Luhn, Mod97 or Verhoeff.
 
 ### Read-Only

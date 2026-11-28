@@ -274,6 +274,9 @@ func (r *CloudConnectionResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *CloudConnectionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_cloud_connection")
+
     var data CloudConnectionResourceModel
 
     // Read Terraform plan data into the model
@@ -2027,6 +2030,9 @@ func (r *CloudConnectionResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *CloudConnectionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_cloud_connection")
+
     var data CloudConnectionResourceModel
     var state CloudConnectionResourceModel
 

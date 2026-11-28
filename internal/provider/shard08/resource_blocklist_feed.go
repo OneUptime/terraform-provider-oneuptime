@@ -271,6 +271,9 @@ func (r *BlocklistFeedResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_blocklist_feed")
+
     var data BlocklistFeedResourceModel
 
     // Read Terraform plan data into the model
@@ -1848,6 +1851,9 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_blocklist_feed")
+
     var data BlocklistFeedResourceModel
     var state BlocklistFeedResourceModel
 

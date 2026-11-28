@@ -269,6 +269,9 @@ func (r *SecurityPlaybookResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *SecurityPlaybookResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_playbook")
+
     var data SecurityPlaybookResourceModel
 
     // Read Terraform plan data into the model
@@ -1783,6 +1786,9 @@ func (r *SecurityPlaybookResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *SecurityPlaybookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_playbook")
+
     var data SecurityPlaybookResourceModel
     var state SecurityPlaybookResourceModel
 

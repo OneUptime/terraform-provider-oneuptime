@@ -189,6 +189,9 @@ func (r *DashboardTeamOwnerResource) Configure(ctx context.Context, req resource
 
 
 func (r *DashboardTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_team_owner")
+
     var data DashboardTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1194,6 +1197,9 @@ func (r *DashboardTeamOwnerResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *DashboardTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_team_owner")
+
     var data DashboardTeamOwnerResourceModel
     var state DashboardTeamOwnerResourceModel
 

@@ -152,7 +152,7 @@ func (d *DataReconciliationDataSource) Schema(ctx context.Context, req datasourc
                 Validators: RecordIDValidators("oneuptime_data_asset"),
             },
             "source_measure": schema.StringAttribute{
-                MarkdownDescription: "What is measured of the source table: Row Count, Sum, Distinct Count, or Custom SQL.",
+                MarkdownDescription: "What is measured of the source table.",
                 Optional: true,
                 Computed: true,
             },
@@ -184,7 +184,7 @@ func (d *DataReconciliationDataSource) Schema(ctx context.Context, req datasourc
                 Validators: RecordIDValidators("oneuptime_data_asset"),
             },
             "target_measure": schema.StringAttribute{
-                MarkdownDescription: "What is measured of the target table: Row Count, Sum, Distinct Count, or Custom SQL.",
+                MarkdownDescription: "What is measured of the target table.",
                 Optional: true,
                 Computed: true,
             },

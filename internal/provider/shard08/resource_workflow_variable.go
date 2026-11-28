@@ -326,6 +326,9 @@ func (r *WorkflowVariableResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *WorkflowVariableResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workflow_variable")
+
     var data WorkflowVariableResourceModel
 
     // Read Terraform plan data into the model
@@ -2262,6 +2265,9 @@ func (r *WorkflowVariableResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *WorkflowVariableResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workflow_variable")
+
     var data WorkflowVariableResourceModel
     var state WorkflowVariableResourceModel
 

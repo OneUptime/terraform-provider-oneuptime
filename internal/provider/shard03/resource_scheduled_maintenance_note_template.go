@@ -185,6 +185,9 @@ func (r *ScheduledMaintenanceNoteTemplateResource) Configure(ctx context.Context
 
 
 func (r *ScheduledMaintenanceNoteTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_note_template")
+
     var data ScheduledMaintenanceNoteTemplateResourceModel
 
     // Read Terraform plan data into the model
@@ -1286,6 +1289,9 @@ func (r *ScheduledMaintenanceNoteTemplateResource) Read(ctx context.Context, req
 }
 
 func (r *ScheduledMaintenanceNoteTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_note_template")
+
     var data ScheduledMaintenanceNoteTemplateResourceModel
     var state ScheduledMaintenanceNoteTemplateResourceModel
 

@@ -67,9 +67,12 @@ type ProbeResourceModel struct {
     ConnectionStatus types.String `tfsdk:"connection_status"`
     ChecksLateSince RFC3339Value `tfsdk:"checks_late_since"`
     ChecksLastLateAt RFC3339Value `tfsdk:"checks_last_late_at"`
+    ChecksLastLateDueAt RFC3339Value `tfsdk:"checks_last_late_due_at"`
     DevicePollsLateSince RFC3339Value `tfsdk:"device_polls_late_since"`
     DevicePollsLastLateAt RFC3339Value `tfsdk:"device_polls_last_late_at"`
+    DevicePollsLastLateDueAt RFC3339Value `tfsdk:"device_polls_last_late_due_at"`
     PacketCaptureCapability JSONSubsetValue `tfsdk:"packet_capture_capability"`
+    SnmpTrapReceiver JSONSubsetValue `tfsdk:"snmp_trap_receiver"`
 }
 
 func (r *ProbeResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -252,6 +255,11 @@ func (r *ProbeResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
+            "checks_last_late_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the longest-waiting of this probe's monitor checks was due, at the latest reading that found one waiting more than a minute past its check time: how far behind the probe is. Set by OneUptime.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
             "device_polls_late_since": schema.StringAttribute{
                 MarkdownDescription: "When the network devices this probe polls started waiting more than a minute past their poll time. Set by OneUptime; empty while they are polled on time.",
                 CustomType: RFC3339Type{},
@@ -262,8 +270,18 @@ func (r *ProbeResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
+            "device_polls_last_late_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the longest-waiting of the network device polls this probe does was due, at the latest reading that found one waiting more than a minute past its poll time: how far behind the probe is. Set by OneUptime.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
             "packet_capture_capability": schema.StringAttribute{
                 MarkdownDescription: "What the probe last reported about packet capture: whether it is turned on (PROBE_PACKET_CAPTURE_ENABLED on the probe), whether tcpdump is installed, the network interfaces it can capture on, and the limits its operator set. Managed by the probe. A JSON value: read it with `jsondecode()`.",
+                CustomType: JSONSubsetType{},
+                Computed: true,
+            },
+            "snmp_trap_receiver": schema.StringAttribute{
+                MarkdownDescription: "What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name. Managed by the probe. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
@@ -307,6 +325,9 @@ func (r *ProbeResource) Configure(ctx context.Context, req resource.ConfigureReq
 
 
 func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_probe")
+
     var data ProbeResourceModel
 
     // Read Terraform plan data into the model
@@ -433,9 +454,12 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         "connectionStatus": true,
         "checksLateSince": true,
         "checksLastLateAt": true,
+        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
         "devicePollsLastLateAt": true,
+        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
+        "snmpTrapReceiver": true,
         "_id": true,
     }
 
@@ -1287,6 +1311,17 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         data.ChecksLastLateAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ChecksLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.ChecksLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
+        data.ChecksLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.ChecksLastLateDueAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -1308,6 +1343,17 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         data.DevicePollsLastLateAt = NewRFC3339Value(val)
     } else {
         data.DevicePollsLastLateAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.DevicePollsLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
+        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -1352,6 +1398,50 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         data.PacketCaptureCapability = NewJSONSubsetValue(val)
     } else {
         data.PacketCaptureCapability = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["snmpTrapReceiver"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["snmpTrapReceiver"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["snmpTrapReceiver"].(string); ok {
+        data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+    } else {
+        data.SnmpTrapReceiver = NewJSONSubsetNull()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -1410,9 +1500,12 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "connectionStatus": true,
         "checksLateSince": true,
         "checksLastLateAt": true,
+        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
         "devicePollsLastLateAt": true,
+        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
+        "snmpTrapReceiver": true,
         "_id": true,
     }
 
@@ -2265,6 +2358,17 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.ChecksLastLateAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ChecksLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.ChecksLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
+        data.ChecksLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.ChecksLastLateDueAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -2286,6 +2390,17 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
         data.DevicePollsLastLateAt = NewRFC3339Value(val)
     } else {
         data.DevicePollsLastLateAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.DevicePollsLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
+        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -2331,6 +2446,50 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.PacketCaptureCapability = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["snmpTrapReceiver"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["snmpTrapReceiver"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["snmpTrapReceiver"].(string); ok {
+        data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+    } else {
+        data.SnmpTrapReceiver = NewJSONSubsetNull()
+    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2342,6 +2501,9 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
 }
 
 func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_probe")
+
     var data ProbeResourceModel
     var state ProbeResourceModel
 
@@ -2452,9 +2614,12 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "connectionStatus": true,
         "checksLateSince": true,
         "checksLastLateAt": true,
+        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
         "devicePollsLastLateAt": true,
+        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
+        "snmpTrapReceiver": true,
         "_id": true,
     }
 
@@ -3301,6 +3466,17 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.ChecksLastLateAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ChecksLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.ChecksLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
+        data.ChecksLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.ChecksLastLateDueAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -3322,6 +3498,17 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         data.DevicePollsLastLateAt = NewRFC3339Value(val)
     } else {
         data.DevicePollsLastLateAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+        } else {
+            data.DevicePollsLastLateDueAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
+        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
+    } else {
+        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -3366,6 +3553,50 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         data.PacketCaptureCapability = NewJSONSubsetValue(val)
     } else {
         data.PacketCaptureCapability = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["snmpTrapReceiver"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.SnmpTrapReceiver = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["snmpTrapReceiver"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpTrapReceiver = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["snmpTrapReceiver"].(string); ok {
+        data.SnmpTrapReceiver = NewJSONSubsetValue(val)
+    } else {
+        data.SnmpTrapReceiver = NewJSONSubsetNull()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

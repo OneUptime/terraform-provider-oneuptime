@@ -129,7 +129,7 @@ func (r *ExceptionResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("OpenTelemetry", "Monitor", "NetworkDevice", "Alert", "Incident", "ScheduledMaintenance", "ServiceLevelObjective", "Host", "DockerHost", "PodmanHost", "KubernetesCluster", "ProxmoxCluster", "OpenStackCloud", "CephCluster", "StorageArray", "DockerSwarmCluster", "VMwareVCenter", "IoTDevice", "ServerlessFunction", "CloudResource", "RealUserMonitor", "DatabaseServer", "DataStore", "DataPipeline", "DataProduct", "DataReconciliation", "DataBiConnection", "DeviceManagementConnection", "Unknown"),
+                    stringvalidator.OneOf("OpenTelemetry", "Monitor", "NetworkDevice", "Alert", "Incident", "ScheduledMaintenance", "ServiceLevelObjective", "Host", "DockerHost", "PodmanHost", "KubernetesCluster", "ProxmoxCluster", "OpenStackCloud", "CephCluster", "StorageArray", "DockerSwarmCluster", "VMwareVCenter", "XcpNgPool", "IoTDevice", "ServerlessFunction", "CloudResource", "RealUserMonitor", "DatabaseServer", "DataStore", "DataPipeline", "DataProduct", "DataReconciliation", "DataBiConnection", "DeviceManagementConnection", "Unknown"),
                 },
             },
             "message": schema.StringAttribute{
@@ -457,6 +457,9 @@ func (r *ExceptionResource) Configure(ctx context.Context, req resource.Configur
 
 
 func (r *ExceptionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_exception")
+
     var data ExceptionResourceModel
 
     // Read Terraform plan data into the model
@@ -3553,6 +3556,9 @@ func (r *ExceptionResource) Read(ctx context.Context, req resource.ReadRequest, 
 }
 
 func (r *ExceptionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_exception")
+
     var data ExceptionResourceModel
     var state ExceptionResourceModel
 

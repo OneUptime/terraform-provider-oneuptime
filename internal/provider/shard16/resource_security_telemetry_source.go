@@ -219,6 +219,9 @@ func (r *SecurityTelemetrySourceResource) Configure(ctx context.Context, req res
 
 
 func (r *SecurityTelemetrySourceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_telemetry_source")
+
     var data SecurityTelemetrySourceResourceModel
 
     // Read Terraform plan data into the model
@@ -1463,6 +1466,9 @@ func (r *SecurityTelemetrySourceResource) Read(ctx context.Context, req resource
 }
 
 func (r *SecurityTelemetrySourceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_telemetry_source")
+
     var data SecurityTelemetrySourceResourceModel
     var state SecurityTelemetrySourceResourceModel
 

@@ -291,6 +291,9 @@ func (r *DashboardOwnerRuleResource) Configure(ctx context.Context, req resource
 
 
 func (r *DashboardOwnerRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_owner_rule")
+
     var data DashboardOwnerRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1912,6 +1915,9 @@ func (r *DashboardOwnerRuleResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *DashboardOwnerRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_owner_rule")
+
     var data DashboardOwnerRuleResourceModel
     var state DashboardOwnerRuleResourceModel
 

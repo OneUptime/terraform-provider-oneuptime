@@ -223,6 +223,9 @@ func (r *AiAgentTeamOwnerResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *AiAgentTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_agent_team_owner")
+
     var data AiAgentTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1228,6 +1231,9 @@ func (r *AiAgentTeamOwnerResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *AiAgentTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_agent_team_owner")
+
     var data AiAgentTeamOwnerResourceModel
     var state AiAgentTeamOwnerResourceModel
 

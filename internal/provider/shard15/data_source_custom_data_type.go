@@ -123,7 +123,7 @@ func (d *CustomDataTypeDataSource) Schema(ctx context.Context, req datasource.Sc
                 Computed: true,
             },
             "sensitivity": schema.StringAttribute{
-                MarkdownDescription: "How sensitive it is: Restricted, Confidential, Internal or Public.",
+                MarkdownDescription: "How sensitive it is.",
                 Optional: true,
                 Computed: true,
             },

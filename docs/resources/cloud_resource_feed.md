@@ -24,7 +24,7 @@ resource "oneuptime_cloud_resource_feed" "example" {
 
 ### Required
 
-- `cloud_resource_feed_event_type` (String) Cloud Resource Feed Event. Allowed values: `CloudResourceCreated`, `CloudResourceUpdated`, `CloudResourceArchived`, `CloudResourceRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `AppDeployed`, `AppRolledBack`.
+- `cloud_resource_feed_event_type` (String) Cloud Resource Feed Event. Allowed values: `CloudResourceCreated`, `CloudResourceUpdated`, `CloudResourceArchived`, `CloudResourceRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `AppDeployed`, `AppRolledBack`, `SavingsActionProposed`, `SavingsActionApplied`, `SavingsActionFailed`, `SavingsActionDismissed`, `SavingsActionUndone`.
 - `cloud_resource_id` (String) Relation to Cloud Resource ID in which this resource belongs. The ID of a `oneuptime_cloud_resource`.
 - `display_color` (String) Display color for this feed item.
 - `feed_info_in_markdown` (String) Log of the cloud resource change in Markdown.

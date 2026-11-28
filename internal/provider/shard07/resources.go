@@ -9,17 +9,17 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard07", []OrderedResource{
-        {Order: 51, New: NewDataCheckResource},
-        {Order: 98, New: NewIncomingCallPolicyEscalationRuleResource},
-        {Order: 104, New: NewMonitorCustomFieldResource},
-        {Order: 156, New: NewAlertEpisodeOwnerRuleResource},
-        {Order: 160, New: NewIncidentEpisodeMemberResource},
-        {Order: 179, New: NewIncidentEpisodeOnCallRuleOwningTeamResource},
-        {Order: 315, New: NewServiceResource},
-        {Order: 317, New: NewServiceUserOwnerResource},
-        {Order: 344, New: NewDashboardPlaylistResource},
-        {Order: 362, New: NewHostFeedResource},
-        {Order: 455, New: NewRumApplicationTeamOwnerResource},
-        {Order: 457, New: NewRumApplicationLabelRuleResource},
+        {Order: 52, New: NewDataCheckResource},
+        {Order: 99, New: NewIncomingCallPolicyEscalationRuleResource},
+        {Order: 105, New: NewMonitorCustomFieldResource},
+        {Order: 157, New: NewAlertEpisodeOwnerRuleResource},
+        {Order: 161, New: NewIncidentEpisodeMemberResource},
+        {Order: 180, New: NewIncidentEpisodeOnCallRuleOwningTeamResource},
+        {Order: 319, New: NewServiceResource},
+        {Order: 321, New: NewServiceUserOwnerResource},
+        {Order: 348, New: NewDashboardPlaylistResource},
+        {Order: 367, New: NewHostFeedResource},
+        {Order: 471, New: NewRumApplicationTeamOwnerResource},
+        {Order: 473, New: NewRumApplicationLabelRuleResource},
     }, nil)
 }

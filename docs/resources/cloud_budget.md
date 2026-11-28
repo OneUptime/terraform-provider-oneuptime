@@ -2,12 +2,12 @@
 page_title: "oneuptime_cloud_budget Resource - oneuptime"
 subcategory: "Cloud"
 description: |-
-  Monthly budgets for what your connected cloud accounts cost. OneUptime alerts the first time in a month the spend passes each threshold, and when the month is on course to pass the budget.
+  Budgets for what your connected clouds cost: for every account, one account, a cost group or a filter of services, Regions and tags, each month, quarter or year. OneUptime tells the budget's people as the spend passes each threshold, and alerts at the budget and when the period is on course to pass it.
 ---
 
 # oneuptime_cloud_budget (Resource)
 
-Monthly budgets for what your connected cloud accounts cost. OneUptime alerts the first time in a month the spend passes each threshold, and when the month is on course to pass the budget.
+Budgets for what your connected clouds cost: for every account, one account, a cost group or a filter of services, Regions and tags, each month, quarter or year. OneUptime tells the budget's people as the spend passes each threshold, and alerts at the budget and when the period is on course to pass it.
 
 ## Example Usage
 
@@ -23,20 +23,34 @@ resource "oneuptime_cloud_budget" "example" {
 
 ### Required
 
-- `monthly_amount` (Number) What the accounts may cost in a calendar month (UTC), in the budget's currency.
+- `monthly_amount` (Number) What each period may cost, in its currency. A year split by month: the year's total.
 - `name` (String) What the budget is called.
 
 ### Optional
 
 - `alert_on_anomaly` (Boolean) Also alert when a day costs far more than usual: a service at twice its usual day, or the whole account at one and a half times. Defaults to `true`.
-- `alert_on_projection` (Boolean) Also alert when the month is on course to pass the budget, at the pace of the last full week: before the money is spent. Defaults to `true`.
+- `alert_on_projection` (Boolean) Also alert when the period is on course to pass the budget - the rest of this month at the pace of the last full week, the months after it as forecast - before the money is spent. Defaults to `true`.
 - `alert_severity_id` (String) ID of the severity of the alerts the budget raises. Empty: the project's least severe. The ID of a `oneuptime_alert_severity`.
-- `alert_thresholds` (String) The shares of the budget, in percent, an alert is raised at, comma separated: the first time in a month the spend passes each. Defaults to `80,100`.
+- `alert_thresholds` (String) The shares of the budget, in percent, comma separated, that tell someone the first time in a period the spend passes each: below 100 the budget's people, with no alert when it names any; from 100, an alert. Defaults to `80,100`.
 - `cloud_account_id` (String) ID of the account the budget is for. Empty: every account of the project. The ID of a `oneuptime_cloud_account`.
+- `cloud_cost_group_id` (String) ID of the cost group the budget is for, when its scope is costGroup. The ID of a `oneuptime_cloud_cost_group`.
+- `cost_basis` (String) The cost the budget watches: billed, amortized or net. Empty follows the project's cost basis, set in Cloud settings. Allowed values: `billed`, `amortized`, `net`.
 - `currency` (String) The currency of the amount, as the clouds bill the accounts: an account billed in another is not counted. Defaults to `USD`.
 - `description` (String) What the budget is for, in your team's words.
+- `filter_rules` (String) The costs a filter budget counts, as a cost group's rules are written: a list of rules, any of which matches. A rule is {"conditions": [...]}, all of which must match; a condition is {"field", "operator", "values"} and, for a tag, "key". Fields: account, provider, service, region, resource, tag, ownerTeam, label, environment, app, kubernetesCluster, kubernetesNamespace. A JSON value: write it with `jsonencode()`.
+- `fiscal_year_start_month` (Number) The month a quarterly or yearly budget's year starts in, 1 (January) to 12 (December): 4 for a fiscal year from April. Defaults to `1`.
 - `is_enabled` (Boolean) Whether the budget is watched and raises alerts. Defaults to `true`.
+- `monthly_plan` (String) A yearly budget's twelve monthly amounts, in its currency, from the fiscal year's first month on, when its Plan is byMonth. Their total is the budget's amount. A JSON value: write it with `jsonencode()`.
+- `notify_cost_group_team` (Boolean) For a cost group's budget: whether the group's team is notified, with the Notify Users and Notify Teams. Defaults to `true`.
+- `notify_teams` (Set of String) The teams whose members are told as the spend passes each threshold, each through their own notification settings. Below 100% they are told with no alert; from 100% they own the alert. IDs of `oneuptime_team` resources.
+- `notify_user_emails` (Set of String) The email addresses of the people in `notify_users`, instead of their IDs: each one of someone in this project, or invited to it. Give one of the two.
+- `notify_users` (Set of String) The people told as the spend passes each threshold, each through their own notification settings. Below 100% they are told with no alert; from 100% they own the alert. IDs of `oneuptime_user` records. Or name them by email address, in `notify_user_emails`.
 - `on_call_duty_policies` (Set of String) The on-call policies the budget's alerts page. IDs of `oneuptime_on_call_policy` resources.
+- `period` (String) How long the amount is for: month (a calendar month), quarter or year. Quarters and years start in the Fiscal Year Start Month. All in UTC, as the clouds bill. Allowed values: `month`, `quarter`, `year`. Defaults to `month`.
+- `plan_split` (String) How a yearly budget's amount is spread: none (the whole year), equal (twelve equal months) or byMonth (the Monthly Plan's amounts). A split budget is checked month by month against each month's share. Allowed values: `none`, `equal`, `byMonth`. Defaults to `none`.
+- `scope` (String) What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match). Allowed values: `allAccounts`, `account`, `costGroup`, `filter`. Defaults to `allAccounts`.
+- `unusual_day_threshold` (Number) How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times).
+- `unusual_day_threshold_unit` (String) What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, with at least 10 more than usual). Allowed values: `amount`, `percent`.
 
 ### Read-Only
 
@@ -52,7 +66,9 @@ resource "oneuptime_cloud_budget" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this budget belongs to. The ID of a `oneuptime_project`.
 - `projected_this_month` (Number) What the accounts are on course to cost this month, at the pace of the last full week, when last checked.
+- `projected_this_period` (Number) What the budget's scope is on course to cost by the end of its period, when last checked: the rest of this month at the pace of the last full week, and the period's later months as forecast.
 - `spent_this_month` (Number) What the accounts cost this month so far, when last checked.
+- `spent_this_period` (Number) What the budget's scope cost in its current period so far (its month, quarter or year), when last checked.
 - `updated_at` (String) Date and Time when the object was updated.
 
 ## Import

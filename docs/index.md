@@ -16,7 +16,7 @@ terraform {
   required_providers {
     oneuptime = {
       source  = "oneuptime/oneuptime"
-      version = "~> 17.0"
+      version = "~> 18.0"
     }
   }
 }
@@ -65,7 +65,7 @@ data "oneuptime_incident_severity" "critical" {
 
 ## Names another record has
 
-A project that requires unique names - on in a new project, under **Project Settings → Basic → Project → Unique Names** - gives each monitor, template, API key and most other records you name a name of its own among its kind, whatever its case or spacing. Teams, labels, on-call policies and schedules, status pages and some other kinds have one in every project. A create or a rename onto a name another of its kind has fails the apply with OneUptime's words, such as `Another monitor in this project is already called API Health Check, and the project requires unique names. Pick another name.`, once the provider has asked again for 30 seconds in case another resource of the same apply is giving the name up. Give the resource a name nobody has, or `terraform import` the record that has it. A data source that looks such a record up by `name` finds exactly one. See [Names another record has](https://oneuptime.com/docs/terraform/troubleshooting#names-another-record-has).
+A project that requires unique names - on in a new project, under **Project Settings → Basic → Project → Unique Names** - gives each monitor, template, API key and most other records you name a name of its own among its kind, whatever its case or spacing. Teams, labels, on-call policies and schedules, status pages and some other kinds have one in every project. A create or a rename onto a name another of its kind has fails the apply with OneUptime's words, such as `Another monitor in this project is already called API Health Check, and the project requires unique names. Pick another name.`, once the provider has asked again for 30 seconds in case another resource of the same apply is giving the name up. Give the resource a name nobody has, or `terraform import` the record that has it: when your API key may read that record, the error names it, with the `terraform import` line to run. A data source that looks such a record up by `name` finds exactly one. See [Names another record has](https://oneuptime.com/docs/terraform/troubleshooting#names-another-record-has).
 
 ## IDs inside resources
 
@@ -102,6 +102,7 @@ These resources were renamed to read the way the product names them: IoT and vCe
 | `oneuptime_v_center_owner_rule` | [`oneuptime_vcenter_owner_rule`](./resources/vcenter_owner_rule) |
 | `oneuptime_v_center_team_owner` | [`oneuptime_vcenter_team_owner`](./resources/vcenter_team_owner) |
 | `oneuptime_v_center_user_owner` | [`oneuptime_vcenter_user_owner`](./resources/vcenter_user_owner) |
+| `oneuptime_v_mware_health_setting` | [`oneuptime_vmware_health_setting`](./resources/vmware_health_setting) |
 
 To switch, rename the resource in your configuration and add a `moved` block, and Terraform keeps the existing resource instead of replacing it:
 

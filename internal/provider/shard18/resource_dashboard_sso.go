@@ -241,6 +241,9 @@ func (r *DashboardSsoResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *DashboardSsoResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_sso")
+
     var data DashboardSsoResourceModel
 
     // Read Terraform plan data into the model
@@ -1829,6 +1832,9 @@ func (r *DashboardSsoResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *DashboardSsoResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_sso")
+
     var data DashboardSsoResourceModel
     var state DashboardSsoResourceModel
 

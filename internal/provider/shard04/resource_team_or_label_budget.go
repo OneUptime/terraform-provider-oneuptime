@@ -229,6 +229,9 @@ func (r *TeamOrLabelBudgetResource) Configure(ctx context.Context, req resource.
 
 
 func (r *TeamOrLabelBudgetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_team_or_label_budget")
+
     var data TeamOrLabelBudgetResourceModel
 
     // Read Terraform plan data into the model
@@ -1265,6 +1268,9 @@ func (r *TeamOrLabelBudgetResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *TeamOrLabelBudgetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_team_or_label_budget")
+
     var data TeamOrLabelBudgetResourceModel
     var state TeamOrLabelBudgetResourceModel
 

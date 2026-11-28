@@ -276,6 +276,9 @@ func (r *BiToolResource) Configure(ctx context.Context, req resource.ConfigureRe
 
 
 func (r *BiToolResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_bi_tool")
+
     var data BiToolResourceModel
 
     // Read Terraform plan data into the model
@@ -1932,6 +1935,9 @@ func (r *BiToolResource) Read(ctx context.Context, req resource.ReadRequest, res
 }
 
 func (r *BiToolResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_bi_tool")
+
     var data BiToolResourceModel
     var state BiToolResourceModel
 

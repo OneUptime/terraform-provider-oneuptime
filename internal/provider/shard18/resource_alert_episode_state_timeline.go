@@ -226,6 +226,9 @@ func (r *AlertEpisodeStateTimelineResource) Configure(ctx context.Context, req r
 
 
 func (r *AlertEpisodeStateTimelineResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_episode_state_timeline")
+
     var data AlertEpisodeStateTimelineResourceModel
 
     // Read Terraform plan data into the model
@@ -1479,6 +1482,9 @@ func (r *AlertEpisodeStateTimelineResource) Read(ctx context.Context, req resour
 }
 
 func (r *AlertEpisodeStateTimelineResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_episode_state_timeline")
+
     var data AlertEpisodeStateTimelineResourceModel
     var state AlertEpisodeStateTimelineResourceModel
 

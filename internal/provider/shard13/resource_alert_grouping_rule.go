@@ -608,6 +608,9 @@ func (r *AlertGroupingRuleResource) Configure(ctx context.Context, req resource.
 
 
 func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_grouping_rule")
+
     var data AlertGroupingRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -3490,6 +3493,9 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_grouping_rule")
+
     var data AlertGroupingRuleResourceModel
     var state AlertGroupingRuleResourceModel
 

@@ -300,6 +300,9 @@ func (r *NetworkDeviceAutoImportRuleResource) Configure(ctx context.Context, req
 
 
 func (r *NetworkDeviceAutoImportRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_auto_import_rule")
+
     var data NetworkDeviceAutoImportRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -2091,6 +2094,9 @@ func (r *NetworkDeviceAutoImportRuleResource) Read(ctx context.Context, req reso
 }
 
 func (r *NetworkDeviceAutoImportRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_auto_import_rule")
+
     var data NetworkDeviceAutoImportRuleResourceModel
     var state NetworkDeviceAutoImportRuleResourceModel
 

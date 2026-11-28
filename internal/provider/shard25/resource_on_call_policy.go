@@ -52,6 +52,7 @@ type OnCallPolicyResourceModel struct {
     RepeatPolicyIfNoOneAcknowledges types.Bool `tfsdk:"repeat_policy_if_no_one_acknowledges"`
     RepeatPolicyIfNoOneAcknowledgesNoOfTimes types.Number `tfsdk:"repeat_policy_if_no_one_acknowledges_no_of_times"`
     AcknowledgementTimeoutInMinutes types.Number `tfsdk:"acknowledgement_timeout_in_minutes"`
+    IncidentRoleId types.String `tfsdk:"incident_role_id"`
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
@@ -152,6 +153,15 @@ func (r *OnCallPolicyResource) schemaDefinition() schema.Schema {
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
                 },
+            },
+            "incident_role_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the incident role given to everybody this policy pages about an incident or an incident episode. Empty: no role. The ID of a `oneuptime_incident_role`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_incident_role"),
             },
             "custom_fields": schema.StringAttribute{
                 MarkdownDescription: "Custom Fields on this resource. A JSON value: write it with `jsonencode()`.",
@@ -279,6 +289,9 @@ func (r *OnCallPolicyResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *OnCallPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_policy")
+
     var data OnCallPolicyResourceModel
 
     // Read Terraform plan data into the model
@@ -326,6 +339,9 @@ func (r *OnCallPolicyResource) Create(ctx context.Context, req resource.CreateRe
     }
     if !data.AcknowledgementTimeoutInMinutes.IsNull() && !data.AcknowledgementTimeoutInMinutes.IsUnknown() {
         requestDataMap["acknowledgementTimeoutInMinutes"] = r.bigFloatToFloat64(data.AcknowledgementTimeoutInMinutes.ValueBigFloat())
+    }
+    if !data.IncidentRoleId.IsNull() && !data.IncidentRoleId.IsUnknown() {
+        requestDataMap["incidentRoleId"] = data.IncidentRoleId.ValueString()
     }
     if parsedCustomFields := r.parseJSONField(data.CustomFields); parsedCustomFields != nil {
         requestDataMap["customFields"] = parsedCustomFields
@@ -390,6 +406,7 @@ func (r *OnCallPolicyResource) Create(ctx context.Context, req resource.CreateRe
         "repeatPolicyIfNoOneAcknowledges": true,
         "repeatPolicyIfNoOneAcknowledgesNoOfTimes": true,
         "acknowledgementTimeoutInMinutes": true,
+        "incidentRoleId": true,
         "customFields": true,
         "createdAt": true,
         "updatedAt": true,
@@ -574,6 +591,50 @@ func (r *OnCallPolicyResource) Create(ctx context.Context, req resource.CreateRe
     }
     data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes = NumberFromAPI(data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes, dataMap["repeatPolicyIfNoOneAcknowledgesNoOfTimes"])
     data.AcknowledgementTimeoutInMinutes = NumberFromAPI(data.AcknowledgementTimeoutInMinutes, dataMap["acknowledgementTimeoutInMinutes"])
+    if obj, ok := dataMap["incidentRoleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["incidentRoleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["incidentRoleId"].(string); ok {
+        data.IncidentRoleId = types.StringValue(val)
+    } else {
+        data.IncidentRoleId = types.StringNull()
+    }
     if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1061,6 +1122,7 @@ func (r *OnCallPolicyResource) Read(ctx context.Context, req resource.ReadReques
         "repeatPolicyIfNoOneAcknowledges": true,
         "repeatPolicyIfNoOneAcknowledgesNoOfTimes": true,
         "acknowledgementTimeoutInMinutes": true,
+        "incidentRoleId": true,
         "customFields": true,
         "createdAt": true,
         "updatedAt": true,
@@ -1246,6 +1308,50 @@ func (r *OnCallPolicyResource) Read(ctx context.Context, req resource.ReadReques
     }
     data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes = NumberFromAPI(data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes, dataMap["repeatPolicyIfNoOneAcknowledgesNoOfTimes"])
     data.AcknowledgementTimeoutInMinutes = NumberFromAPI(data.AcknowledgementTimeoutInMinutes, dataMap["acknowledgementTimeoutInMinutes"])
+    if obj, ok := dataMap["incidentRoleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["incidentRoleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["incidentRoleId"].(string); ok {
+        data.IncidentRoleId = types.StringValue(val)
+    } else {
+        data.IncidentRoleId = types.StringNull()
+    }
     if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1700,6 +1806,9 @@ func (r *OnCallPolicyResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *OnCallPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_policy")
+
     var data OnCallPolicyResourceModel
     var state OnCallPolicyResourceModel
 
@@ -1764,6 +1873,9 @@ func (r *OnCallPolicyResource) Update(ctx context.Context, req resource.UpdateRe
     if !data.AcknowledgementTimeoutInMinutes.IsUnknown() && !state.AcknowledgementTimeoutInMinutes.IsUnknown() && !data.AcknowledgementTimeoutInMinutes.Equal(state.AcknowledgementTimeoutInMinutes) {
         requestDataMap["acknowledgementTimeoutInMinutes"] = r.bigFloatToFloat64(data.AcknowledgementTimeoutInMinutes.ValueBigFloat())
     }
+    if !data.IncidentRoleId.IsUnknown() && !state.IncidentRoleId.IsUnknown() && !data.IncidentRoleId.Equal(state.IncidentRoleId) {
+        requestDataMap["incidentRoleId"] = data.IncidentRoleId.ValueString()
+    }
     if !data.CustomFields.IsUnknown() && !state.CustomFields.IsUnknown() && !data.CustomFields.Equal(state.CustomFields) {
         var customfieldsData interface{}
         if err := json.Unmarshal([]byte(data.CustomFields.ValueString()), &customfieldsData); err == nil {
@@ -1807,6 +1919,7 @@ func (r *OnCallPolicyResource) Update(ctx context.Context, req resource.UpdateRe
         "repeatPolicyIfNoOneAcknowledges": true,
         "repeatPolicyIfNoOneAcknowledgesNoOfTimes": true,
         "acknowledgementTimeoutInMinutes": true,
+        "incidentRoleId": true,
         "customFields": true,
         "createdAt": true,
         "updatedAt": true,
@@ -1986,6 +2099,50 @@ func (r *OnCallPolicyResource) Update(ctx context.Context, req resource.UpdateRe
     }
     data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes = NumberFromAPI(data.RepeatPolicyIfNoOneAcknowledgesNoOfTimes, dataMap["repeatPolicyIfNoOneAcknowledgesNoOfTimes"])
     data.AcknowledgementTimeoutInMinutes = NumberFromAPI(data.AcknowledgementTimeoutInMinutes, dataMap["acknowledgementTimeoutInMinutes"])
+    if obj, ok := dataMap["incidentRoleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.IncidentRoleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.IncidentRoleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.IncidentRoleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["incidentRoleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.IncidentRoleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRoleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["incidentRoleId"].(string); ok {
+        data.IncidentRoleId = types.StringValue(val)
+    } else {
+        data.IncidentRoleId = types.StringNull()
+    }
     if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2520,6 +2677,9 @@ func (r *OnCallPolicyResource) keepPlannedValues(data *OnCallPolicyResourceModel
     }
     if config.AcknowledgementTimeoutInMinutes.IsNull() && !plan.AcknowledgementTimeoutInMinutes.IsUnknown() {
         data.AcknowledgementTimeoutInMinutes = plan.AcknowledgementTimeoutInMinutes
+    }
+    if config.IncidentRoleId.IsNull() && !plan.IncidentRoleId.IsUnknown() {
+        data.IncidentRoleId = plan.IncidentRoleId
     }
     if config.CustomFields.IsNull() && !plan.CustomFields.IsUnknown() {
         data.CustomFields = plan.CustomFields

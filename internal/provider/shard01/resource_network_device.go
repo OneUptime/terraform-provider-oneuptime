@@ -68,6 +68,7 @@ type NetworkDeviceResourceModel struct {
     SnmpV3AuthKey types.String `tfsdk:"snmp_v3_auth_key"`
     SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
     SnmpV3PrivKey types.String `tfsdk:"snmp_v3_priv_key"`
+    SnmpV3ContextName types.String `tfsdk:"snmp_v3_context_name"`
     IsPollingEnabled types.Bool `tfsdk:"is_polling_enabled"`
     PollingIntervalInMinutes types.Number `tfsdk:"polling_interval_in_minutes"`
     WalkInterfaces types.Bool `tfsdk:"walk_interfaces"`
@@ -97,6 +98,7 @@ type NetworkDeviceResourceModel struct {
     SysDescr types.String `tfsdk:"sys_descr"`
     SysName types.String `tfsdk:"sys_name"`
     SysObjectId types.String `tfsdk:"sys_object_id"`
+    SnmpEngineId types.String `tfsdk:"snmp_engine_id"`
     SysLocation types.String `tfsdk:"sys_location"`
     SysContact types.String `tfsdk:"sys_contact"`
     Vendor types.String `tfsdk:"vendor"`
@@ -352,6 +354,14 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "snmp_v3_context_name": schema.StringAttribute{
+                MarkdownDescription: "SNMPv3 context the device is polled in, such as VF:128 for a Brocade logical switch. Empty for the agent's default context.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
             "is_polling_enabled": schema.BoolAttribute{
                 MarkdownDescription: "Whether the assigned probe polls this device on a schedule. Disable to pause SNMP polling without deleting the device.",
                 Optional: true,
@@ -540,6 +550,10 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "sysObjectID — the vendor's registered OID for this device model, enriched from SNMP walks. Used to fingerprint the vendor and suggest an OID template.",
                 Computed: true,
             },
+            "snmp_engine_id": schema.StringAttribute{
+                MarkdownDescription: "The SNMP engine ID the device's agent answered with when it was last polled over SNMPv3, as hex. Tells apart devices that send SNMPv3 traps from one address. Set by OneUptime.",
+                Computed: true,
+            },
             "sys_location": schema.StringAttribute{
                 MarkdownDescription: "System location (sysLocation) enriched from SNMP walks of this device.",
                 Computed: true,
@@ -706,6 +720,9 @@ func (r *NetworkDeviceResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device")
+
     var data NetworkDeviceResourceModel
 
     // Read Terraform plan data into the model
@@ -804,6 +821,9 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
     }
     if !data.SnmpV3PrivKey.IsNull() && !data.SnmpV3PrivKey.IsUnknown() {
         requestDataMap["snmpV3PrivKey"] = data.SnmpV3PrivKey.ValueString()
+    }
+    if !data.SnmpV3ContextName.IsNull() && !data.SnmpV3ContextName.IsUnknown() {
+        requestDataMap["snmpV3ContextName"] = data.SnmpV3ContextName.ValueString()
     }
     if !data.IsPollingEnabled.IsNull() && !data.IsPollingEnabled.IsUnknown() {
         requestDataMap["isPollingEnabled"] = data.IsPollingEnabled.ValueBool()
@@ -909,6 +929,7 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         "snmpV3AuthKey": true,
         "snmpV3PrivProtocol": true,
         "snmpV3PrivKey": true,
+        "snmpV3ContextName": true,
         "isPollingEnabled": true,
         "pollingIntervalInMinutes": true,
         "walkInterfaces": true,
@@ -938,6 +959,7 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
+        "snmpEngineId": true,
         "sysLocation": true,
         "sysContact": true,
         "vendor": true,
@@ -2020,6 +2042,50 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.SnmpV3PrivKey = types.StringNull()
     }
+    if obj, ok := dataMap["snmpV3ContextName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpV3ContextName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpV3ContextName"].(string); ok {
+        data.SnmpV3ContextName = types.StringValue(val)
+    } else {
+        data.SnmpV3ContextName = types.StringNull()
+    }
     if val, ok := dataMap["isPollingEnabled"].(bool); ok {
         data.IsPollingEnabled = types.BoolValue(val)
     }
@@ -2863,6 +2929,50 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.SysObjectId = types.StringNull()
     }
+    if obj, ok := dataMap["snmpEngineId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpEngineId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpEngineId"].(string); ok {
+        data.SnmpEngineId = types.StringValue(val)
+    } else {
+        data.SnmpEngineId = types.StringNull()
+    }
     if obj, ok := dataMap["sysLocation"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3633,6 +3743,7 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         "snmpV3AuthKey": true,
         "snmpV3PrivProtocol": true,
         "snmpV3PrivKey": true,
+        "snmpV3ContextName": true,
         "isPollingEnabled": true,
         "pollingIntervalInMinutes": true,
         "walkInterfaces": true,
@@ -3662,6 +3773,7 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
+        "snmpEngineId": true,
         "sysLocation": true,
         "sysContact": true,
         "vendor": true,
@@ -4745,6 +4857,50 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.SnmpV3PrivKey = types.StringNull()
     }
+    if obj, ok := dataMap["snmpV3ContextName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpV3ContextName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpV3ContextName"].(string); ok {
+        data.SnmpV3ContextName = types.StringValue(val)
+    } else {
+        data.SnmpV3ContextName = types.StringNull()
+    }
     if val, ok := dataMap["isPollingEnabled"].(bool); ok {
         data.IsPollingEnabled = types.BoolValue(val)
     }
@@ -5588,6 +5744,50 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.SysObjectId = types.StringNull()
     }
+    if obj, ok := dataMap["snmpEngineId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpEngineId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpEngineId"].(string); ok {
+        data.SnmpEngineId = types.StringValue(val)
+    } else {
+        data.SnmpEngineId = types.StringNull()
+    }
     if obj, ok := dataMap["sysLocation"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6308,6 +6508,9 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device")
+
     var data NetworkDeviceResourceModel
     var state NetworkDeviceResourceModel
 
@@ -6426,6 +6629,9 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
     if !data.SnmpV3PrivKey.IsUnknown() && !state.SnmpV3PrivKey.IsUnknown() && !data.SnmpV3PrivKey.Equal(state.SnmpV3PrivKey) {
         requestDataMap["snmpV3PrivKey"] = data.SnmpV3PrivKey.ValueString()
     }
+    if !data.SnmpV3ContextName.IsUnknown() && !state.SnmpV3ContextName.IsUnknown() && !data.SnmpV3ContextName.Equal(state.SnmpV3ContextName) {
+        requestDataMap["snmpV3ContextName"] = data.SnmpV3ContextName.ValueString()
+    }
     if !data.IsPollingEnabled.IsUnknown() && !state.IsPollingEnabled.IsUnknown() && !data.IsPollingEnabled.Equal(state.IsPollingEnabled) {
         requestDataMap["isPollingEnabled"] = data.IsPollingEnabled.ValueBool()
     }
@@ -6519,6 +6725,7 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         "snmpV3AuthKey": true,
         "snmpV3PrivProtocol": true,
         "snmpV3PrivKey": true,
+        "snmpV3ContextName": true,
         "isPollingEnabled": true,
         "pollingIntervalInMinutes": true,
         "walkInterfaces": true,
@@ -6548,6 +6755,7 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
+        "snmpEngineId": true,
         "sysLocation": true,
         "sysContact": true,
         "vendor": true,
@@ -7625,6 +7833,50 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.SnmpV3PrivKey = types.StringNull()
     }
+    if obj, ok := dataMap["snmpV3ContextName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpV3ContextName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpV3ContextName"].(string); ok {
+        data.SnmpV3ContextName = types.StringValue(val)
+    } else {
+        data.SnmpV3ContextName = types.StringNull()
+    }
     if val, ok := dataMap["isPollingEnabled"].(bool); ok {
         data.IsPollingEnabled = types.BoolValue(val)
     }
@@ -8467,6 +8719,50 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         data.SysObjectId = types.StringValue(val)
     } else {
         data.SysObjectId = types.StringNull()
+    }
+    if obj, ok := dataMap["snmpEngineId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SnmpEngineId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["snmpEngineId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if val, ok := dataMap["snmpEngineId"].(string); ok {
+        data.SnmpEngineId = types.StringValue(val)
+    } else {
+        data.SnmpEngineId = types.StringNull()
     }
     if obj, ok := dataMap["sysLocation"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -9316,6 +9612,9 @@ func (r *NetworkDeviceResource) keepPlannedValues(data *NetworkDeviceResourceMod
     }
     if config.SnmpV3PrivKey.IsNull() && !plan.SnmpV3PrivKey.IsUnknown() {
         data.SnmpV3PrivKey = plan.SnmpV3PrivKey
+    }
+    if config.SnmpV3ContextName.IsNull() && !plan.SnmpV3ContextName.IsUnknown() {
+        data.SnmpV3ContextName = plan.SnmpV3ContextName
     }
     if config.IsPollingEnabled.IsNull() && !plan.IsPollingEnabled.IsUnknown() {
         data.IsPollingEnabled = plan.IsPollingEnabled

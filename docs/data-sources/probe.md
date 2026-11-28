@@ -49,9 +49,11 @@ data "oneuptime_probe" "by_id" {
 ### Read-Only
 
 - `checks_last_late_at` (String) When OneUptime last found one of this probe's monitors waiting more than a minute past its check time. Set by OneUptime.
+- `checks_last_late_due_at` (String) When the longest-waiting of this probe's monitor checks was due, at the latest reading that found one waiting more than a minute past its check time: how far behind the probe is. Set by OneUptime.
 - `checks_late_since` (String) When this probe's monitors started waiting more than a minute past their check time. Set by OneUptime; empty while they are checked on time.
 - `created_at` (String) Date and Time when the object was created.
 - `device_polls_last_late_at` (String) When OneUptime last found one of the network devices this probe polls waiting more than a minute past its poll time. Set by OneUptime.
+- `device_polls_last_late_due_at` (String) When the longest-waiting of the network device polls this probe does was due, at the latest reading that found one waiting more than a minute past its poll time: how far behind the probe is. Set by OneUptime.
 - `device_polls_late_since` (String) When the network devices this probe polls started waiting more than a minute past their poll time. Set by OneUptime; empty while they are polled on time.
 - `key` (String, Sensitive) The secret the probe connects with, its PROBE_KEY. Leave it out and OneUptime generates one.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
@@ -60,4 +62,5 @@ data "oneuptime_probe" "by_id" {
 - `packet_capture_capability` (String) What the probe last reported about packet capture: whether it is turned on (PROBE_PACKET_CAPTURE_ENABLED on the probe), whether tcpdump is installed, the network interfaces it can capture on, and the limits its operator set. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `probe_version` (String) A version label for the probe. Leave it out and it is 1.0.0.
 - `project_id` (String) ID of the project the probe belongs to. A global probe belongs to none.
+- `snmp_trap_receiver` (String) What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

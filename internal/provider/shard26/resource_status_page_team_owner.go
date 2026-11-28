@@ -189,6 +189,9 @@ func (r *StatusPageTeamOwnerResource) Configure(ctx context.Context, req resourc
 
 
 func (r *StatusPageTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_team_owner")
+
     var data StatusPageTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1194,6 +1197,9 @@ func (r *StatusPageTeamOwnerResource) Read(ctx context.Context, req resource.Rea
 }
 
 func (r *StatusPageTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_team_owner")
+
     var data StatusPageTeamOwnerResourceModel
     var state StatusPageTeamOwnerResourceModel
 

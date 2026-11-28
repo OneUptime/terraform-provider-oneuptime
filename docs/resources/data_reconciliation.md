@@ -27,8 +27,8 @@ resource "oneuptime_data_reconciliation" "example" {
 ### Required
 
 - `name` (String) What the reconciliation is called, as its alert names it.
-- `source_measure` (String) What is measured of the source table: Row Count, Sum, Distinct Count, or Custom SQL. Allowed values: `Row Count`, `Sum`, `Distinct Count`, `Custom SQL`.
-- `target_measure` (String) What is measured of the target table: Row Count, Sum, Distinct Count, or Custom SQL. Allowed values: `Row Count`, `Sum`, `Distinct Count`, `Custom SQL`.
+- `source_measure` (String) What is measured of the source table. Allowed values: `Row Count`, `Sum`, `Distinct Count`, `Custom SQL`.
+- `target_measure` (String) What is measured of the target table. Allowed values: `Row Count`, `Sum`, `Distinct Count`, `Custom SQL`.
 - `tolerance` (Number) How far apart the two may be before they have drifted: 0 means they must agree exactly.
 - `tolerance_type` (String) How the tolerance is read: Absolute, an amount, or Percent, of the source's value. Allowed values: `Absolute`, `Percent`.
 

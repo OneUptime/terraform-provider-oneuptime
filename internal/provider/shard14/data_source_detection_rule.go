@@ -59,6 +59,7 @@ type DetectionRuleDataSourceModel struct {
     LastFailedAt types.String `tfsdk:"last_failed_at"`
     LastMatchAt types.String `tfsdk:"last_match_at"`
     LastError types.String `tfsdk:"last_error"`
+    AddedByOneUptimeAt types.String `tfsdk:"added_by_one_uptime_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -223,6 +224,10 @@ func (d *DetectionRuleDataSource) Schema(ctx context.Context, req datasource.Sch
             "last_error": schema.StringAttribute{
                 MarkdownDescription: "The most recent evaluation error, if any. Cleared on the next successful evaluation.",
                 Optional: true,
+                Computed: true,
+            },
+            "added_by_one_uptime_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime added this rule on its own: a new recommended rule, added on upgrade to a project that had every other recommended rule on. Empty for a rule a person, an API key or a workflow added.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -410,6 +415,7 @@ func (d *DetectionRuleDataSource) Read(ctx context.Context, req datasource.ReadR
         "lastFailedAt": true,
         "lastMatchAt": true,
         "lastError": true,
+        "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1056,6 +1062,30 @@ func (d *DetectionRuleDataSource) Read(ctx context.Context, req datasource.ReadR
         data.LastError = types.StringValue(val)
     } else {
         data.LastError = types.StringNull()
+    }
+    if obj, ok := item["addedByOneUptimeAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AddedByOneUptimeAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AddedByOneUptimeAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AddedByOneUptimeAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AddedByOneUptimeAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.AddedByOneUptimeAt = types.StringNull()
+        }
+    } else if arr, ok := item["addedByOneUptimeAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AddedByOneUptimeAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.AddedByOneUptimeAt = types.StringNull()
+        }
+    } else if val, ok := item["addedByOneUptimeAt"].(string); ok {
+        data.AddedByOneUptimeAt = types.StringValue(val)
+    } else {
+        data.AddedByOneUptimeAt = types.StringNull()
     }
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

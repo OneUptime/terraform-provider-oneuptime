@@ -339,6 +339,9 @@ func (r *AlertIncidentRuleResource) Configure(ctx context.Context, req resource.
 
 
 func (r *AlertIncidentRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_incident_rule")
+
     var data AlertIncidentRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -2309,6 +2312,9 @@ func (r *AlertIncidentRuleResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *AlertIncidentRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert_incident_rule")
+
     var data AlertIncidentRuleResourceModel
     var state AlertIncidentRuleResourceModel
 

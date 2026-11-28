@@ -2,12 +2,12 @@
 page_title: "oneuptime_external_mcp_server Data Source - oneuptime"
 subcategory: "AI"
 description: |-
-  MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts.
+  MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts.
 ---
 
 # oneuptime_external_mcp_server (Data Source)
 
-MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts.
+MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts.
 
 Look one up by `id`, or by any of its other arguments: every argument you set must match, and exactly one external mcp server may match them all - none, or more than one, is an error rather than an empty or arbitrary result.
 
@@ -58,5 +58,5 @@ data "oneuptime_external_mcp_server" "by_id" {
 - `last_connected_at` (String) When OneUptime last connected to the server and read its tools.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of the project this MCP server belongs to. The ID of a `oneuptime_project`.
-- `tools` (String) The tools the server offered when OneUptime last connected: each one's name, description and whether the server marks it read-only. A JSON value: read it with `jsondecode()`.
+- `tools` (String) The tools the server offered when OneUptime last connected: each one's name, description and argument names, whether the server marks it read-only or as a change, and the fingerprint of its definition that a Project Admin's read-only mark holds. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

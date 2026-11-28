@@ -239,6 +239,9 @@ func (r *MonitorFeedResource) Configure(ctx context.Context, req resource.Config
 
 
 func (r *MonitorFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_feed")
+
     var data MonitorFeedResourceModel
 
     // Read Terraform plan data into the model

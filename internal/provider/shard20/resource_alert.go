@@ -57,6 +57,7 @@ type AlertResourceModel struct {
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
     OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
     IotFleets types.Set `tfsdk:"iot_fleets"`
@@ -251,6 +252,16 @@ func (r *AlertResource) schemaDefinition() schema.Schema {
                     setplanmodifier.UseStateForUnknown(),
                 },
                 Validators: RecordIDSetValidators("oneuptime_proxmox_cluster"),
+            },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "List of XCP-ng pools affected by this alert. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_xcp_ng_pool"),
             },
             "open_stack_clouds": schema.SetAttribute{
                 MarkdownDescription: "List of OpenStack clouds affected by this alert. IDs of `oneuptime_openstack_cloud` resources.",
@@ -641,6 +652,9 @@ func (r *AlertResource) Configure(ctx context.Context, req resource.ConfigureReq
 
 
 func (r *AlertResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert")
+
     var data AlertResourceModel
 
     // Read Terraform plan data into the model
@@ -706,6 +720,9 @@ func (r *AlertResource) Create(ctx context.Context, req resource.CreateRequest, 
     }
     if !data.ProxmoxClusters.IsNull() && !data.ProxmoxClusters.IsUnknown() {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
+    }
+    if !data.XcpNgPools.IsNull() && !data.XcpNgPools.IsUnknown() {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
     }
     if !data.OpenStackClouds.IsNull() && !data.OpenStackClouds.IsUnknown() {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
@@ -839,6 +856,7 @@ func (r *AlertResource) Create(ctx context.Context, req resource.CreateRequest, 
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -1359,6 +1377,38 @@ func (r *AlertResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -2877,6 +2927,7 @@ func (r *AlertResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -3398,6 +3449,38 @@ func (r *AlertResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -4877,6 +4960,9 @@ func (r *AlertResource) Read(ctx context.Context, req resource.ReadRequest, resp
 }
 
 func (r *AlertResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_alert")
+
     var data AlertResourceModel
     var state AlertResourceModel
 
@@ -4959,6 +5045,9 @@ func (r *AlertResource) Update(ctx context.Context, req resource.UpdateRequest, 
     }
     if !data.ProxmoxClusters.IsUnknown() && !state.ProxmoxClusters.IsUnknown() && !data.ProxmoxClusters.Equal(state.ProxmoxClusters) {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
+    }
+    if !data.XcpNgPools.IsUnknown() && !state.XcpNgPools.IsUnknown() && !data.XcpNgPools.Equal(state.XcpNgPools) {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
     }
     if !data.OpenStackClouds.IsUnknown() && !state.OpenStackClouds.IsUnknown() && !data.OpenStackClouds.Equal(state.OpenStackClouds) {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
@@ -5078,6 +5167,7 @@ func (r *AlertResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -5593,6 +5683,38 @@ func (r *AlertResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -7175,6 +7297,9 @@ func (r *AlertResource) keepPlannedValues(data *AlertResourceModel, plan *AlertR
     }
     if config.ProxmoxClusters.IsNull() && !plan.ProxmoxClusters.IsUnknown() {
         data.ProxmoxClusters = plan.ProxmoxClusters
+    }
+    if config.XcpNgPools.IsNull() && !plan.XcpNgPools.IsUnknown() {
+        data.XcpNgPools = plan.XcpNgPools
     }
     if config.OpenStackClouds.IsNull() && !plan.OpenStackClouds.IsUnknown() {
         data.OpenStackClouds = plan.OpenStackClouds

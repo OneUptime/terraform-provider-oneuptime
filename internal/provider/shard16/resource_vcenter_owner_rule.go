@@ -325,6 +325,9 @@ func (r *VcenterOwnerRuleResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *VcenterOwnerRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_vcenter_owner_rule")
+
     var data VcenterOwnerRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1946,6 +1949,9 @@ func (r *VcenterOwnerRuleResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *VcenterOwnerRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_vcenter_owner_rule")
+
     var data VcenterOwnerRuleResourceModel
     var state VcenterOwnerRuleResourceModel
 

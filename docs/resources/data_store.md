@@ -23,7 +23,7 @@ resource "oneuptime_data_store" "example" {
 
 ### Required
 
-- `kind` (String) What kind of store it is: an S3 bucket, an RDS instance, a PostgreSQL database, a service's logs. Allowed values: `AWS S3 Bucket`, `AWS RDS Instance`, `AWS Aurora Cluster`, `AWS RDS Snapshot`, `AWS DynamoDB Table`, `AWS Redshift Cluster`, `AWS DocumentDB Cluster`, `AWS OpenSearch Domain`, `AWS ElastiCache Cluster`, `AWS EFS File System`, `Azure Storage Account`, `Azure SQL Database`, `Azure Cosmos DB Account`, `Azure PostgreSQL Server`, `Azure MySQL Server`, `Google Cloud Storage Bucket`, `Google Cloud SQL Instance`, `Google BigQuery Dataset`, `Google Firestore Database`, `Google Spanner Instance`, `Google Bigtable Instance`, `PostgreSQL`, `MySQL`, `MongoDB`, `SQL Server`, `Oracle`, `Redis`, `Elasticsearch`, `Snowflake`, `ClickHouse`, `Databricks`, `Amazon Athena`, `Microsoft Dataverse`, `Logs`, `Traces`, `Exceptions`, `Session Replays`, `AI Conversations`, `Metrics`, `Security Events`, `Network Flows`, `Security Address Vault`, `Security User Vault`.
+- `kind` (String) What kind of store it is: an S3 bucket, an RDS instance, a PostgreSQL database, a service's logs. Allowed values: `AWS S3 Bucket`, `AWS RDS Instance`, `AWS Aurora Cluster`, `AWS RDS Snapshot`, `AWS DynamoDB Table`, `AWS Redshift Cluster`, `AWS DocumentDB Cluster`, `AWS OpenSearch Domain`, `AWS ElastiCache Cluster`, `AWS EFS File System`, `Azure Storage Account`, `Azure SQL Database`, `Azure Cosmos DB Account`, `Azure PostgreSQL Server`, `Azure MySQL Server`, `Google Cloud Storage Bucket`, `Google Cloud SQL Instance`, `Google BigQuery Dataset`, `Google Firestore Database`, `Google Spanner Instance`, `Google Bigtable Instance`, `PostgreSQL`, `MySQL`, `MongoDB`, `SQL Server`, `Oracle`, `Redis`, `Elasticsearch`, `OpenSearch`, `Snowflake`, `ClickHouse`, `Databricks`, `Amazon Athena`, `Microsoft Dataverse`, `Logs`, `Traces`, `Exceptions`, `Session Replays`, `AI Conversations`, `Metrics`, `Security Events`, `Network Flows`, `Security Address Vault`, `Security User Vault`.
 - `name` (String) The store's name: a bucket, database, dataset or service name. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
 
 ### Optional
@@ -96,7 +96,10 @@ resource "oneuptime_data_store" "example" {
 - `table_health_asset_count` (Number) How many tables and views the last collection found.
 - `table_health_attempted_at` (String) When the last collection of the store's tables ended, whether it collected them or failed.
 - `table_health_collected_at` (String) When Data Observability last collected the store's tables.
+- `table_health_database_name` (String) The database on that server the Database Agent reads for Data Observability.
+- `table_health_database_server_id` (String) The database server whose Database Agent reads this database for Data Observability. The ID of a `oneuptime_database`.
 - `table_health_message` (String) Why the last collection failed, or what it had to leave out.
+- `table_health_removed_at` (String) When the database was removed from Data Observability. Data Security keeps it, with its connection and what its scans found.
 - `table_health_skipped_tables` (String) The tables the database keeps refusing, skipped until their next try: what is not read of each, why, and when it is asked again. A JSON value: read it with `jsondecode()`.
 - `table_health_status` (String) How the last collection of the store's tables ended: Collected, or Failed.
 - `updated_at` (String) Date and Time when the object was updated.

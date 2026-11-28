@@ -189,6 +189,9 @@ func (r *OnCallDutyPolicyTeamOwnerResource) Configure(ctx context.Context, req r
 
 
 func (r *OnCallDutyPolicyTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_duty_policy_team_owner")
+
     var data OnCallDutyPolicyTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1194,6 +1197,9 @@ func (r *OnCallDutyPolicyTeamOwnerResource) Read(ctx context.Context, req resour
 }
 
 func (r *OnCallDutyPolicyTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_duty_policy_team_owner")
+
     var data OnCallDutyPolicyTeamOwnerResourceModel
     var state OnCallDutyPolicyTeamOwnerResourceModel
 

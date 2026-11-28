@@ -300,6 +300,9 @@ func (r *QueueOwnerRuleResource) Configure(ctx context.Context, req resource.Con
 
 
 func (r *QueueOwnerRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_queue_owner_rule")
+
     var data QueueOwnerRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -2014,6 +2017,9 @@ func (r *QueueOwnerRuleResource) Read(ctx context.Context, req resource.ReadRequ
 }
 
 func (r *QueueOwnerRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_queue_owner_rule")
+
     var data QueueOwnerRuleResourceModel
     var state QueueOwnerRuleResourceModel
 

@@ -184,6 +184,9 @@ func (r *TeamCustomRoleResource) Configure(ctx context.Context, req resource.Con
 
 
 func (r *TeamCustomRoleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_team_custom_role")
+
     var data TeamCustomRoleResourceModel
 
     // Read Terraform plan data into the model
@@ -1181,6 +1184,9 @@ func (r *TeamCustomRoleResource) Read(ctx context.Context, req resource.ReadRequ
 }
 
 func (r *TeamCustomRoleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_team_custom_role")
+
     var data TeamCustomRoleResourceModel
     var state TeamCustomRoleResourceModel
 

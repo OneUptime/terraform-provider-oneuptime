@@ -45,7 +45,7 @@ data "oneuptime_data_reconciliation" "by_id" {
 - `source_custom_sql` (String) For Custom SQL: a read-only query of the source's database returning one number, as value.
 - `source_data_asset_id` (String) ID of the source table the reconciliation reads. The ID of a `oneuptime_data_asset`.
 - `source_data_check_id` (String) ID of the data check that reads the source, made and kept by the reconciliation. The ID of a `oneuptime_data_check`.
-- `source_measure` (String) What is measured of the source table: Row Count, Sum, Distinct Count, or Custom SQL.
+- `source_measure` (String) What is measured of the source table.
 - `source_value` (Number) The source's value at the latest comparison.
 - `status` (String) In Step, Drifted, Waiting for both sides to be read together, or Failed when a side's check could not run.
 - `status_message` (String) Why the reconciliation is waiting or failed.
@@ -53,7 +53,7 @@ data "oneuptime_data_reconciliation" "by_id" {
 - `target_custom_sql` (String) For Custom SQL: a read-only query of the target's database returning one number, as value.
 - `target_data_asset_id` (String) ID of the target table the reconciliation reads. The ID of a `oneuptime_data_asset`.
 - `target_data_check_id` (String) ID of the data check that reads the target, made and kept by the reconciliation. The ID of a `oneuptime_data_check`.
-- `target_measure` (String) What is measured of the target table: Row Count, Sum, Distinct Count, or Custom SQL.
+- `target_measure` (String) What is measured of the target table.
 - `target_value` (Number) The target's value at the latest comparison.
 - `tolerance` (Number) How far apart the two may be before they have drifted: 0 means they must agree exactly.
 - `tolerance_type` (String) How the tolerance is read: Absolute, an amount, or Percent, of the source's value.

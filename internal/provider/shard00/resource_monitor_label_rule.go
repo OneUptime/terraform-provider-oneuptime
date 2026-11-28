@@ -256,6 +256,9 @@ func (r *MonitorLabelRuleResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *MonitorLabelRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_label_rule")
+
     var data MonitorLabelRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1784,6 +1787,9 @@ func (r *MonitorLabelRuleResource) Read(ctx context.Context, req resource.ReadRe
 }
 
 func (r *MonitorLabelRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_label_rule")
+
     var data MonitorLabelRuleResourceModel
     var state MonitorLabelRuleResourceModel
 

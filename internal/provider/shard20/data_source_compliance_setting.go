@@ -109,17 +109,17 @@ func (d *ComplianceSettingDataSource) Schema(ctx context.Context, req datasource
                 Computed: true,
             },
             "resource_type": schema.StringAttribute{
-                MarkdownDescription: "The kind of resource that turned the framework off: KubernetesCluster, DockerHost, PodmanHost, DatabaseServer, CloudResource or Service.",
+                MarkdownDescription: "The kind of resource that turned the framework off.",
                 Optional: true,
                 Computed: true,
             },
             "resource_id": schema.StringAttribute{
-                MarkdownDescription: "The ID of the resource that turned the framework off.",
+                MarkdownDescription: "The resource that turned the framework off.",
                 Optional: true,
                 Computed: true,
             },
             "framework": schema.StringAttribute{
-                MarkdownDescription: "The compliance framework this setting changes for the resource: GDPR, CCPA, HIPAA, PCI DSS, SOC 2, ISO 27001, NIST CSF, LGPD or DPDP, or for a Kubernetes cluster PSS Baseline, PSS Restricted or CIS Kubernetes.",
+                MarkdownDescription: "The compliance framework this setting changes for the resource. The Kubernetes frameworks are a Kubernetes cluster's only.",
                 Optional: true,
                 Computed: true,
             },

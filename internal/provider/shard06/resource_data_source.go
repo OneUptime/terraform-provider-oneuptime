@@ -283,6 +283,9 @@ func (r *DataSourceResource) Configure(ctx context.Context, req resource.Configu
 
 
 func (r *DataSourceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_source")
+
     var data DataSourceResourceModel
 
     // Read Terraform plan data into the model
@@ -1957,6 +1960,9 @@ func (r *DataSourceResource) Read(ctx context.Context, req resource.ReadRequest,
 }
 
 func (r *DataSourceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_source")
+
     var data DataSourceResourceModel
     var state DataSourceResourceModel
 

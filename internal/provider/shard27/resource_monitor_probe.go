@@ -214,6 +214,9 @@ func (r *MonitorProbeResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *MonitorProbeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_probe")
+
     var data MonitorProbeResourceModel
 
     // Read Terraform plan data into the model
@@ -1371,6 +1374,9 @@ func (r *MonitorProbeResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_probe")
+
     var data MonitorProbeResourceModel
     var state MonitorProbeResourceModel
 

@@ -55,9 +55,12 @@ type ProbeDataSourceModel struct {
     ConnectionStatus types.String `tfsdk:"connection_status"`
     ChecksLateSince types.String `tfsdk:"checks_late_since"`
     ChecksLastLateAt types.String `tfsdk:"checks_last_late_at"`
+    ChecksLastLateDueAt types.String `tfsdk:"checks_last_late_due_at"`
     DevicePollsLateSince types.String `tfsdk:"device_polls_late_since"`
     DevicePollsLastLateAt types.String `tfsdk:"device_polls_last_late_at"`
+    DevicePollsLastLateDueAt types.String `tfsdk:"device_polls_last_late_due_at"`
     PacketCaptureCapability types.String `tfsdk:"packet_capture_capability"`
+    SnmpTrapReceiver types.String `tfsdk:"snmp_trap_receiver"`
     Labels types.Set `tfsdk:"labels"`
 }
 
@@ -194,6 +197,10 @@ func (d *ProbeDataSource) Schema(ctx context.Context, req datasource.SchemaReque
                 MarkdownDescription: "When OneUptime last found one of this probe's monitors waiting more than a minute past its check time. Set by OneUptime.",
                 Computed: true,
             },
+            "checks_last_late_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the longest-waiting of this probe's monitor checks was due, at the latest reading that found one waiting more than a minute past its check time: how far behind the probe is. Set by OneUptime.",
+                Computed: true,
+            },
             "device_polls_late_since": schema.StringAttribute{
                 MarkdownDescription: "When the network devices this probe polls started waiting more than a minute past their poll time. Set by OneUptime; empty while they are polled on time.",
                 Computed: true,
@@ -202,8 +209,16 @@ func (d *ProbeDataSource) Schema(ctx context.Context, req datasource.SchemaReque
                 MarkdownDescription: "When OneUptime last found one of the network devices this probe polls waiting more than a minute past its poll time. Set by OneUptime.",
                 Computed: true,
             },
+            "device_polls_last_late_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the longest-waiting of the network device polls this probe does was due, at the latest reading that found one waiting more than a minute past its poll time: how far behind the probe is. Set by OneUptime.",
+                Computed: true,
+            },
             "packet_capture_capability": schema.StringAttribute{
                 MarkdownDescription: "What the probe last reported about packet capture: whether it is turned on (PROBE_PACKET_CAPTURE_ENABLED on the probe), whether tcpdump is installed, the network interfaces it can capture on, and the limits its operator set. Managed by the probe. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "snmp_trap_receiver": schema.StringAttribute{
+                MarkdownDescription: "What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name. Managed by the probe. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "labels": schema.SetAttribute{
@@ -356,9 +371,12 @@ func (d *ProbeDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
         "connectionStatus": true,
         "checksLateSince": true,
         "checksLastLateAt": true,
+        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
         "devicePollsLastLateAt": true,
+        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
+        "snmpTrapReceiver": true,
         "labels": true,
         "_id": true,
     }
@@ -1003,6 +1021,30 @@ func (d *ProbeDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
     } else {
         data.ChecksLastLateAt = types.StringNull()
     }
+    if obj, ok := item["checksLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ChecksLastLateDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ChecksLastLateDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ChecksLastLateDueAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ChecksLastLateDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ChecksLastLateDueAt = types.StringNull()
+        }
+    } else if arr, ok := item["checksLastLateDueAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ChecksLastLateDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ChecksLastLateDueAt = types.StringNull()
+        }
+    } else if val, ok := item["checksLastLateDueAt"].(string); ok {
+        data.ChecksLastLateDueAt = types.StringValue(val)
+    } else {
+        data.ChecksLastLateDueAt = types.StringNull()
+    }
     if obj, ok := item["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.DevicePollsLateSince = types.StringValue(val)
@@ -1051,6 +1093,30 @@ func (d *ProbeDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
     } else {
         data.DevicePollsLastLateAt = types.StringNull()
     }
+    if obj, ok := item["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DevicePollsLastLateDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.DevicePollsLastLateDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.DevicePollsLastLateDueAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.DevicePollsLastLateDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.DevicePollsLastLateDueAt = types.StringNull()
+        }
+    } else if arr, ok := item["devicePollsLastLateDueAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.DevicePollsLastLateDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.DevicePollsLastLateDueAt = types.StringNull()
+        }
+    } else if val, ok := item["devicePollsLastLateDueAt"].(string); ok {
+        data.DevicePollsLastLateDueAt = types.StringValue(val)
+    } else {
+        data.DevicePollsLastLateDueAt = types.StringNull()
+    }
     if obj, ok := item["packetCaptureCapability"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.PacketCaptureCapability = types.StringValue(val)
@@ -1074,6 +1140,30 @@ func (d *ProbeDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
         data.PacketCaptureCapability = types.StringValue(val)
     } else {
         data.PacketCaptureCapability = types.StringNull()
+    }
+    if obj, ok := item["snmpTrapReceiver"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpTrapReceiver = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpTrapReceiver = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpTrapReceiver = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpTrapReceiver = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = types.StringNull()
+        }
+    } else if arr, ok := item["snmpTrapReceiver"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpTrapReceiver = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpTrapReceiver = types.StringNull()
+        }
+    } else if val, ok := item["snmpTrapReceiver"].(string); ok {
+        data.SnmpTrapReceiver = types.StringValue(val)
+    } else {
+        data.SnmpTrapReceiver = types.StringNull()
     }
     if val, ok := item["labels"].([]interface{}); ok {
         var setItems []attr.Value

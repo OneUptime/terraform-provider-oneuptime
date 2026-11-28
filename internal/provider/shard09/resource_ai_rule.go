@@ -94,6 +94,11 @@ type AiRuleResourceModel struct {
     DataStoreEnvironments JSONSubsetValue `tfsdk:"data_store_environments"`
     DataStoreLabels types.Set `tfsdk:"data_store_labels"`
     DataCategories JSONSubsetValue `tfsdk:"data_categories"`
+    CloudSavingAutonomy types.String `tfsdk:"cloud_saving_autonomy"`
+    CloudSavingMonthlyLimit types.Number `tfsdk:"cloud_saving_monthly_limit"`
+    CloudSavingActionGroups JSONSubsetValue `tfsdk:"cloud_saving_action_groups"`
+    CloudSavingEnvironments JSONSubsetValue `tfsdk:"cloud_saving_environments"`
+    CloudSavingProviders JSONSubsetValue `tfsdk:"cloud_saving_providers"`
     Runbooks types.Set `tfsdk:"runbooks"`
     ExternalMcpServers types.Set `tfsdk:"external_mcp_servers"`
     RunnerId types.String `tfsdk:"runner_id"`
@@ -191,7 +196,7 @@ func (r *AiRuleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Incident", "Alert", "Profile", "Trace", "Exception", "Log", "Metric", "DataSecurityIssue"),
+                    stringvalidator.OneOf("Incident", "Alert", "Profile", "Trace", "Exception", "Log", "Metric", "DataSecurityIssue", "CloudSaving"),
                 },
             },
             "investigates": schema.BoolAttribute{
@@ -538,6 +543,65 @@ func (r *AiRuleResource) schemaDefinition() schema.Schema {
                     JSONEnvelopeValidator(),
                 },
             },
+            "cloud_saving_autonomy": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: what OneUptime AI does with the cloud savings this rule matches that it can act on through the account's cloud connection. Off: nothing on its own. Suggest: proposed to an owner of the resource. WithoutAsking: made, up to the rule's monthly limit, on resources known not to be production, and only when it can be undone; anything else is proposed. Left out of a create, Suggest.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Off", "Suggest", "WithoutAsking"),
+                },
+            },
+            "cloud_saving_monthly_limit": schema.NumberAttribute{
+                MarkdownDescription: "Savings AI rules only: the most a saving may be worth a month, in its currency, for OneUptime AI to make it without asking. A saving worth more is proposed instead. Empty for no limit.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "cloud_saving_action_groups": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings whose change is one of these: Stop (idle instances and databases), ChangeVolumeType (gp2 to gp3), Resize (instances and databases), DeleteVolume (unattached disks, after a final snapshot). Leave empty to match every change. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "cloud_saving_environments": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings on resources in these environments: Production, NonProduction or Unknown, as their tags, their account and their labels say. Leave empty to match any environment. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "cloud_saving_providers": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings in these clouds: aws, azure or gcp. Leave empty to match every cloud. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
             "runbooks": schema.SetAttribute{
                 MarkdownDescription: "The runbooks OneUptime AI may pick and run for this rule. Leave empty to let it pick any of the project's runbooks. A rule whose Fix With is Runbooks starts every one of them for every match instead. IDs of `oneuptime_runbook` resources.",
                 Optional: true,
@@ -742,6 +806,9 @@ func (r *AiRuleResource) Configure(ctx context.Context, req resource.ConfigureRe
 
 
 func (r *AiRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_rule")
+
     var data AiRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -880,6 +947,21 @@ func (r *AiRuleResource) Create(ctx context.Context, req resource.CreateRequest,
     if parsedDataCategories := r.parseJSONField(data.DataCategories); parsedDataCategories != nil {
         requestDataMap["dataCategories"] = parsedDataCategories
     }
+    if !data.CloudSavingAutonomy.IsNull() && !data.CloudSavingAutonomy.IsUnknown() {
+        requestDataMap["cloudSavingAutonomy"] = data.CloudSavingAutonomy.ValueString()
+    }
+    if !data.CloudSavingMonthlyLimit.IsNull() && !data.CloudSavingMonthlyLimit.IsUnknown() {
+        requestDataMap["cloudSavingMonthlyLimit"] = r.bigFloatToFloat64(data.CloudSavingMonthlyLimit.ValueBigFloat())
+    }
+    if parsedCloudSavingActionGroups := r.parseJSONField(data.CloudSavingActionGroups); parsedCloudSavingActionGroups != nil {
+        requestDataMap["cloudSavingActionGroups"] = parsedCloudSavingActionGroups
+    }
+    if parsedCloudSavingEnvironments := r.parseJSONField(data.CloudSavingEnvironments); parsedCloudSavingEnvironments != nil {
+        requestDataMap["cloudSavingEnvironments"] = parsedCloudSavingEnvironments
+    }
+    if parsedCloudSavingProviders := r.parseJSONField(data.CloudSavingProviders); parsedCloudSavingProviders != nil {
+        requestDataMap["cloudSavingProviders"] = parsedCloudSavingProviders
+    }
     if !data.Runbooks.IsNull() && !data.Runbooks.IsUnknown() {
         requestDataMap["runbooks"] = r.convertTerraformSetToInterface(data.Runbooks)
     }
@@ -1000,6 +1082,11 @@ func (r *AiRuleResource) Create(ctx context.Context, req resource.CreateRequest,
         "dataStoreEnvironments": true,
         "dataStoreLabels": true,
         "dataCategories": true,
+        "cloudSavingAutonomy": true,
+        "cloudSavingMonthlyLimit": true,
+        "cloudSavingActionGroups": true,
+        "cloudSavingEnvironments": true,
+        "cloudSavingProviders": true,
         "runbooks": true,
         "externalMcpServers": true,
         "runnerId": true,
@@ -2335,6 +2422,183 @@ func (r *AiRuleResource) Create(ctx context.Context, req resource.CreateRequest,
     } else {
         data.DataCategories = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["cloudSavingAutonomy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingAutonomy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if val, ok := dataMap["cloudSavingAutonomy"].(string); ok {
+        data.CloudSavingAutonomy = types.StringValue(val)
+    } else {
+        data.CloudSavingAutonomy = types.StringNull()
+    }
+    data.CloudSavingMonthlyLimit = NumberFromAPI(data.CloudSavingMonthlyLimit, dataMap["cloudSavingMonthlyLimit"])
+    if obj, ok := dataMap["cloudSavingActionGroups"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingActionGroups"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingActionGroups"].(string); ok {
+        data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingActionGroups = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingEnvironments"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingEnvironments"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingEnvironments"].(string); ok {
+        data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingEnvironments = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingProviders"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingProviders"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingProviders"].(string); ok {
+        data.CloudSavingProviders = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingProviders = NewJSONSubsetNull()
+    }
     if val, ok := dataMap["runbooks"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -2985,6 +3249,11 @@ func (r *AiRuleResource) Read(ctx context.Context, req resource.ReadRequest, res
         "dataStoreEnvironments": true,
         "dataStoreLabels": true,
         "dataCategories": true,
+        "cloudSavingAutonomy": true,
+        "cloudSavingMonthlyLimit": true,
+        "cloudSavingActionGroups": true,
+        "cloudSavingEnvironments": true,
+        "cloudSavingProviders": true,
         "runbooks": true,
         "externalMcpServers": true,
         "runnerId": true,
@@ -4321,6 +4590,183 @@ func (r *AiRuleResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.DataCategories = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["cloudSavingAutonomy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingAutonomy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if val, ok := dataMap["cloudSavingAutonomy"].(string); ok {
+        data.CloudSavingAutonomy = types.StringValue(val)
+    } else {
+        data.CloudSavingAutonomy = types.StringNull()
+    }
+    data.CloudSavingMonthlyLimit = NumberFromAPI(data.CloudSavingMonthlyLimit, dataMap["cloudSavingMonthlyLimit"])
+    if obj, ok := dataMap["cloudSavingActionGroups"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingActionGroups"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingActionGroups"].(string); ok {
+        data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingActionGroups = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingEnvironments"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingEnvironments"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingEnvironments"].(string); ok {
+        data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingEnvironments = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingProviders"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingProviders"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingProviders"].(string); ok {
+        data.CloudSavingProviders = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingProviders = NewJSONSubsetNull()
+    }
     if val, ok := dataMap["runbooks"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -4911,6 +5357,9 @@ func (r *AiRuleResource) Read(ctx context.Context, req resource.ReadRequest, res
 }
 
 func (r *AiRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_ai_rule")
+
     var data AiRuleResourceModel
     var state AiRuleResourceModel
 
@@ -4931,6 +5380,9 @@ func (r *AiRuleResource) Update(ctx context.Context, req resource.UpdateRequest,
 
     // The attributes this update writes from the configuration (see importsettle.go).
     writtenFromConfig := map[string]bool{
+        "cloud_saving_action_groups": !data.CloudSavingActionGroups.Equal(state.CloudSavingActionGroups),
+        "cloud_saving_environments": !data.CloudSavingEnvironments.Equal(state.CloudSavingEnvironments),
+        "cloud_saving_providers": !data.CloudSavingProviders.Equal(state.CloudSavingProviders),
         "command_allowlist": !data.CommandAllowlist.Equal(state.CommandAllowlist),
         "criteria": !data.Criteria.Equal(state.Criteria),
         "data_categories": !data.DataCategories.Equal(state.DataCategories),
@@ -5115,6 +5567,36 @@ func (r *AiRuleResource) Update(ctx context.Context, req resource.UpdateRequest,
             requestDataMap["dataCategories"] = data.DataCategories.ValueString()
         }
     }
+    if !data.CloudSavingAutonomy.IsUnknown() && !state.CloudSavingAutonomy.IsUnknown() && !data.CloudSavingAutonomy.Equal(state.CloudSavingAutonomy) {
+        requestDataMap["cloudSavingAutonomy"] = data.CloudSavingAutonomy.ValueString()
+    }
+    if !data.CloudSavingMonthlyLimit.IsUnknown() && !state.CloudSavingMonthlyLimit.IsUnknown() && !data.CloudSavingMonthlyLimit.Equal(state.CloudSavingMonthlyLimit) {
+        requestDataMap["cloudSavingMonthlyLimit"] = r.bigFloatToFloat64(data.CloudSavingMonthlyLimit.ValueBigFloat())
+    }
+    if !data.CloudSavingActionGroups.IsUnknown() && !state.CloudSavingActionGroups.IsUnknown() && !data.CloudSavingActionGroups.Equal(state.CloudSavingActionGroups) {
+        var cloudsavingactiongroupsData interface{}
+        if err := json.Unmarshal([]byte(data.CloudSavingActionGroups.ValueString()), &cloudsavingactiongroupsData); err == nil {
+            requestDataMap["cloudSavingActionGroups"] = cloudsavingactiongroupsData
+        } else {
+            requestDataMap["cloudSavingActionGroups"] = data.CloudSavingActionGroups.ValueString()
+        }
+    }
+    if !data.CloudSavingEnvironments.IsUnknown() && !state.CloudSavingEnvironments.IsUnknown() && !data.CloudSavingEnvironments.Equal(state.CloudSavingEnvironments) {
+        var cloudsavingenvironmentsData interface{}
+        if err := json.Unmarshal([]byte(data.CloudSavingEnvironments.ValueString()), &cloudsavingenvironmentsData); err == nil {
+            requestDataMap["cloudSavingEnvironments"] = cloudsavingenvironmentsData
+        } else {
+            requestDataMap["cloudSavingEnvironments"] = data.CloudSavingEnvironments.ValueString()
+        }
+    }
+    if !data.CloudSavingProviders.IsUnknown() && !state.CloudSavingProviders.IsUnknown() && !data.CloudSavingProviders.Equal(state.CloudSavingProviders) {
+        var cloudsavingprovidersData interface{}
+        if err := json.Unmarshal([]byte(data.CloudSavingProviders.ValueString()), &cloudsavingprovidersData); err == nil {
+            requestDataMap["cloudSavingProviders"] = cloudsavingprovidersData
+        } else {
+            requestDataMap["cloudSavingProviders"] = data.CloudSavingProviders.ValueString()
+        }
+    }
     if !data.Runbooks.IsUnknown() && !state.Runbooks.IsUnknown() && !data.Runbooks.Equal(state.Runbooks) {
         requestDataMap["runbooks"] = r.convertTerraformSetToInterface(data.Runbooks)
     }
@@ -5209,6 +5691,11 @@ func (r *AiRuleResource) Update(ctx context.Context, req resource.UpdateRequest,
         "dataStoreEnvironments": true,
         "dataStoreLabels": true,
         "dataCategories": true,
+        "cloudSavingAutonomy": true,
+        "cloudSavingMonthlyLimit": true,
+        "cloudSavingActionGroups": true,
+        "cloudSavingEnvironments": true,
+        "cloudSavingProviders": true,
         "runbooks": true,
         "externalMcpServers": true,
         "runnerId": true,
@@ -6539,6 +7026,183 @@ func (r *AiRuleResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.DataCategories = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["cloudSavingAutonomy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+            } else {
+                data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingAutonomy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if val, ok := dataMap["cloudSavingAutonomy"].(string); ok {
+        data.CloudSavingAutonomy = types.StringValue(val)
+    } else {
+        data.CloudSavingAutonomy = types.StringNull()
+    }
+    data.CloudSavingMonthlyLimit = NumberFromAPI(data.CloudSavingMonthlyLimit, dataMap["cloudSavingMonthlyLimit"])
+    if obj, ok := dataMap["cloudSavingActionGroups"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingActionGroups = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingActionGroups"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingActionGroups = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingActionGroups"].(string); ok {
+        data.CloudSavingActionGroups = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingActionGroups = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingEnvironments"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingEnvironments = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingEnvironments"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingEnvironments = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingEnvironments"].(string); ok {
+        data.CloudSavingEnvironments = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingEnvironments = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["cloudSavingProviders"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CloudSavingProviders = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CloudSavingProviders = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["cloudSavingProviders"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CloudSavingProviders = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["cloudSavingProviders"].(string); ok {
+        data.CloudSavingProviders = NewJSONSubsetValue(val)
+    } else {
+        data.CloudSavingProviders = NewJSONSubsetNull()
+    }
     if val, ok := dataMap["runbooks"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -7169,7 +7833,7 @@ func (r *AiRuleResource) ImportState(ctx context.Context, req resource.ImportSta
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
     // These hold the record as OneUptime keeps it, keys it fills in itself
     // included, until an update writes them (see importsettle.go).
-    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"command_allowlist", "criteria", "data_categories", "data_security_check_groups", "data_security_checks", "data_security_severities", "data_store_environments", "data_store_kinds", "data_store_providers", "data_store_sensitivities"})...)
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"cloud_saving_action_groups", "cloud_saving_environments", "cloud_saving_providers", "command_allowlist", "criteria", "data_categories", "data_security_check_groups", "data_security_checks", "data_security_severities", "data_store_environments", "data_store_kinds", "data_store_providers", "data_store_sensitivities"})...)
 }
 
 
@@ -7285,6 +7949,21 @@ func (r *AiRuleResource) keepPlannedValues(data *AiRuleResourceModel, plan *AiRu
     }
     if config.DataCategories.IsNull() && !plan.DataCategories.IsUnknown() {
         data.DataCategories = plan.DataCategories
+    }
+    if config.CloudSavingAutonomy.IsNull() && !plan.CloudSavingAutonomy.IsUnknown() {
+        data.CloudSavingAutonomy = plan.CloudSavingAutonomy
+    }
+    if config.CloudSavingMonthlyLimit.IsNull() && !plan.CloudSavingMonthlyLimit.IsUnknown() {
+        data.CloudSavingMonthlyLimit = plan.CloudSavingMonthlyLimit
+    }
+    if config.CloudSavingActionGroups.IsNull() && !plan.CloudSavingActionGroups.IsUnknown() {
+        data.CloudSavingActionGroups = plan.CloudSavingActionGroups
+    }
+    if config.CloudSavingEnvironments.IsNull() && !plan.CloudSavingEnvironments.IsUnknown() {
+        data.CloudSavingEnvironments = plan.CloudSavingEnvironments
+    }
+    if config.CloudSavingProviders.IsNull() && !plan.CloudSavingProviders.IsUnknown() {
+        data.CloudSavingProviders = plan.CloudSavingProviders
     }
     if config.Runbooks.IsNull() && !plan.Runbooks.IsUnknown() {
         data.Runbooks = plan.Runbooks

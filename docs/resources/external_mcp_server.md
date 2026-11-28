@@ -2,12 +2,12 @@
 page_title: "oneuptime_external_mcp_server Resource - oneuptime"
 subcategory: "AI"
 description: |-
-  MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts.
+  MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts.
 ---
 
 # oneuptime_external_mcp_server (Resource)
 
-MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use while it investigates and fixes incidents and alerts.
+MCP servers outside OneUptime - such as AWS, Azure or GitHub - whose tools OneUptime AI may use in Ask AI and while it investigates and fixes incidents and alerts.
 
 ## Example Usage
 
@@ -58,7 +58,7 @@ resource "oneuptime_external_mcp_server" "example" {
 - `protocol_version` (String) The MCP protocol version the server agreed on when OneUptime last connected.
 - `server_name` (String) What the server called itself when OneUptime last connected.
 - `server_version` (String) The version the server gave when OneUptime last connected, if any.
-- `tools` (String) The tools the server offered when OneUptime last connected: each one's name, description and whether the server marks it read-only. A JSON value: read it with `jsondecode()`.
+- `tools` (String) The tools the server offered when OneUptime last connected: each one's name, description and argument names, whether the server marks it read-only or as a change, and the fingerprint of its definition that a Project Admin's read-only mark holds. A JSON value: read it with `jsondecode()`.
 - `transport` (String) How the server talks, as OneUptime found out when it last connected: StreamableHttp or Sse.
 - `updated_at` (String) Date and Time when the object was updated.
 

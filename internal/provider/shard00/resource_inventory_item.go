@@ -105,7 +105,7 @@ func (r *InventoryItemResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("service", "service.instance", "host", "container", "process", "k8s.cluster", "k8s.namespace", "k8s.node", "k8s.pod", "k8s.deployment", "proxmox.cluster", "openstack.cloud", "proxmox.node", "openstack.hypervisor", "proxmox.guest", "openstack.instance", "ceph.cluster", "storage.array", "vmware.vcenter", "vmware.cluster", "vmware.host", "vmware.vm", "vmware.datastore", "docker.swarm.cluster", "docker.swarm.node", "docker.swarm.service", "docker.swarm.task", "telemetry.sdk", "database", "remote.service", "database.server", "message.queue", "openstack.resource", "network.device", "cloud.resource", "serverless.function", "rum.application", "iot.device", "docker.host", "podman.host", "external.service", "external.database", "appliance"),
+                    stringvalidator.OneOf("service", "service.instance", "host", "container", "process", "k8s.cluster", "k8s.namespace", "k8s.node", "k8s.pod", "k8s.deployment", "proxmox.cluster", "openstack.cloud", "proxmox.node", "openstack.hypervisor", "proxmox.guest", "openstack.instance", "ceph.cluster", "storage.array", "vmware.vcenter", "vmware.cluster", "vmware.host", "vmware.vm", "vmware.datastore", "xcp_ng.pool", "docker.swarm.cluster", "docker.swarm.node", "docker.swarm.service", "docker.swarm.task", "telemetry.sdk", "database", "remote.service", "database.server", "message.queue", "openstack.resource", "network.device", "cloud.resource", "serverless.function", "rum.application", "iot.device", "docker.host", "podman.host", "external.service", "external.database", "appliance"),
                 },
             },
             "display_name": schema.StringAttribute{
@@ -305,6 +305,9 @@ func (r *InventoryItemResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_inventory_item")
+
     var data InventoryItemResourceModel
 
     // Read Terraform plan data into the model
@@ -2574,6 +2577,9 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_inventory_item")
+
     var data InventoryItemResourceModel
     var state InventoryItemResourceModel
 

@@ -61,6 +61,7 @@ resource "oneuptime_alert" "example" {
 - `storage_arrays` (Set of String) List of storage arrays affected by this alert. IDs of `oneuptime_storage_array` resources.
 - `telemetry_query` (String) Telemetry query for this alert. A JSON value: write it with `jsonencode()`.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this alert. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools affected by this alert. IDs of `oneuptime_xcp_ng_pool` resources.
 
 ### Read-Only
 

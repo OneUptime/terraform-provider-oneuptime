@@ -42,6 +42,7 @@ data "oneuptime_call_and_sms_config" "by_id" {
 - `name` (String) Permissions - Create: [Project Owner, Project Admin, Create Call and SMS], Read: [Project Owner, Project Admin, Project Member, Viewer, Settings Admin, Settings Member, Settings Viewer, Read Call and SMS], Update: [Project Owner, Project Admin, Edit Call and SMS]
 - `slug` (String) Friendly globally unique name for your object.
 - `twilio_account_sid` (String) Account SID for your Twilio Account.
+- `twilio_call_voice` (String) The voice calls through this config speak with: a neural Amazon Polly or Google voice, which Twilio charges for. Leave it empty for the voice the Twilio account uses by default (Twilio's free Basic voice unless you changed it in the Twilio Console).
 - `twilio_secondary_phone_numbers` (String) Secondary Phone Number for your Twilio account.
 - `twilio_sms_phone_numbers` (String) Comma-separated numbers to send SMS from, for phone numbers that can only make calls. Once set, every SMS goes out from the one in the recipient's country, or else the first. Leave it empty to send SMS from the same numbers as calls.
 - `used_for` (String) What this Twilio config is used for: "Calls and SMS" (the default), "SMS only" or "Calls only". Calls and SMS and Calls only need a Twilio Primary Phone Number; SMS only needs Twilio SMS Phone Numbers. A config used for SMS only makes no calls, and one used for calls only sends no SMS: those go through OneUptime's own Twilio account, as for a project without a config.

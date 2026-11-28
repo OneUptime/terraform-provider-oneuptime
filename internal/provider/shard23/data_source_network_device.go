@@ -70,6 +70,7 @@ type NetworkDeviceDataSourceModel struct {
     SnmpV3AuthKey types.String `tfsdk:"snmp_v3_auth_key"`
     SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
     SnmpV3PrivKey types.String `tfsdk:"snmp_v3_priv_key"`
+    SnmpV3ContextName types.String `tfsdk:"snmp_v3_context_name"`
     IsPollingEnabled types.Bool `tfsdk:"is_polling_enabled"`
     PollingIntervalInMinutes types.Number `tfsdk:"polling_interval_in_minutes"`
     WalkInterfaces types.Bool `tfsdk:"walk_interfaces"`
@@ -82,6 +83,7 @@ type NetworkDeviceDataSourceModel struct {
     SysDescr types.String `tfsdk:"sys_descr"`
     SysName types.String `tfsdk:"sys_name"`
     SysObjectId types.String `tfsdk:"sys_object_id"`
+    SnmpEngineId types.String `tfsdk:"snmp_engine_id"`
     SysLocation types.String `tfsdk:"sys_location"`
     SysContact types.String `tfsdk:"sys_contact"`
     Vendor types.String `tfsdk:"vendor"`
@@ -329,6 +331,11 @@ func (d *NetworkDeviceDataSource) Schema(ctx context.Context, req datasource.Sch
                 Computed: true,
                 Sensitive: true,
             },
+            "snmp_v3_context_name": schema.StringAttribute{
+                MarkdownDescription: "SNMPv3 context the device is polled in, such as VF:128 for a Brocade logical switch. Empty for the agent's default context.",
+                Optional: true,
+                Computed: true,
+            },
             "is_polling_enabled": schema.BoolAttribute{
                 MarkdownDescription: "Whether the assigned probe polls this device on a schedule. Disable to pause SNMP polling without deleting the device.",
                 Optional: true,
@@ -382,6 +389,11 @@ func (d *NetworkDeviceDataSource) Schema(ctx context.Context, req datasource.Sch
             },
             "sys_object_id": schema.StringAttribute{
                 MarkdownDescription: "sysObjectID — the vendor's registered OID for this device model, enriched from SNMP walks. Used to fingerprint the vendor and suggest an OID template.",
+                Optional: true,
+                Computed: true,
+            },
+            "snmp_engine_id": schema.StringAttribute{
+                MarkdownDescription: "The SNMP engine ID the device's agent answered with when it was last polled over SNMPv3, as hex. Tells apart devices that send SNMPv3 traps from one address. Set by OneUptime.",
                 Optional: true,
                 Computed: true,
             },
@@ -679,6 +691,10 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
         filters["snmpV3PrivProtocol"] = data.SnmpV3PrivProtocol.ValueString()
         filterNames = append(filterNames, "snmp_v3_priv_protocol = "+fmt.Sprintf("%q", data.SnmpV3PrivProtocol.ValueString()))
     }
+    if !data.SnmpV3ContextName.IsNull() && !data.SnmpV3ContextName.IsUnknown() {
+        filters["snmpV3ContextName"] = data.SnmpV3ContextName.ValueString()
+        filterNames = append(filterNames, "snmp_v3_context_name = "+fmt.Sprintf("%q", data.SnmpV3ContextName.ValueString()))
+    }
     if !data.IsPollingEnabled.IsNull() && !data.IsPollingEnabled.IsUnknown() {
         filters["isPollingEnabled"] = data.IsPollingEnabled.ValueBool()
         filterNames = append(filterNames, "is_polling_enabled = "+fmt.Sprintf("%t", data.IsPollingEnabled.ValueBool()))
@@ -710,6 +726,10 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
     if !data.SysObjectId.IsNull() && !data.SysObjectId.IsUnknown() {
         filters["sysObjectId"] = data.SysObjectId.ValueString()
         filterNames = append(filterNames, "sys_object_id = "+fmt.Sprintf("%q", data.SysObjectId.ValueString()))
+    }
+    if !data.SnmpEngineId.IsNull() && !data.SnmpEngineId.IsUnknown() {
+        filters["snmpEngineId"] = data.SnmpEngineId.ValueString()
+        filterNames = append(filterNames, "snmp_engine_id = "+fmt.Sprintf("%q", data.SnmpEngineId.ValueString()))
     }
     if !data.SysLocation.IsNull() && !data.SysLocation.IsUnknown() {
         filters["sysLocation"] = data.SysLocation.ValueString()
@@ -832,6 +852,7 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
         "snmpV3AuthKey": true,
         "snmpV3PrivProtocol": true,
         "snmpV3PrivKey": true,
+        "snmpV3ContextName": true,
         "isPollingEnabled": true,
         "pollingIntervalInMinutes": true,
         "walkInterfaces": true,
@@ -844,6 +865,7 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
+        "snmpEngineId": true,
         "sysLocation": true,
         "sysContact": true,
         "vendor": true,
@@ -1875,6 +1897,30 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.SnmpV3PrivKey = types.StringNull()
     }
+    if obj, ok := item["snmpV3ContextName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3ContextName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3ContextName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3ContextName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3ContextName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3ContextName = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3ContextName"].(string); ok {
+        data.SnmpV3ContextName = types.StringValue(val)
+    } else {
+        data.SnmpV3ContextName = types.StringNull()
+    }
     if val, ok := item["isPollingEnabled"].(bool); ok {
         data.IsPollingEnabled = types.BoolValue(val)
     } else {
@@ -2063,6 +2109,30 @@ func (d *NetworkDeviceDataSource) Read(ctx context.Context, req datasource.ReadR
         data.SysObjectId = types.StringValue(val)
     } else {
         data.SysObjectId = types.StringNull()
+    }
+    if obj, ok := item["snmpEngineId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpEngineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpEngineId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if arr, ok := item["snmpEngineId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpEngineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpEngineId = types.StringNull()
+        }
+    } else if val, ok := item["snmpEngineId"].(string); ok {
+        data.SnmpEngineId = types.StringValue(val)
+    } else {
+        data.SnmpEngineId = types.StringNull()
     }
     if obj, ok := item["sysLocation"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

@@ -79,6 +79,7 @@ type ProjectDataSourceModel struct {
     DefaultPagingLadder types.String `tfsdk:"default_paging_ladder"`
     RequirePhoneMethodForOnCall types.Bool `tfsdk:"require_phone_method_for_on_call"`
     DetectVoicemailOnCalls types.Bool `tfsdk:"detect_voicemail_on_calls"`
+    CallVoice types.String `tfsdk:"call_voice"`
     EnableAutoRechargeSmsOrCallBalance types.Bool `tfsdk:"enable_auto_recharge_sms_or_call_balance"`
     AiCurrentBalanceInUsdCents types.Number `tfsdk:"ai_current_balance_in_usd_cents"`
     AutoAiRechargeByBalanceInUsd types.Number `tfsdk:"auto_ai_recharge_by_balance_in_usd"`
@@ -112,7 +113,9 @@ type ProjectDataSourceModel struct {
     MarkSecurityCaseContainedWhenVerified types.Bool `tfsdk:"mark_security_case_contained_when_verified"`
     SecurityTrustedProxies types.String `tfsdk:"security_trusted_proxies"`
     SecurityTrustOwnLoadBalancers types.Bool `tfsdk:"security_trust_own_load_balancers"`
+    SecurityTrustPrivateAddresses types.Bool `tfsdk:"security_trust_private_addresses"`
     SecurityReadAccessLogForwardedFor types.Bool `tfsdk:"security_read_access_log_forwarded_for"`
+    SecurityAccessLogFormat types.String `tfsdk:"security_access_log_format"`
     SecurityAutomaticResponseMaxBlocksPerHour types.Number `tfsdk:"security_automatic_response_max_blocks_per_hour"`
     EnableAutomaticIncidentRemediation types.Bool `tfsdk:"enable_automatic_incident_remediation"`
     EnableAutomaticAlertRemediation types.Bool `tfsdk:"enable_automatic_alert_remediation"`
@@ -123,6 +126,7 @@ type ProjectDataSourceModel struct {
     LimitIncidentsToOneEpisode types.Bool `tfsdk:"limit_incidents_to_one_episode"`
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
+    StartIncidentsDeclaredByHandAcknowledged types.Bool `tfsdk:"start_incidents_declared_by_hand_acknowledged"`
     DefaultNetworkTopologyLayout types.String `tfsdk:"default_network_topology_layout"`
     DiscoveredDeviceRetentionInDays types.Number `tfsdk:"discovered_device_retention_in_days"`
     IncidentRetentionInDays types.Number `tfsdk:"incident_retention_in_days"`
@@ -459,6 +463,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "call_voice": schema.StringAttribute{
+                MarkdownDescription: "The voice the project's calls speak with through this server's Twilio account, when the server lets projects choose: a neural Amazon Polly or Google voice. Leave it empty for the server's voice.",
+                Optional: true,
+                Computed: true,
+            },
             "enable_auto_recharge_sms_or_call_balance": schema.BoolAttribute{
                 MarkdownDescription: "Enable auto recharge for SMS, Call, and WhatsApp balance for this project.",
                 Optional: true,
@@ -623,8 +632,18 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "security_trust_private_addresses": schema.BoolAttribute{
+                MarkdownDescription: "Whether Security Events trusts private, loopback and link-local addresses as proxies without your listing them. Off for a new project.",
+                Optional: true,
+                Computed: true,
+            },
             "security_read_access_log_forwarded_for": schema.BoolAttribute{
                 MarkdownDescription: "Whether your access logs end with X-Forwarded-For, as nginx's main format does, so the client a trusted proxy forwarded is read. Off unless turned on.",
+                Optional: true,
+                Computed: true,
+            },
+            "security_access_log_format": schema.StringAttribute{
+                MarkdownDescription: "The nginx log_format your web servers write their access logs in, so Security Events reads X-Forwarded-For wherever the format puts it. Empty unless given.",
                 Optional: true,
                 Computed: true,
             },
@@ -675,6 +694,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             },
             "notify_status_page_subscribers_of_new_incidents_by_default": schema.BoolAttribute{
                 MarkdownDescription: "Whether the Notify Status Page Subscribers box starts ticked when someone declares an incident in the dashboard, Slack or Microsoft Teams. When enabled, status page subscribers are notified of a new incident unless the person declaring it unticks the box. When disabled, the box starts unticked and subscribers are notified only if it is ticked. Incidents declared by OneUptime AI, where nothing asks, follow it too: while it is disabled they are declared without notifying. Incidents created by monitors, the API and workflows are not affected: each keeps its own Notify Status Page Subscribers value. On by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "start_incidents_declared_by_hand_acknowledged": schema.BoolAttribute{
+                MarkdownDescription: "Whether an incident someone declares in the dashboard, Slack or Microsoft Teams starts acknowledged, since whoever declares it is already on it. When enabled, such an incident starts in the project's acknowledged state, so no one is paged, unless a state is picked for it (by the person or its template) or it pages an on-call policy: then it starts as it always did. On-call rules do not page an incident that starts acknowledged. Incidents created by monitors, rules, the API and workflows are not affected. Off by default.",
                 Optional: true,
                 Computed: true,
             },
@@ -1237,6 +1261,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["detectVoicemailOnCalls"] = data.DetectVoicemailOnCalls.ValueBool()
         filterNames = append(filterNames, "detect_voicemail_on_calls = "+fmt.Sprintf("%t", data.DetectVoicemailOnCalls.ValueBool()))
     }
+    if !data.CallVoice.IsNull() && !data.CallVoice.IsUnknown() {
+        filters["callVoice"] = data.CallVoice.ValueString()
+        filterNames = append(filterNames, "call_voice = "+fmt.Sprintf("%q", data.CallVoice.ValueString()))
+    }
     if !data.EnableAutoRechargeSmsOrCallBalance.IsNull() && !data.EnableAutoRechargeSmsOrCallBalance.IsUnknown() {
         filters["enableAutoRechargeSmsOrCallBalance"] = data.EnableAutoRechargeSmsOrCallBalance.ValueBool()
         filterNames = append(filterNames, "enable_auto_recharge_sms_or_call_balance = "+fmt.Sprintf("%t", data.EnableAutoRechargeSmsOrCallBalance.ValueBool()))
@@ -1365,9 +1393,17 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["securityTrustOwnLoadBalancers"] = data.SecurityTrustOwnLoadBalancers.ValueBool()
         filterNames = append(filterNames, "security_trust_own_load_balancers = "+fmt.Sprintf("%t", data.SecurityTrustOwnLoadBalancers.ValueBool()))
     }
+    if !data.SecurityTrustPrivateAddresses.IsNull() && !data.SecurityTrustPrivateAddresses.IsUnknown() {
+        filters["securityTrustPrivateAddresses"] = data.SecurityTrustPrivateAddresses.ValueBool()
+        filterNames = append(filterNames, "security_trust_private_addresses = "+fmt.Sprintf("%t", data.SecurityTrustPrivateAddresses.ValueBool()))
+    }
     if !data.SecurityReadAccessLogForwardedFor.IsNull() && !data.SecurityReadAccessLogForwardedFor.IsUnknown() {
         filters["securityReadAccessLogForwardedFor"] = data.SecurityReadAccessLogForwardedFor.ValueBool()
         filterNames = append(filterNames, "security_read_access_log_forwarded_for = "+fmt.Sprintf("%t", data.SecurityReadAccessLogForwardedFor.ValueBool()))
+    }
+    if !data.SecurityAccessLogFormat.IsNull() && !data.SecurityAccessLogFormat.IsUnknown() {
+        filters["securityAccessLogFormat"] = data.SecurityAccessLogFormat.ValueString()
+        filterNames = append(filterNames, "security_access_log_format = "+fmt.Sprintf("%q", data.SecurityAccessLogFormat.ValueString()))
     }
     if !data.SecurityAutomaticResponseMaxBlocksPerHour.IsNull() && !data.SecurityAutomaticResponseMaxBlocksPerHour.IsUnknown() {
         filters["securityAutomaticResponseMaxBlocksPerHour"] = LookupNumber(data.SecurityAutomaticResponseMaxBlocksPerHour)
@@ -1408,6 +1444,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     if !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() {
         filters["notifyStatusPageSubscribersOfNewIncidentsByDefault"] = data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()
         filterNames = append(filterNames, "notify_status_page_subscribers_of_new_incidents_by_default = "+fmt.Sprintf("%t", data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()))
+    }
+    if !data.StartIncidentsDeclaredByHandAcknowledged.IsNull() && !data.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() {
+        filters["startIncidentsDeclaredByHandAcknowledged"] = data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()
+        filterNames = append(filterNames, "start_incidents_declared_by_hand_acknowledged = "+fmt.Sprintf("%t", data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()))
     }
     if !data.DefaultNetworkTopologyLayout.IsNull() && !data.DefaultNetworkTopologyLayout.IsUnknown() {
         filters["defaultNetworkTopologyLayout"] = data.DefaultNetworkTopologyLayout.ValueString()
@@ -1725,6 +1765,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "defaultPagingLadder": true,
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
+        "callVoice": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "aiCurrentBalanceInUSDCents": true,
         "autoAiRechargeByBalanceInUSD": true,
@@ -1758,7 +1799,9 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "markSecurityCaseContainedWhenVerified": true,
         "securityTrustedProxies": true,
         "securityTrustOwnLoadBalancers": true,
+        "securityTrustPrivateAddresses": true,
         "securityReadAccessLogForwardedFor": true,
+        "securityAccessLogFormat": true,
         "securityAutomaticResponseMaxBlocksPerHour": true,
         "enableAutomaticIncidentRemediation": true,
         "enableAutomaticAlertRemediation": true,
@@ -1769,6 +1812,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "limitIncidentsToOneEpisode": true,
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "startIncidentsDeclaredByHandAcknowledged": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -2703,6 +2747,30 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.DetectVoicemailOnCalls = types.BoolNull()
     }
+    if obj, ok := item["callVoice"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if arr, ok := item["callVoice"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if val, ok := item["callVoice"].(string); ok {
+        data.CallVoice = types.StringValue(val)
+    } else {
+        data.CallVoice = types.StringNull()
+    }
     if val, ok := item["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     } else {
@@ -3010,10 +3078,39 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.SecurityTrustOwnLoadBalancers = types.BoolNull()
     }
+    if val, ok := item["securityTrustPrivateAddresses"].(bool); ok {
+        data.SecurityTrustPrivateAddresses = types.BoolValue(val)
+    } else {
+        data.SecurityTrustPrivateAddresses = types.BoolNull()
+    }
     if val, ok := item["securityReadAccessLogForwardedFor"].(bool); ok {
         data.SecurityReadAccessLogForwardedFor = types.BoolValue(val)
     } else {
         data.SecurityReadAccessLogForwardedFor = types.BoolNull()
+    }
+    if obj, ok := item["securityAccessLogFormat"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if arr, ok := item["securityAccessLogFormat"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if val, ok := item["securityAccessLogFormat"].(string); ok {
+        data.SecurityAccessLogFormat = types.StringValue(val)
+    } else {
+        data.SecurityAccessLogFormat = types.StringNull()
     }
     data.SecurityAutomaticResponseMaxBlocksPerHour = NumberFromAPI(data.SecurityAutomaticResponseMaxBlocksPerHour, item["securityAutomaticResponseMaxBlocksPerHour"])
     if val, ok := item["enableAutomaticIncidentRemediation"].(bool); ok {
@@ -3060,6 +3157,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
     } else {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolNull()
+    }
+    if val, ok := item["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
+        data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
+    } else {
+        data.StartIncidentsDeclaredByHandAcknowledged = types.BoolNull()
     }
     if obj, ok := item["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

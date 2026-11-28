@@ -26,7 +26,7 @@ resource "oneuptime_custom_data_type" "example" {
 
 - `category` (String) The category it belongs to. Allowed values: `Contact and identity`, `Government ID`, `Financial`, `Health`, `Secrets and credentials`, `Special category`, `Business confidential`.
 - `name` (String) The data type's name, such as Employee ID.
-- `sensitivity` (String) How sensitive it is: Restricted, Confidential, Internal or Public. Allowed values: `Restricted`, `Confidential`, `Internal`, `Public`.
+- `sensitivity` (String) How sensitive it is. Allowed values: `Restricted`, `Confidential`, `Internal`, `Public`.
 
 ### Optional
 

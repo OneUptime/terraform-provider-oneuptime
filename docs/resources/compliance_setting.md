@@ -23,9 +23,9 @@ resource "oneuptime_compliance_setting" "example" {
 
 ### Required
 
-- `framework` (String) The compliance framework this setting changes for the resource: GDPR, CCPA, HIPAA, PCI DSS, SOC 2, ISO 27001, NIST CSF, LGPD or DPDP, or for a Kubernetes cluster PSS Baseline, PSS Restricted or CIS Kubernetes. Allowed values: `GDPR`, `CCPA`, `HIPAA`, `PCI DSS`, `SOC 2`, `ISO 27001`, `NIST CSF`, `LGPD`, `DPDP`, `PSS Baseline`, `PSS Restricted`, `CIS Kubernetes`, `NSA/CISA Hardening`.
-- `resource_id` (String) The ID of the resource that turned the framework off.
-- `resource_type` (String) The kind of resource that turned the framework off: KubernetesCluster, DockerHost, PodmanHost, DatabaseServer, CloudResource or Service. Allowed values: `KubernetesCluster`, `DockerHost`, `PodmanHost`, `DatabaseServer`, `CloudResource`, `Service`.
+- `framework` (String) The compliance framework this setting changes for the resource. The Kubernetes frameworks are a Kubernetes cluster's only. Allowed values: `GDPR`, `CCPA`, `HIPAA`, `PCI DSS`, `SOC 2`, `ISO 27001`, `NIST CSF`, `LGPD`, `DPDP`, `PSS Baseline`, `PSS Restricted`, `CIS Kubernetes`, `NSA/CISA Hardening`.
+- `resource_id` (String) The resource that turned the framework off.
+- `resource_type` (String) The kind of resource that turned the framework off. Allowed values: `KubernetesCluster`, `DockerHost`, `PodmanHost`, `DatabaseServer`, `CloudResource`, `Service`.
 
 ### Optional
 

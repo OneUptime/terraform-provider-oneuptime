@@ -203,6 +203,9 @@ func (r *NetworkDeviceUserOwnerResource) Configure(ctx context.Context, req reso
 
 
 func (r *NetworkDeviceUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_user_owner")
+
     var data NetworkDeviceUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *NetworkDeviceUserOwnerResource) Read(ctx context.Context, req resource.
 }
 
 func (r *NetworkDeviceUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_user_owner")
+
     var data NetworkDeviceUserOwnerResourceModel
     var state NetworkDeviceUserOwnerResourceModel
 

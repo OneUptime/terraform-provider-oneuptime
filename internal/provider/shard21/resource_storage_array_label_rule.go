@@ -256,6 +256,9 @@ func (r *StorageArrayLabelRuleResource) Configure(ctx context.Context, req resou
 
 
 func (r *StorageArrayLabelRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_storage_array_label_rule")
+
     var data StorageArrayLabelRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1784,6 +1787,9 @@ func (r *StorageArrayLabelRuleResource) Read(ctx context.Context, req resource.R
 }
 
 func (r *StorageArrayLabelRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_storage_array_label_rule")
+
     var data StorageArrayLabelRuleResourceModel
     var state StorageArrayLabelRuleResourceModel
 

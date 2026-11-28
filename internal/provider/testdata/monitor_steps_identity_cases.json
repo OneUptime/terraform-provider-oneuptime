@@ -1,0 +1,338 @@
+{
+  "about": "Written by Scripts/TerraformProvider/Core/MonitorStepsApiKeys.ts from the server's own MonitorStepsIdentityUtil.resolveIds (OneUptime/oneuptime#10984). Do not edit.",
+  "cases": [
+    {
+      "name": "the same names in the same order",
+      "incoming": [
+        "Online",
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "reordered: each follows its name",
+      "incoming": [
+        "Offline",
+        "Online"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "renamed: by position",
+      "incoming": [
+        "Online",
+        "Down"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "one added at the end gets a new id",
+      "incoming": [
+        "Online",
+        "Offline",
+        "Degraded"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        1,
+        -1
+      ]
+    },
+    {
+      "name": "one added at the start: the others follow their names, and it gets a new id",
+      "incoming": [
+        "Degraded",
+        "Online",
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        -1,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "one removed: the other follows its name",
+      "incoming": [
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        1
+      ]
+    },
+    {
+      "name": "a name sent twice is matched by position",
+      "incoming": [
+        "Online",
+        "Online"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "a name stored twice is matched by position",
+      "incoming": [
+        "Online",
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Online"
+        }
+      ],
+      "matches": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "items with no name, as steps are, by position",
+      "incoming": [
+        "",
+        "",
+        ""
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": ""
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": ""
+        }
+      ],
+      "matches": [
+        0,
+        1,
+        -1
+      ]
+    },
+    {
+      "name": "names are trimmed",
+      "incoming": [
+        "  Offline  ",
+        "Online"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": " Offline"
+        }
+      ],
+      "matches": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "names match in their own case only",
+      "incoming": [
+        "offline",
+        "online"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "a stored item with no id is never taken",
+      "incoming": [
+        "Online",
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        -1,
+        1
+      ]
+    },
+    {
+      "name": "a name takes its stored item before a position would",
+      "incoming": [
+        "Degraded",
+        "Online"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        -1,
+        0
+      ]
+    },
+    {
+      "name": "more stored than sent",
+      "incoming": [
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984b",
+          "name": "Degraded"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984c",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        2
+      ]
+    },
+    {
+      "name": "an id stored twice is taken once",
+      "incoming": [
+        "Online",
+        "Offline"
+      ],
+      "stored": [
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Online"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000010984a",
+          "name": "Offline"
+        }
+      ],
+      "matches": [
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "nothing stored: every one gets a new id",
+      "incoming": [
+        "Online",
+        "Offline"
+      ],
+      "stored": [],
+      "matches": [
+        -1,
+        -1
+      ]
+    }
+  ]
+}

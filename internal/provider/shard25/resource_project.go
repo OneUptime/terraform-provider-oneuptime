@@ -81,7 +81,9 @@ type ProjectResourceModel struct {
     MarkSecurityCaseContainedWhenVerified types.Bool `tfsdk:"mark_security_case_contained_when_verified"`
     SecurityTrustedProxies types.String `tfsdk:"security_trusted_proxies"`
     SecurityTrustOwnLoadBalancers types.Bool `tfsdk:"security_trust_own_load_balancers"`
+    SecurityTrustPrivateAddresses types.Bool `tfsdk:"security_trust_private_addresses"`
     SecurityReadAccessLogForwardedFor types.Bool `tfsdk:"security_read_access_log_forwarded_for"`
+    SecurityAccessLogFormat types.String `tfsdk:"security_access_log_format"`
     SecurityAutomaticResponseMaxBlocksPerHour types.Number `tfsdk:"security_automatic_response_max_blocks_per_hour"`
     EnableAutomaticIncidentRemediation types.Bool `tfsdk:"enable_automatic_incident_remediation"`
     EnableAutomaticAlertRemediation types.Bool `tfsdk:"enable_automatic_alert_remediation"`
@@ -116,6 +118,7 @@ type ProjectResourceModel struct {
     DefaultPagingLadder JSONSubsetValue `tfsdk:"default_paging_ladder"`
     RequirePhoneMethodForOnCall types.Bool `tfsdk:"require_phone_method_for_on_call"`
     DetectVoicemailOnCalls types.Bool `tfsdk:"detect_voicemail_on_calls"`
+    CallVoice types.String `tfsdk:"call_voice"`
     EnableAutoRechargeSmsOrCallBalance types.Bool `tfsdk:"enable_auto_recharge_sms_or_call_balance"`
     AutoAiRechargeByBalanceInUsd types.Number `tfsdk:"auto_ai_recharge_by_balance_in_usd"`
     AutoRechargeAiWhenCurrentBalanceFallsInUsd types.Number `tfsdk:"auto_recharge_ai_when_current_balance_falls_in_usd"`
@@ -134,6 +137,7 @@ type ProjectResourceModel struct {
     LimitIncidentsToOneEpisode types.Bool `tfsdk:"limit_incidents_to_one_episode"`
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
+    StartIncidentsDeclaredByHandAcknowledged types.Bool `tfsdk:"start_incidents_declared_by_hand_acknowledged"`
     DefaultNetworkTopologyLayout types.String `tfsdk:"default_network_topology_layout"`
     DiscoveredDeviceRetentionInDays types.Number `tfsdk:"discovered_device_retention_in_days"`
     IncidentRetentionInDays types.Number `tfsdk:"incident_retention_in_days"`
@@ -574,6 +578,15 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "security_trust_private_addresses": schema.BoolAttribute{
+                MarkdownDescription: "Whether Security Events trusts private, loopback and link-local addresses as proxies without your listing them. Off for a new project.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
             "security_read_access_log_forwarded_for": schema.BoolAttribute{
                 MarkdownDescription: "Whether your access logs end with X-Forwarded-For, as nginx's main format does, so the client a trusted proxy forwarded is read. Off unless turned on.",
                 Optional: true,
@@ -581,6 +594,14 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                 Default: booldefault.StaticBool(false),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "security_access_log_format": schema.StringAttribute{
+                MarkdownDescription: "The nginx log_format your web servers write their access logs in, so Security Events reads X-Forwarded-For wherever the format puts it. Empty unless given.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
                 },
             },
             "security_automatic_response_max_blocks_per_hour": schema.NumberAttribute{
@@ -894,6 +915,17 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "call_voice": schema.StringAttribute{
+                MarkdownDescription: "The voice the project's calls speak with through this server's Twilio account, when the server lets projects choose: a neural Amazon Polly or Google voice. Leave it empty for the server's voice.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Polly.Joanna-Neural", "Polly.Matthew-Neural", "Polly.Amy-Neural", "Polly.Brian-Neural", "Google.en-US-Neural2-F", "Google.en-US-Neural2-J"),
+                },
+            },
             "enable_auto_recharge_sms_or_call_balance": schema.BoolAttribute{
                 MarkdownDescription: "Enable auto recharge for SMS, Call, and WhatsApp balance for this project.",
                 Optional: true,
@@ -1053,6 +1085,15 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "start_incidents_declared_by_hand_acknowledged": schema.BoolAttribute{
+                MarkdownDescription: "Whether an incident someone declares in the dashboard, Slack or Microsoft Teams starts acknowledged, since whoever declares it is already on it. When enabled, such an incident starts in the project's acknowledged state, so no one is paged, unless a state is picked for it (by the person or its template) or it pages an on-call policy: then it starts as it always did. On-call rules do not page an incident that starts acknowledged. Incidents created by monitors, rules, the API and workflows are not affected. Off by default.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
                 },
@@ -1597,6 +1638,9 @@ func (r *ProjectResource) Configure(ctx context.Context, req resource.ConfigureR
 
 
 func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_project")
+
     var data ProjectResourceModel
 
     // Read Terraform plan data into the model
@@ -1738,8 +1782,14 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if !data.SecurityTrustOwnLoadBalancers.IsNull() && !data.SecurityTrustOwnLoadBalancers.IsUnknown() {
         requestDataMap["securityTrustOwnLoadBalancers"] = data.SecurityTrustOwnLoadBalancers.ValueBool()
     }
+    if !data.SecurityTrustPrivateAddresses.IsNull() && !data.SecurityTrustPrivateAddresses.IsUnknown() {
+        requestDataMap["securityTrustPrivateAddresses"] = data.SecurityTrustPrivateAddresses.ValueBool()
+    }
     if !data.SecurityReadAccessLogForwardedFor.IsNull() && !data.SecurityReadAccessLogForwardedFor.IsUnknown() {
         requestDataMap["securityReadAccessLogForwardedFor"] = data.SecurityReadAccessLogForwardedFor.ValueBool()
+    }
+    if !data.SecurityAccessLogFormat.IsNull() && !data.SecurityAccessLogFormat.IsUnknown() {
+        requestDataMap["securityAccessLogFormat"] = data.SecurityAccessLogFormat.ValueString()
     }
     if !data.SecurityAutomaticResponseMaxBlocksPerHour.IsNull() && !data.SecurityAutomaticResponseMaxBlocksPerHour.IsUnknown() {
         requestDataMap["securityAutomaticResponseMaxBlocksPerHour"] = r.bigFloatToFloat64(data.SecurityAutomaticResponseMaxBlocksPerHour.ValueBigFloat())
@@ -1894,7 +1944,9 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "markSecurityCaseContainedWhenVerified": true,
         "securityTrustedProxies": true,
         "securityTrustOwnLoadBalancers": true,
+        "securityTrustPrivateAddresses": true,
         "securityReadAccessLogForwardedFor": true,
+        "securityAccessLogFormat": true,
         "securityAutomaticResponseMaxBlocksPerHour": true,
         "enableAutomaticIncidentRemediation": true,
         "enableAutomaticAlertRemediation": true,
@@ -1928,6 +1980,7 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "defaultPagingLadder": true,
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
+        "callVoice": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -1946,6 +1999,7 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "limitIncidentsToOneEpisode": true,
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "startIncidentsDeclaredByHandAcknowledged": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -2969,8 +3023,55 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["securityTrustOwnLoadBalancers"].(bool); ok {
         data.SecurityTrustOwnLoadBalancers = types.BoolValue(val)
     }
+    if val, ok := dataMap["securityTrustPrivateAddresses"].(bool); ok {
+        data.SecurityTrustPrivateAddresses = types.BoolValue(val)
+    }
     if val, ok := dataMap["securityReadAccessLogForwardedFor"].(bool); ok {
         data.SecurityReadAccessLogForwardedFor = types.BoolValue(val)
+    }
+    if obj, ok := dataMap["securityAccessLogFormat"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if arr, ok := dataMap["securityAccessLogFormat"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if val, ok := dataMap["securityAccessLogFormat"].(string); ok {
+        data.SecurityAccessLogFormat = types.StringValue(val)
+    } else {
+        data.SecurityAccessLogFormat = types.StringNull()
     }
     data.SecurityAutomaticResponseMaxBlocksPerHour = NumberFromAPI(data.SecurityAutomaticResponseMaxBlocksPerHour, dataMap["securityAutomaticResponseMaxBlocksPerHour"])
     if val, ok := dataMap["enableAutomaticIncidentRemediation"].(bool); ok {
@@ -3145,6 +3246,50 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["detectVoicemailOnCalls"].(bool); ok {
         data.DetectVoicemailOnCalls = types.BoolValue(val)
     }
+    if obj, ok := dataMap["callVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["callVoice"].(string); ok {
+        data.CallVoice = types.StringValue(val)
+    } else {
+        data.CallVoice = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -3221,6 +3366,9 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
+    }
+    if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
+        data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4628,7 +4776,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "markSecurityCaseContainedWhenVerified": true,
         "securityTrustedProxies": true,
         "securityTrustOwnLoadBalancers": true,
+        "securityTrustPrivateAddresses": true,
         "securityReadAccessLogForwardedFor": true,
+        "securityAccessLogFormat": true,
         "securityAutomaticResponseMaxBlocksPerHour": true,
         "enableAutomaticIncidentRemediation": true,
         "enableAutomaticAlertRemediation": true,
@@ -4662,6 +4812,7 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "defaultPagingLadder": true,
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
+        "callVoice": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -4680,6 +4831,7 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "limitIncidentsToOneEpisode": true,
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "startIncidentsDeclaredByHandAcknowledged": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -5704,8 +5856,55 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["securityTrustOwnLoadBalancers"].(bool); ok {
         data.SecurityTrustOwnLoadBalancers = types.BoolValue(val)
     }
+    if val, ok := dataMap["securityTrustPrivateAddresses"].(bool); ok {
+        data.SecurityTrustPrivateAddresses = types.BoolValue(val)
+    }
     if val, ok := dataMap["securityReadAccessLogForwardedFor"].(bool); ok {
         data.SecurityReadAccessLogForwardedFor = types.BoolValue(val)
+    }
+    if obj, ok := dataMap["securityAccessLogFormat"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if arr, ok := dataMap["securityAccessLogFormat"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if val, ok := dataMap["securityAccessLogFormat"].(string); ok {
+        data.SecurityAccessLogFormat = types.StringValue(val)
+    } else {
+        data.SecurityAccessLogFormat = types.StringNull()
     }
     data.SecurityAutomaticResponseMaxBlocksPerHour = NumberFromAPI(data.SecurityAutomaticResponseMaxBlocksPerHour, dataMap["securityAutomaticResponseMaxBlocksPerHour"])
     if val, ok := dataMap["enableAutomaticIncidentRemediation"].(bool); ok {
@@ -5880,6 +6079,50 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["detectVoicemailOnCalls"].(bool); ok {
         data.DetectVoicemailOnCalls = types.BoolValue(val)
     }
+    if obj, ok := dataMap["callVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["callVoice"].(string); ok {
+        data.CallVoice = types.StringValue(val)
+    } else {
+        data.CallVoice = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -5956,6 +6199,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
+    }
+    if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
+        data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7303,6 +7549,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_project")
+
     var data ProjectResourceModel
     var state ProjectResourceModel
 
@@ -7442,6 +7691,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.DetectVoicemailOnCalls.IsUnknown() && !state.DetectVoicemailOnCalls.IsUnknown() && !data.DetectVoicemailOnCalls.Equal(state.DetectVoicemailOnCalls) {
         requestDataMap["detectVoicemailOnCalls"] = data.DetectVoicemailOnCalls.ValueBool()
     }
+    if !data.CallVoice.IsUnknown() && !state.CallVoice.IsUnknown() && !data.CallVoice.Equal(state.CallVoice) {
+        requestDataMap["callVoice"] = data.CallVoice.ValueString()
+    }
     if !data.EnableAutoRechargeSmsOrCallBalance.IsUnknown() && !state.EnableAutoRechargeSmsOrCallBalance.IsUnknown() && !data.EnableAutoRechargeSmsOrCallBalance.Equal(state.EnableAutoRechargeSmsOrCallBalance) {
         requestDataMap["enableAutoRechargeSmsOrCallBalance"] = data.EnableAutoRechargeSmsOrCallBalance.ValueBool()
     }
@@ -7535,8 +7787,14 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.SecurityTrustOwnLoadBalancers.IsUnknown() && !state.SecurityTrustOwnLoadBalancers.IsUnknown() && !data.SecurityTrustOwnLoadBalancers.Equal(state.SecurityTrustOwnLoadBalancers) {
         requestDataMap["securityTrustOwnLoadBalancers"] = data.SecurityTrustOwnLoadBalancers.ValueBool()
     }
+    if !data.SecurityTrustPrivateAddresses.IsUnknown() && !state.SecurityTrustPrivateAddresses.IsUnknown() && !data.SecurityTrustPrivateAddresses.Equal(state.SecurityTrustPrivateAddresses) {
+        requestDataMap["securityTrustPrivateAddresses"] = data.SecurityTrustPrivateAddresses.ValueBool()
+    }
     if !data.SecurityReadAccessLogForwardedFor.IsUnknown() && !state.SecurityReadAccessLogForwardedFor.IsUnknown() && !data.SecurityReadAccessLogForwardedFor.Equal(state.SecurityReadAccessLogForwardedFor) {
         requestDataMap["securityReadAccessLogForwardedFor"] = data.SecurityReadAccessLogForwardedFor.ValueBool()
+    }
+    if !data.SecurityAccessLogFormat.IsUnknown() && !state.SecurityAccessLogFormat.IsUnknown() && !data.SecurityAccessLogFormat.Equal(state.SecurityAccessLogFormat) {
+        requestDataMap["securityAccessLogFormat"] = data.SecurityAccessLogFormat.ValueString()
     }
     if !data.SecurityAutomaticResponseMaxBlocksPerHour.IsUnknown() && !state.SecurityAutomaticResponseMaxBlocksPerHour.IsUnknown() && !data.SecurityAutomaticResponseMaxBlocksPerHour.Equal(state.SecurityAutomaticResponseMaxBlocksPerHour) {
         requestDataMap["securityAutomaticResponseMaxBlocksPerHour"] = r.bigFloatToFloat64(data.SecurityAutomaticResponseMaxBlocksPerHour.ValueBigFloat())
@@ -7567,6 +7825,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     }
     if !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() && !state.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.Equal(state.NotifyStatusPageSubscribersOfNewIncidentsByDefault) {
         requestDataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"] = data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()
+    }
+    if !data.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() && !state.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() && !data.StartIncidentsDeclaredByHandAcknowledged.Equal(state.StartIncidentsDeclaredByHandAcknowledged) {
+        requestDataMap["startIncidentsDeclaredByHandAcknowledged"] = data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()
     }
     if !data.DefaultNetworkTopologyLayout.IsUnknown() && !state.DefaultNetworkTopologyLayout.IsUnknown() && !data.DefaultNetworkTopologyLayout.Equal(state.DefaultNetworkTopologyLayout) {
         requestDataMap["defaultNetworkTopologyLayout"] = data.DefaultNetworkTopologyLayout.ValueString()
@@ -7799,7 +8060,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "markSecurityCaseContainedWhenVerified": true,
         "securityTrustedProxies": true,
         "securityTrustOwnLoadBalancers": true,
+        "securityTrustPrivateAddresses": true,
         "securityReadAccessLogForwardedFor": true,
+        "securityAccessLogFormat": true,
         "securityAutomaticResponseMaxBlocksPerHour": true,
         "enableAutomaticIncidentRemediation": true,
         "enableAutomaticAlertRemediation": true,
@@ -7833,6 +8096,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "defaultPagingLadder": true,
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
+        "callVoice": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -7851,6 +8115,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "limitIncidentsToOneEpisode": true,
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "startIncidentsDeclaredByHandAcknowledged": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -8869,8 +9134,55 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["securityTrustOwnLoadBalancers"].(bool); ok {
         data.SecurityTrustOwnLoadBalancers = types.BoolValue(val)
     }
+    if val, ok := dataMap["securityTrustPrivateAddresses"].(bool); ok {
+        data.SecurityTrustPrivateAddresses = types.BoolValue(val)
+    }
     if val, ok := dataMap["securityReadAccessLogForwardedFor"].(bool); ok {
         data.SecurityReadAccessLogForwardedFor = types.BoolValue(val)
+    }
+    if obj, ok := dataMap["securityAccessLogFormat"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SecurityAccessLogFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+            } else {
+                data.SecurityAccessLogFormat = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if arr, ok := dataMap["securityAccessLogFormat"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SecurityAccessLogFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityAccessLogFormat = types.StringNull()
+        }
+    } else if val, ok := dataMap["securityAccessLogFormat"].(string); ok {
+        data.SecurityAccessLogFormat = types.StringValue(val)
+    } else {
+        data.SecurityAccessLogFormat = types.StringNull()
     }
     data.SecurityAutomaticResponseMaxBlocksPerHour = NumberFromAPI(data.SecurityAutomaticResponseMaxBlocksPerHour, dataMap["securityAutomaticResponseMaxBlocksPerHour"])
     if val, ok := dataMap["enableAutomaticIncidentRemediation"].(bool); ok {
@@ -9045,6 +9357,50 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["detectVoicemailOnCalls"].(bool); ok {
         data.DetectVoicemailOnCalls = types.BoolValue(val)
     }
+    if obj, ok := dataMap["callVoice"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallVoice = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallVoice = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallVoice = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallVoice = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callVoice"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallVoice = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallVoice = types.StringNull()
+        }
+    } else if val, ok := dataMap["callVoice"].(string); ok {
+        data.CallVoice = types.StringValue(val)
+    } else {
+        data.CallVoice = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -9121,6 +9477,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
+    }
+    if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
+        data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -10631,8 +10990,14 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     if config.SecurityTrustOwnLoadBalancers.IsNull() && !plan.SecurityTrustOwnLoadBalancers.IsUnknown() {
         data.SecurityTrustOwnLoadBalancers = plan.SecurityTrustOwnLoadBalancers
     }
+    if config.SecurityTrustPrivateAddresses.IsNull() && !plan.SecurityTrustPrivateAddresses.IsUnknown() {
+        data.SecurityTrustPrivateAddresses = plan.SecurityTrustPrivateAddresses
+    }
     if config.SecurityReadAccessLogForwardedFor.IsNull() && !plan.SecurityReadAccessLogForwardedFor.IsUnknown() {
         data.SecurityReadAccessLogForwardedFor = plan.SecurityReadAccessLogForwardedFor
+    }
+    if config.SecurityAccessLogFormat.IsNull() && !plan.SecurityAccessLogFormat.IsUnknown() {
+        data.SecurityAccessLogFormat = plan.SecurityAccessLogFormat
     }
     if config.SecurityAutomaticResponseMaxBlocksPerHour.IsNull() && !plan.SecurityAutomaticResponseMaxBlocksPerHour.IsUnknown() {
         data.SecurityAutomaticResponseMaxBlocksPerHour = plan.SecurityAutomaticResponseMaxBlocksPerHour
@@ -10733,6 +11098,9 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     if config.DetectVoicemailOnCalls.IsNull() && !plan.DetectVoicemailOnCalls.IsUnknown() {
         data.DetectVoicemailOnCalls = plan.DetectVoicemailOnCalls
     }
+    if config.CallVoice.IsNull() && !plan.CallVoice.IsUnknown() {
+        data.CallVoice = plan.CallVoice
+    }
     if config.EnableAutoRechargeSmsOrCallBalance.IsNull() && !plan.EnableAutoRechargeSmsOrCallBalance.IsUnknown() {
         data.EnableAutoRechargeSmsOrCallBalance = plan.EnableAutoRechargeSmsOrCallBalance
     }
@@ -10786,6 +11154,9 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     }
     if config.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !plan.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = plan.NotifyStatusPageSubscribersOfNewIncidentsByDefault
+    }
+    if config.StartIncidentsDeclaredByHandAcknowledged.IsNull() && !plan.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() {
+        data.StartIncidentsDeclaredByHandAcknowledged = plan.StartIncidentsDeclaredByHandAcknowledged
     }
     if config.DefaultNetworkTopologyLayout.IsNull() && !plan.DefaultNetworkTopologyLayout.IsUnknown() {
         data.DefaultNetworkTopologyLayout = plan.DefaultNetworkTopologyLayout

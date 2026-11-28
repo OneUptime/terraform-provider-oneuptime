@@ -54,6 +54,7 @@ type MonitorDataSourceModel struct {
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
     OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
     CephClusters types.Set `tfsdk:"ceph_clusters"`
@@ -64,6 +65,7 @@ type MonitorDataSourceModel struct {
     DatabaseServers types.Set `tfsdk:"database_servers"`
     Services types.Set `tfsdk:"services"`
     MonitorTemplateId types.String `tfsdk:"monitor_template_id"`
+    CreatedFromMonitorTemplateId types.String `tfsdk:"created_from_monitor_template_id"`
     AutoProvisionedNetworkDeviceId types.String `tfsdk:"auto_provisioned_network_device_id"`
     NetworkDeviceId types.String `tfsdk:"network_device_id"`
     NetworkDeviceTieSource types.String `tfsdk:"network_device_tie_source"`
@@ -82,6 +84,7 @@ type MonitorDataSourceModel struct {
     FirstMeasuredAt types.String `tfsdk:"first_measured_at"`
     DisableActiveMonitoringBecauseOfScheduledMaintenanceEvent types.Bool `tfsdk:"disable_active_monitoring_because_of_scheduled_maintenance_event"`
     DisableActiveMonitoringBecauseOfManualIncident types.Bool `tfsdk:"disable_active_monitoring_because_of_manual_incident"`
+    KeepMonitoringDuringIncidents types.Bool `tfsdk:"keep_monitoring_during_incidents"`
     ServerMonitorRequestReceivedAt types.String `tfsdk:"server_monitor_request_received_at"`
     ServerMonitorSecretKey types.String `tfsdk:"server_monitor_secret_key"`
     IncomingRequestSecretKey types.String `tfsdk:"incoming_request_secret_key"`
@@ -232,6 +235,11 @@ func (d *MonitorDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Computed: true,
                 ElementType: types.StringType,
             },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "XCP-ng pools this monitor watches. Incidents and alerts it creates are linked to them. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
             "open_stack_clouds": schema.SetAttribute{
                 MarkdownDescription: "OpenStack clouds this monitor watches. Incidents and alerts it creates are linked to them, so OneUptime AI can investigate and fix them there. IDs of `oneuptime_openstack_cloud` resources.",
                 Computed: true,
@@ -278,10 +286,15 @@ func (d *MonitorDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 ElementType: types.StringType,
             },
             "monitor_template_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the Monitor Template this monitor was created from. Null for monitors not created from a template. The ID of a `oneuptime_monitor_template`.",
+                MarkdownDescription: "ID of the Monitor Template this monitor is linked to. Null for a monitor linked to no template. The ID of a `oneuptime_monitor_template`.",
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_monitor_template"),
+            },
+            "created_from_monitor_template_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Monitor Template this monitor was created from, kept when it is linked to another template or unlinked. Imports, auto import rules and alert policies never make that template's monitor again for the device this monitor checks. Empty for a monitor made from no template, and for one made before this was recorded that is still linked to its template.",
+                Optional: true,
+                Computed: true,
             },
             "auto_provisioned_network_device_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the Network Device that caused this monitor to be provisioned automatically. The ID of a `oneuptime_network_device`.",
@@ -367,7 +380,12 @@ func (d *MonitorDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Computed: true,
             },
             "disable_active_monitoring_because_of_manual_incident": schema.BoolAttribute{
-                MarkdownDescription: "Disable Monitoring because of Incident which is creeated manually by user.",
+                MarkdownDescription: "True while an open incident declared by hand pauses this monitor's checks: one that lists it and pauses monitoring, on a monitor that does not keep monitoring during incidents. Set by OneUptime; it cannot be written.",
+                Optional: true,
+                Computed: true,
+            },
+            "keep_monitoring_during_incidents": schema.BoolAttribute{
+                MarkdownDescription: "Keep checking this monitor while an incident declared by hand is open on it. Off, such an incident pauses its checks until the incident is resolved.",
                 Optional: true,
                 Computed: true,
             },
@@ -530,6 +548,10 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["monitorTemplateId"] = data.MonitorTemplateId.ValueString()
         filterNames = append(filterNames, "monitor_template_id = "+fmt.Sprintf("%q", data.MonitorTemplateId.ValueString()))
     }
+    if !data.CreatedFromMonitorTemplateId.IsNull() && !data.CreatedFromMonitorTemplateId.IsUnknown() {
+        filters["createdFromMonitorTemplateId"] = data.CreatedFromMonitorTemplateId.ValueString()
+        filterNames = append(filterNames, "created_from_monitor_template_id = "+fmt.Sprintf("%q", data.CreatedFromMonitorTemplateId.ValueString()))
+    }
     if !data.AutoProvisionedNetworkDeviceId.IsNull() && !data.AutoProvisionedNetworkDeviceId.IsUnknown() {
         filters["autoProvisionedNetworkDeviceId"] = data.AutoProvisionedNetworkDeviceId.ValueString()
         filterNames = append(filterNames, "auto_provisioned_network_device_id = "+fmt.Sprintf("%q", data.AutoProvisionedNetworkDeviceId.ValueString()))
@@ -577,6 +599,10 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
     if !data.DisableActiveMonitoringBecauseOfManualIncident.IsNull() && !data.DisableActiveMonitoringBecauseOfManualIncident.IsUnknown() {
         filters["disableActiveMonitoringBecauseOfManualIncident"] = data.DisableActiveMonitoringBecauseOfManualIncident.ValueBool()
         filterNames = append(filterNames, "disable_active_monitoring_because_of_manual_incident = "+fmt.Sprintf("%t", data.DisableActiveMonitoringBecauseOfManualIncident.ValueBool()))
+    }
+    if !data.KeepMonitoringDuringIncidents.IsNull() && !data.KeepMonitoringDuringIncidents.IsUnknown() {
+        filters["keepMonitoringDuringIncidents"] = data.KeepMonitoringDuringIncidents.ValueBool()
+        filterNames = append(filterNames, "keep_monitoring_during_incidents = "+fmt.Sprintf("%t", data.KeepMonitoringDuringIncidents.ValueBool()))
     }
     if !data.IncomingRequestWithoutSecretReason.IsNull() && !data.IncomingRequestWithoutSecretReason.IsUnknown() {
         filters["incomingRequestWithoutSecretReason"] = data.IncomingRequestWithoutSecretReason.ValueString()
@@ -639,6 +665,7 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "cephClusters": true,
@@ -649,6 +676,7 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "databaseServers": true,
         "services": true,
         "monitorTemplateId": true,
+        "createdFromMonitorTemplateId": true,
         "autoProvisionedNetworkDeviceId": true,
         "networkDeviceId": true,
         "networkDeviceTieSource": true,
@@ -667,6 +695,7 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "firstMeasuredAt": true,
         "disableActiveMonitoringBecauseOfScheduledMaintenanceEvent": true,
         "disableActiveMonitoringBecauseOfManualIncident": true,
+        "keepMonitoringDuringIncidents": true,
         "serverMonitorRequestReceivedAt": true,
         "serverMonitorSecretKey": true,
         "incomingRequestSecretKey": true,
@@ -1325,6 +1354,30 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.ProxmoxClusters = types.SetNull(types.StringType)
     }
+    if val, ok := item["xcpNgPools"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.XcpNgPools = types.SetNull(types.StringType)
+    }
     if val, ok := item["openStackClouds"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {
@@ -1564,6 +1617,30 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.MonitorTemplateId = types.StringValue(val)
     } else {
         data.MonitorTemplateId = types.StringNull()
+    }
+    if obj, ok := item["createdFromMonitorTemplateId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedFromMonitorTemplateId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedFromMonitorTemplateId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if arr, ok := item["createdFromMonitorTemplateId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedFromMonitorTemplateId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedFromMonitorTemplateId = types.StringNull()
+        }
+    } else if val, ok := item["createdFromMonitorTemplateId"].(string); ok {
+        data.CreatedFromMonitorTemplateId = types.StringValue(val)
+    } else {
+        data.CreatedFromMonitorTemplateId = types.StringNull()
     }
     if obj, ok := item["autoProvisionedNetworkDeviceId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1901,6 +1978,11 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.DisableActiveMonitoringBecauseOfManualIncident = types.BoolValue(val)
     } else {
         data.DisableActiveMonitoringBecauseOfManualIncident = types.BoolNull()
+    }
+    if val, ok := item["keepMonitoringDuringIncidents"].(bool); ok {
+        data.KeepMonitoringDuringIncidents = types.BoolValue(val)
+    } else {
+        data.KeepMonitoringDuringIncidents = types.BoolNull()
     }
     if obj, ok := item["serverMonitorRequestReceivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

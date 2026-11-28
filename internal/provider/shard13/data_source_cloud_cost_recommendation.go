@@ -55,6 +55,7 @@ type CloudCostRecommendationDataSourceModel struct {
     Effort types.String `tfsdk:"effort"`
     Source types.String `tfsdk:"source"`
     Evidence types.String `tfsdk:"evidence"`
+    CommitmentDetails types.String `tfsdk:"commitment_details"`
     LastSeenAt types.String `tfsdk:"last_seen_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -204,6 +205,10 @@ func (d *CloudCostRecommendationDataSource) Schema(ctx context.Context, req data
             },
             "evidence": schema.StringAttribute{
                 MarkdownDescription: "For a right-sizing OneUptime worked out from its own readings: the CPU and memory readings and the days it was judged from. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "commitment_details": schema.StringAttribute{
+                MarkdownDescription: "For a recommendation to buy a commitment: its term, payment option, amount, and what it costs up front and a month. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "last_seen_at": schema.StringAttribute{
@@ -390,6 +395,7 @@ func (d *CloudCostRecommendationDataSource) Read(ctx context.Context, req dataso
         "effort": true,
         "source": true,
         "evidence": true,
+        "commitmentDetails": true,
         "lastSeenAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1078,6 +1084,30 @@ func (d *CloudCostRecommendationDataSource) Read(ctx context.Context, req dataso
         data.Evidence = types.StringValue(val)
     } else {
         data.Evidence = types.StringNull()
+    }
+    if obj, ok := item["commitmentDetails"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentDetails = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CommitmentDetails = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CommitmentDetails = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CommitmentDetails = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentDetails = types.StringNull()
+        }
+    } else if arr, ok := item["commitmentDetails"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CommitmentDetails = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentDetails = types.StringNull()
+        }
+    } else if val, ok := item["commitmentDetails"].(string); ok {
+        data.CommitmentDetails = types.StringValue(val)
+    } else {
+        data.CommitmentDetails = types.StringNull()
     }
     if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

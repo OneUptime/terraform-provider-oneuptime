@@ -189,6 +189,9 @@ func (r *WorkflowTeamOwnerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *WorkflowTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workflow_team_owner")
+
     var data WorkflowTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1194,6 +1197,9 @@ func (r *WorkflowTeamOwnerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *WorkflowTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workflow_team_owner")
+
     var data WorkflowTeamOwnerResourceModel
     var state WorkflowTeamOwnerResourceModel
 

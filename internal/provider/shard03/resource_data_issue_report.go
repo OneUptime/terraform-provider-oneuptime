@@ -182,6 +182,9 @@ func (r *DataIssueReportResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *DataIssueReportResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_issue_report")
+
     var data DataIssueReportResourceModel
 
     // Read Terraform plan data into the model

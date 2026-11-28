@@ -64,6 +64,7 @@ type StorageArrayDataSourceModel struct {
     BucketCount types.Number `tfsdk:"bucket_count"`
     HardwareComponentCount types.Number `tfsdk:"hardware_component_count"`
     UnhealthyHardwareCount types.Number `tfsdk:"unhealthy_hardware_count"`
+    CountsByKind types.String `tfsdk:"counts_by_kind"`
     HealthStatus types.Number `tfsdk:"health_status"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     IsArchived types.Bool `tfsdk:"is_archived"`
@@ -151,22 +152,22 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Computed: true,
             },
             "reported_name": schema.StringAttribute{
-                MarkdownDescription: "The name the array reports for itself (array_name on purefa_info / purefb_info). Can differ from the OneUptime name, which comes from the agent configuration.",
+                MarkdownDescription: "The name the array reports for itself (the array name on its platform's identity series). Can differ from the OneUptime name, which comes from the agent configuration.",
                 Optional: true,
                 Computed: true,
             },
             "system_id": schema.StringAttribute{
-                MarkdownDescription: "The array's own system identifier (system_id on purefa_info / purefb_info).",
+                MarkdownDescription: "The array's own system identifier, as its platform's identity series reports it.",
                 Optional: true,
                 Computed: true,
             },
             "os_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the array's operating system as it reports it (os on purefa_info / purefb_info).",
+                MarkdownDescription: "Name of the array's operating system as it reports it on its platform's identity series.",
                 Optional: true,
                 Computed: true,
             },
             "os_version": schema.StringAttribute{
-                MarkdownDescription: "Version of the array's operating system as it reports it (version on purefa_info / purefb_info).",
+                MarkdownDescription: "Version of the array's operating system as it reports it on its platform's identity series.",
                 Optional: true,
                 Computed: true,
             },
@@ -185,7 +186,7 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Computed: true,
             },
             "capacity_bytes": schema.NumberAttribute{
-                MarkdownDescription: "Cached usable capacity of the array in bytes (purefa_array_space_bytes{space=\"capacity\"} / purefb_array_space_bytes{type=\"array\",space=\"capacity\"}). Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.",
                 Optional: true,
                 Computed: true,
             },
@@ -195,17 +196,17 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Computed: true,
             },
             "capacity_used_percent": schema.NumberAttribute{
-                MarkdownDescription: "Cached array space utilization in percent (purefa_array_space_utilization / purefb_array_space_utilization). Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
                 Optional: true,
                 Computed: true,
             },
             "data_reduction_ratio": schema.NumberAttribute{
-                MarkdownDescription: "Cached data reduction ratio of the array (purefa_array_space_data_reduction_ratio / purefb_array_space_data_reduction_ratio), for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
                 Optional: true,
                 Computed: true,
             },
             "open_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of alerts open on the array itself (purefa_alerts_open / purefb_alerts_open series, hidden alerts excluded).",
+                MarkdownDescription: "Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).",
                 Optional: true,
                 Computed: true,
             },
@@ -252,6 +253,10 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
             "unhealthy_hardware_count": schema.NumberAttribute{
                 MarkdownDescription: "Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.",
                 Optional: true,
+                Computed: true,
+            },
+            "counts_by_kind": schema.StringAttribute{
+                MarkdownDescription: "Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {\"Volume\": 120, \"Host\": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "health_status": schema.NumberAttribute{
@@ -520,6 +525,7 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
         "bucketCount": true,
         "hardwareComponentCount": true,
         "unhealthyHardwareCount": true,
+        "countsByKind": true,
         "healthStatus": true,
         "createdByUserId": true,
         "isArchived": true,
@@ -1107,6 +1113,30 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     data.BucketCount = NumberFromAPI(data.BucketCount, item["bucketCount"])
     data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, item["hardwareComponentCount"])
     data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, item["unhealthyHardwareCount"])
+    if obj, ok := item["countsByKind"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CountsByKind = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CountsByKind = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CountsByKind = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CountsByKind = types.StringValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = types.StringNull()
+        }
+    } else if arr, ok := item["countsByKind"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CountsByKind = types.StringValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = types.StringNull()
+        }
+    } else if val, ok := item["countsByKind"].(string); ok {
+        data.CountsByKind = types.StringValue(val)
+    } else {
+        data.CountsByKind = types.StringNull()
+    }
     data.HealthStatus = NumberFromAPI(data.HealthStatus, item["healthStatus"])
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

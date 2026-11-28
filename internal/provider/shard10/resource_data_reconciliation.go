@@ -147,7 +147,7 @@ func (r *DataReconciliationResource) schemaDefinition() schema.Schema {
                 Validators: RecordIDValidators("oneuptime_data_asset"),
             },
             "source_measure": schema.StringAttribute{
-                MarkdownDescription: "What is measured of the source table: Row Count, Sum, Distinct Count, or Custom SQL.",
+                MarkdownDescription: "What is measured of the source table.",
                 Required: true,
                 Validators: []validator.String{
                     stringvalidator.OneOf("Row Count", "Sum", "Distinct Count", "Custom SQL"),
@@ -179,7 +179,7 @@ func (r *DataReconciliationResource) schemaDefinition() schema.Schema {
                 Validators: RecordIDValidators("oneuptime_data_asset"),
             },
             "target_measure": schema.StringAttribute{
-                MarkdownDescription: "What is measured of the target table: Row Count, Sum, Distinct Count, or Custom SQL.",
+                MarkdownDescription: "What is measured of the target table.",
                 Required: true,
                 Validators: []validator.String{
                     stringvalidator.OneOf("Row Count", "Sum", "Distinct Count", "Custom SQL"),
@@ -338,6 +338,9 @@ func (r *DataReconciliationResource) Configure(ctx context.Context, req resource
 
 
 func (r *DataReconciliationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_reconciliation")
+
     var data DataReconciliationResourceModel
 
     // Read Terraform plan data into the model
@@ -2711,6 +2714,9 @@ func (r *DataReconciliationResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *DataReconciliationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_data_reconciliation")
+
     var data DataReconciliationResourceModel
     var state DataReconciliationResourceModel
 

@@ -38,6 +38,8 @@ type CloudCostDataSourceModel struct {
     Region types.String `tfsdk:"region"`
     ResourceId types.String `tfsdk:"resource_id"`
     Cost types.Number `tfsdk:"cost"`
+    AmortizedCost types.Number `tfsdk:"amortized_cost"`
+    NetCost types.Number `tfsdk:"net_cost"`
     Currency types.String `tfsdk:"currency"`
     ReadAt types.String `tfsdk:"read_at"`
     Tags types.String `tfsdk:"tags"`
@@ -49,7 +51,7 @@ func (d *CloudCostDataSource) Metadata(ctx context.Context, req datasource.Metad
 
 func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "API endpoints for Cloud Cost Look up an existing cloud cost by `id`, or by any of its other arguments (`account_id`, `cloud_account_id`, `cloud_connection_id`, ...): each one set must match, and exactly one cloud cost may match them all.",
+        MarkdownDescription: "API endpoints for Cloud Cost Look up an existing cloud cost by `id`, or by any of its other arguments (`account_id`, `amortized_cost`, `cloud_account_id`, ...): each one set must match, and exactly one cloud cost may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -102,6 +104,16 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
             },
             "cost": schema.NumberAttribute{
                 MarkdownDescription: "Cost.",
+                Optional: true,
+                Computed: true,
+            },
+            "amortized_cost": schema.NumberAttribute{
+                MarkdownDescription: "Amortized Cost.",
+                Optional: true,
+                Computed: true,
+            },
+            "net_cost": schema.NumberAttribute{
+                MarkdownDescription: "Net Cost.",
                 Optional: true,
                 Computed: true,
             },
@@ -190,6 +202,14 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["cost"] = LookupNumber(data.Cost)
         filterNames = append(filterNames, "cost = "+data.Cost.ValueBigFloat().String())
     }
+    if !data.AmortizedCost.IsNull() && !data.AmortizedCost.IsUnknown() {
+        filters["amortizedCost"] = LookupNumber(data.AmortizedCost)
+        filterNames = append(filterNames, "amortized_cost = "+data.AmortizedCost.ValueBigFloat().String())
+    }
+    if !data.NetCost.IsNull() && !data.NetCost.IsUnknown() {
+        filters["netCost"] = LookupNumber(data.NetCost)
+        filterNames = append(filterNames, "net_cost = "+data.NetCost.ValueBigFloat().String())
+    }
     if !data.Currency.IsNull() && !data.Currency.IsUnknown() {
         filters["currency"] = data.Currency.ValueString()
         filterNames = append(filterNames, "currency = "+fmt.Sprintf("%q", data.Currency.ValueString()))
@@ -225,6 +245,8 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         "region": true,
         "resourceId": true,
         "cost": true,
+        "amortizedCost": true,
+        "netCost": true,
         "currency": true,
         "readAt": true,
         "tags": true,
@@ -530,6 +552,8 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.ResourceId = types.StringNull()
     }
     data.Cost = NumberFromAPI(data.Cost, item["cost"])
+    data.AmortizedCost = NumberFromAPI(data.AmortizedCost, item["amortizedCost"])
+    data.NetCost = NumberFromAPI(data.NetCost, item["netCost"])
     if obj, ok := item["currency"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Currency = types.StringValue(val)

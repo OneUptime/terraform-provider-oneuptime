@@ -10,16 +10,16 @@ import (
 func init() {
     RegisterDataSources("shard09", []OrderedDataSource{
         {Order: 23, New: NewWatchlistDataSource},
-        {Order: 105, New: NewAiConnectionDataSource},
-        {Order: 114, New: NewApiKeyCustomRoleDataSource},
-        {Order: 142, New: NewIncidentPublicNoteDataSource},
-        {Order: 210, New: NewIncidentEpisodeOnCallRuleOwningTeamDataSource},
-        {Order: 224, New: NewSloErrorBudgetPolicyTierDataSource},
-        {Order: 311, New: NewTeamTeamOwnerDataSource},
-        {Order: 337, New: NewScheduledMaintenanceNoteTemplateDataSource},
-        {Order: 349, New: NewOnCallDutyPolicyFeedDataSource},
-        {Order: 391, New: NewInventoryItemCustomFieldDataSource},
-        {Order: 455, New: NewNetworkSiteAssignmentRuleDataSource},
-        {Order: 497, New: NewCloudBudgetDataSource},
+        {Order: 106, New: NewAiConnectionDataSource},
+        {Order: 115, New: NewApiKeyCustomRoleDataSource},
+        {Order: 143, New: NewIncidentPublicNoteDataSource},
+        {Order: 211, New: NewIncidentEpisodeOnCallRuleOwningTeamDataSource},
+        {Order: 225, New: NewSloErrorBudgetPolicyTierDataSource},
+        {Order: 315, New: NewTeamTeamOwnerDataSource},
+        {Order: 341, New: NewScheduledMaintenanceNoteTemplateDataSource},
+        {Order: 353, New: NewOnCallDutyPolicyFeedDataSource},
+        {Order: 395, New: NewInventoryItemCustomFieldDataSource},
+        {Order: 460, New: NewNetworkSiteAssignmentRuleDataSource},
+        {Order: 505, New: NewCloudBudgetDataSource},
     }, nil)
 }

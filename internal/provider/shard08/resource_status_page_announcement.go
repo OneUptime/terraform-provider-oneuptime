@@ -270,6 +270,9 @@ func (r *StatusPageAnnouncementResource) Configure(ctx context.Context, req reso
 
 
 func (r *StatusPageAnnouncementResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_announcement")
+
     var data StatusPageAnnouncementResourceModel
 
     // Read Terraform plan data into the model
@@ -1918,6 +1921,9 @@ func (r *StatusPageAnnouncementResource) Read(ctx context.Context, req resource.
 }
 
 func (r *StatusPageAnnouncementResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_announcement")
+
     var data StatusPageAnnouncementResourceModel
     var state StatusPageAnnouncementResourceModel
 

@@ -367,6 +367,9 @@ func (r *OnCallDutyExecutionLogResource) Configure(ctx context.Context, req reso
 
 
 func (r *OnCallDutyExecutionLogResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_on_call_duty_execution_log")
+
     var data OnCallDutyExecutionLogResourceModel
 
     // Read Terraform plan data into the model

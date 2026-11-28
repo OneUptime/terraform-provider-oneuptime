@@ -239,6 +239,9 @@ func (r *StorageArrayFeedResource) Configure(ctx context.Context, req resource.C
 
 
 func (r *StorageArrayFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_storage_array_feed")
+
     var data StorageArrayFeedResourceModel
 
     // Read Terraform plan data into the model

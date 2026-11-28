@@ -72,6 +72,7 @@ type DetectionRuleResourceModel struct {
     LastFailedAt RFC3339Value `tfsdk:"last_failed_at"`
     LastMatchAt RFC3339Value `tfsdk:"last_match_at"`
     LastError types.String `tfsdk:"last_error"`
+    AddedByOneUptimeAt RFC3339Value `tfsdk:"added_by_one_uptime_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -316,6 +317,11 @@ func (r *DetectionRuleResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The most recent evaluation error, if any. Cleared on the next successful evaluation.",
                 Computed: true,
             },
+            "added_by_one_uptime_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime added this rule on its own: a new recommended rule, added on upgrade to a project that had every other recommended rule on. Empty for a rule a person, an API key or a workflow added.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the user who created this detection rule. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
@@ -363,6 +369,9 @@ func (r *DetectionRuleResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_detection_rule")
+
     var data DetectionRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -524,6 +533,7 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
         "lastFailedAt": true,
         "lastMatchAt": true,
         "lastError": true,
+        "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1282,6 +1292,17 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.LastError = types.StringNull()
     }
+    if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.AddedByOneUptimeAt = NewRFC3339Value(val)
+        } else {
+            data.AddedByOneUptimeAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["addedByOneUptimeAt"].(string); ok && val != "" {
+        data.AddedByOneUptimeAt = NewRFC3339Value(val)
+    } else {
+        data.AddedByOneUptimeAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1390,6 +1411,7 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
         "lastFailedAt": true,
         "lastMatchAt": true,
         "lastError": true,
+        "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2149,6 +2171,17 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.LastError = types.StringNull()
     }
+    if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.AddedByOneUptimeAt = NewRFC3339Value(val)
+        } else {
+            data.AddedByOneUptimeAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["addedByOneUptimeAt"].(string); ok && val != "" {
+        data.AddedByOneUptimeAt = NewRFC3339Value(val)
+    } else {
+        data.AddedByOneUptimeAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2204,6 +2237,9 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_detection_rule")
+
     var data DetectionRuleResourceModel
     var state DetectionRuleResourceModel
 
@@ -2354,6 +2390,7 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
         "lastFailedAt": true,
         "lastMatchAt": true,
         "lastError": true,
+        "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -3106,6 +3143,17 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
         data.LastError = types.StringValue(val)
     } else {
         data.LastError = types.StringNull()
+    }
+    if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.AddedByOneUptimeAt = NewRFC3339Value(val)
+        } else {
+            data.AddedByOneUptimeAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["addedByOneUptimeAt"].(string); ok && val != "" {
+        data.AddedByOneUptimeAt = NewRFC3339Value(val)
+    } else {
+        data.AddedByOneUptimeAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

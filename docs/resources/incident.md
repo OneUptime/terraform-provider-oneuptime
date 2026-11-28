@@ -54,6 +54,7 @@ resource "oneuptime_incident" "example" {
 - `notify_subscribers_on_postmortem_published` (Boolean) Should subscribers be notified when the postmortem is published? Defaults to `true`.
 - `on_call_duty_policies` (Set of String) List of on-call policies affected by this incident. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_on_call_policy` resources.
 - `open_stack_clouds` (Set of String) List of OpenStack clouds affected by this incident. IDs of `oneuptime_openstack_cloud` resources.
+- `pause_monitoring` (Boolean) Whether this incident, declared by hand, pauses the checks of its monitors until it is resolved. Monitors set to keep monitoring during incidents are never paused, and incidents OneUptime declares pause nothing. Defaults to `true`.
 - `podman_hosts` (Set of String) List of Podman hosts affected by this incident. IDs of `oneuptime_podman_host` resources.
 - `podman_resources` (Set of String) List of Podman resources (containers, images, networks, volumes) affected by this incident.
 - `postmortem_attachments` (Set of String) Files that accompany the postmortem note and can be shared publicly when enabled. IDs of `oneuptime_file` resources.
@@ -71,6 +72,7 @@ resource "oneuptime_incident" "example" {
 - `storage_arrays` (Set of String) List of storage arrays affected by this incident. IDs of `oneuptime_storage_array` resources.
 - `telemetry_query` (String) Telemetry query for this incident. A JSON value: write it with `jsonencode()`.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this incident. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools affected by this incident. IDs of `oneuptime_xcp_ng_pool` resources.
 
 ### Read-Only
 

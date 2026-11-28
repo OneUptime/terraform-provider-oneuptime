@@ -184,6 +184,9 @@ func (r *NetworkSiteTeamOwnerResource) Configure(ctx context.Context, req resour
 
 
 func (r *NetworkSiteTeamOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_site_team_owner")
+
     var data NetworkSiteTeamOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1181,6 +1184,9 @@ func (r *NetworkSiteTeamOwnerResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *NetworkSiteTeamOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_site_team_owner")
+
     var data NetworkSiteTeamOwnerResourceModel
     var state NetworkSiteTeamOwnerResourceModel
 

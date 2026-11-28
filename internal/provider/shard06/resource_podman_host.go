@@ -368,6 +368,9 @@ func (r *PodmanHostResource) Configure(ctx context.Context, req resource.Configu
 
 
 func (r *PodmanHostResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_podman_host")
+
     var data PodmanHostResourceModel
 
     // Read Terraform plan data into the model
@@ -2610,6 +2613,9 @@ func (r *PodmanHostResource) Read(ctx context.Context, req resource.ReadRequest,
 }
 
 func (r *PodmanHostResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_podman_host")
+
     var data PodmanHostResourceModel
     var state PodmanHostResourceModel
 

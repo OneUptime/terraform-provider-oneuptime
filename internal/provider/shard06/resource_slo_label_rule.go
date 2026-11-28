@@ -256,6 +256,9 @@ func (r *SloLabelRuleResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *SloLabelRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_label_rule")
+
     var data SloLabelRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1784,6 +1787,9 @@ func (r *SloLabelRuleResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *SloLabelRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_slo_label_rule")
+
     var data SloLabelRuleResourceModel
     var state SloLabelRuleResourceModel
 

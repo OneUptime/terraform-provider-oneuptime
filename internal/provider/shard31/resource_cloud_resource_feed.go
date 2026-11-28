@@ -106,7 +106,7 @@ func (r *CloudResourceFeedResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Cloud Resource Feed Event.",
                 Required: true,
                 Validators: []validator.String{
-                    stringvalidator.OneOf("CloudResourceCreated", "CloudResourceUpdated", "CloudResourceArchived", "CloudResourceRestored", "OwnerUserAdded", "OwnerUserRemoved", "OwnerTeamAdded", "OwnerTeamRemoved", "OwnerRuleExecuted", "LabelRuleExecuted", "AppDeployed", "AppRolledBack"),
+                    stringvalidator.OneOf("CloudResourceCreated", "CloudResourceUpdated", "CloudResourceArchived", "CloudResourceRestored", "OwnerUserAdded", "OwnerUserRemoved", "OwnerTeamAdded", "OwnerTeamRemoved", "OwnerRuleExecuted", "LabelRuleExecuted", "AppDeployed", "AppRolledBack", "SavingsActionProposed", "SavingsActionApplied", "SavingsActionFailed", "SavingsActionDismissed", "SavingsActionUndone"),
                 },
             },
             "display_color": schema.StringAttribute{
@@ -239,6 +239,9 @@ func (r *CloudResourceFeedResource) Configure(ctx context.Context, req resource.
 
 
 func (r *CloudResourceFeedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_cloud_resource_feed")
+
     var data CloudResourceFeedResourceModel
 
     // Read Terraform plan data into the model

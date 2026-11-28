@@ -303,6 +303,9 @@ func (r *QueueResource) Configure(ctx context.Context, req resource.ConfigureReq
 
 
 func (r *QueueResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_queue")
+
     var data QueueResourceModel
 
     // Read Terraform plan data into the model
@@ -2339,6 +2342,9 @@ func (r *QueueResource) Read(ctx context.Context, req resource.ReadRequest, resp
 }
 
 func (r *QueueResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_queue")
+
     var data QueueResourceModel
     var state QueueResourceModel
 

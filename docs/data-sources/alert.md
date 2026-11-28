@@ -93,3 +93,4 @@ data "oneuptime_alert" "by_id" {
 - `telemetry_query` (String) Telemetry query for this alert. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this alert. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools affected by this alert. IDs of `oneuptime_xcp_ng_pool` resources.

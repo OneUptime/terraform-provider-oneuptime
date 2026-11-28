@@ -184,6 +184,9 @@ func (r *WorkspaceNotificationRuleOwningTeamResource) Configure(ctx context.Cont
 
 
 func (r *WorkspaceNotificationRuleOwningTeamResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workspace_notification_rule_owning_team")
+
     var data WorkspaceNotificationRuleOwningTeamResourceModel
 
     // Read Terraform plan data into the model
@@ -1181,6 +1184,9 @@ func (r *WorkspaceNotificationRuleOwningTeamResource) Read(ctx context.Context, 
 }
 
 func (r *WorkspaceNotificationRuleOwningTeamResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_workspace_notification_rule_owning_team")
+
     var data WorkspaceNotificationRuleOwningTeamResourceModel
     var state WorkspaceNotificationRuleOwningTeamResourceModel
 

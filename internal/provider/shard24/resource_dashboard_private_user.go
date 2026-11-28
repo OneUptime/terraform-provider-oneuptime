@@ -207,6 +207,9 @@ func (r *DashboardPrivateUserResource) Configure(ctx context.Context, req resour
 
 
 func (r *DashboardPrivateUserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_private_user")
+
     var data DashboardPrivateUserResourceModel
 
     // Read Terraform plan data into the model
@@ -1247,6 +1250,9 @@ func (r *DashboardPrivateUserResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *DashboardPrivateUserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_private_user")
+
     var data DashboardPrivateUserResourceModel
     var state DashboardPrivateUserResourceModel
 

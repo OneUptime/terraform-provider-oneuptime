@@ -92,7 +92,7 @@ func (r *ComplianceSettingResource) schemaDefinition() schema.Schema {
                 },
             },
             "resource_type": schema.StringAttribute{
-                MarkdownDescription: "The kind of resource that turned the framework off: KubernetesCluster, DockerHost, PodmanHost, DatabaseServer, CloudResource or Service.",
+                MarkdownDescription: "The kind of resource that turned the framework off.",
                 Required: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.RequiresReplace(),
@@ -102,14 +102,14 @@ func (r *ComplianceSettingResource) schemaDefinition() schema.Schema {
                 },
             },
             "resource_id": schema.StringAttribute{
-                MarkdownDescription: "The ID of the resource that turned the framework off.",
+                MarkdownDescription: "The resource that turned the framework off.",
                 Required: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.RequiresReplace(),
                 },
             },
             "framework": schema.StringAttribute{
-                MarkdownDescription: "The compliance framework this setting changes for the resource: GDPR, CCPA, HIPAA, PCI DSS, SOC 2, ISO 27001, NIST CSF, LGPD or DPDP, or for a Kubernetes cluster PSS Baseline, PSS Restricted or CIS Kubernetes.",
+                MarkdownDescription: "The compliance framework this setting changes for the resource. The Kubernetes frameworks are a Kubernetes cluster's only.",
                 Required: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.RequiresReplace(),
@@ -284,6 +284,9 @@ func (r *ComplianceSettingResource) Configure(ctx context.Context, req resource.
 
 
 func (r *ComplianceSettingResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_compliance_setting")
+
     var data ComplianceSettingResourceModel
 
     // Read Terraform plan data into the model
@@ -2002,6 +2005,9 @@ func (r *ComplianceSettingResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *ComplianceSettingResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_compliance_setting")
+
     var data ComplianceSettingResourceModel
     var state ComplianceSettingResourceModel
 

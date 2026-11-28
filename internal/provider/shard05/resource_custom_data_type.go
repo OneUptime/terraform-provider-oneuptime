@@ -111,7 +111,7 @@ func (r *CustomDataTypeResource) schemaDefinition() schema.Schema {
                 },
             },
             "sensitivity": schema.StringAttribute{
-                MarkdownDescription: "How sensitive it is: Restricted, Confidential, Internal or Public.",
+                MarkdownDescription: "How sensitive it is.",
                 Required: true,
                 Validators: []validator.String{
                     stringvalidator.OneOf("Restricted", "Confidential", "Internal", "Public"),
@@ -278,6 +278,9 @@ func (r *CustomDataTypeResource) Configure(ctx context.Context, req resource.Con
 
 
 func (r *CustomDataTypeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_custom_data_type")
+
     var data CustomDataTypeResourceModel
 
     // Read Terraform plan data into the model
@@ -1879,6 +1882,9 @@ func (r *CustomDataTypeResource) Read(ctx context.Context, req resource.ReadRequ
 }
 
 func (r *CustomDataTypeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_custom_data_type")
+
     var data CustomDataTypeResourceModel
     var state CustomDataTypeResourceModel
 

@@ -176,6 +176,9 @@ func (r *AddressNameResource) Configure(ctx context.Context, req resource.Config
 
 
 func (r *AddressNameResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_address_name")
+
     var data AddressNameResourceModel
 
     // Read Terraform plan data into the model
@@ -1173,6 +1176,9 @@ func (r *AddressNameResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *AddressNameResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_address_name")
+
     var data AddressNameResourceModel
     var state AddressNameResourceModel
 

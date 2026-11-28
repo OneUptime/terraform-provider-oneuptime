@@ -277,6 +277,9 @@ func (r *WatchlistResource) Configure(ctx context.Context, req resource.Configur
 
 
 func (r *WatchlistResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_watchlist")
+
     var data WatchlistResourceModel
 
     // Read Terraform plan data into the model
@@ -2010,6 +2013,9 @@ func (r *WatchlistResource) Read(ctx context.Context, req resource.ReadRequest, 
 }
 
 func (r *WatchlistResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_watchlist")
+
     var data WatchlistResourceModel
     var state WatchlistResourceModel
 

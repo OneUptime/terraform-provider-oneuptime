@@ -11,13 +11,13 @@ func init() {
     RegisterResources("shard10", []OrderedResource{
         {Order: 14, New: NewMetricSavedViewResource},
         {Order: 26, New: NewThreatIntelFeedResource},
-        {Order: 48, New: NewDataSecuritySettingResource},
-        {Order: 54, New: NewDataReconciliationResource},
-        {Order: 144, New: NewAlertEpisodeTeamOwnerResource},
-        {Order: 150, New: NewAlertIncidentRuleResource},
-        {Order: 205, New: NewStatusPageMonitorRuleResource},
-        {Order: 213, New: NewPodmanHostLabelRuleResource},
-        {Order: 439, New: NewCloudResourceUserOwnerResource},
-        {Order: 448, New: NewDatabaseOwnerRuleResource},
+        {Order: 49, New: NewDataSecuritySettingResource},
+        {Order: 55, New: NewDataReconciliationResource},
+        {Order: 145, New: NewAlertEpisodeTeamOwnerResource},
+        {Order: 151, New: NewAlertIncidentRuleResource},
+        {Order: 206, New: NewStatusPageMonitorRuleResource},
+        {Order: 214, New: NewPodmanHostLabelRuleResource},
+        {Order: 455, New: NewCloudResourceUserOwnerResource},
+        {Order: 464, New: NewDatabaseOwnerRuleResource},
     }, nil)
 }

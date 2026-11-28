@@ -396,6 +396,9 @@ func (r *KubernetesClusterResource) Configure(ctx context.Context, req resource.
 
 
 func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_kubernetes_cluster")
+
     var data KubernetesClusterResourceModel
 
     // Read Terraform plan data into the model
@@ -2779,6 +2782,9 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_kubernetes_cluster")
+
     var data KubernetesClusterResourceModel
     var state KubernetesClusterResourceModel
 

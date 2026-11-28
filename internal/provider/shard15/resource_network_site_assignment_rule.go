@@ -222,6 +222,9 @@ func (r *NetworkSiteAssignmentRuleResource) Configure(ctx context.Context, req r
 
 
 func (r *NetworkSiteAssignmentRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_site_assignment_rule")
+
     var data NetworkSiteAssignmentRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1515,6 +1518,9 @@ func (r *NetworkSiteAssignmentRuleResource) Read(ctx context.Context, req resour
 }
 
 func (r *NetworkSiteAssignmentRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_site_assignment_rule")
+
     var data NetworkSiteAssignmentRuleResourceModel
     var state NetworkSiteAssignmentRuleResourceModel
 

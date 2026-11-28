@@ -50,6 +50,7 @@ type CloudAccountResourceModel struct {
     ProviderValue types.String `tfsdk:"provider_value"`
     AccountId types.String `tfsdk:"account_id"`
     Labels types.Set `tfsdk:"labels"`
+    Environment types.String `tfsdk:"environment"`
     IsAiInvestigationEnabled types.Bool `tfsdk:"is_ai_investigation_enabled"`
     IsAiLogReadEnabled types.Bool `tfsdk:"is_ai_log_read_enabled"`
     AiRemediationMode types.String `tfsdk:"ai_remediation_mode"`
@@ -143,6 +144,18 @@ func (r *CloudAccountResource) schemaDefinition() schema.Schema {
                     setplanmodifier.UseStateForUnknown(),
                 },
                 Validators: RecordIDSetValidators("oneuptime_label"),
+            },
+            "environment": schema.StringAttribute{
+                MarkdownDescription: "Whether the account holds production: Production, NonProduction or Unknown. A resource of a non-production account is non-production unless its own tags say production; off-hours schedules stop only non-production resources, and no AI rule acts on production without a person.",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("Unknown"),
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Production", "NonProduction", "Unknown"),
+                },
             },
             "is_ai_investigation_enabled": schema.BoolAttribute{
                 MarkdownDescription: "When on, OneUptime AI reads this account live while investigating incidents and alerts linked to its resources — a resource's settings and status, its recent events, load balancer target health and quota usage — through the account's read-only cloud connection, and uses what it read as evidence; it needs no Cloud AI agent for that. Nothing is ever changed by an investigation. On by default. Anyone who may edit the account can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.",
@@ -345,6 +358,9 @@ func (r *CloudAccountResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *CloudAccountResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_cloud_account")
+
     var data CloudAccountResourceModel
 
     // Read Terraform plan data into the model
@@ -445,6 +461,7 @@ func (r *CloudAccountResource) Create(ctx context.Context, req resource.CreateRe
         "provider": true,
         "accountId": true,
         "labels": true,
+        "environment": true,
         "isAiInvestigationEnabled": true,
         "isAiLogReadEnabled": true,
         "aiRemediationMode": true,
@@ -721,6 +738,50 @@ func (r *CloudAccountResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Labels = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["environment"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.Environment = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if arr, ok := dataMap["environment"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if val, ok := dataMap["environment"].(string); ok {
+        data.Environment = types.StringValue(val)
+    } else {
+        data.Environment = types.StringNull()
     }
     if val, ok := dataMap["isAiInvestigationEnabled"].(bool); ok {
         data.IsAiInvestigationEnabled = types.BoolValue(val)
@@ -1473,6 +1534,7 @@ func (r *CloudAccountResource) Read(ctx context.Context, req resource.ReadReques
         "provider": true,
         "accountId": true,
         "labels": true,
+        "environment": true,
         "isAiInvestigationEnabled": true,
         "isAiLogReadEnabled": true,
         "aiRemediationMode": true,
@@ -1750,6 +1812,50 @@ func (r *CloudAccountResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Labels = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["environment"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.Environment = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if arr, ok := dataMap["environment"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if val, ok := dataMap["environment"].(string); ok {
+        data.Environment = types.StringValue(val)
+    } else {
+        data.Environment = types.StringNull()
     }
     if val, ok := dataMap["isAiInvestigationEnabled"].(bool); ok {
         data.IsAiInvestigationEnabled = types.BoolValue(val)
@@ -2474,6 +2580,9 @@ func (r *CloudAccountResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *CloudAccountResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_cloud_account")
+
     var data CloudAccountResourceModel
     var state CloudAccountResourceModel
 
@@ -2516,6 +2625,9 @@ func (r *CloudAccountResource) Update(ctx context.Context, req resource.UpdateRe
     }
     if !data.Description.IsUnknown() && !state.Description.IsUnknown() && !data.Description.Equal(state.Description) {
         requestDataMap["description"] = data.Description.ValueString()
+    }
+    if !data.Environment.IsUnknown() && !state.Environment.IsUnknown() && !data.Environment.Equal(state.Environment) {
+        requestDataMap["environment"] = data.Environment.ValueString()
     }
     if !data.Labels.IsUnknown() && !state.Labels.IsUnknown() && !data.Labels.Equal(state.Labels) {
         requestDataMap["labels"] = r.convertTerraformSetToInterface(data.Labels)
@@ -2569,6 +2681,7 @@ func (r *CloudAccountResource) Update(ctx context.Context, req resource.UpdateRe
         "provider": true,
         "accountId": true,
         "labels": true,
+        "environment": true,
         "isAiInvestigationEnabled": true,
         "isAiLogReadEnabled": true,
         "aiRemediationMode": true,
@@ -2840,6 +2953,50 @@ func (r *CloudAccountResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Labels = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["environment"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.Environment = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.Environment = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.Environment = types.StringValue(string(jsonBytes))
+            } else {
+                data.Environment = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if arr, ok := dataMap["environment"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.Environment = types.StringValue(string(jsonBytes))
+        } else {
+            data.Environment = types.StringNull()
+        }
+    } else if val, ok := dataMap["environment"].(string); ok {
+        data.Environment = types.StringValue(val)
+    } else {
+        data.Environment = types.StringNull()
     }
     if val, ok := dataMap["isAiInvestigationEnabled"].(bool); ok {
         data.IsAiInvestigationEnabled = types.BoolValue(val)
@@ -3621,6 +3778,9 @@ func (r *CloudAccountResource) keepPlannedValues(data *CloudAccountResourceModel
     }
     if config.Labels.IsNull() && !plan.Labels.IsUnknown() {
         data.Labels = plan.Labels
+    }
+    if config.Environment.IsNull() && !plan.Environment.IsUnknown() {
+        data.Environment = plan.Environment
     }
     if config.IsAiInvestigationEnabled.IsNull() && !plan.IsAiInvestigationEnabled.IsUnknown() {
         data.IsAiInvestigationEnabled = plan.IsAiInvestigationEnabled

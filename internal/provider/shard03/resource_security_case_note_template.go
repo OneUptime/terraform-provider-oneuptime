@@ -185,6 +185,9 @@ func (r *SecurityCaseNoteTemplateResource) Configure(ctx context.Context, req re
 
 
 func (r *SecurityCaseNoteTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_note_template")
+
     var data SecurityCaseNoteTemplateResourceModel
 
     // Read Terraform plan data into the model
@@ -1286,6 +1289,9 @@ func (r *SecurityCaseNoteTemplateResource) Read(ctx context.Context, req resourc
 }
 
 func (r *SecurityCaseNoteTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_note_template")
+
     var data SecurityCaseNoteTemplateResourceModel
     var state SecurityCaseNoteTemplateResourceModel
 

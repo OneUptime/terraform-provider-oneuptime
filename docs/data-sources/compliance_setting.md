@@ -31,7 +31,7 @@ data "oneuptime_compliance_setting" "by_id" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) ID of the user who created this compliance setting. The ID of a `oneuptime_user` (see the data source).
-- `framework` (String) The compliance framework this setting changes for the resource: GDPR, CCPA, HIPAA, PCI DSS, SOC 2, ISO 27001, NIST CSF, LGPD or DPDP, or for a Kubernetes cluster PSS Baseline, PSS Restricted or CIS Kubernetes.
+- `framework` (String) The compliance framework this setting changes for the resource. The Kubernetes frameworks are a Kubernetes cluster's only.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_enabled` (Boolean) Whether the framework or requirement applies to the resource. Off takes the resource's data stores out of its scope, and for an accepted Kubernetes finding, accepts it.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
@@ -42,8 +42,8 @@ data "oneuptime_compliance_setting" "by_id" {
 - `object_kind` (String) For an accepted Kubernetes finding, the kind of the object it is accepted for: Deployment, DaemonSet, CronJob, ClusterRoleBinding and the others. Empty for a framework, a control or a namespace.
 - `object_name` (String) For an accepted Kubernetes finding, the name of the object it is accepted for, as Kubernetes names it. Empty for a framework, a control or a namespace.
 - `requirement` (String) One requirement of the framework, as Data Security names it (for example Art. 32 or CC6.1). Empty for the whole framework.
-- `resource_id` (String) The ID of the resource that turned the framework off.
-- `resource_type` (String) The kind of resource that turned the framework off: KubernetesCluster, DockerHost, PodmanHost, DatabaseServer, CloudResource or Service.
+- `resource_id` (String) The resource that turned the framework off.
+- `resource_type` (String) The kind of resource that turned the framework off.
 - `turned_off_by_user_id` (String) ID of the user who last turned the framework or requirement off for the resource, or accepted the finding. Empty while it applies, or when an API key turned it off. The ID of a `oneuptime_user` (see the data source).
 
 ### Read-Only

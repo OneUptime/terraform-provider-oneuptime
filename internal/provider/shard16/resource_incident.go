@@ -57,6 +57,7 @@ type IncidentResourceModel struct {
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
     OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
     IotFleets types.Set `tfsdk:"iot_fleets"`
@@ -74,6 +75,7 @@ type IncidentResourceModel struct {
     CurrentIncidentStateId types.String `tfsdk:"current_incident_state_id"`
     IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
     ChangeMonitorStatusToId types.String `tfsdk:"change_monitor_status_to_id"`
+    PauseMonitoring types.Bool `tfsdk:"pause_monitoring"`
     ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated types.Bool `tfsdk:"should_status_page_subscribers_be_notified_on_incident_created"`
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     RootCause types.String `tfsdk:"root_cause"`
@@ -272,6 +274,16 @@ func (r *IncidentResource) schemaDefinition() schema.Schema {
                 },
                 Validators: RecordIDSetValidators("oneuptime_proxmox_cluster"),
             },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "List of XCP-ng pools affected by this incident. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_xcp_ng_pool"),
+            },
             "open_stack_clouds": schema.SetAttribute{
                 MarkdownDescription: "List of OpenStack clouds affected by this incident. IDs of `oneuptime_openstack_cloud` resources.",
                 Optional: true,
@@ -433,6 +445,15 @@ func (r *IncidentResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
                 Validators: RecordIDValidators("oneuptime_monitor_status"),
+            },
+            "pause_monitoring": schema.BoolAttribute{
+                MarkdownDescription: "Whether this incident, declared by hand, pauses the checks of its monitors until it is resolved. Monitors set to keep monitoring during incidents are never paused, and incidents OneUptime declares pause nothing.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
             },
             "should_status_page_subscribers_be_notified_on_incident_created": schema.BoolAttribute{
                 MarkdownDescription: "Should subscribers be notified about this incident?",
@@ -797,6 +818,9 @@ func (r *IncidentResource) Configure(ctx context.Context, req resource.Configure
 
 
 func (r *IncidentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident")
+
     var data IncidentResourceModel
 
     // Read Terraform plan data into the model
@@ -863,6 +887,9 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     if !data.ProxmoxClusters.IsNull() && !data.ProxmoxClusters.IsUnknown() {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
     }
+    if !data.XcpNgPools.IsNull() && !data.XcpNgPools.IsUnknown() {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
+    }
     if !data.OpenStackClouds.IsNull() && !data.OpenStackClouds.IsUnknown() {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
     }
@@ -913,6 +940,9 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     }
     if !data.ChangeMonitorStatusToId.IsNull() && !data.ChangeMonitorStatusToId.IsUnknown() {
         requestDataMap["changeMonitorStatusToId"] = data.ChangeMonitorStatusToId.ValueString()
+    }
+    if !data.PauseMonitoring.IsNull() && !data.PauseMonitoring.IsUnknown() {
+        requestDataMap["pauseMonitoring"] = data.PauseMonitoring.ValueBool()
     }
     if !data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated.IsNull() && !data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated.IsUnknown() {
         requestDataMap["shouldStatusPageSubscribersBeNotifiedOnIncidentCreated"] = data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated.ValueBool()
@@ -1025,6 +1055,7 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -1042,6 +1073,7 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         "currentIncidentStateId": true,
         "incidentSeverityId": true,
         "changeMonitorStatusToId": true,
+        "pauseMonitoring": true,
         "shouldStatusPageSubscribersBeNotifiedOnIncidentCreated": true,
         "customFields": true,
         "rootCause": true,
@@ -1531,6 +1563,38 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -2111,6 +2175,9 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         data.ChangeMonitorStatusToId = types.StringValue(val)
     } else {
         data.ChangeMonitorStatusToId = types.StringNull()
+    }
+    if val, ok := dataMap["pauseMonitoring"].(bool); ok {
+        data.PauseMonitoring = types.BoolValue(val)
     }
     if val, ok := dataMap["shouldStatusPageSubscribersBeNotifiedOnIncidentCreated"].(bool); ok {
         data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated = types.BoolValue(val)
@@ -3572,6 +3639,7 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -3589,6 +3657,7 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         "currentIncidentStateId": true,
         "incidentSeverityId": true,
         "changeMonitorStatusToId": true,
+        "pauseMonitoring": true,
         "shouldStatusPageSubscribersBeNotifiedOnIncidentCreated": true,
         "customFields": true,
         "rootCause": true,
@@ -4079,6 +4148,38 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -4659,6 +4760,9 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         data.ChangeMonitorStatusToId = types.StringValue(val)
     } else {
         data.ChangeMonitorStatusToId = types.StringNull()
+    }
+    if val, ok := dataMap["pauseMonitoring"].(bool); ok {
+        data.PauseMonitoring = types.BoolValue(val)
     }
     if val, ok := dataMap["shouldStatusPageSubscribersBeNotifiedOnIncidentCreated"].(bool); ok {
         data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated = types.BoolValue(val)
@@ -6081,6 +6185,9 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
 }
 
 func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident")
+
     var data IncidentResourceModel
     var state IncidentResourceModel
 
@@ -6160,6 +6267,9 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     if !data.ProxmoxClusters.IsUnknown() && !state.ProxmoxClusters.IsUnknown() && !data.ProxmoxClusters.Equal(state.ProxmoxClusters) {
         requestDataMap["proxmoxClusters"] = r.convertTerraformSetToInterface(data.ProxmoxClusters)
     }
+    if !data.XcpNgPools.IsUnknown() && !state.XcpNgPools.IsUnknown() && !data.XcpNgPools.Equal(state.XcpNgPools) {
+        requestDataMap["xcpNgPools"] = r.convertTerraformSetToInterface(data.XcpNgPools)
+    }
     if !data.OpenStackClouds.IsUnknown() && !state.OpenStackClouds.IsUnknown() && !data.OpenStackClouds.Equal(state.OpenStackClouds) {
         requestDataMap["openStackClouds"] = r.convertTerraformSetToInterface(data.OpenStackClouds)
     }
@@ -6215,6 +6325,9 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     }
     if !data.ChangeMonitorStatusToId.IsUnknown() && !state.ChangeMonitorStatusToId.IsUnknown() && !data.ChangeMonitorStatusToId.Equal(state.ChangeMonitorStatusToId) {
         requestDataMap["changeMonitorStatusToId"] = data.ChangeMonitorStatusToId.ValueString()
+    }
+    if !data.PauseMonitoring.IsUnknown() && !state.PauseMonitoring.IsUnknown() && !data.PauseMonitoring.Equal(state.PauseMonitoring) {
+        requestDataMap["pauseMonitoring"] = data.PauseMonitoring.ValueBool()
     }
     if !data.CustomFields.IsUnknown() && !state.CustomFields.IsUnknown() && !data.CustomFields.Equal(state.CustomFields) {
         var customfieldsData interface{}
@@ -6309,6 +6422,7 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         "dockerHosts": true,
         "podmanHosts": true,
         "proxmoxClusters": true,
+        "xcpNgPools": true,
         "openStackClouds": true,
         "vmwareVCenters": true,
         "iotFleets": true,
@@ -6326,6 +6440,7 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         "currentIncidentStateId": true,
         "incidentSeverityId": true,
         "changeMonitorStatusToId": true,
+        "pauseMonitoring": true,
         "shouldStatusPageSubscribersBeNotifiedOnIncidentCreated": true,
         "customFields": true,
         "rootCause": true,
@@ -6810,6 +6925,38 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     } else {
         // For sets, always use empty set instead of null to match default values
         data.ProxmoxClusters = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["xcpNgPools"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.XcpNgPools = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if val, ok := dataMap["openStackClouds"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -7390,6 +7537,9 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         data.ChangeMonitorStatusToId = types.StringValue(val)
     } else {
         data.ChangeMonitorStatusToId = types.StringNull()
+    }
+    if val, ok := dataMap["pauseMonitoring"].(bool); ok {
+        data.PauseMonitoring = types.BoolValue(val)
     }
     if val, ok := dataMap["shouldStatusPageSubscribersBeNotifiedOnIncidentCreated"].(bool); ok {
         data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated = types.BoolValue(val)
@@ -8916,6 +9066,9 @@ func (r *IncidentResource) keepPlannedValues(data *IncidentResourceModel, plan *
     if config.ProxmoxClusters.IsNull() && !plan.ProxmoxClusters.IsUnknown() {
         data.ProxmoxClusters = plan.ProxmoxClusters
     }
+    if config.XcpNgPools.IsNull() && !plan.XcpNgPools.IsUnknown() {
+        data.XcpNgPools = plan.XcpNgPools
+    }
     if config.OpenStackClouds.IsNull() && !plan.OpenStackClouds.IsUnknown() {
         data.OpenStackClouds = plan.OpenStackClouds
     }
@@ -8963,6 +9116,9 @@ func (r *IncidentResource) keepPlannedValues(data *IncidentResourceModel, plan *
     }
     if config.ChangeMonitorStatusToId.IsNull() && !plan.ChangeMonitorStatusToId.IsUnknown() {
         data.ChangeMonitorStatusToId = plan.ChangeMonitorStatusToId
+    }
+    if config.PauseMonitoring.IsNull() && !plan.PauseMonitoring.IsUnknown() {
+        data.PauseMonitoring = plan.PauseMonitoring
     }
     if config.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated.IsNull() && !plan.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated.IsUnknown() {
         data.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated = plan.ShouldStatusPageSubscribersBeNotifiedOnIncidentCreated

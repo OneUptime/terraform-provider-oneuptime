@@ -230,6 +230,9 @@ func (r *ScheduledMaintenanceStateTimelineResource) Configure(ctx context.Contex
 
 
 func (r *ScheduledMaintenanceStateTimelineResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_state_timeline")
+
     var data ScheduledMaintenanceStateTimelineResourceModel
 
     // Read Terraform plan data into the model
@@ -1499,6 +1502,9 @@ func (r *ScheduledMaintenanceStateTimelineResource) Read(ctx context.Context, re
 }
 
 func (r *ScheduledMaintenanceStateTimelineResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_state_timeline")
+
     var data ScheduledMaintenanceStateTimelineResourceModel
     var state ScheduledMaintenanceStateTimelineResourceModel
 

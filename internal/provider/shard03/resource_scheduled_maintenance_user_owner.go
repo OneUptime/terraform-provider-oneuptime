@@ -203,6 +203,9 @@ func (r *ScheduledMaintenanceUserOwnerResource) Configure(ctx context.Context, r
 
 
 func (r *ScheduledMaintenanceUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_user_owner")
+
     var data ScheduledMaintenanceUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *ScheduledMaintenanceUserOwnerResource) Read(ctx context.Context, req re
 }
 
 func (r *ScheduledMaintenanceUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_scheduled_maintenance_user_owner")
+
     var data ScheduledMaintenanceUserOwnerResourceModel
     var state ScheduledMaintenanceUserOwnerResourceModel
 

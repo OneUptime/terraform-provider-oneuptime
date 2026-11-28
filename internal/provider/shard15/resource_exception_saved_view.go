@@ -198,6 +198,9 @@ func (r *ExceptionSavedViewResource) Configure(ctx context.Context, req resource
 
 
 func (r *ExceptionSavedViewResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_exception_saved_view")
+
     var data ExceptionSavedViewResourceModel
 
     // Read Terraform plan data into the model
@@ -1219,6 +1222,9 @@ func (r *ExceptionSavedViewResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *ExceptionSavedViewResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_exception_saved_view")
+
     var data ExceptionSavedViewResourceModel
     var state ExceptionSavedViewResourceModel
 

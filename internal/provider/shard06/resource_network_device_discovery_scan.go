@@ -401,6 +401,9 @@ func (r *NetworkDeviceDiscoveryScanResource) Configure(ctx context.Context, req 
 
 
 func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_discovery_scan")
+
     var data NetworkDeviceDiscoveryScanResourceModel
 
     // Read Terraform plan data into the model
@@ -2887,6 +2890,9 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
 }
 
 func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_network_device_discovery_scan")
+
     var data NetworkDeviceDiscoveryScanResourceModel
     var state NetworkDeviceDiscoveryScanResourceModel
 

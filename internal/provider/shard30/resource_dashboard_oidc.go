@@ -248,6 +248,9 @@ func (r *DashboardOidcResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *DashboardOidcResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_oidc")
+
     var data DashboardOidcResourceModel
 
     // Read Terraform plan data into the model
@@ -2022,6 +2025,9 @@ func (r *DashboardOidcResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *DashboardOidcResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_dashboard_oidc")
+
     var data DashboardOidcResourceModel
     var state DashboardOidcResourceModel
 

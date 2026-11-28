@@ -413,6 +413,9 @@ func (r *IncidentOwnerRuleResource) Configure(ctx context.Context, req resource.
 
 
 func (r *IncidentOwnerRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_owner_rule")
+
     var data IncidentOwnerRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -2562,6 +2565,9 @@ func (r *IncidentOwnerRuleResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *IncidentOwnerRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_incident_owner_rule")
+
     var data IncidentOwnerRuleResourceModel
     var state IncidentOwnerRuleResourceModel
 

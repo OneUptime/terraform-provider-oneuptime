@@ -255,6 +255,9 @@ func (r *LlmCostBudgetResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *LlmCostBudgetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_llm_cost_budget")
+
     var data LlmCostBudgetResourceModel
 
     // Read Terraform plan data into the model
@@ -1681,6 +1684,9 @@ func (r *LlmCostBudgetResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *LlmCostBudgetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_llm_cost_budget")
+
     var data LlmCostBudgetResourceModel
     var state LlmCostBudgetResourceModel
 

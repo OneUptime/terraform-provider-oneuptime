@@ -86,6 +86,11 @@ type AiRuleDataSourceModel struct {
     DataStoreEnvironments types.String `tfsdk:"data_store_environments"`
     DataStoreLabels types.Set `tfsdk:"data_store_labels"`
     DataCategories types.String `tfsdk:"data_categories"`
+    CloudSavingAutonomy types.String `tfsdk:"cloud_saving_autonomy"`
+    CloudSavingMonthlyLimit types.Number `tfsdk:"cloud_saving_monthly_limit"`
+    CloudSavingActionGroups types.String `tfsdk:"cloud_saving_action_groups"`
+    CloudSavingEnvironments types.String `tfsdk:"cloud_saving_environments"`
+    CloudSavingProviders types.String `tfsdk:"cloud_saving_providers"`
     Runbooks types.Set `tfsdk:"runbooks"`
     ExternalMcpServers types.Set `tfsdk:"external_mcp_servers"`
     RunnerId types.String `tfsdk:"runner_id"`
@@ -338,6 +343,28 @@ func (d *AiRuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 MarkdownDescription: "Data Security AI rules only: match issues whose data types are of at least one of these categories: Contact and identity, Government ID, Financial, Health, Secrets and credentials, Special category or Business confidential. Leave empty to match any data. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
+            "cloud_saving_autonomy": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: what OneUptime AI does with the cloud savings this rule matches that it can act on through the account's cloud connection. Off: nothing on its own. Suggest: proposed to an owner of the resource. WithoutAsking: made, up to the rule's monthly limit, on resources known not to be production, and only when it can be undone; anything else is proposed. Left out of a create, Suggest.",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_saving_monthly_limit": schema.NumberAttribute{
+                MarkdownDescription: "Savings AI rules only: the most a saving may be worth a month, in its currency, for OneUptime AI to make it without asking. A saving worth more is proposed instead. Empty for no limit.",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_saving_action_groups": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings whose change is one of these: Stop (idle instances and databases), ChangeVolumeType (gp2 to gp3), Resize (instances and databases), DeleteVolume (unattached disks, after a final snapshot). Leave empty to match every change. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "cloud_saving_environments": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings on resources in these environments: Production, NonProduction or Unknown, as their tags, their account and their labels say. Leave empty to match any environment. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "cloud_saving_providers": schema.StringAttribute{
+                MarkdownDescription: "Savings AI rules only: match savings in these clouds: aws, azure or gcp. Leave empty to match every cloud. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
             "runbooks": schema.SetAttribute{
                 MarkdownDescription: "The runbooks OneUptime AI may pick and run for this rule. Leave empty to let it pick any of the project's runbooks. A rule whose Fix With is Runbooks starts every one of them for every match instead. IDs of `oneuptime_runbook` resources.",
                 Computed: true,
@@ -530,6 +557,14 @@ func (d *AiRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["dataSecurityJudge"] = data.DataSecurityJudge.ValueString()
         filterNames = append(filterNames, "data_security_judge = "+fmt.Sprintf("%q", data.DataSecurityJudge.ValueString()))
     }
+    if !data.CloudSavingAutonomy.IsNull() && !data.CloudSavingAutonomy.IsUnknown() {
+        filters["cloudSavingAutonomy"] = data.CloudSavingAutonomy.ValueString()
+        filterNames = append(filterNames, "cloud_saving_autonomy = "+fmt.Sprintf("%q", data.CloudSavingAutonomy.ValueString()))
+    }
+    if !data.CloudSavingMonthlyLimit.IsNull() && !data.CloudSavingMonthlyLimit.IsUnknown() {
+        filters["cloudSavingMonthlyLimit"] = LookupNumber(data.CloudSavingMonthlyLimit)
+        filterNames = append(filterNames, "cloud_saving_monthly_limit = "+data.CloudSavingMonthlyLimit.ValueBigFloat().String())
+    }
     if !data.RunnerId.IsNull() && !data.RunnerId.IsUnknown() {
         filters["runnerId"] = data.RunnerId.ValueString()
         filterNames = append(filterNames, "runner_id = "+fmt.Sprintf("%q", data.RunnerId.ValueString()))
@@ -626,6 +661,11 @@ func (d *AiRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "dataStoreEnvironments": true,
         "dataStoreLabels": true,
         "dataCategories": true,
+        "cloudSavingAutonomy": true,
+        "cloudSavingMonthlyLimit": true,
+        "cloudSavingActionGroups": true,
+        "cloudSavingEnvironments": true,
+        "cloudSavingProviders": true,
         "runbooks": true,
         "externalMcpServers": true,
         "runnerId": true,
@@ -1731,6 +1771,103 @@ func (d *AiRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.DataCategories = types.StringValue(val)
     } else {
         data.DataCategories = types.StringNull()
+    }
+    if obj, ok := item["cloudSavingAutonomy"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudSavingAutonomy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudSavingAutonomy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if arr, ok := item["cloudSavingAutonomy"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudSavingAutonomy = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingAutonomy = types.StringNull()
+        }
+    } else if val, ok := item["cloudSavingAutonomy"].(string); ok {
+        data.CloudSavingAutonomy = types.StringValue(val)
+    } else {
+        data.CloudSavingAutonomy = types.StringNull()
+    }
+    data.CloudSavingMonthlyLimit = NumberFromAPI(data.CloudSavingMonthlyLimit, item["cloudSavingMonthlyLimit"])
+    if obj, ok := item["cloudSavingActionGroups"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingActionGroups = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudSavingActionGroups = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudSavingActionGroups = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudSavingActionGroups = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = types.StringNull()
+        }
+    } else if arr, ok := item["cloudSavingActionGroups"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudSavingActionGroups = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingActionGroups = types.StringNull()
+        }
+    } else if val, ok := item["cloudSavingActionGroups"].(string); ok {
+        data.CloudSavingActionGroups = types.StringValue(val)
+    } else {
+        data.CloudSavingActionGroups = types.StringNull()
+    }
+    if obj, ok := item["cloudSavingEnvironments"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingEnvironments = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudSavingEnvironments = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudSavingEnvironments = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudSavingEnvironments = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = types.StringNull()
+        }
+    } else if arr, ok := item["cloudSavingEnvironments"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudSavingEnvironments = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingEnvironments = types.StringNull()
+        }
+    } else if val, ok := item["cloudSavingEnvironments"].(string); ok {
+        data.CloudSavingEnvironments = types.StringValue(val)
+    } else {
+        data.CloudSavingEnvironments = types.StringNull()
+    }
+    if obj, ok := item["cloudSavingProviders"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudSavingProviders = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudSavingProviders = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudSavingProviders = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudSavingProviders = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = types.StringNull()
+        }
+    } else if arr, ok := item["cloudSavingProviders"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudSavingProviders = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudSavingProviders = types.StringNull()
+        }
+    } else if val, ok := item["cloudSavingProviders"].(string); ok {
+        data.CloudSavingProviders = types.StringValue(val)
+    } else {
+        data.CloudSavingProviders = types.StringNull()
     }
     if val, ok := item["runbooks"].([]interface{}); ok {
         var setItems []attr.Value

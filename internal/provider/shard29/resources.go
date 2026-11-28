@@ -10,15 +10,15 @@ import (
 func init() {
     RegisterResources("shard29", []OrderedResource{
         {Order: 5, New: NewTeamMemberCustomFieldResource},
-        {Order: 71, New: NewAuditLogExportResource},
-        {Order: 85, New: NewLogRecordingRuleResource},
-        {Order: 105, New: NewMonitorTemplateResource},
-        {Order: 149, New: NewAlertOnCallRuleOwningTeamResource},
-        {Order: 177, New: NewScheduledMaintenanceLabelRuleResource},
-        {Order: 211, New: NewDockerHostLabelRuleResource},
-        {Order: 244, New: NewStatusPageAnnouncementTemplateResource},
-        {Order: 261, New: NewWorkflowUserOwnerResource},
-        {Order: 384, New: NewPacketCaptureResource},
-        {Order: 452, New: NewQueueLabelRuleResource},
+        {Order: 72, New: NewAuditLogExportResource},
+        {Order: 86, New: NewLogRecordingRuleResource},
+        {Order: 106, New: NewMonitorTemplateResource},
+        {Order: 150, New: NewAlertOnCallRuleOwningTeamResource},
+        {Order: 178, New: NewScheduledMaintenanceLabelRuleResource},
+        {Order: 212, New: NewDockerHostLabelRuleResource},
+        {Order: 248, New: NewStatusPageAnnouncementTemplateResource},
+        {Order: 265, New: NewWorkflowUserOwnerResource},
+        {Order: 389, New: NewPacketCaptureResource},
+        {Order: 468, New: NewQueueLabelRuleResource},
     }, nil)
 }

@@ -203,6 +203,9 @@ func (r *PipelineUserOwnerResource) Configure(ctx context.Context, req resource.
 
 
 func (r *PipelineUserOwnerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_pipeline_user_owner")
+
     var data PipelineUserOwnerResourceModel
 
     // Read Terraform plan data into the model
@@ -1245,6 +1248,9 @@ func (r *PipelineUserOwnerResource) Read(ctx context.Context, req resource.ReadR
 }
 
 func (r *PipelineUserOwnerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_pipeline_user_owner")
+
     var data PipelineUserOwnerResourceModel
     var state PipelineUserOwnerResourceModel
 

@@ -256,6 +256,9 @@ func (r *HostLabelRuleResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *HostLabelRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_host_label_rule")
+
     var data HostLabelRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1784,6 +1787,9 @@ func (r *HostLabelRuleResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *HostLabelRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_host_label_rule")
+
     var data HostLabelRuleResourceModel
     var state HostLabelRuleResourceModel
 

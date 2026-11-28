@@ -46,7 +46,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "faac522f-4b6a-430a-8314-e29564539645",
+                "id": "f8c82691-f6d5-4d41-bdad-272b0643673e",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -58,7 +58,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "9b10b706-6a96-4827-adfa-f928fd52606d",
+                          "id": "aeb285f6-3a98-4801-af2f-d5670e326bd2",
                           "filterCondition": "All",
                           "filters": [
                             {
@@ -139,7 +139,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "7ceee5d2-beab-4482-a98e-d7dab8f5344c",
+                "id": "d58ff54d-b2f4-4714-8029-a772ff14ab01",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://api.example.com/health"
@@ -151,7 +151,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "2fc70629-17f9-475e-9621-eea5a16b33fe",
+                          "id": "67db9d0f-ab75-4425-9811-dc78cbac105c",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [
@@ -251,7 +251,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "2d118883-8d6b-4a2a-b3f1-b11e67469c70",
+                "id": "ef5dd322-38a1-4816-8276-2fa1a8963b63",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -263,7 +263,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "b6a3a956-b03d-4df7-b059-6d2b187d6bc1",
+                          "id": "26e9e178-c551-4d30-a6e3-3927a6e0c739",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [
@@ -280,7 +280,7 @@
                               "onCallPolicyIds": [
                                 "a1000000-0000-4000-8000-0000000109b4"
                               ],
-                              "id": "27142200-e83c-47f4-863f-c469971b6d9f"
+                              "id": "ab3cb139-b155-4882-afdf-d23b7e12f164"
                             }
                           ],
                           "alerts": [
@@ -288,7 +288,7 @@
                               "title": "The shop is down",
                               "description": "The shop does not answer.",
                               "alertSeverityId": "a1000000-0000-4000-8000-0000000109b3",
-                              "id": "d57721db-da58-4372-b216-d2dbed5815c1"
+                              "id": "fb0c4243-923b-475b-80bc-1fd8e779e901"
                             }
                           ],
                           "createAlerts": true,
@@ -368,7 +368,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "552cdd0f-f4a6-4fc2-a09a-4b0f0ce28024",
+                "id": "bbcd7cae-f9ea-4189-9221-cdecf7adc935",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -380,7 +380,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "d72efd00-ba57-4b35-8303-65b483038a74",
+                          "id": "108e9f4c-89ba-42f0-9181-bd786e2252ca",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [
@@ -455,6 +455,7 @@
                           "activeHours": {
                             "_type": "RestrictionTimes",
                             "value": {
+                              "restrictionType": "Weekly",
                               "restictionType": "Weekly",
                               "dayRestrictionTimes": null,
                               "weeklyRestrictionTimes": [
@@ -539,7 +540,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "e3662115-4a05-4675-8ebe-6f63b86f2466",
+                "id": "8d944ef6-7494-4614-ad23-7db7f30f3bbd",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -551,7 +552,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "ae5d0b2a-b523-40c6-ade5-f83dc45ca397",
+                          "id": "a7f0f379-9380-49a0-a897-dccb544cae9c",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [
@@ -569,6 +570,7 @@
                           "activeHours": {
                             "_type": "RestrictionTimes",
                             "value": {
+                              "restrictionType": "Weekly",
                               "restictionType": "Weekly",
                               "dayRestrictionTimes": null,
                               "weeklyRestrictionTimes": [
@@ -697,7 +699,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "c639263a-fdb9-4994-9bc4-d95c003d877a",
+                "id": "a53acd21-b4f8-40ab-88e6-aecfa1baa05e",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -709,7 +711,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "7bfe0b1b-88c5-4960-9afe-f6608111b621",
+                          "id": "224290cb-bfe9-49fe-b5f5-7e475da71398",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "Any",
                           "filters": [
@@ -814,7 +816,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "eabbed6c-5b75-411c-99d0-496fbc7130ee",
+                "id": "655c7bcc-c521-40b9-b149-ed1b2989ccb7",
                 "monitorCriteria": {
                   "_type": "MonitorCriteria",
                   "value": {
@@ -822,7 +824,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "c4c39b50-0e01-4b72-9f88-67ea9234ad69",
+                          "id": "d591a345-0a93-4910-9844-a7a6bf29f765",
                           "filterCondition": "All",
                           "filters": [
                             {
@@ -908,7 +910,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "c7709909-c2b9-4cd3-9816-4f1060a41abf",
+                "id": "5562cbed-0e4e-46e0-a9c3-2ce666547c43",
                 "monitorCriteria": {
                   "_type": "MonitorCriteria",
                   "value": {
@@ -916,7 +918,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "b0674324-ebbb-4ae5-ba62-40d0bc2db8df",
+                          "id": "4a7c7c32-4430-45ed-a962-707877847fe8",
                           "filterCondition": "All",
                           "filters": [
                             {
@@ -1022,7 +1024,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "cb2a70ad-0cca-4a0e-baae-d58ec276b9e9",
+                "id": "a4a2a388-bb09-429e-b7b0-7ec782a2aeed",
                 "monitorCriteria": {
                   "_type": "MonitorCriteria",
                   "value": {
@@ -1030,7 +1032,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "8f7d938e-0ae0-4570-8f90-61eb17f1fba6",
+                          "id": "ae9943fd-9fd5-42e0-8ed8-58b2841bc51e",
                           "filterCondition": "All",
                           "filters": [
                             {
@@ -1075,6 +1077,332 @@
                     "formulaConfigs": []
                   },
                   "rollingTime": "Past 5 Minutes"
+                }
+              }
+            }
+          ],
+          "defaultMonitorStatusId": "a1000000-0000-4000-8000-0000000109b1"
+        }
+      }
+    },
+    {
+      "name": "an incident template that gives people roles, the template's flags left out",
+      "sent": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "monitorDestination": {
+                  "_type": "URL",
+                  "value": "https://example.com"
+                },
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "name": "Offline",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Is Online",
+                              "filterType": "False"
+                            }
+                          ],
+                          "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
+                          "changeMonitorStatus": true,
+                          "createIncidents": true,
+                          "incidents": [
+                            {
+                              "title": "The shop is down",
+                              "description": "The shop does not answer.",
+                              "incidentSeverityId": "a1000000-0000-4000-8000-0000000109b3",
+                              "incidentMemberRoles": [
+                                {
+                                  "roleId": "a1000000-0000-4000-8000-0000000109b5",
+                                  "userId": "a1000000-0000-4000-8000-0000000109b6"
+                                },
+                                {
+                                  "roleId": "a1000000-0000-4000-8000-0000000109b5",
+                                  "userId": "a1000000-0000-4000-8000-0000000109b7"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "answered": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "id": "b6176918-32c3-40ff-8f5e-6113590acc9c",
+                "monitorDestination": {
+                  "_type": "URL",
+                  "value": "https://example.com/"
+                },
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "id": "d58e6ee4-042b-4750-827e-d2c10f5ed9c9",
+                          "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Is Online",
+                              "filterType": "False"
+                            }
+                          ],
+                          "incidents": [
+                            {
+                              "title": "The shop is down",
+                              "description": "The shop does not answer.",
+                              "incidentSeverityId": "a1000000-0000-4000-8000-0000000109b3",
+                              "incidentMemberRoles": [
+                                {
+                                  "roleId": "a1000000-0000-4000-8000-0000000109b5",
+                                  "userId": "a1000000-0000-4000-8000-0000000109b6"
+                                },
+                                {
+                                  "roleId": "a1000000-0000-4000-8000-0000000109b5",
+                                  "userId": "a1000000-0000-4000-8000-0000000109b7"
+                                }
+                              ],
+                              "id": "e8e3ab8f-8408-4d73-9d1a-895a23613159"
+                            }
+                          ],
+                          "alerts": [],
+                          "createAlerts": false,
+                          "changeMonitorStatus": true,
+                          "createIncidents": true,
+                          "isEnabled": true,
+                          "name": "Offline",
+                          "description": ""
+                        }
+                      }
+                    ]
+                  }
+                },
+                "requestType": "GET"
+              }
+            }
+          ],
+          "defaultMonitorStatusId": "a1000000-0000-4000-8000-0000000109b1"
+        }
+      }
+    },
+    {
+      "name": "a template's step that keeps fields of each linked monitor",
+      "sent": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "monitorDestination": {
+                  "_type": "URL",
+                  "value": "https://example.com"
+                },
+                "doNotSyncFields": [
+                  "monitorDestination",
+                  "requestTimeoutInMs"
+                ],
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "name": "Offline",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Is Online",
+                              "filterType": "False"
+                            }
+                          ],
+                          "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
+                          "changeMonitorStatus": true
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "answered": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "id": "710be05d-d4b7-4db1-898d-0dba29144062",
+                "doNotSyncFields": [
+                  "monitorDestination",
+                  "requestTimeoutInMs"
+                ],
+                "monitorDestination": {
+                  "_type": "URL",
+                  "value": "https://example.com/"
+                },
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "id": "f5365b88-bb23-427e-ab27-f5ef42f08015",
+                          "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Is Online",
+                              "filterType": "False"
+                            }
+                          ],
+                          "incidents": [],
+                          "alerts": [],
+                          "createAlerts": false,
+                          "changeMonitorStatus": true,
+                          "createIncidents": false,
+                          "isEnabled": true,
+                          "name": "Offline",
+                          "description": ""
+                        }
+                      }
+                    ]
+                  }
+                },
+                "requestType": "GET"
+              }
+            }
+          ],
+          "defaultMonitorStatusId": "a1000000-0000-4000-8000-0000000109b1"
+        }
+      }
+    },
+    {
+      "name": "a Security Events step, its query sent as written",
+      "sent": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "securityEventsMonitor": {
+                  "attributes": {},
+                  "messageContains": "Failed password",
+                  "severityNames": [
+                    "High"
+                  ],
+                  "classNames": [
+                    "Authentication"
+                  ],
+                  "telemetryServiceIds": [],
+                  "lastXSecondsOfEvents": 300
+                },
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "name": "Brute force",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Security Event Count",
+                              "filterType": "Greater Than",
+                              "value": 20
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "answered": {
+        "_type": "MonitorSteps",
+        "value": {
+          "monitorStepsInstanceArray": [
+            {
+              "_type": "MonitorStep",
+              "value": {
+                "id": "16f1cdc6-c40c-43ab-a0cb-e8238561ea15",
+                "monitorCriteria": {
+                  "_type": "MonitorCriteria",
+                  "value": {
+                    "monitorCriteriaInstanceArray": [
+                      {
+                        "_type": "MonitorCriteriaInstance",
+                        "value": {
+                          "id": "4c53e100-a673-47b0-8ae9-5e11043e6eb8",
+                          "filterCondition": "All",
+                          "filters": [
+                            {
+                              "checkOn": "Security Event Count",
+                              "filterType": "Greater Than",
+                              "value": 20
+                            }
+                          ],
+                          "incidents": [],
+                          "alerts": [],
+                          "createAlerts": false,
+                          "changeMonitorStatus": false,
+                          "createIncidents": false,
+                          "isEnabled": true,
+                          "name": "Brute force",
+                          "description": ""
+                        }
+                      }
+                    ]
+                  }
+                },
+                "requestType": "GET",
+                "securityEventsMonitor": {
+                  "attributes": {},
+                  "messageContains": "Failed password",
+                  "severityNames": [
+                    "High"
+                  ],
+                  "classNames": [
+                    "Authentication"
+                  ],
+                  "telemetryServiceIds": [],
+                  "lastXSecondsOfEvents": 300,
+                  "watchlistFilters": []
                 }
               }
             }
@@ -1165,7 +1493,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "8d004ef5-8d47-4c53-860b-9024132ff844",
+                "id": "404eba5c-21e3-4825-94a3-7a807cf2c9da",
                 "monitorDestination": {
                   "_type": "URL",
                   "value": "https://example.com/"
@@ -1177,7 +1505,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "f44c1dfb-3f24-4c1c-9666-1ffa97a81193",
+                          "id": "389e6c56-a2a3-47df-b337-8ca8b08a8b62",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [
@@ -1205,7 +1533,7 @@
             {
               "_type": "MonitorStep",
               "value": {
-                "id": "f3a539ed-2b59-4d33-8bb8-f7757df54df6",
+                "id": "3af6d500-76e3-4ff5-bb54-d324655fc49c",
                 "monitorDestination": {
                   "_type": "Hostname",
                   "value": "db.example.com"
@@ -1221,7 +1549,7 @@
                       {
                         "_type": "MonitorCriteriaInstance",
                         "value": {
-                          "id": "de5ea866-6ce3-43cf-bcd6-d9b3b678b1aa",
+                          "id": "e9244e59-7a37-4906-b355-fc15e13e5aa2",
                           "monitorStatusId": "a1000000-0000-4000-8000-0000000109b2",
                           "filterCondition": "All",
                           "filters": [

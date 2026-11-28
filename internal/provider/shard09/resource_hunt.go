@@ -331,6 +331,9 @@ func (r *HuntResource) Configure(ctx context.Context, req resource.ConfigureRequ
 
 
 func (r *HuntResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_hunt")
+
     var data HuntResourceModel
 
     // Read Terraform plan data into the model
@@ -2265,6 +2268,9 @@ func (r *HuntResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 }
 
 func (r *HuntResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_hunt")
+
     var data HuntResourceModel
     var state HuntResourceModel
 

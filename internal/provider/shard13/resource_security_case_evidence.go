@@ -260,6 +260,9 @@ func (r *SecurityCaseEvidenceResource) Configure(ctx context.Context, req resour
 
 
 func (r *SecurityCaseEvidenceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_evidence")
+
     var data SecurityCaseEvidenceResourceModel
 
     // Read Terraform plan data into the model
@@ -2118,6 +2121,9 @@ func (r *SecurityCaseEvidenceResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *SecurityCaseEvidenceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_security_case_evidence")
+
     var data SecurityCaseEvidenceResourceModel
     var state SecurityCaseEvidenceResourceModel
 

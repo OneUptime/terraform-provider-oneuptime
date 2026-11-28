@@ -81,6 +81,7 @@ type StorageArrayResourceModel struct {
     BucketCount types.Number `tfsdk:"bucket_count"`
     HardwareComponentCount types.Number `tfsdk:"hardware_component_count"`
     UnhealthyHardwareCount types.Number `tfsdk:"unhealthy_hardware_count"`
+    CountsByKind JSONSubsetValue `tfsdk:"counts_by_kind"`
     HealthStatus types.Number `tfsdk:"health_status"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
@@ -223,19 +224,19 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
                 Computed: true,
             },
             "reported_name": schema.StringAttribute{
-                MarkdownDescription: "The name the array reports for itself (array_name on purefa_info / purefb_info). Can differ from the OneUptime name, which comes from the agent configuration.",
+                MarkdownDescription: "The name the array reports for itself (the array name on its platform's identity series). Can differ from the OneUptime name, which comes from the agent configuration.",
                 Computed: true,
             },
             "system_id": schema.StringAttribute{
-                MarkdownDescription: "The array's own system identifier (system_id on purefa_info / purefb_info).",
+                MarkdownDescription: "The array's own system identifier, as its platform's identity series reports it.",
                 Computed: true,
             },
             "os_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the array's operating system as it reports it (os on purefa_info / purefb_info).",
+                MarkdownDescription: "Name of the array's operating system as it reports it on its platform's identity series.",
                 Computed: true,
             },
             "os_version": schema.StringAttribute{
-                MarkdownDescription: "Version of the array's operating system as it reports it (version on purefa_info / purefb_info).",
+                MarkdownDescription: "Version of the array's operating system as it reports it on its platform's identity series.",
                 Computed: true,
             },
             "otel_collector_status": schema.StringAttribute{
@@ -252,7 +253,7 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
                 Computed: true,
             },
             "capacity_bytes": schema.NumberAttribute{
-                MarkdownDescription: "Cached usable capacity of the array in bytes (purefa_array_space_bytes{space=\"capacity\"} / purefb_array_space_bytes{type=\"array\",space=\"capacity\"}). Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.",
                 Computed: true,
             },
             "used_bytes": schema.NumberAttribute{
@@ -260,15 +261,15 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
                 Computed: true,
             },
             "capacity_used_percent": schema.NumberAttribute{
-                MarkdownDescription: "Cached array space utilization in percent (purefa_array_space_utilization / purefb_array_space_utilization). Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
                 Computed: true,
             },
             "data_reduction_ratio": schema.NumberAttribute{
-                MarkdownDescription: "Cached data reduction ratio of the array (purefa_array_space_data_reduction_ratio / purefb_array_space_data_reduction_ratio), for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
+                MarkdownDescription: "Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
                 Computed: true,
             },
             "open_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of alerts open on the array itself (purefa_alerts_open / purefb_alerts_open series, hidden alerts excluded).",
+                MarkdownDescription: "Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).",
                 Computed: true,
             },
             "critical_alert_count": schema.NumberAttribute{
@@ -305,6 +306,11 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
             },
             "unhealthy_hardware_count": schema.NumberAttribute{
                 MarkdownDescription: "Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.",
+                Computed: true,
+            },
+            "counts_by_kind": schema.StringAttribute{
+                MarkdownDescription: "Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {\"Volume\": 120, \"Host\": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.",
+                CustomType: JSONSubsetType{},
                 Computed: true,
             },
             "health_status": schema.NumberAttribute{
@@ -373,6 +379,9 @@ func (r *StorageArrayResource) Configure(ctx context.Context, req resource.Confi
 
 
 func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_storage_array")
+
     var data StorageArrayResourceModel
 
     // Read Terraform plan data into the model
@@ -508,6 +517,7 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
         "bucketCount": true,
         "hardwareComponentCount": true,
         "unhealthyHardwareCount": true,
+        "countsByKind": true,
         "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -1353,6 +1363,50 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
     data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
     data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
     data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
+    if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["countsByKind"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["countsByKind"].(string); ok {
+        data.CountsByKind = NewJSONSubsetValue(val)
+    } else {
+        data.CountsByKind = NewJSONSubsetNull()
+    }
     data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1530,6 +1584,7 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
         "bucketCount": true,
         "hardwareComponentCount": true,
         "unhealthyHardwareCount": true,
+        "countsByKind": true,
         "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -2376,6 +2431,50 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
     data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
     data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
     data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
+    if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["countsByKind"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["countsByKind"].(string); ok {
+        data.CountsByKind = NewJSONSubsetValue(val)
+    } else {
+        data.CountsByKind = NewJSONSubsetNull()
+    }
     data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2490,6 +2589,9 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_storage_array")
+
     var data StorageArrayResourceModel
     var state StorageArrayResourceModel
 
@@ -2621,6 +2723,7 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
         "bucketCount": true,
         "hardwareComponentCount": true,
         "unhealthyHardwareCount": true,
+        "countsByKind": true,
         "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -3461,6 +3564,50 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
     data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
     data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
     data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
+    if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CountsByKind = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CountsByKind = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["countsByKind"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CountsByKind = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["countsByKind"].(string); ok {
+        data.CountsByKind = NewJSONSubsetValue(val)
+    } else {
+        data.CountsByKind = NewJSONSubsetNull()
+    }
     data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

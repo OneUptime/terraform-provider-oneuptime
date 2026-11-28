@@ -127,7 +127,7 @@ func (r *MonitorTemplateResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
+                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "XCP-ng", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
                 },
             },
             "monitor_steps": MonitorStepsSchemaAttribute("Monitor steps and criteria copied to monitors created from this template."),
@@ -269,6 +269,9 @@ func (r *MonitorTemplateResource) Configure(ctx context.Context, req resource.Co
 
 
 func (r *MonitorTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_template")
+
     var data MonitorTemplateResourceModel
 
     // Read Terraform plan data into the model
@@ -1930,6 +1933,9 @@ func (r *MonitorTemplateResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *MonitorTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_monitor_template")
+
     var data MonitorTemplateResourceModel
     var state MonitorTemplateResourceModel
 
@@ -1985,6 +1991,15 @@ func (r *MonitorTemplateResource) Update(ctx context.Context, req resource.Updat
         resp.Diagnostics.Append(monitorStepsDiags...)
         if resp.Diagnostics.HasError() {
             return
+        }
+        if monitorStepsValue != nil {
+            // What OneUptime holds of the steps that this provider cannot write stays as it is (see monitorstepsunmanaged.go).
+            heldMonitorSteps, heldErr := MonitorStepsHeld(ctx, r.client, "/monitor-template/" + data.Id.ValueString() + "/get-item", "monitorSteps")
+            if heldErr != nil {
+                resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read the steps OneUptime holds of the monitor template before writing its new ones, which keeps the settings this provider cannot write: %s", heldErr))
+                return
+            }
+            monitorStepsValue = MonitorStepsKeepUnmanaged(ctx, monitorStepsValue, state.MonitorSteps.ListValue, heldMonitorSteps)
         }
         requestDataMap["monitorSteps"] = monitorStepsValue
     }

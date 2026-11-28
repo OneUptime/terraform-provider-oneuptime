@@ -29,6 +29,7 @@ resource "oneuptime_on_call_policy" "example" {
 - `acknowledgement_timeout_in_minutes` (Number) Page again when something this policy paged about is acknowledged but not resolved within this many minutes (5 to 1440). Empty: never.
 - `custom_fields` (String) Custom Fields on this resource. A JSON value: write it with `jsonencode()`.
 - `description` (String) Friendly description that will help you remember.
+- `incident_role_id` (String) ID of the incident role given to everybody this policy pages about an incident or an incident episode. Empty: no role. The ID of a `oneuptime_incident_role`.
 - `is_archived` (Boolean) Archived on-call policies are hidden from the On-Call Policies list and page no one: incidents and alerts that use them skip them. Unarchiving puts them back in service. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
 - `repeat_policy_if_no_one_acknowledges` (Boolean) Repeat the policy if no one acknowledges the alert. Defaults to `false`.

@@ -235,6 +235,9 @@ func (r *ResidencyRuleResource) Configure(ctx context.Context, req resource.Conf
 
 
 func (r *ResidencyRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_residency_rule")
+
     var data ResidencyRuleResourceModel
 
     // Read Terraform plan data into the model
@@ -1535,6 +1538,9 @@ func (r *ResidencyRuleResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *ResidencyRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_residency_rule")
+
     var data ResidencyRuleResourceModel
     var state ResidencyRuleResourceModel
 

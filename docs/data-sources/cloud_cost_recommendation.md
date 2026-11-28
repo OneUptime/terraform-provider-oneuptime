@@ -55,6 +55,7 @@ data "oneuptime_cloud_cost_recommendation" "by_id" {
 
 ### Read-Only
 
+- `commitment_details` (String) For a recommendation to buy a commitment: its term, payment option, amount, and what it costs up front and a month. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `evidence` (String) For a right-sizing OneUptime worked out from its own readings: the CPU and memory readings and the days it was judged from. A JSON value: read it with `jsondecode()`.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

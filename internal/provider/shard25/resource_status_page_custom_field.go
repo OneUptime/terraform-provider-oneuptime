@@ -225,6 +225,9 @@ func (r *StatusPageCustomFieldResource) Configure(ctx context.Context, req resou
 
 
 func (r *StatusPageCustomFieldResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_custom_field")
+
     var data StatusPageCustomFieldResourceModel
 
     // Read Terraform plan data into the model
@@ -1605,6 +1608,9 @@ func (r *StatusPageCustomFieldResource) Read(ctx context.Context, req resource.R
 }
 
 func (r *StatusPageCustomFieldResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+    // A name another record has is refused with what to import (see client.go's ForResource).
+    ctx = ForResource(ctx, "oneuptime_status_page_custom_field")
+
     var data StatusPageCustomFieldResourceModel
     var state StatusPageCustomFieldResourceModel
 

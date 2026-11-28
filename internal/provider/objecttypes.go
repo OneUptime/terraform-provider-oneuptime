@@ -55,6 +55,8 @@ var ValidOneUptimeObjectTypes = map[string]bool{
         "OnWatchlist": true,
         "NotOnWatchlist": true,
         "OwnedBy": true,
+        "LinkedTo": true,
+        "FilterGroups": true,
         "DashboardComponent": true,
         "DashboardViewConfig": true,
 }
