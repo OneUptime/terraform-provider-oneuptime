@@ -84,6 +84,7 @@ type CloudBudgetResourceModel struct {
     SpentThisPeriod types.Number `tfsdk:"spent_this_period"`
     ProjectedThisPeriod types.Number `tfsdk:"projected_this_period"`
     LastCheckedAt RFC3339Value `tfsdk:"last_checked_at"`
+    AlertState JSONSubsetValue `tfsdk:"alert_state"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     NotifyUserEmails types.Set `tfsdk:"notify_user_emails"`
 }
@@ -410,6 +411,11 @@ func (r *CloudBudgetResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
+            "alert_state": schema.StringAttribute{
+                MarkdownDescription: "Which of this period's alerts the budget raised: the period, the thresholds its spend passed, whether its projection alerted, the unusual days alerted and the alerts raised. Written by OneUptime as it checks the budget. A JSON value: read it with `jsondecode()`.",
+                CustomType: JSONSubsetType{},
+                Computed: true,
+            },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the user who created this budget. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
@@ -670,6 +676,7 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
         "lastCheckedAt": true,
+        "alertState": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1709,6 +1716,50 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.LastCheckedAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["alertState"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["alertState"].(string); ok {
+        data.AlertState = NewJSONSubsetValue(val)
+    } else {
+        data.AlertState = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1826,6 +1877,7 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
         "lastCheckedAt": true,
+        "alertState": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2870,6 +2922,50 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.LastCheckedAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["alertState"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["alertState"].(string); ok {
+        data.AlertState = NewJSONSubsetValue(val)
+    } else {
+        data.AlertState = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3119,6 +3215,7 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
         "lastCheckedAt": true,
+        "alertState": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -4152,6 +4249,50 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
         data.LastCheckedAt = NewRFC3339Value(val)
     } else {
         data.LastCheckedAt = NewRFC3339Null()
+    }
+    if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.AlertState = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.AlertState = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["alertState"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.AlertState = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.AlertState = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["alertState"].(string); ok {
+        data.AlertState = NewJSONSubsetValue(val)
+    } else {
+        data.AlertState = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

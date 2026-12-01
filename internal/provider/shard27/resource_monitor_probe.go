@@ -86,9 +86,6 @@ func (r *MonitorProbeResource) schemaDefinition() schema.Schema {
             "probe_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your OneUptime Probe in which this object belongs. The ID of a `oneuptime_probe`.",
                 Required: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.RequiresReplace(),
-                },
                 Validators: RecordIDValidators("oneuptime_probe"),
             },
             "monitor_id": schema.StringAttribute{
@@ -1409,6 +1406,9 @@ func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRe
     }
     requestDataMap := monitorProbeRequest["data"].(map[string]interface{})
 
+    if !data.ProbeId.IsUnknown() && !state.ProbeId.IsUnknown() && !data.ProbeId.Equal(state.ProbeId) {
+        requestDataMap["probeId"] = data.ProbeId.ValueString()
+    }
     if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }

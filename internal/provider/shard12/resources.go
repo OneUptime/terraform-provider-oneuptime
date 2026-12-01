@@ -18,9 +18,9 @@ func init() {
         {Order: 135, New: NewAlertStateTimelineResource},
         {Order: 137, New: NewAlertTeamOwnerResource},
         {Order: 193, New: NewServiceLevelObjectiveTeamOwnerResource},
-        {Order: 295, New: NewMonitorGroupResource},
-        {Order: 302, New: NewOnCallScheduleTeamOwnerResource},
-        {Order: 306, New: NewOnCallDutyPolicyTeamOwnerResource},
-        {Order: 407, New: NewPodmanHostUserOwnerResource},
+        {Order: 296, New: NewMonitorGroupResource},
+        {Order: 303, New: NewOnCallScheduleTeamOwnerResource},
+        {Order: 307, New: NewOnCallDutyPolicyTeamOwnerResource},
+        {Order: 409, New: NewPodmanHostUserOwnerResource},
     }, nil)
 }

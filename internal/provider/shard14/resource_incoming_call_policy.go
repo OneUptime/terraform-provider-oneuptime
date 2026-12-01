@@ -24,6 +24,8 @@ import (
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/numberplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
+    "github.com/hashicorp/terraform-plugin-framework/schema/validator"
+    "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -49,6 +51,7 @@ type IncomingCallPolicyResourceModel struct {
     GreetingMessage types.String `tfsdk:"greeting_message"`
     NoAnswerMessage types.String `tfsdk:"no_answer_message"`
     NoOneAvailableMessage types.String `tfsdk:"no_one_available_message"`
+    GreetingLanguage types.String `tfsdk:"greeting_language"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     RepeatPolicyIfNoOneAnswers types.Bool `tfsdk:"repeat_policy_if_no_one_answers"`
     RepeatPolicyIfNoOneAnswersTimes types.Number `tfsdk:"repeat_policy_if_no_one_answers_times"`
@@ -132,6 +135,17 @@ func (r *IncomingCallPolicyResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "greeting_language": schema.StringAttribute{
+                MarkdownDescription: "The language the policy's voice messages are written in. Calls speak them, and OneUptime's own words, in a voice of that language when the policy's Twilio config speaks with one of OneUptime's call voices. Leave it empty for English.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("en", "de", "fr", "es", "it", "pt", "nl", "da", "no", "sv", "ru", "ja", "ko", "zh-CN", "zh-TW", "hi", "ar"),
                 },
             },
             "is_enabled": schema.BoolAttribute{
@@ -352,6 +366,9 @@ func (r *IncomingCallPolicyResource) Create(ctx context.Context, req resource.Cr
     if !data.NoOneAvailableMessage.IsNull() && !data.NoOneAvailableMessage.IsUnknown() {
         requestDataMap["noOneAvailableMessage"] = data.NoOneAvailableMessage.ValueString()
     }
+    if !data.GreetingLanguage.IsNull() && !data.GreetingLanguage.IsUnknown() {
+        requestDataMap["greetingLanguage"] = data.GreetingLanguage.ValueString()
+    }
     if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
@@ -425,6 +442,7 @@ func (r *IncomingCallPolicyResource) Create(ctx context.Context, req resource.Cr
         "greetingMessage": true,
         "noAnswerMessage": true,
         "noOneAvailableMessage": true,
+        "greetingLanguage": true,
         "isEnabled": true,
         "repeatPolicyIfNoOneAnswers": true,
         "repeatPolicyIfNoOneAnswersTimes": true,
@@ -707,6 +725,50 @@ func (r *IncomingCallPolicyResource) Create(ctx context.Context, req resource.Cr
         data.NoOneAvailableMessage = types.StringValue(val)
     } else {
         data.NoOneAvailableMessage = types.StringNull()
+    }
+    if obj, ok := dataMap["greetingLanguage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["greetingLanguage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if val, ok := dataMap["greetingLanguage"].(string); ok {
+        data.GreetingLanguage = types.StringValue(val)
+    } else {
+        data.GreetingLanguage = types.StringNull()
     }
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
@@ -1329,6 +1391,7 @@ func (r *IncomingCallPolicyResource) Read(ctx context.Context, req resource.Read
         "greetingMessage": true,
         "noAnswerMessage": true,
         "noOneAvailableMessage": true,
+        "greetingLanguage": true,
         "isEnabled": true,
         "repeatPolicyIfNoOneAnswers": true,
         "repeatPolicyIfNoOneAnswersTimes": true,
@@ -1612,6 +1675,50 @@ func (r *IncomingCallPolicyResource) Read(ctx context.Context, req resource.Read
         data.NoOneAvailableMessage = types.StringValue(val)
     } else {
         data.NoOneAvailableMessage = types.StringNull()
+    }
+    if obj, ok := dataMap["greetingLanguage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["greetingLanguage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if val, ok := dataMap["greetingLanguage"].(string); ok {
+        data.GreetingLanguage = types.StringValue(val)
+    } else {
+        data.GreetingLanguage = types.StringNull()
     }
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
@@ -2257,6 +2364,9 @@ func (r *IncomingCallPolicyResource) Update(ctx context.Context, req resource.Up
     if !data.NoOneAvailableMessage.IsUnknown() && !state.NoOneAvailableMessage.IsUnknown() && !data.NoOneAvailableMessage.Equal(state.NoOneAvailableMessage) {
         requestDataMap["noOneAvailableMessage"] = data.NoOneAvailableMessage.ValueString()
     }
+    if !data.GreetingLanguage.IsUnknown() && !state.GreetingLanguage.IsUnknown() && !data.GreetingLanguage.Equal(state.GreetingLanguage) {
+        requestDataMap["greetingLanguage"] = data.GreetingLanguage.ValueString()
+    }
     if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
@@ -2309,6 +2419,7 @@ func (r *IncomingCallPolicyResource) Update(ctx context.Context, req resource.Up
         "greetingMessage": true,
         "noAnswerMessage": true,
         "noOneAvailableMessage": true,
+        "greetingLanguage": true,
         "isEnabled": true,
         "repeatPolicyIfNoOneAnswers": true,
         "repeatPolicyIfNoOneAnswersTimes": true,
@@ -2586,6 +2697,50 @@ func (r *IncomingCallPolicyResource) Update(ctx context.Context, req resource.Up
         data.NoOneAvailableMessage = types.StringValue(val)
     } else {
         data.NoOneAvailableMessage = types.StringNull()
+    }
+    if obj, ok := dataMap["greetingLanguage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.GreetingLanguage = types.StringValue(string(jsonBytes))
+            } else {
+                data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["greetingLanguage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if val, ok := dataMap["greetingLanguage"].(string); ok {
+        data.GreetingLanguage = types.StringValue(val)
+    } else {
+        data.GreetingLanguage = types.StringNull()
     }
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
@@ -3247,6 +3402,9 @@ func (r *IncomingCallPolicyResource) keepPlannedValues(data *IncomingCallPolicyR
     }
     if config.NoOneAvailableMessage.IsNull() && !plan.NoOneAvailableMessage.IsUnknown() {
         data.NoOneAvailableMessage = plan.NoOneAvailableMessage
+    }
+    if config.GreetingLanguage.IsNull() && !plan.GreetingLanguage.IsUnknown() {
+        data.GreetingLanguage = plan.GreetingLanguage
     }
     if config.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
         data.IsEnabled = plan.IsEnabled

@@ -57,6 +57,7 @@ type DataStoreFindingDataSourceModel struct {
     IsNameHinted types.Bool `tfsdk:"is_name_hinted"`
     IsFoundByName types.Bool `tfsdk:"is_found_by_name"`
     IsFoundByModel types.Bool `tfsdk:"is_found_by_model"`
+    IsFoundByContext types.Bool `tfsdk:"is_found_by_context"`
     IsScrubbed types.Bool `tfsdk:"is_scrubbed"`
     IsSuppressed types.Bool `tfsdk:"is_suppressed"`
     SuppressedReason types.String `tfsdk:"suppressed_reason"`
@@ -226,6 +227,11 @@ func (d *DataStoreFindingDataSource) Schema(ctx context.Context, req datasource.
             },
             "is_found_by_model": schema.BoolAttribute{
                 MarkdownDescription: "Found in free text by the names-and-addresses model that runs inside the scanner, not by a pattern.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_found_by_context": schema.BoolAttribute{
+                MarkdownDescription: "Some of its values were found only by the words beside them or the location's name, not by their shape alone. Empty for a finding written before this was kept.",
                 Optional: true,
                 Computed: true,
             },
@@ -430,6 +436,10 @@ func (d *DataStoreFindingDataSource) Read(ctx context.Context, req datasource.Re
         filters["isFoundByModel"] = data.IsFoundByModel.ValueBool()
         filterNames = append(filterNames, "is_found_by_model = "+fmt.Sprintf("%t", data.IsFoundByModel.ValueBool()))
     }
+    if !data.IsFoundByContext.IsNull() && !data.IsFoundByContext.IsUnknown() {
+        filters["isFoundByContext"] = data.IsFoundByContext.ValueBool()
+        filterNames = append(filterNames, "is_found_by_context = "+fmt.Sprintf("%t", data.IsFoundByContext.ValueBool()))
+    }
     if !data.IsScrubbed.IsNull() && !data.IsScrubbed.IsUnknown() {
         filters["isScrubbed"] = data.IsScrubbed.ValueBool()
         filterNames = append(filterNames, "is_scrubbed = "+fmt.Sprintf("%t", data.IsScrubbed.ValueBool()))
@@ -512,6 +522,7 @@ func (d *DataStoreFindingDataSource) Read(ctx context.Context, req datasource.Re
         "isNameHinted": true,
         "isFoundByName": true,
         "isFoundByModel": true,
+        "isFoundByContext": true,
         "isScrubbed": true,
         "isSuppressed": true,
         "suppressedReason": true,
@@ -1116,6 +1127,11 @@ func (d *DataStoreFindingDataSource) Read(ctx context.Context, req datasource.Re
         data.IsFoundByModel = types.BoolValue(val)
     } else {
         data.IsFoundByModel = types.BoolNull()
+    }
+    if val, ok := item["isFoundByContext"].(bool); ok {
+        data.IsFoundByContext = types.BoolValue(val)
+    } else {
+        data.IsFoundByContext = types.BoolNull()
     }
     if val, ok := item["isScrubbed"].(bool); ok {
         data.IsScrubbed = types.BoolValue(val)

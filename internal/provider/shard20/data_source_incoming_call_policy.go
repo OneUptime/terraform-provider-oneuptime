@@ -50,6 +50,7 @@ type IncomingCallPolicyDataSourceModel struct {
     GreetingMessage types.String `tfsdk:"greeting_message"`
     NoAnswerMessage types.String `tfsdk:"no_answer_message"`
     NoOneAvailableMessage types.String `tfsdk:"no_one_available_message"`
+    GreetingLanguage types.String `tfsdk:"greeting_language"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     RepeatPolicyIfNoOneAnswers types.Bool `tfsdk:"repeat_policy_if_no_one_answers"`
     RepeatPolicyIfNoOneAnswersTimes types.Number `tfsdk:"repeat_policy_if_no_one_answers_times"`
@@ -164,6 +165,11 @@ func (d *IncomingCallPolicyDataSource) Schema(ctx context.Context, req datasourc
             },
             "no_one_available_message": schema.StringAttribute{
                 MarkdownDescription: "Message when no one is on-call or reachable.",
+                Optional: true,
+                Computed: true,
+            },
+            "greeting_language": schema.StringAttribute{
+                MarkdownDescription: "The language the policy's voice messages are written in. Calls speak them, and OneUptime's own words, in a voice of that language when the policy's Twilio config speaks with one of OneUptime's call voices. Leave it empty for English.",
                 Optional: true,
                 Computed: true,
             },
@@ -294,6 +300,10 @@ func (d *IncomingCallPolicyDataSource) Read(ctx context.Context, req datasource.
         filters["noOneAvailableMessage"] = data.NoOneAvailableMessage.ValueString()
         filterNames = append(filterNames, "no_one_available_message = "+fmt.Sprintf("%q", data.NoOneAvailableMessage.ValueString()))
     }
+    if !data.GreetingLanguage.IsNull() && !data.GreetingLanguage.IsUnknown() {
+        filters["greetingLanguage"] = data.GreetingLanguage.ValueString()
+        filterNames = append(filterNames, "greeting_language = "+fmt.Sprintf("%q", data.GreetingLanguage.ValueString()))
+    }
     if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
         filters["isEnabled"] = data.IsEnabled.ValueBool()
         filterNames = append(filterNames, "is_enabled = "+fmt.Sprintf("%t", data.IsEnabled.ValueBool()))
@@ -351,6 +361,7 @@ func (d *IncomingCallPolicyDataSource) Read(ctx context.Context, req datasource.
         "greetingMessage": true,
         "noAnswerMessage": true,
         "noOneAvailableMessage": true,
+        "greetingLanguage": true,
         "isEnabled": true,
         "repeatPolicyIfNoOneAnswers": true,
         "repeatPolicyIfNoOneAnswersTimes": true,
@@ -921,6 +932,30 @@ func (d *IncomingCallPolicyDataSource) Read(ctx context.Context, req datasource.
         data.NoOneAvailableMessage = types.StringValue(val)
     } else {
         data.NoOneAvailableMessage = types.StringNull()
+    }
+    if obj, ok := item["greetingLanguage"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.GreetingLanguage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.GreetingLanguage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if arr, ok := item["greetingLanguage"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.GreetingLanguage = types.StringValue(string(jsonBytes))
+        } else {
+            data.GreetingLanguage = types.StringNull()
+        }
+    } else if val, ok := item["greetingLanguage"].(string); ok {
+        data.GreetingLanguage = types.StringValue(val)
+    } else {
+        data.GreetingLanguage = types.StringNull()
     }
     if val, ok := item["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)

@@ -39,6 +39,7 @@ type FormSubmissionDataSourceModel struct {
     ProjectId types.String `tfsdk:"project_id"`
     FormId types.String `tfsdk:"form_id"`
     Answers types.String `tfsdk:"answers"`
+    Title types.String `tfsdk:"title"`
     SubmitterName types.String `tfsdk:"submitter_name"`
     SubmitterEmail types.String `tfsdk:"submitter_email"`
     TargetType types.String `tfsdk:"target_type"`
@@ -113,13 +114,18 @@ func (d *FormSubmissionDataSource) Schema(ctx context.Context, req datasource.Sc
                 MarkdownDescription: "Every question the submitter answered, in the form's order: the question's id (fieldId), its label when the form was submitted, the stored value, and the value as a person reads it (displayValue). A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
+            "title": schema.StringAttribute{
+                MarkdownDescription: "The title the incident, alert or maintenance event was created with, as the submission made it. Empty for submissions made before it was kept.",
+                Optional: true,
+                Computed: true,
+            },
             "submitter_name": schema.StringAttribute{
                 MarkdownDescription: "The name the submitter gave, as they typed it. Empty when the form does not ask for it, or lets people leave it out and they did.",
                 Optional: true,
                 Computed: true,
             },
             "submitter_email": schema.StringAttribute{
-                MarkdownDescription: "The email address the submitter gave. It is not verified, and nothing is sent to it. Empty when the form does not ask for it, or lets people leave it out and they did.",
+                MarkdownDescription: "The email address the submitter gave. It is not verified. On a form with follow-ups on it is emailed a private link to the submission; otherwise nothing is sent to it. Empty when the form does not ask for it, or lets people leave it out and they did.",
                 Computed: true,
             },
             "target_type": schema.StringAttribute{
@@ -208,6 +214,10 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         filters["formId"] = data.FormId.ValueString()
         filterNames = append(filterNames, "form_id = "+fmt.Sprintf("%q", data.FormId.ValueString()))
     }
+    if !data.Title.IsNull() && !data.Title.IsUnknown() {
+        filters["title"] = data.Title.ValueString()
+        filterNames = append(filterNames, "title = "+fmt.Sprintf("%q", data.Title.ValueString()))
+    }
     if !data.SubmitterName.IsNull() && !data.SubmitterName.IsUnknown() {
         filters["submitterName"] = data.SubmitterName.ValueString()
         filterNames = append(filterNames, "submitter_name = "+fmt.Sprintf("%q", data.SubmitterName.ValueString()))
@@ -256,6 +266,7 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         "projectId": true,
         "formId": true,
         "answers": true,
+        "title": true,
         "submitterName": true,
         "submitterEmail": true,
         "targetType": true,
@@ -610,6 +621,30 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         data.Answers = types.StringValue(val)
     } else {
         data.Answers = types.StringNull()
+    }
+    if obj, ok := item["title"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Title = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Title = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Title = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Title = types.StringValue(string(jsonBytes))
+        } else {
+            data.Title = types.StringNull()
+        }
+    } else if arr, ok := item["title"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Title = types.StringValue(string(jsonBytes))
+        } else {
+            data.Title = types.StringNull()
+        }
+    } else if val, ok := item["title"].(string); ok {
+        data.Title = types.StringValue(val)
+    } else {
+        data.Title = types.StringNull()
     }
     if obj, ok := item["submitterName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

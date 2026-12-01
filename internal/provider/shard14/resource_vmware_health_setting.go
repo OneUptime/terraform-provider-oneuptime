@@ -60,6 +60,11 @@ type VmwareHealthSettingResourceModel struct {
     VmBalloonedWarningMebibytes types.Number `tfsdk:"vm_ballooned_warning_mebibytes"`
     VmCpuReadyWarningPercent types.Number `tfsdk:"vm_cpu_ready_warning_percent"`
     ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
+    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
+    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
+    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
+    VmMemoryCpuEvaluationMinutes types.Number `tfsdk:"vm_memory_cpu_evaluation_minutes"`
+    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
@@ -196,6 +201,56 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
             },
             "resource_pool_swap_out_warning_kib_per_second": schema.NumberAttribute{
                 MarkdownDescription: "A resource pool whose VMs' memory the host swaps out faster than this many KiB/s needs a look. 0: any swapping out. Empty: off.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "host_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "datastore_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "vm_swap_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's swapping must stay past its threshold before it is marked. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "resource_pool_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
@@ -364,6 +419,21 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     if !data.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
         requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
     }
+    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
+        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
+        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.VmSwapEvaluationMinutes.IsNull() && !data.VmSwapEvaluationMinutes.IsUnknown() {
+        requestDataMap["vmSwapEvaluationMinutes"] = r.bigFloatToFloat64(data.VmSwapEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
+        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/vmware-health-setting", vmwareHealthSettingRequest)
@@ -427,6 +497,11 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
         "resourcePoolSwapOutWarningKibPerSecond": true,
+        "hostEvaluationMinutes": true,
+        "datastoreEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmMemoryCpuEvaluationMinutes": true,
+        "resourcePoolEvaluationMinutes": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -488,6 +563,11 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
     data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -783,6 +863,11 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
         "resourcePoolSwapOutWarningKibPerSecond": true,
+        "hostEvaluationMinutes": true,
+        "datastoreEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmMemoryCpuEvaluationMinutes": true,
+        "resourcePoolEvaluationMinutes": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -845,6 +930,11 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
     data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1174,6 +1264,21 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     if !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !state.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !data.ResourcePoolSwapOutWarningKibPerSecond.Equal(state.ResourcePoolSwapOutWarningKibPerSecond) {
         requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
     }
+    if !data.HostEvaluationMinutes.IsUnknown() && !state.HostEvaluationMinutes.IsUnknown() && !data.HostEvaluationMinutes.Equal(state.HostEvaluationMinutes) {
+        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.DatastoreEvaluationMinutes.IsUnknown() && !state.DatastoreEvaluationMinutes.IsUnknown() && !data.DatastoreEvaluationMinutes.Equal(state.DatastoreEvaluationMinutes) {
+        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.VmSwapEvaluationMinutes.IsUnknown() && !state.VmSwapEvaluationMinutes.IsUnknown() && !data.VmSwapEvaluationMinutes.Equal(state.VmSwapEvaluationMinutes) {
+        requestDataMap["vmSwapEvaluationMinutes"] = r.bigFloatToFloat64(data.VmSwapEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.VmMemoryCpuEvaluationMinutes.IsUnknown() && !state.VmMemoryCpuEvaluationMinutes.IsUnknown() && !data.VmMemoryCpuEvaluationMinutes.Equal(state.VmMemoryCpuEvaluationMinutes) {
+        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.ResourcePoolEvaluationMinutes.IsUnknown() && !state.ResourcePoolEvaluationMinutes.IsUnknown() && !data.ResourcePoolEvaluationMinutes.Equal(state.ResourcePoolEvaluationMinutes) {
+        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -1211,6 +1316,11 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
         "resourcePoolSwapOutWarningKibPerSecond": true,
+        "hostEvaluationMinutes": true,
+        "datastoreEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmMemoryCpuEvaluationMinutes": true,
+        "resourcePoolEvaluationMinutes": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -1267,6 +1377,11 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
     data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1606,6 +1721,21 @@ func (r *VmwareHealthSettingResource) keepPlannedValues(data *VmwareHealthSettin
     }
     if config.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !plan.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
         data.ResourcePoolSwapOutWarningKibPerSecond = plan.ResourcePoolSwapOutWarningKibPerSecond
+    }
+    if config.HostEvaluationMinutes.IsNull() && !plan.HostEvaluationMinutes.IsUnknown() {
+        data.HostEvaluationMinutes = plan.HostEvaluationMinutes
+    }
+    if config.DatastoreEvaluationMinutes.IsNull() && !plan.DatastoreEvaluationMinutes.IsUnknown() {
+        data.DatastoreEvaluationMinutes = plan.DatastoreEvaluationMinutes
+    }
+    if config.VmSwapEvaluationMinutes.IsNull() && !plan.VmSwapEvaluationMinutes.IsUnknown() {
+        data.VmSwapEvaluationMinutes = plan.VmSwapEvaluationMinutes
+    }
+    if config.VmMemoryCpuEvaluationMinutes.IsNull() && !plan.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        data.VmMemoryCpuEvaluationMinutes = plan.VmMemoryCpuEvaluationMinutes
+    }
+    if config.ResourcePoolEvaluationMinutes.IsNull() && !plan.ResourcePoolEvaluationMinutes.IsUnknown() {
+        data.ResourcePoolEvaluationMinutes = plan.ResourcePoolEvaluationMinutes
     }
 }
 

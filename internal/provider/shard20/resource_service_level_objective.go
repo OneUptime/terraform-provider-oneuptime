@@ -59,6 +59,7 @@ type ServiceLevelObjectiveResourceModel struct {
     LatencyThresholdInMilliseconds types.Number `tfsdk:"latency_threshold_in_milliseconds"`
     RequestFilter types.String `tfsdk:"request_filter"`
     MonitorLabels types.Set `tfsdk:"monitor_labels"`
+    DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     MetricQueryConfig JSONSubsetValue `tfsdk:"metric_query_config"`
     TargetPercentage types.Number `tfsdk:"target_percentage"`
     WindowType types.String `tfsdk:"window_type"`
@@ -77,7 +78,6 @@ type ServiceLevelObjectiveResourceModel struct {
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
     AutoAddedMonitors types.Set `tfsdk:"auto_added_monitors"`
-    DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     CurrentSliPercentage types.Number `tfsdk:"current_sli_percentage"`
     ErrorBudgetRemainingPercentage types.Number `tfsdk:"error_budget_remaining_percentage"`
     ErrorBudgetRemainingSeconds types.Number `tfsdk:"error_budget_remaining_seconds"`
@@ -239,6 +239,16 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
                 },
                 Validators: RecordIDSetValidators("oneuptime_label"),
             },
+            "downtime_monitor_statuses": schema.SetAttribute{
+                MarkdownDescription: "List of monitor statuses that are considered as \"down\" for this Service Level Objective. IDs of `oneuptime_monitor_status` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_monitor_status"),
+            },
             "metric_query_config": schema.StringAttribute{
                 MarkdownDescription: "Query configuration for Metric SLIs: metric name, good-event predicate and optional attribute filters. A JSON value: write it with `jsonencode()`.",
                 CustomType: JSONSubsetType{},
@@ -361,11 +371,6 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
             },
             "auto_added_monitors": schema.SetAttribute{
                 MarkdownDescription: "Monitors that were attached to this SLO by its monitor rules rather than by hand. Maintained by the server. IDs of `oneuptime_monitor` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "downtime_monitor_statuses": schema.SetAttribute{
-                MarkdownDescription: "List of monitor statuses that are considered as \"down\" for this Service Level Objective. IDs of `oneuptime_monitor_status` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
@@ -576,6 +581,9 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
     if !data.MonitorLabels.IsNull() && !data.MonitorLabels.IsUnknown() {
         requestDataMap["monitorLabels"] = r.convertTerraformSetToInterface(data.MonitorLabels)
     }
+    if !data.DowntimeMonitorStatuses.IsNull() && !data.DowntimeMonitorStatuses.IsUnknown() {
+        requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
+    }
     if parsedMetricQueryConfig := r.parseJSONField(data.MetricQueryConfig); parsedMetricQueryConfig != nil {
         requestDataMap["metricQueryConfig"] = parsedMetricQueryConfig
     }
@@ -659,6 +667,7 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         "latencyThresholdInMilliseconds": true,
         "requestFilter": true,
         "monitorLabels": true,
+        "downtimeMonitorStatuses": true,
         "metricQueryConfig": true,
         "targetPercentage": true,
         "windowType": true,
@@ -677,7 +686,6 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "downtimeMonitorStatuses": true,
         "currentSliPercentage": true,
         "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
@@ -1096,6 +1104,38 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
     } else {
         // For sets, always use empty set instead of null to match default values
         data.MonitorLabels = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
     }
     if obj, ok := dataMap["metricQueryConfig"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -1616,38 +1656,6 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
     data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
@@ -1965,6 +1973,7 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         "latencyThresholdInMilliseconds": true,
         "requestFilter": true,
         "monitorLabels": true,
+        "downtimeMonitorStatuses": true,
         "metricQueryConfig": true,
         "targetPercentage": true,
         "windowType": true,
@@ -1983,7 +1992,6 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "downtimeMonitorStatuses": true,
         "currentSliPercentage": true,
         "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
@@ -2404,6 +2412,38 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         // For sets, always use empty set instead of null to match default values
         data.MonitorLabels = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["metricQueryConfig"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2923,38 +2963,6 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
     data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
@@ -3320,6 +3328,9 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
     if !data.MonitorLabels.IsUnknown() && !state.MonitorLabels.IsUnknown() && !data.MonitorLabels.Equal(state.MonitorLabels) {
         requestDataMap["monitorLabels"] = r.convertTerraformSetToInterface(data.MonitorLabels)
     }
+    if !data.DowntimeMonitorStatuses.IsUnknown() && !state.DowntimeMonitorStatuses.IsUnknown() && !data.DowntimeMonitorStatuses.Equal(state.DowntimeMonitorStatuses) {
+        requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
+    }
     if !data.MetricQueryConfig.IsUnknown() && !state.MetricQueryConfig.IsUnknown() && !data.MetricQueryConfig.Equal(state.MetricQueryConfig) {
         var metricqueryconfigData interface{}
         if err := json.Unmarshal([]byte(data.MetricQueryConfig.ValueString()), &metricqueryconfigData); err == nil {
@@ -3383,6 +3394,7 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         "latencyThresholdInMilliseconds": true,
         "requestFilter": true,
         "monitorLabels": true,
+        "downtimeMonitorStatuses": true,
         "metricQueryConfig": true,
         "targetPercentage": true,
         "windowType": true,
@@ -3401,7 +3413,6 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "downtimeMonitorStatuses": true,
         "currentSliPercentage": true,
         "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
@@ -3816,6 +3827,38 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         // For sets, always use empty set instead of null to match default values
         data.MonitorLabels = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["metricQueryConfig"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4335,38 +4378,6 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
     data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
@@ -4742,6 +4753,9 @@ func (r *ServiceLevelObjectiveResource) keepPlannedValues(data *ServiceLevelObje
     }
     if config.MonitorLabels.IsNull() && !plan.MonitorLabels.IsUnknown() {
         data.MonitorLabels = plan.MonitorLabels
+    }
+    if config.DowntimeMonitorStatuses.IsNull() && !plan.DowntimeMonitorStatuses.IsUnknown() {
+        data.DowntimeMonitorStatuses = plan.DowntimeMonitorStatuses
     }
     if config.MetricQueryConfig.IsNull() && !plan.MetricQueryConfig.IsUnknown() {
         data.MetricQueryConfig = plan.MetricQueryConfig

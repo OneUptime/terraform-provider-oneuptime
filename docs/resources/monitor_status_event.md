@@ -44,6 +44,7 @@ resource "oneuptime_monitor_status_event" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
+- `paused_by` (String) What paused the monitor's checks for this status event, when an incident declared by hand or scheduled maintenance paused it with no status set for it, so uptime, status pages and SLOs leave the time out: Incident, ScheduledMaintenance or IncidentAndScheduledMaintenance. Empty when monitoring was turned off, and when the time counts.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `status_change_log` (String) A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

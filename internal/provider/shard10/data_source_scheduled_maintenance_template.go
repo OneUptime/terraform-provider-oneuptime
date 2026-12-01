@@ -50,6 +50,17 @@ type ScheduledMaintenanceTemplateDataSourceModel struct {
     KubernetesClusters types.Set `tfsdk:"kubernetes_clusters"`
     DockerHosts types.Set `tfsdk:"docker_hosts"`
     PodmanHosts types.Set `tfsdk:"podman_hosts"`
+    ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
+    XcpNgPools types.Set `tfsdk:"xcp_ng_pools"`
+    OpenStackClouds types.Set `tfsdk:"open_stack_clouds"`
+    VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
+    IotFleets types.Set `tfsdk:"iot_fleets"`
+    NetworkSites types.Set `tfsdk:"network_sites"`
+    DockerSwarmClusters types.Set `tfsdk:"docker_swarm_clusters"`
+    CephClusters types.Set `tfsdk:"ceph_clusters"`
+    StorageArrays types.Set `tfsdk:"storage_arrays"`
+    DatabaseServers types.Set `tfsdk:"database_servers"`
+    CloudResources types.Set `tfsdk:"cloud_resources"`
     Services types.Set `tfsdk:"services"`
     StatusPages types.Set `tfsdk:"status_pages"`
     Labels types.Set `tfsdk:"labels"`
@@ -177,6 +188,61 @@ func (d *ScheduledMaintenanceTemplateDataSource) Schema(ctx context.Context, req
             },
             "podman_hosts": schema.SetAttribute{
                 MarkdownDescription: "List of Podman hosts to pre-populate on maintenance events created from this template. IDs of `oneuptime_podman_host` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "proxmox_clusters": schema.SetAttribute{
+                MarkdownDescription: "List of Proxmox clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_proxmox_cluster` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "xcp_ng_pools": schema.SetAttribute{
+                MarkdownDescription: "List of XCP-ng pools to pre-populate on maintenance events created from this template. IDs of `oneuptime_xcp_ng_pool` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "open_stack_clouds": schema.SetAttribute{
+                MarkdownDescription: "List of OpenStack clouds to pre-populate on maintenance events created from this template. IDs of `oneuptime_openstack_cloud` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "vmware_v_centers": schema.SetAttribute{
+                MarkdownDescription: "List of vCenters to pre-populate on maintenance events created from this template. IDs of `oneuptime_vcenter` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "iot_fleets": schema.SetAttribute{
+                MarkdownDescription: "List of IoT fleets to pre-populate on maintenance events created from this template. IDs of `oneuptime_iot_fleet` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "network_sites": schema.SetAttribute{
+                MarkdownDescription: "List of network sites to pre-populate on maintenance events created from this template. Their descendants are covered too. IDs of `oneuptime_network_site` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "docker_swarm_clusters": schema.SetAttribute{
+                MarkdownDescription: "List of Docker Swarm clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_docker_swarm_cluster` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "ceph_clusters": schema.SetAttribute{
+                MarkdownDescription: "List of Ceph clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_ceph_cluster` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "storage_arrays": schema.SetAttribute{
+                MarkdownDescription: "List of storage arrays to pre-populate on maintenance events created from this template. IDs of `oneuptime_storage_array` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "database_servers": schema.SetAttribute{
+                MarkdownDescription: "List of databases to pre-populate on maintenance events created from this template. IDs of `oneuptime_database` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "cloud_resources": schema.SetAttribute{
+                MarkdownDescription: "List of cloud resources to pre-populate on maintenance events created from this template. IDs of `oneuptime_cloud_resource` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
@@ -398,6 +464,17 @@ func (d *ScheduledMaintenanceTemplateDataSource) Read(ctx context.Context, req d
         "kubernetesClusters": true,
         "dockerHosts": true,
         "podmanHosts": true,
+        "proxmoxClusters": true,
+        "xcpNgPools": true,
+        "openStackClouds": true,
+        "vmwareVCenters": true,
+        "iotFleets": true,
+        "networkSites": true,
+        "dockerSwarmClusters": true,
+        "cephClusters": true,
+        "storageArrays": true,
+        "databaseServers": true,
+        "cloudResources": true,
         "services": true,
         "statusPages": true,
         "labels": true,
@@ -978,6 +1055,270 @@ func (d *ScheduledMaintenanceTemplateDataSource) Read(ctx context.Context, req d
         data.PodmanHosts = types.SetValueMust(types.StringType, setItems)
     } else {
         data.PodmanHosts = types.SetNull(types.StringType)
+    }
+    if val, ok := item["proxmoxClusters"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.ProxmoxClusters = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.ProxmoxClusters = types.SetNull(types.StringType)
+    }
+    if val, ok := item["xcpNgPools"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.XcpNgPools = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.XcpNgPools = types.SetNull(types.StringType)
+    }
+    if val, ok := item["openStackClouds"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.OpenStackClouds = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.OpenStackClouds = types.SetNull(types.StringType)
+    }
+    if val, ok := item["vmwareVCenters"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.VmwareVCenters = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.VmwareVCenters = types.SetNull(types.StringType)
+    }
+    if val, ok := item["iotFleets"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.IotFleets = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.IotFleets = types.SetNull(types.StringType)
+    }
+    if val, ok := item["networkSites"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.NetworkSites = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.NetworkSites = types.SetNull(types.StringType)
+    }
+    if val, ok := item["dockerSwarmClusters"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.DockerSwarmClusters = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.DockerSwarmClusters = types.SetNull(types.StringType)
+    }
+    if val, ok := item["cephClusters"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.CephClusters = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.CephClusters = types.SetNull(types.StringType)
+    }
+    if val, ok := item["storageArrays"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.StorageArrays = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.StorageArrays = types.SetNull(types.StringType)
+    }
+    if val, ok := item["databaseServers"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.DatabaseServers = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.DatabaseServers = types.SetNull(types.StringType)
+    }
+    if val, ok := item["cloudResources"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.CloudResources = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.CloudResources = types.SetNull(types.StringType)
     }
     if val, ok := item["services"].([]interface{}); ok {
         var setItems []attr.Value

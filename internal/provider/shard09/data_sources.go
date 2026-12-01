@@ -15,11 +15,11 @@ func init() {
         {Order: 143, New: NewIncidentPublicNoteDataSource},
         {Order: 211, New: NewIncidentEpisodeOnCallRuleOwningTeamDataSource},
         {Order: 225, New: NewSloErrorBudgetPolicyTierDataSource},
-        {Order: 315, New: NewTeamTeamOwnerDataSource},
-        {Order: 341, New: NewScheduledMaintenanceNoteTemplateDataSource},
-        {Order: 353, New: NewOnCallDutyPolicyFeedDataSource},
-        {Order: 395, New: NewInventoryItemCustomFieldDataSource},
-        {Order: 460, New: NewNetworkSiteAssignmentRuleDataSource},
-        {Order: 505, New: NewCloudBudgetDataSource},
+        {Order: 316, New: NewTeamTeamOwnerDataSource},
+        {Order: 342, New: NewScheduledMaintenanceNoteTemplateDataSource},
+        {Order: 354, New: NewOnCallDutyPolicyFeedDataSource},
+        {Order: 396, New: NewInventoryItemCustomFieldDataSource},
+        {Order: 462, New: NewNetworkSiteAssignmentRuleDataSource},
+        {Order: 507, New: NewCloudBudgetDataSource},
     }, nil)
 }

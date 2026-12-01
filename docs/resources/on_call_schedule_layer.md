@@ -35,7 +35,7 @@ resource "oneuptime_on_call_schedule_layer" "example" {
   restriction_times = jsonencode({
     _type = "RestrictionTimes"
     value = {
-      restictionType = "Weekly"
+      restrictionType = "Weekly"
       weeklyRestrictionTimes = [
         for day, date in {
           Monday    = "2026-01-05"
@@ -73,7 +73,7 @@ resource "oneuptime_on_call_schedule_layer" "around_the_clock" {
 
   restriction_times = jsonencode({
     _type = "RestrictionTimes"
-    value = { restictionType = "None" }
+    value = { restrictionType = "None" }
   })
 }
 ```
@@ -103,14 +103,16 @@ rotation = jsonencode({
 
 ### Restriction times
 
-When the layer is on call. The examples write its type under `restictionType`, without the second "r": every OneUptime server reads that spelling. OneUptime 18.0.0 and later also read `restrictionType`, send the type back under both, and refuse a restriction whose type is missing, is not one of the three below, or is named differently under each spelling, rather than storing a layer that is never on call. Earlier versions ignore a key spelled any other way, so on one of them keep `restictionType`. On 18.0.0 and later, write `restrictionType`: sending the type back under `restictionType` is deprecated, and stops in the first major version released on or after 1 June 2027, after which a configuration that writes it no longer matches what the server sends back.
+When the layer is on call. Write its type under `restrictionType`, as the examples do: OneUptime 18.0.0 and later read it, and refuse a restriction whose type is missing, is not one of the three below, or is named differently under each spelling, rather than storing a layer that is never on call. A server before 18.0.0 reads only the older spelling, `restictionType`, without the second "r", and ignores any other, so on one of them write `restictionType` instead.
+
+A configuration that writes `restictionType` keeps applying with no changes on any server. OneUptime sends the type back under both spellings until the first major version released on or after 1 June 2027, and under `restrictionType` alone from then on, and the provider reads a configuration's `restictionType` as `restrictionType` when it compares it with what OneUptime sends back. Versions of the provider up to 18.1.0 compare the key as it is written: with one of them, write `restrictionType`, or upgrade the provider, before you upgrade OneUptime to that major version.
 
 - `None`: around the clock.
 
   ```terraform
   restriction_times = jsonencode({
     _type = "RestrictionTimes"
-    value = { restictionType = "None" }
+    value = { restrictionType = "None" }
   })
   ```
 
@@ -120,7 +122,7 @@ When the layer is on call. The examples write its type under `restictionType`, w
   restriction_times = jsonencode({
     _type = "RestrictionTimes"
     value = {
-      restictionType = "Daily"
+      restrictionType = "Daily"
       dayRestrictionTimes = {
         startTime = { _type = "DateTime", value = "2026-01-05T09:00:00Z" }
         endTime   = { _type = "DateTime", value = "2026-01-05T17:00:00Z" }
@@ -135,7 +137,7 @@ When the layer is on call. The examples write its type under `restictionType`, w
   restriction_times = jsonencode({
     _type = "RestrictionTimes"
     value = {
-      restictionType = "Weekly"
+      restrictionType = "Weekly"
       weeklyRestrictionTimes = [{
         startDay  = "Friday"
         endDay    = "Monday"

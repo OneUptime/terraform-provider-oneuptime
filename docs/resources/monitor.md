@@ -148,6 +148,7 @@ resource "oneuptime_monitor" "example" {
 - `network_alert_policy_id` (String) ID of the Network Alert Policy that provisioned this monitor, when one did. The ID of a `oneuptime_network_alert_policy`.
 - `network_device_tie_source` (String) Who set Network Device: Automatic (OneUptime, by the address the monitor checks seen from its probes) or Person. OneUptime updates an automatic one when the monitor's probes change, and never one a person set. Empty on a monitor tied before this was recorded.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
+- `released_from_network_alert_policy_id` (String) ID of the Network Alert Policy that made this monitor and let it go when a person moved it to another template or unlinked it. The policy never makes another monitor for the device this monitor checks. Empty for a monitor no policy let go.
 - `server_monitor_request_received_at` (String) This field is for Server Monitor only. When was the last time we received a request?
 - `server_monitor_response` (String) Server Monitor Response for Server Monitor. A JSON value: read it with `jsondecode()`.
 - `server_monitor_secret_key` (String, Sensitive) This field is for Server Monitor only. Secret Key to authenticate the request.

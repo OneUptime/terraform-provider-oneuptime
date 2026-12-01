@@ -15,8 +15,10 @@ import (
     "encoding/json"
     "net/url"
     "strings"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -40,6 +42,7 @@ type ApiKeyResourceModel struct {
     Name types.String `tfsdk:"name"`
     Description types.String `tfsdk:"description"`
     ExpiresAt RFC3339Value `tfsdk:"expires_at"`
+    IsEnabled types.Bool `tfsdk:"is_enabled"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
@@ -51,6 +54,7 @@ type ApiKeyResourceModel struct {
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ApiKeyHint types.String `tfsdk:"api_key_hint"`
+    LastUsedAt RFC3339Value `tfsdk:"last_used_at"`
     ApiKey types.String `tfsdk:"api_key"`
 }
 
@@ -99,6 +103,15 @@ func (r *ApiKeyResource) schemaDefinition() schema.Schema {
                 Required: true,
                 PlanModifiers: []planmodifier.String{
                     RFC3339KeepSameInstant(),
+                },
+            },
+            "is_enabled": schema.BoolAttribute{
+                MarkdownDescription: "Turn this off to immediately stop accepting API requests with this key, without deleting it. Turn it back on to resume.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
                 },
             },
             "created_at": schema.StringAttribute{
@@ -161,6 +174,11 @@ func (r *ApiKeyResource) schemaDefinition() schema.Schema {
             },
             "api_key_hint": schema.StringAttribute{
                 MarkdownDescription: "The key's last four characters, to tell it from the project's other keys. Never enough to use the key.",
+                Computed: true,
+            },
+            "last_used_at": schema.StringAttribute{
+                MarkdownDescription: "The last time an API request authenticated with this key. Empty means it has never been used since this was recorded.",
+                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "api_key": schema.StringAttribute{
@@ -249,6 +267,9 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
     }
     if !data.ExpiresAt.IsNull() && !data.ExpiresAt.IsUnknown() {
         requestDataMap["expiresAt"] = data.ExpiresAt.ValueString()
+    }
+    if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
+        requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
 
     // Make API call
@@ -357,6 +378,7 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         "name": true,
         "description": true,
         "expiresAt": true,
+        "isEnabled": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -368,6 +390,7 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
+        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -509,6 +532,9 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         data.ExpiresAt = NewRFC3339Value(val)
     } else {
         data.ExpiresAt = NewRFC3339Null()
+    }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -895,6 +921,17 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
     } else {
         data.ApiKeyHint = types.StringNull()
     }
+    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.LastUsedAt = NewRFC3339Value(val)
+        } else {
+            data.LastUsedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
+        data.LastUsedAt = NewRFC3339Value(val)
+    } else {
+        data.LastUsedAt = NewRFC3339Null()
+    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -930,6 +967,7 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
         "name": true,
         "description": true,
         "expiresAt": true,
+        "isEnabled": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -941,6 +979,7 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
+        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -1084,6 +1123,9 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.ExpiresAt = NewRFC3339Null()
     }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1469,6 +1511,17 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.ApiKeyHint = types.StringNull()
     }
+    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.LastUsedAt = NewRFC3339Value(val)
+        } else {
+            data.LastUsedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
+        data.LastUsedAt = NewRFC3339Value(val)
+    } else {
+        data.LastUsedAt = NewRFC3339Null()
+    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -1526,6 +1579,9 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
     if !data.ExpiresAt.IsUnknown() && !state.ExpiresAt.IsUnknown() && !data.ExpiresAt.Equal(state.ExpiresAt) {
         requestDataMap["expiresAt"] = data.ExpiresAt.ValueString()
     }
+    if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
+        requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -1556,6 +1612,7 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
         "name": true,
         "description": true,
         "expiresAt": true,
+        "isEnabled": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -1567,6 +1624,7 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
+        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -1704,6 +1762,9 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.ExpiresAt = NewRFC3339Null()
     }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2089,6 +2150,17 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.ApiKeyHint = types.StringNull()
     }
+    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.LastUsedAt = NewRFC3339Value(val)
+        } else {
+            data.LastUsedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
+        data.LastUsedAt = NewRFC3339Value(val)
+    } else {
+        data.LastUsedAt = NewRFC3339Null()
+    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2148,6 +2220,9 @@ func (r *ApiKeyResource) ImportState(ctx context.Context, req resource.ImportSta
 func (r *ApiKeyResource) keepPlannedValues(data *ApiKeyResourceModel, plan *ApiKeyResourceModel, config *ApiKeyResourceModel) {
     if config.Description.IsNull() && !plan.Description.IsUnknown() {
         data.Description = plan.Description
+    }
+    if config.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
+        data.IsEnabled = plan.IsEnabled
     }
 }
 

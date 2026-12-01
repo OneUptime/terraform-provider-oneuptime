@@ -59,7 +59,7 @@ resource "oneuptime_probe" "example" {
 - `project_id` (String) ID of the project the probe belongs to. A global probe belongs to none.
 - `reported_version` (String) The OneUptime release this probe last said it runs. Set by OneUptime from the probe's own requests. Empty until the probe connects, and for a probe older than 17.1.0, which does not say.
 - `slug` (String) Friendly globally unique name for your object.
-- `snmp_trap_receiver` (String) What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name. Managed by the probe. A JSON value: read it with `jsondecode()`.
+- `snmp_trap_receiver` (String) What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name, each with the devices it came from. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.
 
 ## Import

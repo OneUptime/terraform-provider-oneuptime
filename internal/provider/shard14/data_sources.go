@@ -19,11 +19,11 @@ func init() {
         {Order: 221, New: NewScheduledMaintenanceMeasurementValueDataSource},
         {Order: 243, New: NewServiceOwnerRuleDataSource},
         {Order: 245, New: NewDockerHostOwnerRuleDataSource},
-        {Order: 289, New: NewStatusPageHistoryChartBarColorDataSource},
-        {Order: 297, New: NewWorkflowVariableDataSource},
-        {Order: 312, New: NewRunnerDataSource},
-        {Order: 375, New: NewAiAgentUserOwnerDataSource},
-        {Order: 467, New: NewPodmanHostUserOwnerDataSource},
-        {Order: 520, New: NewCloudResourceDataSource},
+        {Order: 290, New: NewStatusPageHistoryChartBarColorDataSource},
+        {Order: 298, New: NewWorkflowVariableDataSource},
+        {Order: 313, New: NewRunnerDataSource},
+        {Order: 376, New: NewAiAgentUserOwnerDataSource},
+        {Order: 469, New: NewPodmanHostUserOwnerDataSource},
+        {Order: 522, New: NewCloudResourceDataSource},
     }, nil)
 }

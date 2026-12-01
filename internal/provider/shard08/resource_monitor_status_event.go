@@ -53,6 +53,7 @@ type MonitorStatusEventResourceModel struct {
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     IsOwnerNotified types.Bool `tfsdk:"is_owner_notified"`
     IsMonitoringOff types.Bool `tfsdk:"is_monitoring_off"`
+    PausedBy types.String `tfsdk:"paused_by"`
     StatusChangeLog JSONSubsetValue `tfsdk:"status_change_log"`
 }
 
@@ -184,6 +185,10 @@ func (r *MonitorStatusEventResource) schemaDefinition() schema.Schema {
             },
             "is_monitoring_off": schema.BoolAttribute{
                 MarkdownDescription: "Was the monitor's monitoring turned off for this status event? Uptime, status pages and SLOs leave this time out.",
+                Computed: true,
+            },
+            "paused_by": schema.StringAttribute{
+                MarkdownDescription: "What paused the monitor's checks for this status event, when an incident declared by hand or scheduled maintenance paused it with no status set for it, so uptime, status pages and SLOs leave the time out: Incident, ScheduledMaintenance or IncidentAndScheduledMaintenance. Empty when monitoring was turned off, and when the time counts.",
                 Computed: true,
             },
             "status_change_log": schema.StringAttribute{
@@ -345,6 +350,7 @@ func (r *MonitorStatusEventResource) Create(ctx context.Context, req resource.Cr
         "createdByUserId": true,
         "isOwnerNotified": true,
         "isMonitoringOff": true,
+        "pausedBy": true,
         "statusChangeLog": true,
         "_id": true,
     }
@@ -846,6 +852,50 @@ func (r *MonitorStatusEventResource) Create(ctx context.Context, req resource.Cr
     if val, ok := dataMap["isMonitoringOff"].(bool); ok {
         data.IsMonitoringOff = types.BoolValue(val)
     }
+    if obj, ok := dataMap["pausedBy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PausedBy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["pausedBy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if val, ok := dataMap["pausedBy"].(string); ok {
+        data.PausedBy = types.StringValue(val)
+    } else {
+        data.PausedBy = types.StringNull()
+    }
     if obj, ok := dataMap["statusChangeLog"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -938,6 +988,7 @@ func (r *MonitorStatusEventResource) Read(ctx context.Context, req resource.Read
         "createdByUserId": true,
         "isOwnerNotified": true,
         "isMonitoringOff": true,
+        "pausedBy": true,
         "statusChangeLog": true,
         "_id": true,
     }
@@ -1440,6 +1491,50 @@ func (r *MonitorStatusEventResource) Read(ctx context.Context, req resource.Read
     if val, ok := dataMap["isMonitoringOff"].(bool); ok {
         data.IsMonitoringOff = types.BoolValue(val)
     }
+    if obj, ok := dataMap["pausedBy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PausedBy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["pausedBy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if val, ok := dataMap["pausedBy"].(string); ok {
+        data.PausedBy = types.StringValue(val)
+    } else {
+        data.PausedBy = types.StringNull()
+    }
     if obj, ok := dataMap["statusChangeLog"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1576,6 +1671,7 @@ func (r *MonitorStatusEventResource) Update(ctx context.Context, req resource.Up
         "createdByUserId": true,
         "isOwnerNotified": true,
         "isMonitoringOff": true,
+        "pausedBy": true,
         "statusChangeLog": true,
         "_id": true,
     }
@@ -2071,6 +2167,50 @@ func (r *MonitorStatusEventResource) Update(ctx context.Context, req resource.Up
     }
     if val, ok := dataMap["isMonitoringOff"].(bool); ok {
         data.IsMonitoringOff = types.BoolValue(val)
+    }
+    if obj, ok := dataMap["pausedBy"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PausedBy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PausedBy = types.StringValue(string(jsonBytes))
+            } else {
+                data.PausedBy = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if arr, ok := dataMap["pausedBy"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if val, ok := dataMap["pausedBy"].(string); ok {
+        data.PausedBy = types.StringValue(val)
+    } else {
+        data.PausedBy = types.StringNull()
     }
     if obj, ok := dataMap["statusChangeLog"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)

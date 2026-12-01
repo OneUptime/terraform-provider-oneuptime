@@ -114,6 +114,7 @@ type ProjectDataSourceModel struct {
     SecurityTrustedProxies types.String `tfsdk:"security_trusted_proxies"`
     SecurityTrustOwnLoadBalancers types.Bool `tfsdk:"security_trust_own_load_balancers"`
     SecurityTrustPrivateAddresses types.Bool `tfsdk:"security_trust_private_addresses"`
+    SecurityPrivateAddressesNoticeDismissedAt types.String `tfsdk:"security_private_addresses_notice_dismissed_at"`
     SecurityReadAccessLogForwardedFor types.Bool `tfsdk:"security_read_access_log_forwarded_for"`
     SecurityAccessLogFormat types.String `tfsdk:"security_access_log_format"`
     SecurityAutomaticResponseMaxBlocksPerHour types.Number `tfsdk:"security_automatic_response_max_blocks_per_hour"`
@@ -635,6 +636,10 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             "security_trust_private_addresses": schema.BoolAttribute{
                 MarkdownDescription: "Whether Security Events trusts private, loopback and link-local addresses as proxies without your listing them. Off for a new project.",
                 Optional: true,
+                Computed: true,
+            },
+            "security_private_addresses_notice_dismissed_at": schema.StringAttribute{
+                MarkdownDescription: "When someone dismissed the notice that Security Events trusts every private address as a proxy. Unset while nobody has.",
                 Computed: true,
             },
             "security_read_access_log_forwarded_for": schema.BoolAttribute{
@@ -1800,6 +1805,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "securityTrustedProxies": true,
         "securityTrustOwnLoadBalancers": true,
         "securityTrustPrivateAddresses": true,
+        "securityPrivateAddressesNoticeDismissedAt": true,
         "securityReadAccessLogForwardedFor": true,
         "securityAccessLogFormat": true,
         "securityAutomaticResponseMaxBlocksPerHour": true,
@@ -3082,6 +3088,30 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.SecurityTrustPrivateAddresses = types.BoolValue(val)
     } else {
         data.SecurityTrustPrivateAddresses = types.BoolNull()
+    }
+    if obj, ok := item["securityPrivateAddressesNoticeDismissedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringNull()
+        }
+    } else if arr, ok := item["securityPrivateAddressesNoticeDismissedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.SecurityPrivateAddressesNoticeDismissedAt = types.StringNull()
+        }
+    } else if val, ok := item["securityPrivateAddressesNoticeDismissedAt"].(string); ok {
+        data.SecurityPrivateAddressesNoticeDismissedAt = types.StringValue(val)
+    } else {
+        data.SecurityPrivateAddressesNoticeDismissedAt = types.StringNull()
     }
     if val, ok := item["securityReadAccessLogForwardedFor"].(bool); ok {
         data.SecurityReadAccessLogForwardedFor = types.BoolValue(val)

@@ -66,6 +66,7 @@ type MonitorDataSourceModel struct {
     Services types.Set `tfsdk:"services"`
     MonitorTemplateId types.String `tfsdk:"monitor_template_id"`
     CreatedFromMonitorTemplateId types.String `tfsdk:"created_from_monitor_template_id"`
+    ReleasedFromNetworkAlertPolicyId types.String `tfsdk:"released_from_network_alert_policy_id"`
     AutoProvisionedNetworkDeviceId types.String `tfsdk:"auto_provisioned_network_device_id"`
     NetworkDeviceId types.String `tfsdk:"network_device_id"`
     NetworkDeviceTieSource types.String `tfsdk:"network_device_tie_source"`
@@ -293,6 +294,11 @@ func (d *MonitorDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             },
             "created_from_monitor_template_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the Monitor Template this monitor was created from, kept when it is linked to another template or unlinked. Imports, auto import rules and alert policies never make that template's monitor again for the device this monitor checks. Empty for a monitor made from no template, and for one made before this was recorded that is still linked to its template.",
+                Optional: true,
+                Computed: true,
+            },
+            "released_from_network_alert_policy_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Network Alert Policy that made this monitor and let it go when a person moved it to another template or unlinked it. The policy never makes another monitor for the device this monitor checks. Empty for a monitor no policy let go.",
                 Optional: true,
                 Computed: true,
             },
@@ -552,6 +558,10 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["createdFromMonitorTemplateId"] = data.CreatedFromMonitorTemplateId.ValueString()
         filterNames = append(filterNames, "created_from_monitor_template_id = "+fmt.Sprintf("%q", data.CreatedFromMonitorTemplateId.ValueString()))
     }
+    if !data.ReleasedFromNetworkAlertPolicyId.IsNull() && !data.ReleasedFromNetworkAlertPolicyId.IsUnknown() {
+        filters["releasedFromNetworkAlertPolicyId"] = data.ReleasedFromNetworkAlertPolicyId.ValueString()
+        filterNames = append(filterNames, "released_from_network_alert_policy_id = "+fmt.Sprintf("%q", data.ReleasedFromNetworkAlertPolicyId.ValueString()))
+    }
     if !data.AutoProvisionedNetworkDeviceId.IsNull() && !data.AutoProvisionedNetworkDeviceId.IsUnknown() {
         filters["autoProvisionedNetworkDeviceId"] = data.AutoProvisionedNetworkDeviceId.ValueString()
         filterNames = append(filterNames, "auto_provisioned_network_device_id = "+fmt.Sprintf("%q", data.AutoProvisionedNetworkDeviceId.ValueString()))
@@ -677,6 +687,7 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "services": true,
         "monitorTemplateId": true,
         "createdFromMonitorTemplateId": true,
+        "releasedFromNetworkAlertPolicyId": true,
         "autoProvisionedNetworkDeviceId": true,
         "networkDeviceId": true,
         "networkDeviceTieSource": true,
@@ -1641,6 +1652,30 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.CreatedFromMonitorTemplateId = types.StringValue(val)
     } else {
         data.CreatedFromMonitorTemplateId = types.StringNull()
+    }
+    if obj, ok := item["releasedFromNetworkAlertPolicyId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringNull()
+        }
+    } else if arr, ok := item["releasedFromNetworkAlertPolicyId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReleasedFromNetworkAlertPolicyId = types.StringNull()
+        }
+    } else if val, ok := item["releasedFromNetworkAlertPolicyId"].(string); ok {
+        data.ReleasedFromNetworkAlertPolicyId = types.StringValue(val)
+    } else {
+        data.ReleasedFromNetworkAlertPolicyId = types.StringNull()
     }
     if obj, ok := item["autoProvisionedNetworkDeviceId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

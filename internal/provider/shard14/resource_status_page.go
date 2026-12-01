@@ -94,6 +94,7 @@ type StatusPageResourceModel struct {
     HidePoweredByOneUptimeBranding types.Bool `tfsdk:"hide_powered_by_one_uptime_branding"`
     DefaultBarColor JSONSubsetValue `tfsdk:"default_bar_color"`
     Theme types.String `tfsdk:"theme"`
+    DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     SubscriberTimezones JSONSubsetValue `tfsdk:"subscriber_timezones"`
     IsReportEnabled types.Bool `tfsdk:"is_report_enabled"`
     ReportStartDateTime RFC3339Value `tfsdk:"report_start_date_time"`
@@ -133,7 +134,6 @@ type StatusPageResourceModel struct {
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
     IsOwnerNotifiedOfResourceCreation types.Bool `tfsdk:"is_owner_notified_of_resource_creation"`
-    DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     SendNextReportBy RFC3339Value `tfsdk:"send_next_report_by"`
 }
 
@@ -584,6 +584,16 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                     stringvalidator.OneOf("Light", "Dark", "System"),
                 },
             },
+            "downtime_monitor_statuses": schema.SetAttribute{
+                MarkdownDescription: "List of monitors statuses that are considered as \"down\" for this status page. IDs of `oneuptime_monitor_status` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_monitor_status"),
+            },
             "subscriber_timezones": schema.StringAttribute{
                 MarkdownDescription: "Timezones of subscribers to this status page. A JSON value: write it with `jsonencode()`.",
                 CustomType: JSONSubsetType{},
@@ -909,11 +919,6 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Are owners notified of when this resource is created?",
                 Computed: true,
             },
-            "downtime_monitor_statuses": schema.SetAttribute{
-                MarkdownDescription: "List of monitors statuses that are considered as \"down\" for this status page. IDs of `oneuptime_monitor_status` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
             "send_next_report_by": schema.StringAttribute{
                 MarkdownDescription: "When the next report goes out. The server works it out from the schedule.",
                 CustomType: RFC3339Type{},
@@ -1136,6 +1141,9 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if !data.Theme.IsNull() && !data.Theme.IsUnknown() {
         requestDataMap["theme"] = data.Theme.ValueString()
     }
+    if !data.DowntimeMonitorStatuses.IsNull() && !data.DowntimeMonitorStatuses.IsUnknown() {
+        requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
+    }
     if parsedSubscriberTimezones := r.parseJSONField(data.SubscriberTimezones); parsedSubscriberTimezones != nil {
         requestDataMap["subscriberTimezones"] = parsedSubscriberTimezones
     }
@@ -1314,6 +1322,7 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -1353,7 +1362,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "downtimeMonitorStatuses": true,
         "sendNextReportBy": true,
         "_id": true,
     }
@@ -2503,6 +2511,38 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     } else {
         data.Theme = types.StringNull()
     }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3392,38 +3432,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SendNextReportBy = NewRFC3339Value(val)
@@ -3522,6 +3530,7 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -3561,7 +3570,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "downtimeMonitorStatuses": true,
         "sendNextReportBy": true,
         "_id": true,
     }
@@ -4712,6 +4720,38 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     } else {
         data.Theme = types.StringNull()
     }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5601,38 +5641,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SendNextReportBy = NewRFC3339Value(val)
@@ -5858,6 +5866,9 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if !data.Theme.IsUnknown() && !state.Theme.IsUnknown() && !data.Theme.Equal(state.Theme) {
         requestDataMap["theme"] = data.Theme.ValueString()
     }
+    if !data.DowntimeMonitorStatuses.IsUnknown() && !state.DowntimeMonitorStatuses.IsUnknown() && !data.DowntimeMonitorStatuses.Equal(state.DowntimeMonitorStatuses) {
+        requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
+    }
     if !data.SubscriberTimezones.IsUnknown() && !state.SubscriberTimezones.IsUnknown() && !data.SubscriberTimezones.Equal(state.SubscriberTimezones) {
         var subscribertimezonesData interface{}
         if err := json.Unmarshal([]byte(data.SubscriberTimezones.ValueString()), &subscribertimezonesData); err == nil {
@@ -6026,6 +6037,7 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -6065,7 +6077,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "downtimeMonitorStatuses": true,
         "sendNextReportBy": true,
         "_id": true,
     }
@@ -7210,6 +7221,38 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     } else {
         data.Theme = types.StringNull()
     }
+    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8099,38 +8142,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
-    }
     if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SendNextReportBy = NewRFC3339Value(val)
@@ -8356,6 +8367,9 @@ func (r *StatusPageResource) keepPlannedValues(data *StatusPageResourceModel, pl
     }
     if config.Theme.IsNull() && !plan.Theme.IsUnknown() {
         data.Theme = plan.Theme
+    }
+    if config.DowntimeMonitorStatuses.IsNull() && !plan.DowntimeMonitorStatuses.IsUnknown() {
+        data.DowntimeMonitorStatuses = plan.DowntimeMonitorStatuses
     }
     if config.SubscriberTimezones.IsNull() && !plan.SubscriberTimezones.IsUnknown() {
         data.SubscriberTimezones = plan.SubscriberTimezones

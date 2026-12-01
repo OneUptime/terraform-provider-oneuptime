@@ -46,6 +46,7 @@ type FormDataSourceModel struct {
     Templates types.String `tfsdk:"templates"`
     TargetSettings types.String `tfsdk:"target_settings"`
     SuccessMessage types.String `tfsdk:"success_message"`
+    EnableFollowUps types.Bool `tfsdk:"enable_follow_ups"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
     RequireSignIn types.Bool `tfsdk:"require_sign_in"`
     RequireSsoForLogin types.Bool `tfsdk:"require_sso_for_login"`
@@ -132,7 +133,7 @@ func (d *FormDataSource) Schema(ctx context.Context, req datasource.SchemaReques
                 Computed: true,
             },
             "target_type": schema.StringAttribute{
-                MarkdownDescription: "What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). A form that creates alerts takes permission to create alerts to set up.",
+                MarkdownDescription: "What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). Setting up a form also takes permission to create the kind of record it creates.",
                 Optional: true,
                 Computed: true,
             },
@@ -150,6 +151,11 @@ func (d *FormDataSource) Schema(ctx context.Context, req datasource.SchemaReques
             },
             "success_message": schema.StringAttribute{
                 MarkdownDescription: "Shown after the form is submitted, together with the number of what the submission created. Markdown.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_follow_ups": schema.BoolAttribute{
+                MarkdownDescription: "Whether the people who submit the form can follow what they sent: they are emailed a private link to it, can read its state and write to your team there, and can add others; your team replies from the record's page.",
                 Optional: true,
                 Computed: true,
             },
@@ -274,6 +280,10 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         filters["successMessage"] = data.SuccessMessage.ValueString()
         filterNames = append(filterNames, "success_message = "+fmt.Sprintf("%q", data.SuccessMessage.ValueString()))
     }
+    if !data.EnableFollowUps.IsNull() && !data.EnableFollowUps.IsUnknown() {
+        filters["enableFollowUps"] = data.EnableFollowUps.ValueBool()
+        filterNames = append(filterNames, "enable_follow_ups = "+fmt.Sprintf("%t", data.EnableFollowUps.ValueBool()))
+    }
     if !data.IpWhitelist.IsNull() && !data.IpWhitelist.IsUnknown() {
         filters["ipWhitelist"] = data.IpWhitelist.ValueString()
         filterNames = append(filterNames, "ip_whitelist = "+fmt.Sprintf("%q", data.IpWhitelist.ValueString()))
@@ -337,6 +347,7 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         "templates": true,
         "targetSettings": true,
         "successMessage": true,
+        "enableFollowUps": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -841,6 +852,11 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         data.SuccessMessage = types.StringValue(val)
     } else {
         data.SuccessMessage = types.StringNull()
+    }
+    if val, ok := item["enableFollowUps"].(bool); ok {
+        data.EnableFollowUps = types.BoolValue(val)
+    } else {
+        data.EnableFollowUps = types.BoolNull()
     }
     if obj, ok := item["ipWhitelist"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

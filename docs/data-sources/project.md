@@ -196,6 +196,7 @@ data "oneuptime_project" "by_id" {
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `product_settings` (String) The products a member hid from this project's menu, Home and Search's list on Project Settings > Products. A hidden product still works and is found by Search. Not set: every product is shown. A JSON value: read it with `jsondecode()`.
 - `security_case_ai_on_its_own_stamps` (String) Who set each kind of containment OneUptime AI does on security cases (Edge, Accounts, Hosts) to On its own, and when. Written by OneUptime. A JSON value: read it with `jsondecode()`.
+- `security_private_addresses_notice_dismissed_at` (String) When someone dismissed the notice that Security Events trusts every private address as a proxy. Unset while nobody has.
 - `telemetry_retention_config` (String) Project-wide per-pillar retention overrides for telemetry data (logs by severity, traces by status, metrics, profiles). Falls back to defaultTelemetryRetentionInDays when a pillar or bucket is not set. A JSON value: read it with `jsondecode()`.
 - `trial_ends_at` (String) Permissions - Create: [No access - you don't have permission for this operation], Read: [Project Owner, Project Admin, Project Member, Viewer, Read Project, Project User, Billing Admin, Billing Member, Billing Viewer], Update: [No access - you don't have permission for this operation]
 - `updated_at` (String) Date and Time when the object was updated.

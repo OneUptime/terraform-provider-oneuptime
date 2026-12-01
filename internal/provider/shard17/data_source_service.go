@@ -65,6 +65,13 @@ type ServiceDataSourceModel struct {
     CloudPlatform types.String `tfsdk:"cloud_platform"`
     CloudRegion types.String `tfsdk:"cloud_region"`
     CloudAccountId types.String `tfsdk:"cloud_account_id"`
+    TelemetryServiceName types.String `tfsdk:"telemetry_service_name"`
+    ServiceTier types.String `tfsdk:"service_tier"`
+    LifecycleValue types.String `tfsdk:"lifecycle_value"`
+    RepositoryUrl types.String `tfsdk:"repository_url"`
+    RunbookUrl types.String `tfsdk:"runbook_url"`
+    DefaultOnCallDutyPolicyId types.String `tfsdk:"default_on_call_duty_policy_id"`
+    CustomFields types.String `tfsdk:"custom_fields"`
 }
 
 func (d *ServiceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -249,6 +256,41 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "telemetry_service_name": schema.StringAttribute{
+                MarkdownDescription: "The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.",
+                Optional: true,
+                Computed: true,
+            },
+            "service_tier": schema.StringAttribute{
+                MarkdownDescription: "Business criticality tier of this service.",
+                Optional: true,
+                Computed: true,
+            },
+            "lifecycle_value": schema.StringAttribute{
+                MarkdownDescription: "Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).",
+                Optional: true,
+                Computed: true,
+            },
+            "repository_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the source code repository for this service.",
+                Optional: true,
+                Computed: true,
+            },
+            "runbook_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the primary operational runbook for this service.",
+                Optional: true,
+                Computed: true,
+            },
+            "default_on_call_duty_policy_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "custom_fields": schema.StringAttribute{
+                MarkdownDescription: "Custom fields on this service. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
         },
     }
 }
@@ -384,6 +426,30 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["cloudAccountId"] = data.CloudAccountId.ValueString()
         filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
     }
+    if !data.TelemetryServiceName.IsNull() && !data.TelemetryServiceName.IsUnknown() {
+        filters["telemetryServiceName"] = data.TelemetryServiceName.ValueString()
+        filterNames = append(filterNames, "telemetry_service_name = "+fmt.Sprintf("%q", data.TelemetryServiceName.ValueString()))
+    }
+    if !data.ServiceTier.IsNull() && !data.ServiceTier.IsUnknown() {
+        filters["serviceTier"] = data.ServiceTier.ValueString()
+        filterNames = append(filterNames, "service_tier = "+fmt.Sprintf("%q", data.ServiceTier.ValueString()))
+    }
+    if !data.LifecycleValue.IsNull() && !data.LifecycleValue.IsUnknown() {
+        filters["lifecycle"] = data.LifecycleValue.ValueString()
+        filterNames = append(filterNames, "lifecycle_value = "+fmt.Sprintf("%q", data.LifecycleValue.ValueString()))
+    }
+    if !data.RepositoryUrl.IsNull() && !data.RepositoryUrl.IsUnknown() {
+        filters["repositoryUrl"] = data.RepositoryUrl.ValueString()
+        filterNames = append(filterNames, "repository_url = "+fmt.Sprintf("%q", data.RepositoryUrl.ValueString()))
+    }
+    if !data.RunbookUrl.IsNull() && !data.RunbookUrl.IsUnknown() {
+        filters["runbookUrl"] = data.RunbookUrl.ValueString()
+        filterNames = append(filterNames, "runbook_url = "+fmt.Sprintf("%q", data.RunbookUrl.ValueString()))
+    }
+    if !data.DefaultOnCallDutyPolicyId.IsNull() && !data.DefaultOnCallDutyPolicyId.IsUnknown() {
+        filters["defaultOnCallDutyPolicyId"] = data.DefaultOnCallDutyPolicyId.ValueString()
+        filterNames = append(filterNames, "default_on_call_duty_policy_id = "+fmt.Sprintf("%q", data.DefaultOnCallDutyPolicyId.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -436,6 +502,13 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "cloudPlatform": true,
         "cloudRegion": true,
         "cloudAccountId": true,
+        "telemetryServiceName": true,
+        "serviceTier": true,
+        "lifecycle": true,
+        "repositoryUrl": true,
+        "runbookUrl": true,
+        "defaultOnCallDutyPolicyId": true,
+        "customFields": true,
         "_id": true,
     }
 
@@ -1295,6 +1368,174 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.CloudAccountId = types.StringValue(val)
     } else {
         data.CloudAccountId = types.StringNull()
+    }
+    if obj, ok := item["telemetryServiceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if arr, ok := item["telemetryServiceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if val, ok := item["telemetryServiceName"].(string); ok {
+        data.TelemetryServiceName = types.StringValue(val)
+    } else {
+        data.TelemetryServiceName = types.StringNull()
+    }
+    if obj, ok := item["serviceTier"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceTier = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if arr, ok := item["serviceTier"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if val, ok := item["serviceTier"].(string); ok {
+        data.ServiceTier = types.StringValue(val)
+    } else {
+        data.ServiceTier = types.StringNull()
+    }
+    if obj, ok := item["lifecycle"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if arr, ok := item["lifecycle"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if val, ok := item["lifecycle"].(string); ok {
+        data.LifecycleValue = types.StringValue(val)
+    } else {
+        data.LifecycleValue = types.StringNull()
+    }
+    if obj, ok := item["repositoryUrl"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if arr, ok := item["repositoryUrl"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if val, ok := item["repositoryUrl"].(string); ok {
+        data.RepositoryUrl = types.StringValue(val)
+    } else {
+        data.RepositoryUrl = types.StringNull()
+    }
+    if obj, ok := item["runbookUrl"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if arr, ok := item["runbookUrl"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if val, ok := item["runbookUrl"].(string); ok {
+        data.RunbookUrl = types.StringValue(val)
+    } else {
+        data.RunbookUrl = types.StringNull()
+    }
+    if obj, ok := item["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if arr, ok := item["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if val, ok := item["defaultOnCallDutyPolicyId"].(string); ok {
+        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else {
+        data.DefaultOnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := item["customFields"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomFields = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CustomFields = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CustomFields = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CustomFields = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomFields = types.StringNull()
+        }
+    } else if arr, ok := item["customFields"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CustomFields = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomFields = types.StringNull()
+        }
+    } else if val, ok := item["customFields"].(string); ok {
+        data.CustomFields = types.StringValue(val)
+    } else {
+        data.CustomFields = types.StringNull()
     }
 
     // Write logs using the tflog package

@@ -66,6 +66,9 @@ type InventoryItemResourceModel struct {
     InventoryStatus types.String `tfsdk:"inventory_status"`
     SecurityPatchStatus types.String `tfsdk:"security_patch_status"`
     AgentPermissionsStatus types.String `tfsdk:"agent_permissions_status"`
+    PlacementCluster types.String `tfsdk:"placement_cluster"`
+    PlacementHost types.String `tfsdk:"placement_host"`
+    PlacementDatacenter types.String `tfsdk:"placement_datacenter"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
@@ -241,6 +244,18 @@ func (r *InventoryItemResource) schemaDefinition() schema.Schema {
             },
             "agent_permissions_status": schema.StringAttribute{
                 MarkdownDescription: "Whether the OneUptime Android agent still lacks a grant on the device - READ_LOGS, READ_DROPBOX_DATA or usage access - or has them all.",
+                Computed: true,
+            },
+            "placement_cluster": schema.StringAttribute{
+                MarkdownDescription: "The cluster the item is in, read from its attributes: a VMware VM's or ESXi host's cluster, a Proxmox node's or guest's, or a Kubernetes namespace's, node's, pod's or deployment's.",
+                Computed: true,
+            },
+            "placement_host": schema.StringAttribute{
+                MarkdownDescription: "The host the item runs on, read from its attributes: a VMware VM's ESXi host, or an OpenStack instance's hypervisor.",
+                Computed: true,
+            },
+            "placement_datacenter": schema.StringAttribute{
+                MarkdownDescription: "The vSphere datacenter the item is in, read from its attributes: a VMware VM's, ESXi host's, cluster's or datastore's.",
                 Computed: true,
             },
             "archived_at": schema.StringAttribute{
@@ -428,6 +443,9 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
+        "placementCluster": true,
+        "placementHost": true,
+        "placementDatacenter": true,
         "archivedAt": true,
         "archivedByUserId": true,
         "createdByUserId": true,
@@ -1368,6 +1386,138 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.AgentPermissionsStatus = types.StringNull()
     }
+    if obj, ok := dataMap["placementCluster"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementCluster"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementCluster"].(string); ok {
+        data.PlacementCluster = types.StringValue(val)
+    } else {
+        data.PlacementCluster = types.StringNull()
+    }
+    if obj, ok := dataMap["placementHost"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementHost = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementHost"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementHost"].(string); ok {
+        data.PlacementHost = types.StringValue(val)
+    } else {
+        data.PlacementHost = types.StringNull()
+    }
+    if obj, ok := dataMap["placementDatacenter"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementDatacenter"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementDatacenter"].(string); ok {
+        data.PlacementDatacenter = types.StringValue(val)
+    } else {
+        data.PlacementDatacenter = types.StringNull()
+    }
     if obj, ok := dataMap["archivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ArchivedAt = NewRFC3339Value(val)
@@ -1526,6 +1676,9 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
+        "placementCluster": true,
+        "placementHost": true,
+        "placementDatacenter": true,
         "archivedAt": true,
         "archivedByUserId": true,
         "createdByUserId": true,
@@ -2467,6 +2620,138 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.AgentPermissionsStatus = types.StringNull()
     }
+    if obj, ok := dataMap["placementCluster"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementCluster"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementCluster"].(string); ok {
+        data.PlacementCluster = types.StringValue(val)
+    } else {
+        data.PlacementCluster = types.StringNull()
+    }
+    if obj, ok := dataMap["placementHost"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementHost = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementHost"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementHost"].(string); ok {
+        data.PlacementHost = types.StringValue(val)
+    } else {
+        data.PlacementHost = types.StringNull()
+    }
+    if obj, ok := dataMap["placementDatacenter"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementDatacenter"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementDatacenter"].(string); ok {
+        data.PlacementDatacenter = types.StringValue(val)
+    } else {
+        data.PlacementDatacenter = types.StringNull()
+    }
     if obj, ok := dataMap["archivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ArchivedAt = NewRFC3339Value(val)
@@ -2686,6 +2971,9 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
+        "placementCluster": true,
+        "placementHost": true,
+        "placementDatacenter": true,
         "archivedAt": true,
         "archivedByUserId": true,
         "createdByUserId": true,
@@ -3620,6 +3908,138 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         data.AgentPermissionsStatus = types.StringValue(val)
     } else {
         data.AgentPermissionsStatus = types.StringNull()
+    }
+    if obj, ok := dataMap["placementCluster"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementCluster = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementCluster"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementCluster"].(string); ok {
+        data.PlacementCluster = types.StringValue(val)
+    } else {
+        data.PlacementCluster = types.StringNull()
+    }
+    if obj, ok := dataMap["placementHost"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementHost = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementHost = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementHost = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementHost"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementHost"].(string); ok {
+        data.PlacementHost = types.StringValue(val)
+    } else {
+        data.PlacementHost = types.StringNull()
+    }
+    if obj, ok := dataMap["placementDatacenter"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+            } else {
+                data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if arr, ok := dataMap["placementDatacenter"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if val, ok := dataMap["placementDatacenter"].(string); ok {
+        data.PlacementDatacenter = types.StringValue(val)
+    } else {
+        data.PlacementDatacenter = types.StringNull()
     }
     if obj, ok := dataMap["archivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

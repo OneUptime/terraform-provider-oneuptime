@@ -30,6 +30,7 @@ resource "oneuptime_service_level_objective" "example" {
 
 - `at_risk_threshold_percentage` (Number) Percentage of remaining error budget at which the SLO status changes to At Risk. For example, 20 means the status becomes At Risk when less than 20% of the error budget remains. Defaults to `20`.
 - `description` (String) Description of this Service Level Objective.
+- `downtime_monitor_statuses` (Set of String) List of monitor statuses that are considered as "down" for this Service Level Objective. IDs of `oneuptime_monitor_status` resources.
 - `is_archived` (Boolean) Archived SLOs are hidden from lists and are not evaluated. Defaults to `false`.
 - `is_enabled` (Boolean) Whether this Service Level Objective is enabled. Disabled SLOs are not evaluated. Defaults to `true`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
@@ -61,7 +62,6 @@ resource "oneuptime_service_level_objective" "example" {
 - `current_sli_percentage` (Number) Current Service Level Indicator over the compliance window, as a percentage. Computed by the worker.
 - `deployments_allowed` (Boolean) False while this Service Level Objective is in a tier of its error budget policy that freezes deployments, and true otherwise, so a CI/CD pipeline can check it before it releases. Kept as it is while the SLO is not measured. Computed by the worker.
 - `deployments_frozen_at` (String) When deployments of this Service Level Objective were frozen: when it entered a tier of its error budget policy that freezes deployments, or the tier it is in started freezing them. Empty while deployments are allowed. Computed by the worker.
-- `downtime_monitor_statuses` (Set of String) List of monitor statuses that are considered as "down" for this Service Level Objective. IDs of `oneuptime_monitor_status` resources.
 - `error_budget_remaining_events` (Number) For request SLIs: how many more bad requests the target allows in the compliance window. Negative when the budget is exhausted. Computed by the worker.
 - `error_budget_remaining_percentage` (Number) Percentage of the error budget that remains. Can be negative when the budget is exhausted. Computed by the worker.
 - `error_budget_remaining_seconds` (Number) Seconds of error budget that remain. Can be negative when the budget is exhausted. Computed by the worker.

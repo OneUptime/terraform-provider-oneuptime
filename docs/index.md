@@ -102,6 +102,7 @@ These resources were renamed to read the way the product names them: IoT and vCe
 | `oneuptime_v_center_owner_rule` | [`oneuptime_vcenter_owner_rule`](./resources/vcenter_owner_rule) |
 | `oneuptime_v_center_team_owner` | [`oneuptime_vcenter_team_owner`](./resources/vcenter_team_owner) |
 | `oneuptime_v_center_user_owner` | [`oneuptime_vcenter_user_owner`](./resources/vcenter_user_owner) |
+| `oneuptime_v_mware_health_rule_override` | [`oneuptime_vmware_health_rule_override`](./resources/vmware_health_rule_override) |
 | `oneuptime_v_mware_health_setting` | [`oneuptime_vmware_health_setting`](./resources/vmware_health_setting) |
 
 To switch, rename the resource in your configuration and add a `moved` block, and Terraform keeps the existing resource instead of replacing it:

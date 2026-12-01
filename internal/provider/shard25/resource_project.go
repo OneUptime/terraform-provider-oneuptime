@@ -192,6 +192,7 @@ type ProjectResourceModel struct {
     SmsOrCallCurrentBalanceInUsdCents types.Number `tfsdk:"sms_or_call_current_balance_in_usd_cents"`
     AiCurrentBalanceInUsdCents types.Number `tfsdk:"ai_current_balance_in_usd_cents"`
     SecurityCaseAiOnItsOwnStamps JSONSubsetValue `tfsdk:"security_case_ai_on_its_own_stamps"`
+    SecurityPrivateAddressesNoticeDismissedAt RFC3339Value `tfsdk:"security_private_addresses_notice_dismissed_at"`
     PlanName types.String `tfsdk:"plan_name"`
     DataResidency types.String `tfsdk:"data_residency"`
     ResellerId types.String `tfsdk:"reseller_id"`
@@ -1520,6 +1521,11 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
+            "security_private_addresses_notice_dismissed_at": schema.StringAttribute{
+                MarkdownDescription: "When someone dismissed the notice that Security Events trusts every private address as a proxy. Unset while nobody has.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
             "plan_name": schema.StringAttribute{
                 MarkdownDescription: "Name of the plan this project is subscribed to.",
                 Computed: true,
@@ -2054,6 +2060,7 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "smsOrCallCurrentBalanceInUSDCents": true,
         "aiCurrentBalanceInUSDCents": true,
         "securityCaseAiOnItsOwnStamps": true,
+        "securityPrivateAddressesNoticeDismissedAt": true,
         "planName": true,
         "dataResidency": true,
         "resellerId": true,
@@ -4340,6 +4347,17 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.SecurityCaseAiOnItsOwnStamps = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+        } else {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(string); ok && val != "" {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+    } else {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["planName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4886,6 +4904,7 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "smsOrCallCurrentBalanceInUSDCents": true,
         "aiCurrentBalanceInUSDCents": true,
         "securityCaseAiOnItsOwnStamps": true,
+        "securityPrivateAddressesNoticeDismissedAt": true,
         "planName": true,
         "dataResidency": true,
         "resellerId": true,
@@ -7173,6 +7192,17 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.SecurityCaseAiOnItsOwnStamps = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+        } else {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(string); ok && val != "" {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+    } else {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["planName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8170,6 +8200,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "smsOrCallCurrentBalanceInUSDCents": true,
         "aiCurrentBalanceInUSDCents": true,
         "securityCaseAiOnItsOwnStamps": true,
+        "securityPrivateAddressesNoticeDismissedAt": true,
         "planName": true,
         "dataResidency": true,
         "resellerId": true,
@@ -10450,6 +10481,17 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         data.SecurityCaseAiOnItsOwnStamps = NewJSONSubsetValue(val)
     } else {
         data.SecurityCaseAiOnItsOwnStamps = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+        } else {
+            data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["securityPrivateAddressesNoticeDismissedAt"].(string); ok && val != "" {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Value(val)
+    } else {
+        data.SecurityPrivateAddressesNoticeDismissedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["planName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

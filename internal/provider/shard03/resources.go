@@ -14,11 +14,11 @@ func init() {
         {Order: 96, New: NewOnCallDutyExecutionLogResource},
         {Order: 188, New: NewIncidentSlaResource},
         {Order: 226, New: NewCephClusterLabelRuleResource},
-        {Order: 287, New: NewScheduledMaintenanceUserOwnerResource},
-        {Order: 293, New: NewScheduledMaintenanceNoteTemplateResource},
-        {Order: 298, New: NewMonitorGroupResourceResource},
-        {Order: 404, New: NewDockerHostUserOwnerResource},
-        {Order: 424, New: NewStorageArrayResource},
-        {Order: 467, New: NewQueueUserOwnerResource},
+        {Order: 288, New: NewScheduledMaintenanceUserOwnerResource},
+        {Order: 294, New: NewScheduledMaintenanceNoteTemplateResource},
+        {Order: 299, New: NewMonitorGroupResourceResource},
+        {Order: 406, New: NewDockerHostUserOwnerResource},
+        {Order: 426, New: NewStorageArrayResource},
+        {Order: 469, New: NewQueueUserOwnerResource},
     }, nil)
 }

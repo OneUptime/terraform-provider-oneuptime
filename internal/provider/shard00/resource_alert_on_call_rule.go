@@ -122,7 +122,7 @@ func (r *AlertOnCallRuleResource) schemaDefinition() schema.Schema {
                 },
             },
             "working_hours": schema.StringAttribute{
-                MarkdownDescription: "When this rule may page, when When to Page is Working Hours: the same daily or weekly windows as an on-call schedule layer's restriction times, read in the time zone of this rule. A JSON value: write it with `jsonencode()`.",
+                MarkdownDescription: "When this rule may page, when When to Page is Working Hours: the same daily or weekly windows as an on-call schedule layer's restriction times, read in the time zone of this rule. A weekly window is on the days it names: its startTime and endTime must fall on its startDay and endDay in that zone, or the write is refused with a 400 that names the window; a day left out is filled in from its time. A JSON value: write it with `jsonencode()`.",
                 CustomType: JSONSubsetType{},
                 Optional: true,
                 Computed: true,
@@ -135,7 +135,7 @@ func (r *AlertOnCallRuleResource) schemaDefinition() schema.Schema {
                 },
             },
             "working_hours_timezone": schema.StringAttribute{
-                MarkdownDescription: "The IANA time zone the working hours of this rule are in: Europe/London.",
+                MarkdownDescription: "The IANA time zone the working hours of this rule are in: Europe/London. Written without the working hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{

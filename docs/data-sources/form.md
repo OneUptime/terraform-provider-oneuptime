@@ -32,6 +32,7 @@ data "oneuptime_form" "by_id" {
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `description` (String) Shown at the top of the form's public page, above the questions: what the form is for and what happens after it is sent. Markdown.
+- `enable_follow_ups` (Boolean) Whether the people who submit the form can follow what they sent: they are emailed a private link to it, can read its state and write to your team there, and can add others; your team replies from the record's page.
 - `favicon_file_id` (String) ID of the file the form's public page shows as the browser tab's icon: upload the image to /api/file first. Leave it empty to show the OneUptime favicon. The ID of a `oneuptime_file`.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `ip_whitelist` (String) The networks the form can be opened and submitted from: one IPv4 or IPv6 address, or one IPv4 range in CIDR notation (such as 10.0.0.0/8), per line. IPv6 ranges are not supported. Leave it empty to allow any network.
@@ -46,7 +47,7 @@ data "oneuptime_form" "by_id" {
 - `require_sso_for_login` (Boolean) While the form asks its visitors to sign in, only its single sign-on lets them in: private users' passwords no longer do.
 - `share_key` (String) The key in the form's public link, /accounts/form/<shareKey>. Generated when the form is created. Resetting the link in the dashboard replaces it, and the old link stops working.
 - `success_message` (String) Shown after the form is submitted, together with the number of what the submission created. Markdown.
-- `target_type` (String) What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). A form that creates alerts takes permission to create alerts to set up.
+- `target_type` (String) What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). Setting up a form also takes permission to create the kind of record it creates.
 
 ### Read-Only
 

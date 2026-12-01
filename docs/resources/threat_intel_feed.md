@@ -27,15 +27,15 @@ resource "oneuptime_threat_intel_feed" "example" {
 ### Optional
 
 - `alert_severity_id` (String) ID of the alert severity for alerts opened by this feed. The ID of a `oneuptime_alert_severity`.
-- `api_root_url` (String) The TAXII 2.1 API root, e.g. https://taxii.example.com/api1/. Collections are addressed beneath it.
-- `api_token` (String, Sensitive) Bearer token for token-authenticated collections. Encrypted at rest and never returned by the API. Leave empty for anonymous or basic-auth collections.
-- `basic_auth_password` (String, Sensitive) Password for basic-auth collections. Encrypted at rest and never returned by the API.
-- `basic_auth_username` (String) Username for basic-auth collections. Leave empty for anonymous or token-authenticated collections.
+- `api_root_url` (String) The TAXII 2.1 API root, e.g. https://taxii.example.com/api1/. Collections are addressed beneath it. For a CrowdSec feed: the Local API's URL, as a bouncer's api_url, e.g. http://127.0.0.1:8080.
+- `api_token` (String, Sensitive) Bearer token for token-authenticated collections, or a CrowdSec feed's bouncer API key. Encrypted at rest and never returned by the API. Leave empty for anonymous or basic-auth collections.
+- `basic_auth_password` (String, Sensitive) Password for a basic-auth collection, or a list behind a sign-in. Encrypted at rest and never returned by the API.
+- `basic_auth_username` (String) Username for a basic-auth collection, or a list behind a sign-in. Leave empty for anonymous or token-authenticated feeds.
 - `collection_id` (String) ID of the TAXII collection to poll for indicator objects.
 - `description` (String) What this feed carries and why it is subscribed.
-- `feed_type` (String) Where the indicators come from: a TAXII 2.1 collection (taxii), a list at an https address (list) or Google SecOps (google-secops). Allowed values: `taxii`, `list`, `google-secops`. Defaults to `taxii`.
+- `feed_type` (String) Where the indicators come from: a TAXII 2.1 collection (taxii), a list at an https address (list), Google SecOps (google-secops) or the decisions of a CrowdSec Local API (crowdsec). Allowed values: `taxii`, `list`, `google-secops`, `crowdsec`. Defaults to `taxii`.
 - `incident_severity_id` (String) ID of the incident severity for incidents opened by this feed. The ID of a `oneuptime_incident_severity`.
-- `indicator_confidence` (Number) For a list feed: how sure the list is, 1 to 100, given to each of its indicators. It sets the severity of a match.
+- `indicator_confidence` (Number) For a list or a CrowdSec feed: how sure its source is, 1 to 100, given to each of its indicators. It sets the severity of a match.
 - `is_enabled` (Boolean) Whether this feed is polled and matched. Defaults to `true`.
 - `list_url` (String) For a list feed: the https address of the list, one IP address, domain, URL or file hash a line.
 - `minimum_confidence` (Number) Skip indicators whose STIX confidence is below this (0-100). 0 ingests everything; indicators that carry no confidence always pass. Defaults to `0`.

@@ -40,6 +40,7 @@ data "oneuptime_form_submission" "by_id" {
 - `scheduled_maintenance_id` (String) ID of the maintenance event this submission created. Empty for a form that creates incidents or alerts, and once that event is deleted. The ID of a `oneuptime_scheduled_maintenance_event`.
 - `submitter_name` (String) The name the submitter gave, as they typed it. Empty when the form does not ask for it, or lets people leave it out and they did.
 - `target_type` (String) What the submission created: Incident, Alert, or ScheduledMaintenance (a maintenance event).
+- `title` (String) The title the incident, alert or maintenance event was created with, as the submission made it. Empty for submissions made before it was kept.
 
 ### Read-Only
 
@@ -47,5 +48,5 @@ data "oneuptime_form_submission" "by_id" {
 - `created_at` (String) Date and Time when the object was created.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `submitter_email` (String) The email address the submitter gave. It is not verified, and nothing is sent to it. Empty when the form does not ask for it, or lets people leave it out and they did.
+- `submitter_email` (String) The email address the submitter gave. It is not verified. On a form with follow-ups on it is emailed a private link to the submission; otherwise nothing is sent to it. Empty when the form does not ask for it, or lets people leave it out and they did.
 - `updated_at` (String) Date and Time when the object was updated.

@@ -189,6 +189,7 @@ resource "oneuptime_project" "example" {
 - `security_case_ai_on_its_own_stamps` (String) Who set each kind of containment OneUptime AI does on security cases (Edge, Accounts, Hosts) to On its own, and when. Written by OneUptime. A JSON value: read it with `jsondecode()`.
 - `security_events_daily_ingestion_budget_in_gb` (Number) Set by the instance admin. The most security events this project may send in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. Empty: the instance default. 0: no limit for this project.
 - `security_events_ingestion_rate_limit_in_mb_per_second` (Number) Set by the instance admin. The fastest this project may send security events, in MB per second; faster requests are answered 429 with Retry-After. Empty: the instance default. 0: no limit for this project.
+- `security_private_addresses_notice_dismissed_at` (String) When someone dismissed the notice that Security Events trusts every private address as a proxy. Unset while nobody has.
 - `slug` (String) Friendly globally unique name for your object.
 - `sms_or_call_current_balance_in_usd_cents` (Number) Balance in USD for SMS, Call, and WhatsApp.
 - `traces_daily_ingestion_budget_in_gb` (Number) Set by the instance admin. The most traces this project may send in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. Empty: the instance default. 0: no limit for this project.

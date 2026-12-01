@@ -61,6 +61,7 @@ data "oneuptime_cloud_budget" "by_id" {
 
 ### Read-Only
 
+- `alert_state` (String) Which of this period's alerts the budget raised: the period, the thresholds its spend passed, whether its projection alerted, the unusual days alerted and the alerts raised. Written by OneUptime as it checks the budget. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `filter_rules` (String) The costs a filter budget counts, as a cost group's rules are written: a list of rules, any of which matches. A rule is {"conditions": [...]}, all of which must match; a condition is {"field", "operator", "values"} and, for a tag, "key". Fields: account, provider, service, region, resource, tag, ownerTeam, label, environment, app, kubernetesCluster, kubernetesNamespace. A JSON value: read it with `jsondecode()`.
 - `last_checked_at` (String) When the budget was last compared with what the accounts cost.

@@ -42,6 +42,7 @@ type MonitorStatusEventDataSourceModel struct {
     MonitorStatusId types.String `tfsdk:"monitor_status_id"`
     IsOwnerNotified types.Bool `tfsdk:"is_owner_notified"`
     IsMonitoringOff types.Bool `tfsdk:"is_monitoring_off"`
+    PausedBy types.String `tfsdk:"paused_by"`
     StatusChangeLog types.String `tfsdk:"status_change_log"`
     RootCause types.String `tfsdk:"root_cause"`
     EndsAt types.String `tfsdk:"ends_at"`
@@ -129,6 +130,11 @@ func (d *MonitorStatusEventDataSource) Schema(ctx context.Context, req datasourc
             },
             "is_monitoring_off": schema.BoolAttribute{
                 MarkdownDescription: "Was the monitor's monitoring turned off for this status event? Uptime, status pages and SLOs leave this time out.",
+                Optional: true,
+                Computed: true,
+            },
+            "paused_by": schema.StringAttribute{
+                MarkdownDescription: "What paused the monitor's checks for this status event, when an incident declared by hand or scheduled maintenance paused it with no status set for it, so uptime, status pages and SLOs leave the time out: Incident, ScheduledMaintenance or IncidentAndScheduledMaintenance. Empty when monitoring was turned off, and when the time counts.",
                 Optional: true,
                 Computed: true,
             },
@@ -228,6 +234,10 @@ func (d *MonitorStatusEventDataSource) Read(ctx context.Context, req datasource.
         filters["isMonitoringOff"] = data.IsMonitoringOff.ValueBool()
         filterNames = append(filterNames, "is_monitoring_off = "+fmt.Sprintf("%t", data.IsMonitoringOff.ValueBool()))
     }
+    if !data.PausedBy.IsNull() && !data.PausedBy.IsUnknown() {
+        filters["pausedBy"] = data.PausedBy.ValueString()
+        filterNames = append(filterNames, "paused_by = "+fmt.Sprintf("%q", data.PausedBy.ValueString()))
+    }
     if !data.RootCause.IsNull() && !data.RootCause.IsUnknown() {
         filters["rootCause"] = data.RootCause.ValueString()
         filterNames = append(filterNames, "root_cause = "+fmt.Sprintf("%q", data.RootCause.ValueString()))
@@ -263,6 +273,7 @@ func (d *MonitorStatusEventDataSource) Read(ctx context.Context, req datasource.
         "monitorStatusId": true,
         "isOwnerNotified": true,
         "isMonitoringOff": true,
+        "pausedBy": true,
         "statusChangeLog": true,
         "rootCause": true,
         "endsAt": true,
@@ -649,6 +660,30 @@ func (d *MonitorStatusEventDataSource) Read(ctx context.Context, req datasource.
         data.IsMonitoringOff = types.BoolValue(val)
     } else {
         data.IsMonitoringOff = types.BoolNull()
+    }
+    if obj, ok := item["pausedBy"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PausedBy = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PausedBy = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if arr, ok := item["pausedBy"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PausedBy = types.StringValue(string(jsonBytes))
+        } else {
+            data.PausedBy = types.StringNull()
+        }
+    } else if val, ok := item["pausedBy"].(string); ok {
+        data.PausedBy = types.StringValue(val)
+    } else {
+        data.PausedBy = types.StringNull()
     }
     if obj, ok := item["statusChangeLog"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

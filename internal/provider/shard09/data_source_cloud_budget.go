@@ -68,6 +68,7 @@ type CloudBudgetDataSourceModel struct {
     SpentThisPeriod types.Number `tfsdk:"spent_this_period"`
     ProjectedThisPeriod types.Number `tfsdk:"projected_this_period"`
     LastCheckedAt types.String `tfsdk:"last_checked_at"`
+    AlertState types.String `tfsdk:"alert_state"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -270,6 +271,10 @@ func (d *CloudBudgetDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "last_checked_at": schema.StringAttribute{
                 MarkdownDescription: "When the budget was last compared with what the accounts cost.",
+                Computed: true,
+            },
+            "alert_state": schema.StringAttribute{
+                MarkdownDescription: "Which of this period's alerts the budget raised: the period, the thresholds its spend passed, whether its projection alerted, the unusual days alerted and the alerts raised. Written by OneUptime as it checks the budget. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -488,6 +493,7 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
         "lastCheckedAt": true,
+        "alertState": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1248,6 +1254,30 @@ func (d *CloudBudgetDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.LastCheckedAt = types.StringValue(val)
     } else {
         data.LastCheckedAt = types.StringNull()
+    }
+    if obj, ok := item["alertState"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertState = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertState = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertState = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertState = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertState = types.StringNull()
+        }
+    } else if arr, ok := item["alertState"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertState = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertState = types.StringNull()
+        }
+    } else if val, ok := item["alertState"].(string); ok {
+        data.AlertState = types.StringValue(val)
+    } else {
+        data.AlertState = types.StringNull()
     }
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

@@ -7,5 +7,5 @@ const generatedShards = 32
 
 // The resources written by hand, in their places among the generated ones.
 var handwrittenResources = []OrderedResource{
-    {Order: 476, New: NewOnCallScheduleLayersResource},
+    {Order: 478, New: NewOnCallScheduleLayersResource},
 }

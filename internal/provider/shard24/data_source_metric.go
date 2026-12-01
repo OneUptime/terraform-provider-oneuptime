@@ -42,6 +42,7 @@ type MetricDataSourceModel struct {
     StartTimeUnixNano types.String `tfsdk:"start_time_unix_nano"`
     Attributes types.String `tfsdk:"attributes"`
     AttributeKeys types.Set `tfsdk:"attribute_keys"`
+    MonitorStepId types.String `tfsdk:"monitor_step_id"`
     EntityKeys types.Set `tfsdk:"entity_keys"`
     ServiceEntityKey types.String `tfsdk:"service_entity_key"`
     HostEntityKey types.String `tfsdk:"host_entity_key"`
@@ -141,6 +142,11 @@ func (d *MetricDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 MarkdownDescription: "Attribute Keys.",
                 Computed: true,
                 ElementType: types.StringType,
+            },
+            "monitor_step_id": schema.StringAttribute{
+                MarkdownDescription: "Monitor Step ID.",
+                Optional: true,
+                Computed: true,
             },
             "entity_keys": schema.SetAttribute{
                 MarkdownDescription: "Entity Keys.",
@@ -346,6 +352,10 @@ func (d *MetricDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["attributes"] = data.Attributes.ValueString()
         filterNames = append(filterNames, "attributes = "+fmt.Sprintf("%q", data.Attributes.ValueString()))
     }
+    if !data.MonitorStepId.IsNull() && !data.MonitorStepId.IsUnknown() {
+        filters["monitorStepId"] = data.MonitorStepId.ValueString()
+        filterNames = append(filterNames, "monitor_step_id = "+fmt.Sprintf("%q", data.MonitorStepId.ValueString()))
+    }
     if !data.ServiceEntityKey.IsNull() && !data.ServiceEntityKey.IsUnknown() {
         filters["serviceEntityKey"] = data.ServiceEntityKey.ValueString()
         filterNames = append(filterNames, "service_entity_key = "+fmt.Sprintf("%q", data.ServiceEntityKey.ValueString()))
@@ -471,6 +481,7 @@ func (d *MetricDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "startTimeUnixNano": true,
         "attributes": true,
         "attributeKeys": true,
+        "monitorStepId": true,
         "entityKeys": true,
         "serviceEntityKey": true,
         "hostEntityKey": true,
@@ -868,6 +879,30 @@ func (d *MetricDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.AttributeKeys = types.SetValueMust(types.StringType, setItems)
     } else {
         data.AttributeKeys = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["monitorStepId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorStepId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MonitorStepId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MonitorStepId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MonitorStepId = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorStepId = types.StringNull()
+        }
+    } else if arr, ok := item["monitorStepId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MonitorStepId = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorStepId = types.StringNull()
+        }
+    } else if val, ok := item["monitorStepId"].(string); ok {
+        data.MonitorStepId = types.StringValue(val)
+    } else {
+        data.MonitorStepId = types.StringNull()
     }
     if val, ok := item["entityKeys"].([]interface{}); ok {
         var setItems []attr.Value

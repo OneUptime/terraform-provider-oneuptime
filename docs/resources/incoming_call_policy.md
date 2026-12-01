@@ -27,6 +27,7 @@ resource "oneuptime_incoming_call_policy" "example" {
 ### Optional
 
 - `description` (String) Friendly description that will help you remember.
+- `greeting_language` (String) The language the policy's voice messages are written in. Calls speak them, and OneUptime's own words, in a voice of that language when the policy's Twilio config speaks with one of OneUptime's call voices. Leave it empty for English. Allowed values: `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `da`, `no`, `sv`, `ru`, `ja`, `ko`, `zh-CN`, `zh-TW`, `hi`, `ar`.
 - `greeting_message` (String) Custom TTS greeting message for incoming calls.
 - `is_enabled` (Boolean) Enable or disable this incoming call policy. Defaults to `true`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.

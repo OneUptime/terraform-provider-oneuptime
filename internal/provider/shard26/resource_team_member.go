@@ -95,7 +95,6 @@ func (r *TeamMemberResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
-                    stringplanmodifier.RequiresReplace(),
                 },
             },
             "created_at": schema.StringAttribute{
@@ -908,7 +907,11 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
     teamMemberRequest := map[string]interface{}{
         "data": map[string]interface{}{},
     }
+    requestDataMap := teamMemberRequest["data"].(map[string]interface{})
 
+    if !data.InviteeName.IsUnknown() && !state.InviteeName.IsUnknown() && !data.InviteeName.Equal(state.InviteeName) {
+        requestDataMap["inviteeName"] = data.InviteeName.ValueString()
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so

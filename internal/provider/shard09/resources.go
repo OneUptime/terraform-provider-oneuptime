@@ -19,13 +19,13 @@ func init() {
         {Order: 200, New: NewScheduledMaintenanceReminderRuleResource},
         {Order: 202, New: NewMonitorOwnerRuleResource},
         {Order: 229, New: NewXcpNgPoolOwnerRuleResource},
-        {Order: 267, New: NewRunbookExecutionResource},
-        {Order: 271, New: NewAiRuleResource},
-        {Order: 320, New: NewServiceTeamOwnerResource},
-        {Order: 330, New: NewLlmProviderResource},
-        {Order: 462, New: NewDatabaseUserOwnerResource},
-        {Order: 486, New: NewAiRuleLegacyResource},
+        {Order: 268, New: NewRunbookExecutionResource},
+        {Order: 272, New: NewAiRuleResource},
+        {Order: 321, New: NewServiceTeamOwnerResource},
+        {Order: 331, New: NewLlmProviderResource},
+        {Order: 464, New: NewDatabaseUserOwnerResource},
+        {Order: 489, New: NewAiRuleLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 271, Name: "ai_rule", LegacyName: "auto_remediation_rule", New: NewAiRuleResource, NewLegacy: NewAiRuleLegacyResource},
+        {Order: 272, Name: "ai_rule", LegacyName: "auto_remediation_rule", New: NewAiRuleResource, NewLegacy: NewAiRuleLegacyResource},
     })
 }

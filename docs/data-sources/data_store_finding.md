@@ -43,6 +43,7 @@ data "oneuptime_data_store_finding" "by_id" {
 - `is_ai_suggested` (Boolean) OneUptime AI suggested this data type for a field no detector placed, from the field's name, the names beside it and the shapes of its values - never a value. It counts only once a person confirms it.
 - `is_confirmed` (Boolean) A person confirmed the finding holds this data. A confirmed finding counts as High confidence toward the store's sensitivity and checks, whatever the scan or OneUptime AI was sure of.
 - `is_confirmed_by_ai` (Boolean) OneUptime AI confirmed the finding without asking, as one of the project's AI rules allows. Undo it from Data Security > AI.
+- `is_found_by_context` (Boolean) Some of its values were found only by the words beside them or the location's name, not by their shape alone. Empty for a finding written before this was kept.
 - `is_found_by_model` (Boolean) Found in free text by the names-and-addresses model that runs inside the scanner, not by a pattern.
 - `is_found_by_name` (Boolean) Found from the location's name alone, for a data type no value pattern can confirm.
 - `is_free_text` (Boolean) The location holds free text, so the finding is about values inside it rather than the whole field.

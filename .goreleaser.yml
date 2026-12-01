@@ -36,6 +36,8 @@ builds:
         goarch: arm
       - goos: solaris
         goarch: arm64
+      - goos: windows
+        goarch: arm
     flags:
       - -trimpath
     ldflags:

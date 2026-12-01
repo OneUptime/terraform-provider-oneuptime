@@ -4,7 +4,7 @@ HOSTNAME=registry.terraform.io
 NAMESPACE=oneuptime
 NAME=oneuptime
 BINARY=terraform-provider-${NAME}
-VERSION=18.0.0
+VERSION=18.1.0
 OS_ARCH=$(shell go env GOOS)_$(shell go env GOARCH)
 
 default: install
@@ -36,7 +36,6 @@ release:
 
 	GOOS=windows GOARCH=386 go build -o ./builds/${BINARY}_windows_386.exe
 	GOOS=windows GOARCH=amd64 go build -o ./builds/${BINARY}_windows_amd64.exe
-	GOOS=windows GOARCH=arm go build -o ./builds/${BINARY}_windows_arm.exe
 	GOOS=windows GOARCH=arm64 go build -o ./builds/${BINARY}_windows_arm64.exe
 
 install: build

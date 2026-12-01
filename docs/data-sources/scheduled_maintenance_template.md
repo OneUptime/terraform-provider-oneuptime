@@ -49,22 +49,33 @@ data "oneuptime_scheduled_maintenance_template" "by_id" {
 
 ### Read-Only
 
+- `ceph_clusters` (Set of String) List of Ceph clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_ceph_cluster` resources.
+- `cloud_resources` (Set of String) List of cloud resources to pre-populate on maintenance events created from this template. IDs of `oneuptime_cloud_resource` resources.
 - `created_at` (String) Date and Time when the object was created.
 - `custom_fields` (String) Custom Fields on this resource. A JSON value: read it with `jsondecode()`.
+- `database_servers` (Set of String) List of databases to pre-populate on maintenance events created from this template. IDs of `oneuptime_database` resources.
 - `docker_hosts` (Set of String) List of Docker hosts to pre-populate on maintenance events created from this template. IDs of `oneuptime_docker_host` resources.
+- `docker_swarm_clusters` (Set of String) List of Docker Swarm clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_docker_swarm_cluster` resources.
 - `first_event_ends_at` (String) When does the first event end?
 - `first_event_scheduled_at` (String) When would you like to schedule the first event?
 - `first_event_starts_at` (String) When does the first event start?
 - `hosts` (Set of String) List of hosts to pre-populate on maintenance events created from this template. IDs of `oneuptime_host` resources.
+- `iot_fleets` (Set of String) List of IoT fleets to pre-populate on maintenance events created from this template. IDs of `oneuptime_iot_fleet` resources.
 - `kubernetes_clusters` (Set of String) List of Kubernetes clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_kubernetes_cluster` resources.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `monitors` (Set of String) List of monitors attached to this event. IDs of `oneuptime_monitor` resources.
+- `network_sites` (Set of String) List of network sites to pre-populate on maintenance events created from this template. Their descendants are covered too. IDs of `oneuptime_network_site` resources.
+- `open_stack_clouds` (Set of String) List of OpenStack clouds to pre-populate on maintenance events created from this template. IDs of `oneuptime_openstack_cloud` resources.
 - `podman_hosts` (Set of String) List of Podman hosts to pre-populate on maintenance events created from this template. IDs of `oneuptime_podman_host` resources.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
+- `proxmox_clusters` (Set of String) List of Proxmox clusters to pre-populate on maintenance events created from this template. IDs of `oneuptime_proxmox_cluster` resources.
 - `recurring_interval` (String) How often should this event recur? A JSON value: read it with `jsondecode()`.
 - `schedule_next_event_at` (String) When is the next event scheduled?
 - `send_subscriber_notifications_on_before_the_event` (String) Should subscribers be notified before the event? A JSON value: read it with `jsondecode()`.
 - `services` (Set of String) List of services to pre-populate on maintenance events created from this template. IDs of `oneuptime_service` resources.
 - `status_pages` (Set of String) List of status pages to show this event on. IDs of `oneuptime_status_page` resources.
+- `storage_arrays` (Set of String) List of storage arrays to pre-populate on maintenance events created from this template. IDs of `oneuptime_storage_array` resources.
 - `updated_at` (String) Date and Time when the object was updated.
+- `vmware_v_centers` (Set of String) List of vCenters to pre-populate on maintenance events created from this template. IDs of `oneuptime_vcenter` resources.
+- `xcp_ng_pools` (Set of String) List of XCP-ng pools to pre-populate on maintenance events created from this template. IDs of `oneuptime_xcp_ng_pool` resources.

@@ -105,10 +105,10 @@ func (r *TraceScrubRuleResource) schemaDefinition() schema.Schema {
                 },
             },
             "pattern_type": schema.StringAttribute{
-                MarkdownDescription: "The type of sensitive data to detect: email, creditCard, ssn, phoneNumber, ipAddress, sensitiveKeys (the whole value of every attribute whose key looks sensitive, such as password or token), or custom (the regular expression in customRegex). Any other value is refused: it would scrub nothing.",
+                MarkdownDescription: "The type of sensitive data to detect: email, creditCard, ssn, phoneNumber, ipAddress, postalCode (UK and Canadian postcodes, and US ZIP codes beside a word or under a key that names them), coordinates (latitude and longitude pairs, and a lone coordinate beside a word or under a key that names it), sensitiveKeys (the whole value of every attribute whose key looks sensitive, such as password or token), namedKeys (the whole value of the attributes in attributeKeys), or custom (the regular expression in customRegex). Any other value is refused: it would scrub nothing.",
                 Required: true,
                 Validators: []validator.String{
-                    stringvalidator.OneOf("email", "creditCard", "ssn", "phoneNumber", "ipAddress", "sensitiveKeys", "namedKeys", "custom"),
+                    stringvalidator.OneOf("email", "creditCard", "ssn", "phoneNumber", "ipAddress", "postalCode", "coordinates", "sensitiveKeys", "namedKeys", "custom"),
                 },
             },
             "custom_regex": schema.StringAttribute{

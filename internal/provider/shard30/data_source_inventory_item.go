@@ -52,6 +52,9 @@ type InventoryItemDataSourceModel struct {
     InventoryStatus types.String `tfsdk:"inventory_status"`
     SecurityPatchStatus types.String `tfsdk:"security_patch_status"`
     AgentPermissionsStatus types.String `tfsdk:"agent_permissions_status"`
+    PlacementCluster types.String `tfsdk:"placement_cluster"`
+    PlacementHost types.String `tfsdk:"placement_host"`
+    PlacementDatacenter types.String `tfsdk:"placement_datacenter"`
     IsArchived types.Bool `tfsdk:"is_archived"`
     ArchivedAt types.String `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
@@ -185,6 +188,21 @@ func (d *InventoryItemDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
+            "placement_cluster": schema.StringAttribute{
+                MarkdownDescription: "The cluster the item is in, read from its attributes: a VMware VM's or ESXi host's cluster, a Proxmox node's or guest's, or a Kubernetes namespace's, node's, pod's or deployment's.",
+                Optional: true,
+                Computed: true,
+            },
+            "placement_host": schema.StringAttribute{
+                MarkdownDescription: "The host the item runs on, read from its attributes: a VMware VM's ESXi host, or an OpenStack instance's hypervisor.",
+                Optional: true,
+                Computed: true,
+            },
+            "placement_datacenter": schema.StringAttribute{
+                MarkdownDescription: "The vSphere datacenter the item is in, read from its attributes: a VMware VM's, ESXi host's, cluster's or datastore's.",
+                Optional: true,
+                Computed: true,
+            },
             "is_archived": schema.BoolAttribute{
                 MarkdownDescription: "Is this item archived? Archived items are hidden from the default list but keep their identity and keep collecting telemetry.",
                 Optional: true,
@@ -309,6 +327,18 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
         filters["agentPermissionsStatus"] = data.AgentPermissionsStatus.ValueString()
         filterNames = append(filterNames, "agent_permissions_status = "+fmt.Sprintf("%q", data.AgentPermissionsStatus.ValueString()))
     }
+    if !data.PlacementCluster.IsNull() && !data.PlacementCluster.IsUnknown() {
+        filters["placementCluster"] = data.PlacementCluster.ValueString()
+        filterNames = append(filterNames, "placement_cluster = "+fmt.Sprintf("%q", data.PlacementCluster.ValueString()))
+    }
+    if !data.PlacementHost.IsNull() && !data.PlacementHost.IsUnknown() {
+        filters["placementHost"] = data.PlacementHost.ValueString()
+        filterNames = append(filterNames, "placement_host = "+fmt.Sprintf("%q", data.PlacementHost.ValueString()))
+    }
+    if !data.PlacementDatacenter.IsNull() && !data.PlacementDatacenter.IsUnknown() {
+        filters["placementDatacenter"] = data.PlacementDatacenter.ValueString()
+        filterNames = append(filterNames, "placement_datacenter = "+fmt.Sprintf("%q", data.PlacementDatacenter.ValueString()))
+    }
     if !data.IsArchived.IsNull() && !data.IsArchived.IsUnknown() {
         filters["isArchived"] = data.IsArchived.ValueBool()
         filterNames = append(filterNames, "is_archived = "+fmt.Sprintf("%t", data.IsArchived.ValueBool()))
@@ -362,6 +392,9 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
+        "placementCluster": true,
+        "placementHost": true,
+        "placementDatacenter": true,
         "isArchived": true,
         "archivedAt": true,
         "archivedByUserId": true,
@@ -1027,6 +1060,78 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
         data.AgentPermissionsStatus = types.StringValue(val)
     } else {
         data.AgentPermissionsStatus = types.StringNull()
+    }
+    if obj, ok := item["placementCluster"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PlacementCluster = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PlacementCluster = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if arr, ok := item["placementCluster"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PlacementCluster = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementCluster = types.StringNull()
+        }
+    } else if val, ok := item["placementCluster"].(string); ok {
+        data.PlacementCluster = types.StringValue(val)
+    } else {
+        data.PlacementCluster = types.StringNull()
+    }
+    if obj, ok := item["placementHost"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PlacementHost = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PlacementHost = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if arr, ok := item["placementHost"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PlacementHost = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementHost = types.StringNull()
+        }
+    } else if val, ok := item["placementHost"].(string); ok {
+        data.PlacementHost = types.StringValue(val)
+    } else {
+        data.PlacementHost = types.StringNull()
+    }
+    if obj, ok := item["placementDatacenter"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PlacementDatacenter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PlacementDatacenter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if arr, ok := item["placementDatacenter"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PlacementDatacenter = types.StringValue(string(jsonBytes))
+        } else {
+            data.PlacementDatacenter = types.StringNull()
+        }
+    } else if val, ok := item["placementDatacenter"].(string); ok {
+        data.PlacementDatacenter = types.StringValue(val)
+    } else {
+        data.PlacementDatacenter = types.StringNull()
     }
     if val, ok := item["isArchived"].(bool); ok {
         data.IsArchived = types.BoolValue(val)

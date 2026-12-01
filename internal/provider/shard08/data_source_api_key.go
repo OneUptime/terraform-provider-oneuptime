@@ -43,6 +43,8 @@ type ApiKeyDataSourceModel struct {
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ExpiresAt types.String `tfsdk:"expires_at"`
     ApiKeyHint types.String `tfsdk:"api_key_hint"`
+    IsEnabled types.Bool `tfsdk:"is_enabled"`
+    LastUsedAt types.String `tfsdk:"last_used_at"`
 }
 
 func (d *ApiKeyDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -131,6 +133,15 @@ func (d *ApiKeyDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
+            "is_enabled": schema.BoolAttribute{
+                MarkdownDescription: "Turn this off to immediately stop accepting API requests with this key, without deleting it. Turn it back on to resume.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_used_at": schema.StringAttribute{
+                MarkdownDescription: "The last time an API request authenticated with this key. Empty means it has never been used since this was recorded.",
+                Computed: true,
+            },
         },
     }
 }
@@ -210,6 +221,10 @@ func (d *ApiKeyDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["apiKeyHint"] = data.ApiKeyHint.ValueString()
         filterNames = append(filterNames, "api_key_hint = "+fmt.Sprintf("%q", data.ApiKeyHint.ValueString()))
     }
+    if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
+        filters["isEnabled"] = data.IsEnabled.ValueBool()
+        filterNames = append(filterNames, "is_enabled = "+fmt.Sprintf("%t", data.IsEnabled.ValueBool()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -242,6 +257,8 @@ func (d *ApiKeyDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "createdByUserId": true,
         "expiresAt": true,
         "apiKeyHint": true,
+        "isEnabled": true,
+        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -686,6 +703,35 @@ func (d *ApiKeyDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.ApiKeyHint = types.StringValue(val)
     } else {
         data.ApiKeyHint = types.StringNull()
+    }
+    if val, ok := item["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    } else {
+        data.IsEnabled = types.BoolNull()
+    }
+    if obj, ok := item["lastUsedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastUsedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastUsedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastUsedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastUsedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastUsedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastUsedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastUsedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastUsedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastUsedAt"].(string); ok {
+        data.LastUsedAt = types.StringValue(val)
+    } else {
+        data.LastUsedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

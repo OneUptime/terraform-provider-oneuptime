@@ -161,6 +161,7 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
 
     // Store the original file value since API won't return it
     originalFileValue := data.File.ValueString()
+    _ = originalFileValue
 
 
     // Create API request body. Unset (null/unknown) optional fields are

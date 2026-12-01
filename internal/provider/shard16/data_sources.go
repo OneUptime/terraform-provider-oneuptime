@@ -20,11 +20,11 @@ func init() {
         {Order: 197, New: NewIncidentEpisodeTeamOwnerDataSource},
         {Order: 214, New: NewIncidentEpisodeLabelRuleDataSource},
         {Order: 232, New: NewIncidentReminderRuleDataSource},
-        {Order: 270, New: NewWorkflowOwnerRuleDataSource},
-        {Order: 291, New: NewScheduledMaintenanceEventDataSource},
-        {Order: 357, New: NewOnCallPolicyOwnerRuleDataSource},
-        {Order: 377, New: NewAiConversationDataSource},
-        {Order: 446, New: NewNetworkDeviceDiscoveryScanDataSource},
-        {Order: 542, New: NewSavedProductAnalyticsViewDataSource},
+        {Order: 271, New: NewWorkflowOwnerRuleDataSource},
+        {Order: 292, New: NewScheduledMaintenanceEventDataSource},
+        {Order: 358, New: NewOnCallPolicyOwnerRuleDataSource},
+        {Order: 378, New: NewAiConversationDataSource},
+        {Order: 448, New: NewNetworkDeviceDiscoveryScanDataSource},
+        {Order: 544, New: NewSavedProductAnalyticsViewDataSource},
     }, nil)
 }

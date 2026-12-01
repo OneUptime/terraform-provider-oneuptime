@@ -56,6 +56,11 @@ type VmwareHealthSettingDataSourceModel struct {
     VmBalloonedWarningMebibytes types.Number `tfsdk:"vm_ballooned_warning_mebibytes"`
     VmCpuReadyWarningPercent types.Number `tfsdk:"vm_cpu_ready_warning_percent"`
     ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
+    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
+    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
+    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
+    VmMemoryCpuEvaluationMinutes types.Number `tfsdk:"vm_memory_cpu_evaluation_minutes"`
+    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
 }
 
 func (d *VmwareHealthSettingDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -168,6 +173,31 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 Optional: true,
                 Computed: true,
             },
+            "host_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "datastore_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "vm_swap_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's swapping must stay past its threshold before it is marked. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "resource_pool_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
         },
     }
     if d.isLegacyAlias {
@@ -270,6 +300,26 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
         filters["resourcePoolSwapOutWarningKibPerSecond"] = LookupNumber(data.ResourcePoolSwapOutWarningKibPerSecond)
         filterNames = append(filterNames, "resource_pool_swap_out_warning_kib_per_second = "+data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat().String())
     }
+    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
+        filters["hostEvaluationMinutes"] = LookupNumber(data.HostEvaluationMinutes)
+        filterNames = append(filterNames, "host_evaluation_minutes = "+data.HostEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
+        filters["datastoreEvaluationMinutes"] = LookupNumber(data.DatastoreEvaluationMinutes)
+        filterNames = append(filterNames, "datastore_evaluation_minutes = "+data.DatastoreEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.VmSwapEvaluationMinutes.IsNull() && !data.VmSwapEvaluationMinutes.IsUnknown() {
+        filters["vmSwapEvaluationMinutes"] = LookupNumber(data.VmSwapEvaluationMinutes)
+        filterNames = append(filterNames, "vm_swap_evaluation_minutes = "+data.VmSwapEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        filters["vmMemoryCpuEvaluationMinutes"] = LookupNumber(data.VmMemoryCpuEvaluationMinutes)
+        filterNames = append(filterNames, "vm_memory_cpu_evaluation_minutes = "+data.VmMemoryCpuEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
+        filters["resourcePoolEvaluationMinutes"] = LookupNumber(data.ResourcePoolEvaluationMinutes)
+        filterNames = append(filterNames, "resource_pool_evaluation_minutes = "+data.ResourcePoolEvaluationMinutes.ValueBigFloat().String())
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -306,6 +356,11 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
         "resourcePoolSwapOutWarningKibPerSecond": true,
+        "hostEvaluationMinutes": true,
+        "datastoreEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmMemoryCpuEvaluationMinutes": true,
+        "resourcePoolEvaluationMinutes": true,
         "_id": true,
     }
 
@@ -617,6 +672,11 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, item["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, item["vmCpuReadyWarningPercent"])
     data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, item["resourcePoolSwapOutWarningKibPerSecond"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, item["hostEvaluationMinutes"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, item["datastoreEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, item["vmSwapEvaluationMinutes"])
+    data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, item["vmMemoryCpuEvaluationMinutes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, item["resourcePoolEvaluationMinutes"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

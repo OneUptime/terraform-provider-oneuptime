@@ -56,6 +56,13 @@ type ServiceResourceModel struct {
     MetricCardinalityBudget types.Number `tfsdk:"metric_cardinality_budget"`
     MetricDownsamplingRetentionDays JSONSubsetValue `tfsdk:"metric_downsampling_retention_days"`
     TelemetryRetentionConfig JSONSubsetValue `tfsdk:"telemetry_retention_config"`
+    TelemetryServiceName types.String `tfsdk:"telemetry_service_name"`
+    ServiceTier types.String `tfsdk:"service_tier"`
+    LifecycleValue types.String `tfsdk:"lifecycle_value"`
+    RepositoryUrl types.String `tfsdk:"repository_url"`
+    RunbookUrl types.String `tfsdk:"runbook_url"`
+    DefaultOnCallDutyPolicyId types.String `tfsdk:"default_on_call_duty_policy_id"`
+    CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
@@ -208,6 +215,74 @@ func (r *ServiceResource) schemaDefinition() schema.Schema {
             },
             "telemetry_retention_config": schema.StringAttribute{
                 MarkdownDescription: "Per-pillar retention overrides for this service (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the service default, then the project's retention settings. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "telemetry_service_name": schema.StringAttribute{
+                MarkdownDescription: "The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "service_tier": schema.StringAttribute{
+                MarkdownDescription: "Business criticality tier of this service.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Tier 1 (Critical)", "Tier 2 (High)", "Tier 3 (Standard)", "Tier 4 (Low)"),
+                },
+            },
+            "lifecycle_value": schema.StringAttribute{
+                MarkdownDescription: "Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Experimental", "Production", "Deprecated", "End of Life"),
+                },
+            },
+            "repository_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the source code repository for this service.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "runbook_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the primary operational runbook for this service.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "default_on_call_duty_policy_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "custom_fields": schema.StringAttribute{
+                MarkdownDescription: "Custom fields on this service. A JSON value: write it with `jsonencode()`.",
                 CustomType: JSONSubsetType{},
                 Optional: true,
                 Computed: true,
@@ -440,6 +515,27 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
     if parsedTelemetryRetentionConfig := r.parseJSONField(data.TelemetryRetentionConfig); parsedTelemetryRetentionConfig != nil {
         requestDataMap["telemetryRetentionConfig"] = parsedTelemetryRetentionConfig
     }
+    if !data.TelemetryServiceName.IsNull() && !data.TelemetryServiceName.IsUnknown() {
+        requestDataMap["telemetryServiceName"] = data.TelemetryServiceName.ValueString()
+    }
+    if !data.ServiceTier.IsNull() && !data.ServiceTier.IsUnknown() {
+        requestDataMap["serviceTier"] = data.ServiceTier.ValueString()
+    }
+    if !data.LifecycleValue.IsNull() && !data.LifecycleValue.IsUnknown() {
+        requestDataMap["lifecycle"] = data.LifecycleValue.ValueString()
+    }
+    if !data.RepositoryUrl.IsNull() && !data.RepositoryUrl.IsUnknown() {
+        requestDataMap["repositoryUrl"] = data.RepositoryUrl.ValueString()
+    }
+    if !data.RunbookUrl.IsNull() && !data.RunbookUrl.IsUnknown() {
+        requestDataMap["runbookUrl"] = data.RunbookUrl.ValueString()
+    }
+    if !data.DefaultOnCallDutyPolicyId.IsNull() && !data.DefaultOnCallDutyPolicyId.IsUnknown() {
+        requestDataMap["defaultOnCallDutyPolicyId"] = data.DefaultOnCallDutyPolicyId.ValueString()
+    }
+    if parsedCustomFields := r.parseJSONField(data.CustomFields); parsedCustomFields != nil {
+        requestDataMap["customFields"] = parsedCustomFields
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/service", serviceRequest)
@@ -504,6 +600,13 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
         "metricCardinalityBudget": true,
         "metricDownsamplingRetentionDays": true,
         "telemetryRetentionConfig": true,
+        "telemetryServiceName": true,
+        "serviceTier": true,
+        "lifecycle": true,
+        "repositoryUrl": true,
+        "runbookUrl": true,
+        "defaultOnCallDutyPolicyId": true,
+        "customFields": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -914,6 +1017,314 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
         data.TelemetryRetentionConfig = NewJSONSubsetValue(val)
     } else {
         data.TelemetryRetentionConfig = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["telemetryServiceName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["telemetryServiceName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if val, ok := dataMap["telemetryServiceName"].(string); ok {
+        data.TelemetryServiceName = types.StringValue(val)
+    } else {
+        data.TelemetryServiceName = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceTier"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceTier = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceTier"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceTier"].(string); ok {
+        data.ServiceTier = types.StringValue(val)
+    } else {
+        data.ServiceTier = types.StringNull()
+    }
+    if obj, ok := dataMap["lifecycle"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lifecycle"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if val, ok := dataMap["lifecycle"].(string); ok {
+        data.LifecycleValue = types.StringValue(val)
+    } else {
+        data.LifecycleValue = types.StringNull()
+    }
+    if obj, ok := dataMap["repositoryUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["repositoryUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["repositoryUrl"].(string); ok {
+        data.RepositoryUrl = types.StringValue(val)
+    } else {
+        data.RepositoryUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["runbookUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["runbookUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["runbookUrl"].(string); ok {
+        data.RunbookUrl = types.StringValue(val)
+    } else {
+        data.RunbookUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if val, ok := dataMap["defaultOnCallDutyPolicyId"].(string); ok {
+        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else {
+        data.DefaultOnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["customFields"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["customFields"].(string); ok {
+        data.CustomFields = NewJSONSubsetValue(val)
+    } else {
+        data.CustomFields = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1813,6 +2224,13 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
         "metricCardinalityBudget": true,
         "metricDownsamplingRetentionDays": true,
         "telemetryRetentionConfig": true,
+        "telemetryServiceName": true,
+        "serviceTier": true,
+        "lifecycle": true,
+        "repositoryUrl": true,
+        "runbookUrl": true,
+        "defaultOnCallDutyPolicyId": true,
+        "customFields": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -2224,6 +2642,314 @@ func (r *ServiceResource) Read(ctx context.Context, req resource.ReadRequest, re
         data.TelemetryRetentionConfig = NewJSONSubsetValue(val)
     } else {
         data.TelemetryRetentionConfig = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["telemetryServiceName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["telemetryServiceName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if val, ok := dataMap["telemetryServiceName"].(string); ok {
+        data.TelemetryServiceName = types.StringValue(val)
+    } else {
+        data.TelemetryServiceName = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceTier"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceTier = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceTier"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceTier"].(string); ok {
+        data.ServiceTier = types.StringValue(val)
+    } else {
+        data.ServiceTier = types.StringNull()
+    }
+    if obj, ok := dataMap["lifecycle"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lifecycle"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if val, ok := dataMap["lifecycle"].(string); ok {
+        data.LifecycleValue = types.StringValue(val)
+    } else {
+        data.LifecycleValue = types.StringNull()
+    }
+    if obj, ok := dataMap["repositoryUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["repositoryUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["repositoryUrl"].(string); ok {
+        data.RepositoryUrl = types.StringValue(val)
+    } else {
+        data.RepositoryUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["runbookUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["runbookUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["runbookUrl"].(string); ok {
+        data.RunbookUrl = types.StringValue(val)
+    } else {
+        data.RunbookUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if val, ok := dataMap["defaultOnCallDutyPolicyId"].(string); ok {
+        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else {
+        data.DefaultOnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["customFields"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["customFields"].(string); ok {
+        data.CustomFields = NewJSONSubsetValue(val)
+    } else {
+        data.CustomFields = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3109,6 +3835,7 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 
     // The attributes this update writes from the configuration (see importsettle.go).
     writtenFromConfig := map[string]bool{
+        "custom_fields": !data.CustomFields.Equal(state.CustomFields),
         "metric_downsampling_retention_days": !data.MetricDownsamplingRetentionDays.Equal(state.MetricDownsamplingRetentionDays),
         "tech_stack": !data.TechStack.Equal(state.TechStack),
         "telemetry_retention_config": !data.TelemetryRetentionConfig.Equal(state.TelemetryRetentionConfig),
@@ -3187,6 +3914,32 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
             requestDataMap["telemetryRetentionConfig"] = data.TelemetryRetentionConfig.ValueString()
         }
     }
+    if !data.TelemetryServiceName.IsUnknown() && !state.TelemetryServiceName.IsUnknown() && !data.TelemetryServiceName.Equal(state.TelemetryServiceName) {
+        requestDataMap["telemetryServiceName"] = data.TelemetryServiceName.ValueString()
+    }
+    if !data.ServiceTier.IsUnknown() && !state.ServiceTier.IsUnknown() && !data.ServiceTier.Equal(state.ServiceTier) {
+        requestDataMap["serviceTier"] = data.ServiceTier.ValueString()
+    }
+    if !data.LifecycleValue.IsUnknown() && !state.LifecycleValue.IsUnknown() && !data.LifecycleValue.Equal(state.LifecycleValue) {
+        requestDataMap["lifecycle"] = data.LifecycleValue.ValueString()
+    }
+    if !data.RepositoryUrl.IsUnknown() && !state.RepositoryUrl.IsUnknown() && !data.RepositoryUrl.Equal(state.RepositoryUrl) {
+        requestDataMap["repositoryUrl"] = data.RepositoryUrl.ValueString()
+    }
+    if !data.RunbookUrl.IsUnknown() && !state.RunbookUrl.IsUnknown() && !data.RunbookUrl.Equal(state.RunbookUrl) {
+        requestDataMap["runbookUrl"] = data.RunbookUrl.ValueString()
+    }
+    if !data.DefaultOnCallDutyPolicyId.IsUnknown() && !state.DefaultOnCallDutyPolicyId.IsUnknown() && !data.DefaultOnCallDutyPolicyId.Equal(state.DefaultOnCallDutyPolicyId) {
+        requestDataMap["defaultOnCallDutyPolicyId"] = data.DefaultOnCallDutyPolicyId.ValueString()
+    }
+    if !data.CustomFields.IsUnknown() && !state.CustomFields.IsUnknown() && !data.CustomFields.Equal(state.CustomFields) {
+        var customfieldsData interface{}
+        if err := json.Unmarshal([]byte(data.CustomFields.ValueString()), &customfieldsData); err == nil {
+            requestDataMap["customFields"] = customfieldsData
+        } else {
+            requestDataMap["customFields"] = data.CustomFields.ValueString()
+        }
+    }
     listChanges.AddTo(serviceRequest)
 
     // Only call the API when there are changed fields to send. An empty
@@ -3226,6 +3979,13 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
         "metricCardinalityBudget": true,
         "metricDownsamplingRetentionDays": true,
         "telemetryRetentionConfig": true,
+        "telemetryServiceName": true,
+        "serviceTier": true,
+        "lifecycle": true,
+        "repositoryUrl": true,
+        "runbookUrl": true,
+        "defaultOnCallDutyPolicyId": true,
+        "customFields": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -3631,6 +4391,314 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
         data.TelemetryRetentionConfig = NewJSONSubsetValue(val)
     } else {
         data.TelemetryRetentionConfig = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["telemetryServiceName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+            } else {
+                data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["telemetryServiceName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if val, ok := dataMap["telemetryServiceName"].(string); ok {
+        data.TelemetryServiceName = types.StringValue(val)
+    } else {
+        data.TelemetryServiceName = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceTier"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceTier = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceTier = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceTier = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceTier = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceTier"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceTier = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceTier = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceTier"].(string); ok {
+        data.ServiceTier = types.StringValue(val)
+    } else {
+        data.ServiceTier = types.StringNull()
+    }
+    if obj, ok := dataMap["lifecycle"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LifecycleValue = types.StringValue(string(jsonBytes))
+            } else {
+                data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lifecycle"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if val, ok := dataMap["lifecycle"].(string); ok {
+        data.LifecycleValue = types.StringValue(val)
+    } else {
+        data.LifecycleValue = types.StringNull()
+    }
+    if obj, ok := dataMap["repositoryUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["repositoryUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["repositoryUrl"].(string); ok {
+        data.RepositoryUrl = types.StringValue(val)
+    } else {
+        data.RepositoryUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["runbookUrl"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RunbookUrl = types.StringValue(string(jsonBytes))
+            } else {
+                data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if arr, ok := dataMap["runbookUrl"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if val, ok := dataMap["runbookUrl"].(string); ok {
+        data.RunbookUrl = types.StringValue(val)
+    } else {
+        data.RunbookUrl = types.StringNull()
+    }
+    if obj, ok := dataMap["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            } else {
+                data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if val, ok := dataMap["defaultOnCallDutyPolicyId"].(string); ok {
+        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else {
+        data.DefaultOnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["customFields"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CustomFields = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.CustomFields = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["customFields"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CustomFields = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.CustomFields = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["customFields"].(string); ok {
+        data.CustomFields = NewJSONSubsetValue(val)
+    } else {
+        data.CustomFields = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -4539,7 +5607,7 @@ func (r *ServiceResource) ImportState(ctx context.Context, req resource.ImportSt
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
     // These hold the record as OneUptime keeps it, keys it fills in itself
     // included, until an update writes them (see importsettle.go).
-    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"metric_downsampling_retention_days", "tech_stack", "telemetry_retention_config"})...)
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"custom_fields", "metric_downsampling_retention_days", "tech_stack", "telemetry_retention_config"})...)
 
     // An import adopts the record's entries of each list OneUptime adds to as well (see entries.go).
     if r.client.HoldsDeclaredEntries() {
@@ -4585,6 +5653,27 @@ func (r *ServiceResource) keepPlannedValues(data *ServiceResourceModel, plan *Se
     }
     if config.TelemetryRetentionConfig.IsNull() && !plan.TelemetryRetentionConfig.IsUnknown() {
         data.TelemetryRetentionConfig = plan.TelemetryRetentionConfig
+    }
+    if config.TelemetryServiceName.IsNull() && !plan.TelemetryServiceName.IsUnknown() {
+        data.TelemetryServiceName = plan.TelemetryServiceName
+    }
+    if config.ServiceTier.IsNull() && !plan.ServiceTier.IsUnknown() {
+        data.ServiceTier = plan.ServiceTier
+    }
+    if config.LifecycleValue.IsNull() && !plan.LifecycleValue.IsUnknown() {
+        data.LifecycleValue = plan.LifecycleValue
+    }
+    if config.RepositoryUrl.IsNull() && !plan.RepositoryUrl.IsUnknown() {
+        data.RepositoryUrl = plan.RepositoryUrl
+    }
+    if config.RunbookUrl.IsNull() && !plan.RunbookUrl.IsUnknown() {
+        data.RunbookUrl = plan.RunbookUrl
+    }
+    if config.DefaultOnCallDutyPolicyId.IsNull() && !plan.DefaultOnCallDutyPolicyId.IsUnknown() {
+        data.DefaultOnCallDutyPolicyId = plan.DefaultOnCallDutyPolicyId
+    }
+    if config.CustomFields.IsNull() && !plan.CustomFields.IsUnknown() {
+        data.CustomFields = plan.CustomFields
     }
 }
 

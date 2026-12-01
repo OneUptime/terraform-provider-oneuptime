@@ -123,7 +123,7 @@ func (r *ThreatIntelFeedResource) schemaDefinition() schema.Schema {
                 },
             },
             "feed_type": schema.StringAttribute{
-                MarkdownDescription: "Where the indicators come from: a TAXII 2.1 collection (taxii), a list at an https address (list) or Google SecOps (google-secops).",
+                MarkdownDescription: "Where the indicators come from: a TAXII 2.1 collection (taxii), a list at an https address (list), Google SecOps (google-secops) or the decisions of a CrowdSec Local API (crowdsec).",
                 Optional: true,
                 Computed: true,
                 Default: stringdefault.StaticString("taxii"),
@@ -131,11 +131,11 @@ func (r *ThreatIntelFeedResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("taxii", "list", "google-secops"),
+                    stringvalidator.OneOf("taxii", "list", "google-secops", "crowdsec"),
                 },
             },
             "api_root_url": schema.StringAttribute{
-                MarkdownDescription: "The TAXII 2.1 API root, e.g. https://taxii.example.com/api1/. Collections are addressed beneath it.",
+                MarkdownDescription: "The TAXII 2.1 API root, e.g. https://taxii.example.com/api1/. Collections are addressed beneath it. For a CrowdSec feed: the Local API's URL, as a bouncer's api_url, e.g. http://127.0.0.1:8080.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -151,7 +151,7 @@ func (r *ThreatIntelFeedResource) schemaDefinition() schema.Schema {
                 },
             },
             "indicator_confidence": schema.NumberAttribute{
-                MarkdownDescription: "For a list feed: how sure the list is, 1 to 100, given to each of its indicators. It sets the severity of a match.",
+                MarkdownDescription: "For a list or a CrowdSec feed: how sure its source is, 1 to 100, given to each of its indicators. It sets the severity of a match.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.Number{
@@ -177,12 +177,12 @@ func (r *ThreatIntelFeedResource) schemaDefinition() schema.Schema {
                 },
             },
             "api_token": schema.StringAttribute{
-                MarkdownDescription: "Bearer token for token-authenticated collections. Encrypted at rest and never returned by the API. Leave empty for anonymous or basic-auth collections.",
+                MarkdownDescription: "Bearer token for token-authenticated collections, or a CrowdSec feed's bouncer API key. Encrypted at rest and never returned by the API. Leave empty for anonymous or basic-auth collections.",
                 Optional: true,
                 Sensitive: true,
             },
             "basic_auth_username": schema.StringAttribute{
-                MarkdownDescription: "Username for basic-auth collections. Leave empty for anonymous or token-authenticated collections.",
+                MarkdownDescription: "Username for a basic-auth collection, or a list behind a sign-in. Leave empty for anonymous or token-authenticated feeds.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -190,7 +190,7 @@ func (r *ThreatIntelFeedResource) schemaDefinition() schema.Schema {
                 },
             },
             "basic_auth_password": schema.StringAttribute{
-                MarkdownDescription: "Password for basic-auth collections. Encrypted at rest and never returned by the API.",
+                MarkdownDescription: "Password for a basic-auth collection, or a list behind a sign-in. Encrypted at rest and never returned by the API.",
                 Optional: true,
                 Sensitive: true,
             },

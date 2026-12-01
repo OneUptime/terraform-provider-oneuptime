@@ -26,16 +26,23 @@ resource "oneuptime_service" "example" {
 
 ### Optional
 
+- `custom_fields` (String) Custom fields on this service. A JSON value: write it with `jsonencode()`.
+- `default_on_call_duty_policy_id` (String) ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.
 - `description` (String) Friendly description that will help you remember.
 - `is_archived` (Boolean) Is this service archived? Archived services are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `lifecycle_value` (String) Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life). Allowed values: `Experimental`, `Production`, `Deprecated`, `End of Life`.
 - `metric_cardinality_budget` (Number) Max number of distinct metric series this service may emit per metric. When exceeded, the highest-cardinality attribute is auto-bucketed. Null inherits the project default.
 - `metric_downsampling_retention_days` (String) Per-tier retention override (raw, 1m, 5m, 1h, 1d) in days. Null fields inherit the project default. A JSON value: write it with `jsonencode()`.
+- `repository_url` (String) Link to the source code repository for this service.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this service. Leave blank to use the project-wide default.
+- `runbook_url` (String) Link to the primary operational runbook for this service.
 - `service_color` (String) Color for this service.
 - `service_language` (String) Language in which this service is written. Allowed values: `NodeJS`, `React`, `Python`, `Ruby`, `Go`, `Java`, `PHP`, `C#`, `C++`, `Rust`, `Swift`, `Kotlin`, `TypeScript`, `JavaScript`, `Shell`, `Markdown`, `Other`.
+- `service_tier` (String) Business criticality tier of this service. Allowed values: `Tier 1 (Critical)`, `Tier 2 (High)`, `Tier 3 (Standard)`, `Tier 4 (Low)`.
 - `tech_stack` (String) Tech stack used in the service. This will help other developers understand the service better. A JSON value: write it with `jsonencode()`.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this service (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the service default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
+- `telemetry_service_name` (String) The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.
 
 ### Read-Only
 

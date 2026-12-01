@@ -36,6 +36,7 @@ data "oneuptime_service" "by_id" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
+- `default_on_call_duty_policy_id` (String) ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.
 - `deployment_environment` (String) Last-seen value of the deployment.environment.name (or deployment.environment) OpenTelemetry resource attribute, e.g. production, staging.
 - `description` (String) Friendly description that will help you remember.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
@@ -43,21 +44,27 @@ data "oneuptime_service" "by_id" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
+- `lifecycle_value` (String) Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).
 - `metric_cardinality_budget` (Number) Max number of distinct metric series this service may emit per metric. When exceeded, the highest-cardinality attribute is auto-bucketed. Null inherits the project default.
 - `name` (String) Any friendly name of this object.
+- `repository_url` (String) Link to the source code repository for this service.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this service. Leave blank to use the project-wide default.
+- `runbook_url` (String) Link to the primary operational runbook for this service.
 - `runtime_name` (String) Last-seen value of the process.runtime.name OpenTelemetry resource attribute, e.g. nodejs, go, OpenJDK Runtime Environment.
 - `runtime_version` (String) Last-seen value of the process.runtime.version OpenTelemetry resource attribute.
 - `service_language` (String) Language in which this service is written.
 - `service_namespace` (String) Last-seen value of the service.namespace OpenTelemetry resource attribute.
+- `service_tier` (String) Business criticality tier of this service.
 - `service_version` (String) Last-seen value of the service.version OpenTelemetry resource attribute.
 - `slug` (String) Friendly globally unique name for your object.
 - `telemetry_sdk_language` (String) Last-seen value of the telemetry.sdk.language OpenTelemetry resource attribute, e.g. java, dotnet, nodejs, python, go. Drives technology-specific golden metrics on the service overview.
+- `telemetry_service_name` (String) The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.
 
 ### Read-Only
 
 - `archived_at` (String) When was this service archived?
 - `created_at` (String) Date and Time when the object was created.
+- `custom_fields` (String) Custom fields on this service. A JSON value: read it with `jsondecode()`.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_seen_at` (String) When telemetry was last received for this service.

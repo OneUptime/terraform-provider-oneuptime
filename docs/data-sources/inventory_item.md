@@ -43,6 +43,9 @@ data "oneuptime_inventory_item" "by_id" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
+- `placement_cluster` (String) The cluster the item is in, read from its attributes: a VMware VM's or ESXi host's cluster, a Proxmox node's or guest's, or a Kubernetes namespace's, node's, pod's or deployment's.
+- `placement_datacenter` (String) The vSphere datacenter the item is in, read from its attributes: a VMware VM's, ESXi host's, cluster's or datastore's.
+- `placement_host` (String) The host the item runs on, read from its attributes: a VMware VM's ESXi host, or an OpenStack instance's hypervisor.
 - `resource_id` (String) Polymorphic pointer id to the rich typed row named by resourceType, if any.
 - `resource_type` (String) Polymorphic pointer type to a rich typed row, if one exists (Service / Host / DockerHost / KubernetesCluster).
 - `security_patch_status` (String) An Android device's security patch: up to date when its patch level is 90 days old or newer, out of date when older.

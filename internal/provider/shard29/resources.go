@@ -16,9 +16,9 @@ func init() {
         {Order: 150, New: NewAlertOnCallRuleOwningTeamResource},
         {Order: 178, New: NewScheduledMaintenanceLabelRuleResource},
         {Order: 212, New: NewDockerHostLabelRuleResource},
-        {Order: 248, New: NewStatusPageAnnouncementTemplateResource},
-        {Order: 265, New: NewWorkflowUserOwnerResource},
-        {Order: 389, New: NewPacketCaptureResource},
-        {Order: 468, New: NewQueueLabelRuleResource},
+        {Order: 249, New: NewStatusPageAnnouncementTemplateResource},
+        {Order: 266, New: NewWorkflowUserOwnerResource},
+        {Order: 391, New: NewPacketCaptureResource},
+        {Order: 470, New: NewQueueLabelRuleResource},
     }, nil)
 }

@@ -556,7 +556,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Weekly",
+          "restrictionType": "Weekly",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": [
             {
@@ -594,7 +594,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Daily",
+          "restrictionType": "Daily",
           "dayRestrictionTimes": {
             "startTime": {
               "_type": "DateTime",
@@ -628,7 +628,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Weekly",
+          "restrictionType": "Weekly",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": [
             {
@@ -654,7 +654,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Weekly",
+          "restrictionType": "Weekly",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": [
             {
@@ -680,7 +680,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Weekly",
+          "restrictionType": "Weekly",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": [
             {
@@ -706,7 +706,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "Weekly",
+          "restrictionType": "Weekly",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": []
         }
@@ -719,7 +719,7 @@
       "stored": {
         "_type": "RestrictionTimes",
         "value": {
-          "restictionType": "None",
+          "restrictionType": "None",
           "dayRestrictionTimes": null,
           "weeklyRestrictionTimes": []
         }
@@ -800,6 +800,259 @@
         }
       },
       "readBack": null
+    },
+    {
+      "name": "weekdays kept under the older spelling alone, as servers before 18.0.0 kept them",
+      "timezone": "UTC",
+      "stored": {
+        "_type": "RestrictionTimes",
+        "value": {
+          "restictionType": "Weekly",
+          "dayRestrictionTimes": null,
+          "weeklyRestrictionTimes": [
+            {
+              "startDay": "Monday",
+              "endDay": "Monday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Tuesday",
+              "endDay": "Tuesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Wednesday",
+              "endDay": "Wednesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Thursday",
+              "endDay": "Thursday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Friday",
+              "endDay": "Friday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T16:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "readBack": {
+        "days": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "from": "08:00",
+        "to": "16:00"
+      }
+    },
+    {
+      "name": "weekdays kept under its name alone, as the dashboard keeps them once answers leave the older spelling out",
+      "timezone": "UTC",
+      "stored": {
+        "_type": "RestrictionTimes",
+        "value": {
+          "restrictionType": "Weekly",
+          "dayRestrictionTimes": null,
+          "weeklyRestrictionTimes": [
+            {
+              "startDay": "Monday",
+              "endDay": "Monday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Tuesday",
+              "endDay": "Tuesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Wednesday",
+              "endDay": "Wednesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Thursday",
+              "endDay": "Thursday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Friday",
+              "endDay": "Friday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T16:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "readBack": {
+        "days": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "from": "08:00",
+        "to": "16:00"
+      }
+    },
+    {
+      "name": "weekdays kept under both spellings, as the provider sends them",
+      "timezone": "UTC",
+      "stored": {
+        "_type": "RestrictionTimes",
+        "value": {
+          "restrictionType": "Weekly",
+          "restictionType": "Weekly",
+          "dayRestrictionTimes": null,
+          "weeklyRestrictionTimes": [
+            {
+              "startDay": "Monday",
+              "endDay": "Monday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-12T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Tuesday",
+              "endDay": "Tuesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-13T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Wednesday",
+              "endDay": "Wednesday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-14T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Thursday",
+              "endDay": "Thursday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-15T16:00:00.000Z"
+              }
+            },
+            {
+              "startDay": "Friday",
+              "endDay": "Friday",
+              "startTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T08:00:00.000Z"
+              },
+              "endTime": {
+                "_type": "DateTime",
+                "value": "2026-01-16T16:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "readBack": {
+        "days": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "from": "08:00",
+        "to": "16:00"
+      }
     }
   ]
 }

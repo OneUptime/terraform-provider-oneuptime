@@ -40,6 +40,7 @@ resource "oneuptime_status_page" "example" {
 - `default_bar_color` (String) Default color of the bar on the overview page.
 - `default_language` (String) Default language that the status page is shown in when a visitor arrives for the first time. Defaults to `en`.
 - `description` (String) Friendly description that will help you remember.
+- `downtime_monitor_statuses` (Set of String) List of monitors statuses that are considered as "down" for this status page. IDs of `oneuptime_monitor_status` resources.
 - `embedded_overall_status_token` (String, Sensitive) Security token required to access the embedded overall status badge. This token must be provided in the URL.
 - `enable_custom_subscriber_email_notification_footer_text` (Boolean) Enable custom footer text in subscriber email notifications. Defaults to `false`.
 - `enable_email_subscribers` (Boolean) Can email subscribers subscribe to this Status Page? Defaults to `true`.
@@ -107,7 +108,6 @@ resource "oneuptime_status_page" "example" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
-- `downtime_monitor_statuses` (Set of String) List of monitors statuses that are considered as "down" for this status page. IDs of `oneuptime_monitor_status` resources.
 - `id` (String) Unique identifier for the resource.
 - `is_owner_notified_of_resource_creation` (Boolean) Are owners notified of when this resource is created?
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

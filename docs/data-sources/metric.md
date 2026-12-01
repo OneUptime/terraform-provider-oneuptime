@@ -43,6 +43,7 @@ data "oneuptime_metric" "by_id" {
 - `max` (Number) Max.
 - `metric_point_type` (String) Metric Point Type.
 - `min` (Number) Min.
+- `monitor_step_id` (String) Monitor Step ID.
 - `name` (String) Name.
 - `negative_bucket_counts` (String) Negative Bucket Counts.
 - `negative_offset` (Number) Negative Bucket Offset.

@@ -50,6 +50,7 @@ type FormResourceModel struct {
     Templates JSONSubsetValue `tfsdk:"templates"`
     TargetSettings JSONSubsetValue `tfsdk:"target_settings"`
     SuccessMessage types.String `tfsdk:"success_message"`
+    EnableFollowUps types.Bool `tfsdk:"enable_follow_ups"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
     RequireSignIn types.Bool `tfsdk:"require_sign_in"`
     RequireSsoForLogin types.Bool `tfsdk:"require_sso_for_login"`
@@ -117,7 +118,7 @@ func (r *FormResource) schemaDefinition() schema.Schema {
                 },
             },
             "target_type": schema.StringAttribute{
-                MarkdownDescription: "What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). A form that creates alerts takes permission to create alerts to set up.",
+                MarkdownDescription: "What each submission creates: Incident, Alert, or ScheduledMaintenance (a maintenance event). Setting up a form also takes permission to create the kind of record it creates.",
                 Optional: true,
                 Computed: true,
                 Default: stringdefault.StaticString("Incident"),
@@ -173,6 +174,15 @@ func (r *FormResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "enable_follow_ups": schema.BoolAttribute{
+                MarkdownDescription: "Whether the people who submit the form can follow what they sent: they are emailed a private link to it, can read its state and write to your team there, and can add others; your team replies from the record's page.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
                 },
             },
             "ip_whitelist": schema.StringAttribute{
@@ -376,6 +386,9 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
     if !data.SuccessMessage.IsNull() && !data.SuccessMessage.IsUnknown() {
         requestDataMap["successMessage"] = data.SuccessMessage.ValueString()
     }
+    if !data.EnableFollowUps.IsNull() && !data.EnableFollowUps.IsUnknown() {
+        requestDataMap["enableFollowUps"] = data.EnableFollowUps.ValueBool()
+    }
     if !data.IpWhitelist.IsNull() && !data.IpWhitelist.IsUnknown() {
         requestDataMap["ipWhitelist"] = data.IpWhitelist.ValueString()
     }
@@ -455,6 +468,7 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
         "templates": true,
         "targetSettings": true,
         "successMessage": true,
+        "enableFollowUps": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -824,6 +838,9 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
         data.SuccessMessage = types.StringValue(val)
     } else {
         data.SuccessMessage = types.StringNull()
+    }
+    if val, ok := dataMap["enableFollowUps"].(bool); ok {
+        data.EnableFollowUps = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1390,6 +1407,7 @@ func (r *FormResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "templates": true,
         "targetSettings": true,
         "successMessage": true,
+        "enableFollowUps": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -1760,6 +1778,9 @@ func (r *FormResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         data.SuccessMessage = types.StringValue(val)
     } else {
         data.SuccessMessage = types.StringNull()
+    }
+    if val, ok := dataMap["enableFollowUps"].(bool); ok {
+        data.EnableFollowUps = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2376,6 +2397,9 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
     if !data.SuccessMessage.IsUnknown() && !state.SuccessMessage.IsUnknown() && !data.SuccessMessage.Equal(state.SuccessMessage) {
         requestDataMap["successMessage"] = data.SuccessMessage.ValueString()
     }
+    if !data.EnableFollowUps.IsUnknown() && !state.EnableFollowUps.IsUnknown() && !data.EnableFollowUps.Equal(state.EnableFollowUps) {
+        requestDataMap["enableFollowUps"] = data.EnableFollowUps.ValueBool()
+    }
     if !data.IpWhitelist.IsUnknown() && !state.IpWhitelist.IsUnknown() && !data.IpWhitelist.Equal(state.IpWhitelist) {
         requestDataMap["ipWhitelist"] = data.IpWhitelist.ValueString()
     }
@@ -2429,6 +2453,7 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "templates": true,
         "targetSettings": true,
         "successMessage": true,
+        "enableFollowUps": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -2793,6 +2818,9 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
         data.SuccessMessage = types.StringValue(val)
     } else {
         data.SuccessMessage = types.StringNull()
+    }
+    if val, ok := dataMap["enableFollowUps"].(bool); ok {
+        data.EnableFollowUps = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3400,6 +3428,9 @@ func (r *FormResource) keepPlannedValues(data *FormResourceModel, plan *FormReso
     }
     if config.SuccessMessage.IsNull() && !plan.SuccessMessage.IsUnknown() {
         data.SuccessMessage = plan.SuccessMessage
+    }
+    if config.EnableFollowUps.IsNull() && !plan.EnableFollowUps.IsUnknown() {
+        data.EnableFollowUps = plan.EnableFollowUps
     }
     if config.IpWhitelist.IsNull() && !plan.IpWhitelist.IsUnknown() {
         data.IpWhitelist = plan.IpWhitelist

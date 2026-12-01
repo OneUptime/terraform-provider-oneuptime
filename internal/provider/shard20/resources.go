@@ -22,8 +22,8 @@ func init() {
         {Order: 171, New: NewIncidentOnCallRuleResource},
         {Order: 189, New: NewServiceLevelObjectiveResource},
         {Order: 209, New: NewServiceOwnerRuleResource},
-        {Order: 291, New: NewScheduledMaintenanceTemplateTeamOwnerResource},
-        {Order: 310, New: NewOnCallScheduleLabelRuleResource},
-        {Order: 413, New: NewDockerSwarmClusterTeamOwnerResource},
+        {Order: 292, New: NewScheduledMaintenanceTemplateTeamOwnerResource},
+        {Order: 311, New: NewOnCallScheduleLabelRuleResource},
+        {Order: 415, New: NewDockerSwarmClusterTeamOwnerResource},
     }, nil)
 }
