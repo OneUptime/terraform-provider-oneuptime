@@ -91,6 +91,7 @@ type StatusPageDataSourceModel struct {
     HidePoweredByOneUptimeBranding types.Bool `tfsdk:"hide_powered_by_one_uptime_branding"`
     DefaultBarColor types.String `tfsdk:"default_bar_color"`
     Theme types.String `tfsdk:"theme"`
+    VisualTheme types.String `tfsdk:"visual_theme"`
     DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     SubscriberTimezones types.String `tfsdk:"subscriber_timezones"`
     IsReportEnabled types.Bool `tfsdk:"is_report_enabled"`
@@ -439,6 +440,11 @@ func (d *StatusPageDataSource) Schema(ctx context.Context, req datasource.Schema
             },
             "theme": schema.StringAttribute{
                 MarkdownDescription: "How the status page looks to visitors: Light, Dark, or System (light or dark, as each visitor's device is set). A status page created without a theme starts with System.",
+                Optional: true,
+                Computed: true,
+            },
+            "visual_theme": schema.StringAttribute{
+                MarkdownDescription: "The visual design theme of the public status page: Modern, Bold, Minimal, or Compact.",
                 Optional: true,
                 Computed: true,
             },
@@ -824,6 +830,10 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         filters["theme"] = data.Theme.ValueString()
         filterNames = append(filterNames, "theme = "+fmt.Sprintf("%q", data.Theme.ValueString()))
     }
+    if !data.VisualTheme.IsNull() && !data.VisualTheme.IsUnknown() {
+        filters["visualTheme"] = data.VisualTheme.ValueString()
+        filterNames = append(filterNames, "visual_theme = "+fmt.Sprintf("%q", data.VisualTheme.ValueString()))
+    }
     if !data.IsReportEnabled.IsNull() && !data.IsReportEnabled.IsUnknown() {
         filters["isReportEnabled"] = data.IsReportEnabled.ValueBool()
         filterNames = append(filterNames, "is_report_enabled = "+fmt.Sprintf("%t", data.IsReportEnabled.ValueBool()))
@@ -986,6 +996,7 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "visualTheme": true,
         "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
@@ -2090,6 +2101,30 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.Theme = types.StringValue(val)
     } else {
         data.Theme = types.StringNull()
+    }
+    if obj, ok := item["visualTheme"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.VisualTheme = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if arr, ok := item["visualTheme"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if val, ok := item["visualTheme"].(string); ok {
+        data.VisualTheme = types.StringValue(val)
+    } else {
+        data.VisualTheme = types.StringNull()
     }
     if val, ok := item["downtimeMonitorStatuses"].([]interface{}); ok {
         var setItems []attr.Value

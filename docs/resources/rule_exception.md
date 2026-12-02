@@ -30,7 +30,7 @@ resource "oneuptime_rule_exception" "example" {
 ### Optional
 
 - `ends_at` (String) For a Time Window: when the rule sees events again. A window is at most 30 days.
-- `entity_type` (String) For an Entity: User, Host or IP Address. The rule skips every event that names it, as who acted, as who was acted on, or among its observables. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Other`.
+- `entity_type` (String) For an Entity: User, Host or IP Address. The rule skips every event that names it, as who acted, as who was acted on, or among its observables. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Container`, `Other`.
 - `expires_at` (String) For an Entity or a Value: when the rule sees it again. Empty: until someone deletes the exception.
 - `field_name` (String) For a Value: the event field to match, named as in a Sigma rule - principalUser, processName, an attribute key such as http.user_agent.
 - `starts_at` (String) For a Time Window: the first moment the rule skips.

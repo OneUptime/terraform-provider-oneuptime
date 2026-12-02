@@ -16,6 +16,7 @@ import (
     "net/url"
     "strings"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/numberdefault"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -57,6 +58,8 @@ type StatusPageGroupResourceModel struct {
     ColumnAxisLabel types.String `tfsdk:"column_axis_label"`
     RowAxisValues types.String `tfsdk:"row_axis_values"`
     ColumnAxisValues types.String `tfsdk:"column_axis_values"`
+    StatusAggregation types.String `tfsdk:"status_aggregation"`
+    OfflineThresholdPercent types.Number `tfsdk:"offline_threshold_percent"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
@@ -214,6 +217,28 @@ func (r *StatusPageGroupResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "status_aggregation": schema.StringAttribute{
+                MarkdownDescription: "How this group rolls up the statuses of its resources and sub-groups. 'Worst Status' (default) uses the worst status; 'Partial Outage' shows Degraded when some are offline and Offline only when all are offline; 'Threshold' shows Offline once at least offlineThresholdPercent are offline; 'Best Status' uses the healthiest status.",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("Worst Status"),
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Worst Status", "Partial Outage", "Threshold", "Best Status"),
+                },
+            },
+            "offline_threshold_percent": schema.NumberAttribute{
+                MarkdownDescription: "Percentage of monitored resources or sub-groups (1 to 100) that must be offline for this group to show Offline when Status Aggregation is 'Threshold'.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(50)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
                 },
             },
             "created_at": schema.StringAttribute{
@@ -386,6 +411,12 @@ func (r *StatusPageGroupResource) Create(ctx context.Context, req resource.Creat
     if !data.ColumnAxisValues.IsNull() && !data.ColumnAxisValues.IsUnknown() {
         requestDataMap["columnAxisValues"] = data.ColumnAxisValues.ValueString()
     }
+    if !data.StatusAggregation.IsNull() && !data.StatusAggregation.IsUnknown() {
+        requestDataMap["statusAggregation"] = data.StatusAggregation.ValueString()
+    }
+    if !data.OfflineThresholdPercent.IsNull() && !data.OfflineThresholdPercent.IsUnknown() {
+        requestDataMap["offlineThresholdPercent"] = r.bigFloatToFloat64(data.OfflineThresholdPercent.ValueBigFloat())
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/status-page-group", statusPageGroupRequest)
@@ -453,6 +484,8 @@ func (r *StatusPageGroupResource) Create(ctx context.Context, req resource.Creat
         "columnAxisLabel": true,
         "rowAxisValues": true,
         "columnAxisValues": true,
+        "statusAggregation": true,
+        "offlineThresholdPercent": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -956,6 +989,51 @@ func (r *StatusPageGroupResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.ColumnAxisValues = types.StringNull()
     }
+    if obj, ok := dataMap["statusAggregation"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusAggregation"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusAggregation"].(string); ok {
+        data.StatusAggregation = types.StringValue(val)
+    } else {
+        data.StatusAggregation = types.StringNull()
+    }
+    data.OfflineThresholdPercent = NumberFromAPI(data.OfflineThresholdPercent, dataMap["offlineThresholdPercent"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1343,6 +1421,8 @@ func (r *StatusPageGroupResource) Read(ctx context.Context, req resource.ReadReq
         "columnAxisLabel": true,
         "rowAxisValues": true,
         "columnAxisValues": true,
+        "statusAggregation": true,
+        "offlineThresholdPercent": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -1847,6 +1927,51 @@ func (r *StatusPageGroupResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.ColumnAxisValues = types.StringNull()
     }
+    if obj, ok := dataMap["statusAggregation"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusAggregation"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusAggregation"].(string); ok {
+        data.StatusAggregation = types.StringValue(val)
+    } else {
+        data.StatusAggregation = types.StringNull()
+    }
+    data.OfflineThresholdPercent = NumberFromAPI(data.OfflineThresholdPercent, dataMap["offlineThresholdPercent"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2273,6 +2398,12 @@ func (r *StatusPageGroupResource) Update(ctx context.Context, req resource.Updat
     if !data.ColumnAxisValues.IsUnknown() && !state.ColumnAxisValues.IsUnknown() && !data.ColumnAxisValues.Equal(state.ColumnAxisValues) {
         requestDataMap["columnAxisValues"] = data.ColumnAxisValues.ValueString()
     }
+    if !data.StatusAggregation.IsUnknown() && !state.StatusAggregation.IsUnknown() && !data.StatusAggregation.Equal(state.StatusAggregation) {
+        requestDataMap["statusAggregation"] = data.StatusAggregation.ValueString()
+    }
+    if !data.OfflineThresholdPercent.IsUnknown() && !state.OfflineThresholdPercent.IsUnknown() && !data.OfflineThresholdPercent.Equal(state.OfflineThresholdPercent) {
+        requestDataMap["offlineThresholdPercent"] = r.bigFloatToFloat64(data.OfflineThresholdPercent.ValueBigFloat())
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -2314,6 +2445,8 @@ func (r *StatusPageGroupResource) Update(ctx context.Context, req resource.Updat
         "columnAxisLabel": true,
         "rowAxisValues": true,
         "columnAxisValues": true,
+        "statusAggregation": true,
+        "offlineThresholdPercent": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -2812,6 +2945,51 @@ func (r *StatusPageGroupResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.ColumnAxisValues = types.StringNull()
     }
+    if obj, ok := dataMap["statusAggregation"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusAggregation = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusAggregation"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusAggregation"].(string); ok {
+        data.StatusAggregation = types.StringValue(val)
+    } else {
+        data.StatusAggregation = types.StringNull()
+    }
+    data.OfflineThresholdPercent = NumberFromAPI(data.OfflineThresholdPercent, dataMap["offlineThresholdPercent"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -3245,6 +3423,12 @@ func (r *StatusPageGroupResource) keepPlannedValues(data *StatusPageGroupResourc
     }
     if config.ColumnAxisValues.IsNull() && !plan.ColumnAxisValues.IsUnknown() {
         data.ColumnAxisValues = plan.ColumnAxisValues
+    }
+    if config.StatusAggregation.IsNull() && !plan.StatusAggregation.IsUnknown() {
+        data.StatusAggregation = plan.StatusAggregation
+    }
+    if config.OfflineThresholdPercent.IsNull() && !plan.OfflineThresholdPercent.IsUnknown() {
+        data.OfflineThresholdPercent = plan.OfflineThresholdPercent
     }
 }
 

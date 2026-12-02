@@ -23,7 +23,7 @@ resource "oneuptime_protected_entity" "example" {
 
 ### Required
 
-- `entity_type` (String) User, Host or IP Address: what the value names. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Other`.
+- `entity_type` (String) User, Host or IP Address: what the value names. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Container`, `Other`.
 - `value` (String) The user's sign-in name or the host's name, matched whatever the case. * stands for any run of characters: svc-* protects every service account. For an IP Address, an IPv4 or IPv6 address or a range such as 203.0.113.0/24, which protects every address inside it.
 
 ### Optional

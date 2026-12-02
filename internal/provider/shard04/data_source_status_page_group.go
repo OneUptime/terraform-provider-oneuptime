@@ -53,6 +53,8 @@ type StatusPageGroupDataSourceModel struct {
     ColumnAxisLabel types.String `tfsdk:"column_axis_label"`
     RowAxisValues types.String `tfsdk:"row_axis_values"`
     ColumnAxisValues types.String `tfsdk:"column_axis_values"`
+    StatusAggregation types.String `tfsdk:"status_aggregation"`
+    OfflineThresholdPercent types.Number `tfsdk:"offline_threshold_percent"`
 }
 
 func (d *StatusPageGroupDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -194,6 +196,16 @@ func (d *StatusPageGroupDataSource) Schema(ctx context.Context, req datasource.S
                 Optional: true,
                 Computed: true,
             },
+            "status_aggregation": schema.StringAttribute{
+                MarkdownDescription: "How this group rolls up the statuses of its resources and sub-groups. 'Worst Status' (default) uses the worst status; 'Partial Outage' shows Degraded when some are offline and Offline only when all are offline; 'Threshold' shows Offline once at least offlineThresholdPercent are offline; 'Best Status' uses the healthiest status.",
+                Optional: true,
+                Computed: true,
+            },
+            "offline_threshold_percent": schema.NumberAttribute{
+                MarkdownDescription: "Percentage of monitored resources or sub-groups (1 to 100) that must be offline for this group to show Offline when Status Aggregation is 'Threshold'.",
+                Optional: true,
+                Computed: true,
+            },
         },
     }
 }
@@ -317,6 +329,14 @@ func (d *StatusPageGroupDataSource) Read(ctx context.Context, req datasource.Rea
         filters["columnAxisValues"] = data.ColumnAxisValues.ValueString()
         filterNames = append(filterNames, "column_axis_values = "+fmt.Sprintf("%q", data.ColumnAxisValues.ValueString()))
     }
+    if !data.StatusAggregation.IsNull() && !data.StatusAggregation.IsUnknown() {
+        filters["statusAggregation"] = data.StatusAggregation.ValueString()
+        filterNames = append(filterNames, "status_aggregation = "+fmt.Sprintf("%q", data.StatusAggregation.ValueString()))
+    }
+    if !data.OfflineThresholdPercent.IsNull() && !data.OfflineThresholdPercent.IsUnknown() {
+        filters["offlineThresholdPercent"] = LookupNumber(data.OfflineThresholdPercent)
+        filterNames = append(filterNames, "offline_threshold_percent = "+data.OfflineThresholdPercent.ValueBigFloat().String())
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -359,6 +379,8 @@ func (d *StatusPageGroupDataSource) Read(ctx context.Context, req datasource.Rea
         "columnAxisLabel": true,
         "rowAxisValues": true,
         "columnAxisValues": true,
+        "statusAggregation": true,
+        "offlineThresholdPercent": true,
         "_id": true,
     }
 
@@ -964,6 +986,31 @@ func (d *StatusPageGroupDataSource) Read(ctx context.Context, req datasource.Rea
     } else {
         data.ColumnAxisValues = types.StringNull()
     }
+    if obj, ok := item["statusAggregation"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusAggregation = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusAggregation = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if arr, ok := item["statusAggregation"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusAggregation = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusAggregation = types.StringNull()
+        }
+    } else if val, ok := item["statusAggregation"].(string); ok {
+        data.StatusAggregation = types.StringValue(val)
+    } else {
+        data.StatusAggregation = types.StringNull()
+    }
+    data.OfflineThresholdPercent = NumberFromAPI(data.OfflineThresholdPercent, item["offlineThresholdPercent"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

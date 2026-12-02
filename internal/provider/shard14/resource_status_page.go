@@ -94,6 +94,7 @@ type StatusPageResourceModel struct {
     HidePoweredByOneUptimeBranding types.Bool `tfsdk:"hide_powered_by_one_uptime_branding"`
     DefaultBarColor JSONSubsetValue `tfsdk:"default_bar_color"`
     Theme types.String `tfsdk:"theme"`
+    VisualTheme types.String `tfsdk:"visual_theme"`
     DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
     SubscriberTimezones JSONSubsetValue `tfsdk:"subscriber_timezones"`
     IsReportEnabled types.Bool `tfsdk:"is_report_enabled"`
@@ -582,6 +583,18 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                 },
                 Validators: []validator.String{
                     stringvalidator.OneOf("Light", "Dark", "System"),
+                },
+            },
+            "visual_theme": schema.StringAttribute{
+                MarkdownDescription: "The visual design theme of the public status page: Modern, Bold, Minimal, or Compact.",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("Modern"),
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Modern", "Bold", "Minimal", "Compact"),
                 },
             },
             "downtime_monitor_statuses": schema.SetAttribute{
@@ -1141,6 +1154,9 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if !data.Theme.IsNull() && !data.Theme.IsUnknown() {
         requestDataMap["theme"] = data.Theme.ValueString()
     }
+    if !data.VisualTheme.IsNull() && !data.VisualTheme.IsUnknown() {
+        requestDataMap["visualTheme"] = data.VisualTheme.ValueString()
+    }
     if !data.DowntimeMonitorStatuses.IsNull() && !data.DowntimeMonitorStatuses.IsUnknown() {
         requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
     }
@@ -1322,6 +1338,7 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "visualTheme": true,
         "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
@@ -2511,6 +2528,50 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     } else {
         data.Theme = types.StringNull()
     }
+    if obj, ok := dataMap["visualTheme"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.VisualTheme = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if arr, ok := dataMap["visualTheme"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if val, ok := dataMap["visualTheme"].(string); ok {
+        data.VisualTheme = types.StringValue(val)
+    } else {
+        data.VisualTheme = types.StringNull()
+    }
     if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -3530,6 +3591,7 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "visualTheme": true,
         "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
@@ -4720,6 +4782,50 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     } else {
         data.Theme = types.StringNull()
     }
+    if obj, ok := dataMap["visualTheme"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.VisualTheme = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if arr, ok := dataMap["visualTheme"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if val, ok := dataMap["visualTheme"].(string); ok {
+        data.VisualTheme = types.StringValue(val)
+    } else {
+        data.VisualTheme = types.StringNull()
+    }
     if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -5866,6 +5972,9 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if !data.Theme.IsUnknown() && !state.Theme.IsUnknown() && !data.Theme.Equal(state.Theme) {
         requestDataMap["theme"] = data.Theme.ValueString()
     }
+    if !data.VisualTheme.IsUnknown() && !state.VisualTheme.IsUnknown() && !data.VisualTheme.Equal(state.VisualTheme) {
+        requestDataMap["visualTheme"] = data.VisualTheme.ValueString()
+    }
     if !data.DowntimeMonitorStatuses.IsUnknown() && !state.DowntimeMonitorStatuses.IsUnknown() && !data.DowntimeMonitorStatuses.Equal(state.DowntimeMonitorStatuses) {
         requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
     }
@@ -6037,6 +6146,7 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "hidePoweredByOneUptimeBranding": true,
         "defaultBarColor": true,
         "theme": true,
+        "visualTheme": true,
         "downtimeMonitorStatuses": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
@@ -7221,6 +7331,50 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     } else {
         data.Theme = types.StringNull()
     }
+    if obj, ok := dataMap["visualTheme"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.VisualTheme = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.VisualTheme = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.VisualTheme = types.StringValue(string(jsonBytes))
+            } else {
+                data.VisualTheme = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if arr, ok := dataMap["visualTheme"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.VisualTheme = types.StringValue(string(jsonBytes))
+        } else {
+            data.VisualTheme = types.StringNull()
+        }
+    } else if val, ok := dataMap["visualTheme"].(string); ok {
+        data.VisualTheme = types.StringValue(val)
+    } else {
+        data.VisualTheme = types.StringNull()
+    }
     if val, ok := dataMap["downtimeMonitorStatuses"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -8367,6 +8521,9 @@ func (r *StatusPageResource) keepPlannedValues(data *StatusPageResourceModel, pl
     }
     if config.Theme.IsNull() && !plan.Theme.IsUnknown() {
         data.Theme = plan.Theme
+    }
+    if config.VisualTheme.IsNull() && !plan.VisualTheme.IsUnknown() {
+        data.VisualTheme = plan.VisualTheme
     }
     if config.DowntimeMonitorStatuses.IsNull() && !plan.DowntimeMonitorStatuses.IsUnknown() {
         data.DowntimeMonitorStatuses = plan.DowntimeMonitorStatuses

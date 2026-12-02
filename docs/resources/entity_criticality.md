@@ -29,7 +29,7 @@ resource "oneuptime_entity_criticality" "example" {
 ### Optional
 
 - `description` (String) Why it matters this much, for whoever reads the list later.
-- `entity_type` (String) User, Host, IP Address or Data Store: the kind of entity it is for. Empty is any kind. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Other`.
+- `entity_type` (String) User, Host, IP Address or Data Store: the kind of entity it is for. Empty is any kind. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Container`, `Other`.
 
 ### Read-Only
 

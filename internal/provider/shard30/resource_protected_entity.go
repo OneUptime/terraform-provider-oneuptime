@@ -84,7 +84,7 @@ func (r *ProtectedEntityResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "User, Host or IP Address: what the value names.",
                 Required: true,
                 Validators: []validator.String{
-                    stringvalidator.OneOf("User", "Host", "IP Address", "Domain", "URL", "File Hash", "Process", "Data Store", "Other"),
+                    stringvalidator.OneOf("User", "Host", "IP Address", "Domain", "URL", "File Hash", "Process", "Data Store", "Container", "Other"),
                 },
             },
             "value": schema.StringAttribute{

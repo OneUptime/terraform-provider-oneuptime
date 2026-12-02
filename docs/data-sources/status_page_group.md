@@ -40,6 +40,7 @@ data "oneuptime_status_page_group" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Name of the Group.
+- `offline_threshold_percent` (Number) Percentage of monitored resources or sub-groups (1 to 100) that must be offline for this group to show Offline when Status Aggregation is 'Threshold'.
 - `order` (Number) This group's place on its status page, lowest first. Groups that share a place are shown in the order of their IDs. Setting it places this group and moves no other, so a configuration that numbers every group ends up exactly as written. Left out when you create a group, it goes after the page's last group.
 - `parent_status_page_group_id` (String) ID of the Status Page Group this group is nested under. Empty for top level groups. The ID of a `oneuptime_status_page_group`.
 - `row_axis_label` (String) Label shown above the row axis when the group is rendered as a grid (e.g. 'Service', 'Tenant'). Free-form so you can use any dimension you like.
@@ -47,6 +48,7 @@ data "oneuptime_status_page_group" "by_id" {
 - `show_current_status` (Boolean) Show current status like offline, operational or degraded.
 - `show_uptime_percent` (Boolean) Show uptime percent of this group for the last 90 days.
 - `slug` (String) Friendly globally unique name for your object.
+- `status_aggregation` (String) How this group rolls up the statuses of its resources and sub-groups. 'Worst Status' (default) uses the worst status; 'Partial Outage' shows Degraded when some are offline and Offline only when all are offline; 'Threshold' shows Offline once at least offlineThresholdPercent are offline; 'Best Status' uses the healthiest status.
 - `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
 - `uptime_percent_precision` (String) Precision of uptime percent of this group for the last 90 days.
 - `view_mode` (String) Layout of this group on the status page. 'List' renders resources stacked vertically (default). 'Grid' renders resources as a matrix using row and column axes.

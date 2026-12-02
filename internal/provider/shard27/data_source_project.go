@@ -128,6 +128,7 @@ type ProjectDataSourceModel struct {
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
     StartIncidentsDeclaredByHandAcknowledged types.Bool `tfsdk:"start_incidents_declared_by_hand_acknowledged"`
+    RequireOnCallPolicyWhenDeclaringIncident types.Bool `tfsdk:"require_on_call_policy_when_declaring_incident"`
     DefaultNetworkTopologyLayout types.String `tfsdk:"default_network_topology_layout"`
     DiscoveredDeviceRetentionInDays types.Number `tfsdk:"discovered_device_retention_in_days"`
     IncidentRetentionInDays types.Number `tfsdk:"incident_retention_in_days"`
@@ -173,6 +174,7 @@ type ProjectDataSourceModel struct {
     GitHubAppInstallationId types.String `tfsdk:"git_hub_app_installation_id"`
     DefaultMetricCardinalityBudget types.Number `tfsdk:"default_metric_cardinality_budget"`
     DefaultTelemetryRetentionInDays types.Number `tfsdk:"default_telemetry_retention_in_days"`
+    MaxTelemetryRetentionInDays types.Number `tfsdk:"max_telemetry_retention_in_days"`
     PublishTelemetryUsageMetrics types.Bool `tfsdk:"publish_telemetry_usage_metrics"`
     TelemetryRetentionConfig types.String `tfsdk:"telemetry_retention_config"`
     DefaultMetricDownsamplingRetentionDays types.String `tfsdk:"default_metric_downsampling_retention_days"`
@@ -184,6 +186,8 @@ type ProjectDataSourceModel struct {
     RequireApprovalForIncidentPublicNotes types.Bool `tfsdk:"require_approval_for_incident_public_notes"`
     RequireApprovalForScheduledMaintenancePublicNotes types.Bool `tfsdk:"require_approval_for_scheduled_maintenance_public_notes"`
     DisableDashboardRecording types.Bool `tfsdk:"disable_dashboard_recording"`
+    TotalDailyIngestionBudgetInGb types.Number `tfsdk:"total_daily_ingestion_budget_in_gb"`
+    TotalIngestionRateLimitInMbPerSecond types.Number `tfsdk:"total_ingestion_rate_limit_in_mb_per_second"`
     LogsDailyIngestionBudgetInGb types.Number `tfsdk:"logs_daily_ingestion_budget_in_gb"`
     TracesDailyIngestionBudgetInGb types.Number `tfsdk:"traces_daily_ingestion_budget_in_gb"`
     MetricsDailyIngestionBudgetInGb types.Number `tfsdk:"metrics_daily_ingestion_budget_in_gb"`
@@ -194,6 +198,11 @@ type ProjectDataSourceModel struct {
     MetricsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"metrics_ingestion_rate_limit_in_mb_per_second"`
     ProfilesIngestionRateLimitInMbPerSecond types.Number `tfsdk:"profiles_ingestion_rate_limit_in_mb_per_second"`
     SecurityEventsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"security_events_ingestion_rate_limit_in_mb_per_second"`
+    ProjectLogsDailyIngestionBudgetInGb types.Number `tfsdk:"project_logs_daily_ingestion_budget_in_gb"`
+    ProjectTracesDailyIngestionBudgetInGb types.Number `tfsdk:"project_traces_daily_ingestion_budget_in_gb"`
+    ProjectMetricsDailyIngestionBudgetInGb types.Number `tfsdk:"project_metrics_daily_ingestion_budget_in_gb"`
+    ProjectProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"project_profiles_daily_ingestion_budget_in_gb"`
+    ProjectSecurityEventsDailyIngestionBudgetInGb types.Number `tfsdk:"project_security_events_daily_ingestion_budget_in_gb"`
     Goals types.String `tfsdk:"goals"`
     ProductSettings types.String `tfsdk:"product_settings"`
 }
@@ -707,6 +716,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "require_on_call_policy_when_declaring_incident": schema.BoolAttribute{
+                MarkdownDescription: "Whether anyone declaring an open incident in the dashboard, Slack or Microsoft Teams must select at least one on-call policy. When enabled, open incidents declared by hand are refused unless at least one on-call policy is picked (or set by the template). Incidents that start acknowledged or resolved, and incidents created by monitors, rules, the API and workflows, are not affected. Off by default. Turning it on needs at least one active on-call policy.",
+                Optional: true,
+                Computed: true,
+            },
             "default_network_topology_layout": schema.StringAttribute{
                 MarkdownDescription: "The layout network topology maps open on: force, tiered, radial, star or parentChild. Empty: Automatic for all devices, By network layer for a site.",
                 Optional: true,
@@ -932,6 +946,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "max_telemetry_retention_in_days": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The longest this project may keep telemetry (logs, traces, metrics, profiles and security events), in days. Empty: the server-wide maximum. 0: no limit for this project.",
+                Optional: true,
+                Computed: true,
+            },
             "publish_telemetry_usage_metrics": schema.BoolAttribute{
                 MarkdownDescription: "Publish the project's telemetry usage as the metric oneuptime.telemetry.usage.bytes every 5 minutes, per signal and per service or resource, so usage can be charted and alerted on. These metrics are not counted as usage or billed.",
                 Optional: true,
@@ -985,6 +1004,16 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "total_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The most telemetry across all signals combined this project may send in a budget day, in GB, counted decompressed as it arrives; once used up telemetry is refused until the budget resets. Empty: the instance default. 0: no limit for this project.",
+                Optional: true,
+                Computed: true,
+            },
+            "total_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The fastest this project may send telemetry across all signals combined, in MB per second; faster requests are answered 429 with Retry-After. Empty: the instance default. 0: no limit for this project.",
+                Optional: true,
+                Computed: true,
+            },
             "logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
                 MarkdownDescription: "Set by the instance admin. The most logs this project may send in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. Empty: the instance default. 0: no limit for this project.",
                 Optional: true,
@@ -1032,6 +1061,31 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             },
             "security_events_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
                 MarkdownDescription: "Set by the instance admin. The fastest this project may send security events, in MB per second; faster requests are answered 429 with Retry-After. Empty: the instance default. 0: no limit for this project.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most logs this project may send in a budget day, in GB, within the project's total and admin-set logs budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_traces_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most traces this project may send in a budget day, in GB, within the project's total and admin-set traces budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_metrics_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most metrics this project may send in a budget day, in GB, within the project's total and admin-set metrics budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_profiles_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most profiles this project may send in a budget day, in GB, within the project's total and admin-set profiles budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_security_events_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most security events this project may send in a budget day, in GB, within the project's total and admin-set security events budgets. Leave empty for no limit of its own.",
                 Optional: true,
                 Computed: true,
             },
@@ -1454,6 +1508,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["startIncidentsDeclaredByHandAcknowledged"] = data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()
         filterNames = append(filterNames, "start_incidents_declared_by_hand_acknowledged = "+fmt.Sprintf("%t", data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()))
     }
+    if !data.RequireOnCallPolicyWhenDeclaringIncident.IsNull() && !data.RequireOnCallPolicyWhenDeclaringIncident.IsUnknown() {
+        filters["requireOnCallPolicyWhenDeclaringIncident"] = data.RequireOnCallPolicyWhenDeclaringIncident.ValueBool()
+        filterNames = append(filterNames, "require_on_call_policy_when_declaring_incident = "+fmt.Sprintf("%t", data.RequireOnCallPolicyWhenDeclaringIncident.ValueBool()))
+    }
     if !data.DefaultNetworkTopologyLayout.IsNull() && !data.DefaultNetworkTopologyLayout.IsUnknown() {
         filters["defaultNetworkTopologyLayout"] = data.DefaultNetworkTopologyLayout.ValueString()
         filterNames = append(filterNames, "default_network_topology_layout = "+fmt.Sprintf("%q", data.DefaultNetworkTopologyLayout.ValueString()))
@@ -1626,6 +1684,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["defaultTelemetryRetentionInDays"] = LookupNumber(data.DefaultTelemetryRetentionInDays)
         filterNames = append(filterNames, "default_telemetry_retention_in_days = "+data.DefaultTelemetryRetentionInDays.ValueBigFloat().String())
     }
+    if !data.MaxTelemetryRetentionInDays.IsNull() && !data.MaxTelemetryRetentionInDays.IsUnknown() {
+        filters["maxTelemetryRetentionInDays"] = LookupNumber(data.MaxTelemetryRetentionInDays)
+        filterNames = append(filterNames, "max_telemetry_retention_in_days = "+data.MaxTelemetryRetentionInDays.ValueBigFloat().String())
+    }
     if !data.PublishTelemetryUsageMetrics.IsNull() && !data.PublishTelemetryUsageMetrics.IsUnknown() {
         filters["publishTelemetryUsageMetrics"] = data.PublishTelemetryUsageMetrics.ValueBool()
         filterNames = append(filterNames, "publish_telemetry_usage_metrics = "+fmt.Sprintf("%t", data.PublishTelemetryUsageMetrics.ValueBool()))
@@ -1661,6 +1723,14 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     if !data.DisableDashboardRecording.IsNull() && !data.DisableDashboardRecording.IsUnknown() {
         filters["disableDashboardRecording"] = data.DisableDashboardRecording.ValueBool()
         filterNames = append(filterNames, "disable_dashboard_recording = "+fmt.Sprintf("%t", data.DisableDashboardRecording.ValueBool()))
+    }
+    if !data.TotalDailyIngestionBudgetInGb.IsNull() && !data.TotalDailyIngestionBudgetInGb.IsUnknown() {
+        filters["totalDailyIngestionBudgetInGB"] = LookupNumber(data.TotalDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "total_daily_ingestion_budget_in_gb = "+data.TotalDailyIngestionBudgetInGb.ValueBigFloat().String())
+    }
+    if !data.TotalIngestionRateLimitInMbPerSecond.IsNull() && !data.TotalIngestionRateLimitInMbPerSecond.IsUnknown() {
+        filters["totalIngestionRateLimitInMBPerSecond"] = LookupNumber(data.TotalIngestionRateLimitInMbPerSecond)
+        filterNames = append(filterNames, "total_ingestion_rate_limit_in_mb_per_second = "+data.TotalIngestionRateLimitInMbPerSecond.ValueBigFloat().String())
     }
     if !data.LogsDailyIngestionBudgetInGb.IsNull() && !data.LogsDailyIngestionBudgetInGb.IsUnknown() {
         filters["logsDailyIngestionBudgetInGB"] = LookupNumber(data.LogsDailyIngestionBudgetInGb)
@@ -1701,6 +1771,26 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     if !data.SecurityEventsIngestionRateLimitInMbPerSecond.IsNull() && !data.SecurityEventsIngestionRateLimitInMbPerSecond.IsUnknown() {
         filters["securityEventsIngestionRateLimitInMBPerSecond"] = LookupNumber(data.SecurityEventsIngestionRateLimitInMbPerSecond)
         filterNames = append(filterNames, "security_events_ingestion_rate_limit_in_mb_per_second = "+data.SecurityEventsIngestionRateLimitInMbPerSecond.ValueBigFloat().String())
+    }
+    if !data.ProjectLogsDailyIngestionBudgetInGb.IsNull() && !data.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() {
+        filters["projectLogsDailyIngestionBudgetInGB"] = LookupNumber(data.ProjectLogsDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "project_logs_daily_ingestion_budget_in_gb = "+data.ProjectLogsDailyIngestionBudgetInGb.ValueBigFloat().String())
+    }
+    if !data.ProjectTracesDailyIngestionBudgetInGb.IsNull() && !data.ProjectTracesDailyIngestionBudgetInGb.IsUnknown() {
+        filters["projectTracesDailyIngestionBudgetInGB"] = LookupNumber(data.ProjectTracesDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "project_traces_daily_ingestion_budget_in_gb = "+data.ProjectTracesDailyIngestionBudgetInGb.ValueBigFloat().String())
+    }
+    if !data.ProjectMetricsDailyIngestionBudgetInGb.IsNull() && !data.ProjectMetricsDailyIngestionBudgetInGb.IsUnknown() {
+        filters["projectMetricsDailyIngestionBudgetInGB"] = LookupNumber(data.ProjectMetricsDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "project_metrics_daily_ingestion_budget_in_gb = "+data.ProjectMetricsDailyIngestionBudgetInGb.ValueBigFloat().String())
+    }
+    if !data.ProjectProfilesDailyIngestionBudgetInGb.IsNull() && !data.ProjectProfilesDailyIngestionBudgetInGb.IsUnknown() {
+        filters["projectProfilesDailyIngestionBudgetInGB"] = LookupNumber(data.ProjectProfilesDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "project_profiles_daily_ingestion_budget_in_gb = "+data.ProjectProfilesDailyIngestionBudgetInGb.ValueBigFloat().String())
+    }
+    if !data.ProjectSecurityEventsDailyIngestionBudgetInGb.IsNull() && !data.ProjectSecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
+        filters["projectSecurityEventsDailyIngestionBudgetInGB"] = LookupNumber(data.ProjectSecurityEventsDailyIngestionBudgetInGb)
+        filterNames = append(filterNames, "project_security_events_daily_ingestion_budget_in_gb = "+data.ProjectSecurityEventsDailyIngestionBudgetInGb.ValueBigFloat().String())
     }
 
     if hasId && len(filters) > 0 {
@@ -1819,6 +1909,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
         "startIncidentsDeclaredByHandAcknowledged": true,
+        "requireOnCallPolicyWhenDeclaringIncident": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -1864,6 +1955,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "gitHubAppInstallationId": true,
         "defaultMetricCardinalityBudget": true,
         "defaultTelemetryRetentionInDays": true,
+        "maxTelemetryRetentionInDays": true,
         "publishTelemetryUsageMetrics": true,
         "telemetryRetentionConfig": true,
         "defaultMetricDownsamplingRetentionDays": true,
@@ -1875,6 +1967,8 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "requireApprovalForIncidentPublicNotes": true,
         "requireApprovalForScheduledMaintenancePublicNotes": true,
         "disableDashboardRecording": true,
+        "totalDailyIngestionBudgetInGB": true,
+        "totalIngestionRateLimitInMBPerSecond": true,
         "logsDailyIngestionBudgetInGB": true,
         "tracesDailyIngestionBudgetInGB": true,
         "metricsDailyIngestionBudgetInGB": true,
@@ -1885,6 +1979,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "metricsIngestionRateLimitInMBPerSecond": true,
         "profilesIngestionRateLimitInMBPerSecond": true,
         "securityEventsIngestionRateLimitInMBPerSecond": true,
+        "projectLogsDailyIngestionBudgetInGB": true,
+        "projectTracesDailyIngestionBudgetInGB": true,
+        "projectMetricsDailyIngestionBudgetInGB": true,
+        "projectProfilesDailyIngestionBudgetInGB": true,
+        "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "goals": true,
         "productSettings": true,
         "_id": true,
@@ -3193,6 +3292,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.StartIncidentsDeclaredByHandAcknowledged = types.BoolNull()
     }
+    if val, ok := item["requireOnCallPolicyWhenDeclaringIncident"].(bool); ok {
+        data.RequireOnCallPolicyWhenDeclaringIncident = types.BoolValue(val)
+    } else {
+        data.RequireOnCallPolicyWhenDeclaringIncident = types.BoolNull()
+    }
     if obj, ok := item["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.DefaultNetworkTopologyLayout = types.StringValue(val)
@@ -3555,6 +3659,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     }
     data.DefaultMetricCardinalityBudget = NumberFromAPI(data.DefaultMetricCardinalityBudget, item["defaultMetricCardinalityBudget"])
     data.DefaultTelemetryRetentionInDays = NumberFromAPI(data.DefaultTelemetryRetentionInDays, item["defaultTelemetryRetentionInDays"])
+    data.MaxTelemetryRetentionInDays = NumberFromAPI(data.MaxTelemetryRetentionInDays, item["maxTelemetryRetentionInDays"])
     if val, ok := item["publishTelemetryUsageMetrics"].(bool); ok {
         data.PublishTelemetryUsageMetrics = types.BoolValue(val)
     } else {
@@ -3644,6 +3749,8 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.DisableDashboardRecording = types.BoolNull()
     }
+    data.TotalDailyIngestionBudgetInGb = NumberFromAPI(data.TotalDailyIngestionBudgetInGb, item["totalDailyIngestionBudgetInGB"])
+    data.TotalIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TotalIngestionRateLimitInMbPerSecond, item["totalIngestionRateLimitInMBPerSecond"])
     data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, item["logsDailyIngestionBudgetInGB"])
     data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, item["tracesDailyIngestionBudgetInGB"])
     data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, item["metricsDailyIngestionBudgetInGB"])
@@ -3654,6 +3761,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, item["metricsIngestionRateLimitInMBPerSecond"])
     data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, item["profilesIngestionRateLimitInMBPerSecond"])
     data.SecurityEventsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.SecurityEventsIngestionRateLimitInMbPerSecond, item["securityEventsIngestionRateLimitInMBPerSecond"])
+    data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, item["projectLogsDailyIngestionBudgetInGB"])
+    data.ProjectTracesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectTracesDailyIngestionBudgetInGb, item["projectTracesDailyIngestionBudgetInGB"])
+    data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, item["projectMetricsDailyIngestionBudgetInGB"])
+    data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, item["projectProfilesDailyIngestionBudgetInGB"])
+    data.ProjectSecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectSecurityEventsDailyIngestionBudgetInGb, item["projectSecurityEventsDailyIngestionBudgetInGB"])
     if obj, ok := item["goals"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Goals = types.StringValue(val)

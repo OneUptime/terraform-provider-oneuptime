@@ -138,6 +138,7 @@ type ProjectResourceModel struct {
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
     StartIncidentsDeclaredByHandAcknowledged types.Bool `tfsdk:"start_incidents_declared_by_hand_acknowledged"`
+    RequireOnCallPolicyWhenDeclaringIncident types.Bool `tfsdk:"require_on_call_policy_when_declaring_incident"`
     DefaultNetworkTopologyLayout types.String `tfsdk:"default_network_topology_layout"`
     DiscoveredDeviceRetentionInDays types.Number `tfsdk:"discovered_device_retention_in_days"`
     IncidentRetentionInDays types.Number `tfsdk:"incident_retention_in_days"`
@@ -171,6 +172,11 @@ type ProjectResourceModel struct {
     RequireApprovalForIncidentPublicNotes types.Bool `tfsdk:"require_approval_for_incident_public_notes"`
     RequireApprovalForScheduledMaintenancePublicNotes types.Bool `tfsdk:"require_approval_for_scheduled_maintenance_public_notes"`
     DisableDashboardRecording types.Bool `tfsdk:"disable_dashboard_recording"`
+    ProjectLogsDailyIngestionBudgetInGb types.Number `tfsdk:"project_logs_daily_ingestion_budget_in_gb"`
+    ProjectTracesDailyIngestionBudgetInGb types.Number `tfsdk:"project_traces_daily_ingestion_budget_in_gb"`
+    ProjectMetricsDailyIngestionBudgetInGb types.Number `tfsdk:"project_metrics_daily_ingestion_budget_in_gb"`
+    ProjectProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"project_profiles_daily_ingestion_budget_in_gb"`
+    ProjectSecurityEventsDailyIngestionBudgetInGb types.Number `tfsdk:"project_security_events_daily_ingestion_budget_in_gb"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
@@ -200,6 +206,9 @@ type ProjectResourceModel struct {
     BillingMarketplace types.String `tfsdk:"billing_marketplace"`
     LetCustomerSupportAccessProject types.Bool `tfsdk:"let_customer_support_access_project"`
     GitHubAppInstallationId types.String `tfsdk:"git_hub_app_installation_id"`
+    MaxTelemetryRetentionInDays types.Number `tfsdk:"max_telemetry_retention_in_days"`
+    TotalDailyIngestionBudgetInGb types.Number `tfsdk:"total_daily_ingestion_budget_in_gb"`
+    TotalIngestionRateLimitInMbPerSecond types.Number `tfsdk:"total_ingestion_rate_limit_in_mb_per_second"`
     LogsDailyIngestionBudgetInGb types.Number `tfsdk:"logs_daily_ingestion_budget_in_gb"`
     TracesDailyIngestionBudgetInGb types.Number `tfsdk:"traces_daily_ingestion_budget_in_gb"`
     MetricsDailyIngestionBudgetInGb types.Number `tfsdk:"metrics_daily_ingestion_budget_in_gb"`
@@ -1099,6 +1108,15 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "require_on_call_policy_when_declaring_incident": schema.BoolAttribute{
+                MarkdownDescription: "Whether anyone declaring an open incident in the dashboard, Slack or Microsoft Teams must select at least one on-call policy. When enabled, open incidents declared by hand are refused unless at least one on-call policy is picked (or set by the template). Incidents that start acknowledged or resolved, and incidents created by monitors, rules, the API and workflows, are not affected. Off by default. Turning it on needs at least one active on-call policy.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
             "default_network_topology_layout": schema.StringAttribute{
                 MarkdownDescription: "The layout network topology maps open on: force, tiered, radial, star or parentChild. Empty: Automatic for all devices, By network layer for a site.",
                 Optional: true,
@@ -1417,6 +1435,51 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "project_logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most logs this project may send in a budget day, in GB, within the project's total and admin-set logs budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "project_traces_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most traces this project may send in a budget day, in GB, within the project's total and admin-set traces budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "project_metrics_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most metrics this project may send in a budget day, in GB, within the project's total and admin-set metrics budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "project_profiles_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most profiles this project may send in a budget day, in GB, within the project's total and admin-set profiles budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "project_security_events_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by Project Owners or Project Admins. The most security events this project may send in a budget day, in GB, within the project's total and admin-set security events budgets. Leave empty for no limit of its own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
                 CustomType: RFC3339Type{},
@@ -1552,6 +1615,18 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
             },
             "git_hub_app_installation_id": schema.StringAttribute{
                 MarkdownDescription: "The GitHub App installation ID for this project. This is set when the GitHub App is installed on the organization.",
+                Computed: true,
+            },
+            "max_telemetry_retention_in_days": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The longest this project may keep telemetry (logs, traces, metrics, profiles and security events), in days. Empty: the server-wide maximum. 0: no limit for this project.",
+                Computed: true,
+            },
+            "total_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The most telemetry across all signals combined this project may send in a budget day, in GB, counted decompressed as it arrives; once used up telemetry is refused until the budget resets. Empty: the instance default. 0: no limit for this project.",
+                Computed: true,
+            },
+            "total_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
+                MarkdownDescription: "Set by the instance admin. The fastest this project may send telemetry across all signals combined, in MB per second; faster requests are answered 429 with Retry-After. Empty: the instance default. 0: no limit for this project.",
                 Computed: true,
             },
             "logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
@@ -2006,6 +2081,7 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
         "startIncidentsDeclaredByHandAcknowledged": true,
+        "requireOnCallPolicyWhenDeclaringIncident": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -2039,6 +2115,11 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "requireApprovalForIncidentPublicNotes": true,
         "requireApprovalForScheduledMaintenancePublicNotes": true,
         "disableDashboardRecording": true,
+        "projectLogsDailyIngestionBudgetInGB": true,
+        "projectTracesDailyIngestionBudgetInGB": true,
+        "projectMetricsDailyIngestionBudgetInGB": true,
+        "projectProfilesDailyIngestionBudgetInGB": true,
+        "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -2068,6 +2149,9 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "billingMarketplace": true,
         "letCustomerSupportAccessProject": true,
         "gitHubAppInstallationId": true,
+        "maxTelemetryRetentionInDays": true,
+        "totalDailyIngestionBudgetInGB": true,
+        "totalIngestionRateLimitInMBPerSecond": true,
         "logsDailyIngestionBudgetInGB": true,
         "tracesDailyIngestionBudgetInGB": true,
         "metricsDailyIngestionBudgetInGB": true,
@@ -3377,6 +3461,9 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
         data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
+    if val, ok := dataMap["requireOnCallPolicyWhenDeclaringIncident"].(bool); ok {
+        data.RequireOnCallPolicyWhenDeclaringIncident = types.BoolValue(val)
+    }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3727,6 +3814,11 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["disableDashboardRecording"].(bool); ok {
         data.DisableDashboardRecording = types.BoolValue(val)
     }
+    data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
+    data.ProjectTracesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectTracesDailyIngestionBudgetInGb, dataMap["projectTracesDailyIngestionBudgetInGB"])
+    data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
+    data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
+    data.ProjectSecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectSecurityEventsDailyIngestionBudgetInGb, dataMap["projectSecurityEventsDailyIngestionBudgetInGB"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -4625,6 +4717,9 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.GitHubAppInstallationId = types.StringNull()
     }
+    data.MaxTelemetryRetentionInDays = NumberFromAPI(data.MaxTelemetryRetentionInDays, dataMap["maxTelemetryRetentionInDays"])
+    data.TotalDailyIngestionBudgetInGb = NumberFromAPI(data.TotalDailyIngestionBudgetInGb, dataMap["totalDailyIngestionBudgetInGB"])
+    data.TotalIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TotalIngestionRateLimitInMbPerSecond, dataMap["totalIngestionRateLimitInMBPerSecond"])
     data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
     data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
     data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
@@ -4850,6 +4945,7 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
         "startIncidentsDeclaredByHandAcknowledged": true,
+        "requireOnCallPolicyWhenDeclaringIncident": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -4883,6 +4979,11 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "requireApprovalForIncidentPublicNotes": true,
         "requireApprovalForScheduledMaintenancePublicNotes": true,
         "disableDashboardRecording": true,
+        "projectLogsDailyIngestionBudgetInGB": true,
+        "projectTracesDailyIngestionBudgetInGB": true,
+        "projectMetricsDailyIngestionBudgetInGB": true,
+        "projectProfilesDailyIngestionBudgetInGB": true,
+        "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -4912,6 +5013,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "billingMarketplace": true,
         "letCustomerSupportAccessProject": true,
         "gitHubAppInstallationId": true,
+        "maxTelemetryRetentionInDays": true,
+        "totalDailyIngestionBudgetInGB": true,
+        "totalIngestionRateLimitInMBPerSecond": true,
         "logsDailyIngestionBudgetInGB": true,
         "tracesDailyIngestionBudgetInGB": true,
         "metricsDailyIngestionBudgetInGB": true,
@@ -6222,6 +6326,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
         data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
+    if val, ok := dataMap["requireOnCallPolicyWhenDeclaringIncident"].(bool); ok {
+        data.RequireOnCallPolicyWhenDeclaringIncident = types.BoolValue(val)
+    }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6572,6 +6679,11 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["disableDashboardRecording"].(bool); ok {
         data.DisableDashboardRecording = types.BoolValue(val)
     }
+    data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
+    data.ProjectTracesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectTracesDailyIngestionBudgetInGb, dataMap["projectTracesDailyIngestionBudgetInGB"])
+    data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
+    data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
+    data.ProjectSecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectSecurityEventsDailyIngestionBudgetInGb, dataMap["projectSecurityEventsDailyIngestionBudgetInGB"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -7470,6 +7582,9 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.GitHubAppInstallationId = types.StringNull()
     }
+    data.MaxTelemetryRetentionInDays = NumberFromAPI(data.MaxTelemetryRetentionInDays, dataMap["maxTelemetryRetentionInDays"])
+    data.TotalDailyIngestionBudgetInGb = NumberFromAPI(data.TotalDailyIngestionBudgetInGb, dataMap["totalDailyIngestionBudgetInGB"])
+    data.TotalIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TotalIngestionRateLimitInMbPerSecond, dataMap["totalIngestionRateLimitInMBPerSecond"])
     data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
     data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
     data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
@@ -7859,6 +7974,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() && !state.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() && !data.StartIncidentsDeclaredByHandAcknowledged.Equal(state.StartIncidentsDeclaredByHandAcknowledged) {
         requestDataMap["startIncidentsDeclaredByHandAcknowledged"] = data.StartIncidentsDeclaredByHandAcknowledged.ValueBool()
     }
+    if !data.RequireOnCallPolicyWhenDeclaringIncident.IsUnknown() && !state.RequireOnCallPolicyWhenDeclaringIncident.IsUnknown() && !data.RequireOnCallPolicyWhenDeclaringIncident.Equal(state.RequireOnCallPolicyWhenDeclaringIncident) {
+        requestDataMap["requireOnCallPolicyWhenDeclaringIncident"] = data.RequireOnCallPolicyWhenDeclaringIncident.ValueBool()
+    }
     if !data.DefaultNetworkTopologyLayout.IsUnknown() && !state.DefaultNetworkTopologyLayout.IsUnknown() && !data.DefaultNetworkTopologyLayout.Equal(state.DefaultNetworkTopologyLayout) {
         requestDataMap["defaultNetworkTopologyLayout"] = data.DefaultNetworkTopologyLayout.ValueString()
     }
@@ -8026,6 +8144,21 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.DisableDashboardRecording.IsUnknown() && !state.DisableDashboardRecording.IsUnknown() && !data.DisableDashboardRecording.Equal(state.DisableDashboardRecording) {
         requestDataMap["disableDashboardRecording"] = data.DisableDashboardRecording.ValueBool()
     }
+    if !data.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() && !state.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() && !data.ProjectLogsDailyIngestionBudgetInGb.Equal(state.ProjectLogsDailyIngestionBudgetInGb) {
+        requestDataMap["projectLogsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectLogsDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.ProjectTracesDailyIngestionBudgetInGb.IsUnknown() && !state.ProjectTracesDailyIngestionBudgetInGb.IsUnknown() && !data.ProjectTracesDailyIngestionBudgetInGb.Equal(state.ProjectTracesDailyIngestionBudgetInGb) {
+        requestDataMap["projectTracesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectTracesDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.ProjectMetricsDailyIngestionBudgetInGb.IsUnknown() && !state.ProjectMetricsDailyIngestionBudgetInGb.IsUnknown() && !data.ProjectMetricsDailyIngestionBudgetInGb.Equal(state.ProjectMetricsDailyIngestionBudgetInGb) {
+        requestDataMap["projectMetricsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectMetricsDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.ProjectProfilesDailyIngestionBudgetInGb.IsUnknown() && !state.ProjectProfilesDailyIngestionBudgetInGb.IsUnknown() && !data.ProjectProfilesDailyIngestionBudgetInGb.Equal(state.ProjectProfilesDailyIngestionBudgetInGb) {
+        requestDataMap["projectProfilesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectProfilesDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.ProjectSecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !state.ProjectSecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !data.ProjectSecurityEventsDailyIngestionBudgetInGb.Equal(state.ProjectSecurityEventsDailyIngestionBudgetInGb) {
+        requestDataMap["projectSecurityEventsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectSecurityEventsDailyIngestionBudgetInGb.ValueBigFloat())
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -8146,6 +8279,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
         "startIncidentsDeclaredByHandAcknowledged": true,
+        "requireOnCallPolicyWhenDeclaringIncident": true,
         "defaultNetworkTopologyLayout": true,
         "discoveredDeviceRetentionInDays": true,
         "incidentRetentionInDays": true,
@@ -8179,6 +8313,11 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "requireApprovalForIncidentPublicNotes": true,
         "requireApprovalForScheduledMaintenancePublicNotes": true,
         "disableDashboardRecording": true,
+        "projectLogsDailyIngestionBudgetInGB": true,
+        "projectTracesDailyIngestionBudgetInGB": true,
+        "projectMetricsDailyIngestionBudgetInGB": true,
+        "projectProfilesDailyIngestionBudgetInGB": true,
+        "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
         "updatedAt": true,
         "createdByActorType": true,
@@ -8208,6 +8347,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "billingMarketplace": true,
         "letCustomerSupportAccessProject": true,
         "gitHubAppInstallationId": true,
+        "maxTelemetryRetentionInDays": true,
+        "totalDailyIngestionBudgetInGB": true,
+        "totalIngestionRateLimitInMBPerSecond": true,
         "logsDailyIngestionBudgetInGB": true,
         "tracesDailyIngestionBudgetInGB": true,
         "metricsDailyIngestionBudgetInGB": true,
@@ -9512,6 +9654,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["startIncidentsDeclaredByHandAcknowledged"].(bool); ok {
         data.StartIncidentsDeclaredByHandAcknowledged = types.BoolValue(val)
     }
+    if val, ok := dataMap["requireOnCallPolicyWhenDeclaringIncident"].(bool); ok {
+        data.RequireOnCallPolicyWhenDeclaringIncident = types.BoolValue(val)
+    }
     if obj, ok := dataMap["defaultNetworkTopologyLayout"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -9862,6 +10007,11 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["disableDashboardRecording"].(bool); ok {
         data.DisableDashboardRecording = types.BoolValue(val)
     }
+    data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
+    data.ProjectTracesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectTracesDailyIngestionBudgetInGb, dataMap["projectTracesDailyIngestionBudgetInGB"])
+    data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
+    data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
+    data.ProjectSecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectSecurityEventsDailyIngestionBudgetInGb, dataMap["projectSecurityEventsDailyIngestionBudgetInGB"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -10760,6 +10910,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         data.GitHubAppInstallationId = types.StringNull()
     }
+    data.MaxTelemetryRetentionInDays = NumberFromAPI(data.MaxTelemetryRetentionInDays, dataMap["maxTelemetryRetentionInDays"])
+    data.TotalDailyIngestionBudgetInGb = NumberFromAPI(data.TotalDailyIngestionBudgetInGb, dataMap["totalDailyIngestionBudgetInGB"])
+    data.TotalIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TotalIngestionRateLimitInMbPerSecond, dataMap["totalIngestionRateLimitInMBPerSecond"])
     data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
     data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
     data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
@@ -11200,6 +11353,9 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     if config.StartIncidentsDeclaredByHandAcknowledged.IsNull() && !plan.StartIncidentsDeclaredByHandAcknowledged.IsUnknown() {
         data.StartIncidentsDeclaredByHandAcknowledged = plan.StartIncidentsDeclaredByHandAcknowledged
     }
+    if config.RequireOnCallPolicyWhenDeclaringIncident.IsNull() && !plan.RequireOnCallPolicyWhenDeclaringIncident.IsUnknown() {
+        data.RequireOnCallPolicyWhenDeclaringIncident = plan.RequireOnCallPolicyWhenDeclaringIncident
+    }
     if config.DefaultNetworkTopologyLayout.IsNull() && !plan.DefaultNetworkTopologyLayout.IsUnknown() {
         data.DefaultNetworkTopologyLayout = plan.DefaultNetworkTopologyLayout
     }
@@ -11298,6 +11454,21 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     }
     if config.DisableDashboardRecording.IsNull() && !plan.DisableDashboardRecording.IsUnknown() {
         data.DisableDashboardRecording = plan.DisableDashboardRecording
+    }
+    if config.ProjectLogsDailyIngestionBudgetInGb.IsNull() && !plan.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProjectLogsDailyIngestionBudgetInGb = plan.ProjectLogsDailyIngestionBudgetInGb
+    }
+    if config.ProjectTracesDailyIngestionBudgetInGb.IsNull() && !plan.ProjectTracesDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProjectTracesDailyIngestionBudgetInGb = plan.ProjectTracesDailyIngestionBudgetInGb
+    }
+    if config.ProjectMetricsDailyIngestionBudgetInGb.IsNull() && !plan.ProjectMetricsDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProjectMetricsDailyIngestionBudgetInGb = plan.ProjectMetricsDailyIngestionBudgetInGb
+    }
+    if config.ProjectProfilesDailyIngestionBudgetInGb.IsNull() && !plan.ProjectProfilesDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProjectProfilesDailyIngestionBudgetInGb = plan.ProjectProfilesDailyIngestionBudgetInGb
+    }
+    if config.ProjectSecurityEventsDailyIngestionBudgetInGb.IsNull() && !plan.ProjectSecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProjectSecurityEventsDailyIngestionBudgetInGb = plan.ProjectSecurityEventsDailyIngestionBudgetInGb
     }
 }
 

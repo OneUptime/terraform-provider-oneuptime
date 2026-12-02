@@ -118,7 +118,7 @@ func (r *SecurityEventConnectionResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("microsoft-sentinel", "microsoft-defender-xdr", "crowdstrike-falcon", "splunk", "elastic-security", "aws-security-hub", "okta", "google-secops", "microsoft-entra-id", "google-workspace", "cloudflare", "crowdsec"),
+                    stringvalidator.OneOf("microsoft-sentinel", "microsoft-defender-xdr", "crowdstrike-falcon", "splunk", "elastic-security", "aws-security-hub", "okta", "google-secops", "microsoft-entra-id", "google-workspace", "cloudflare", "crowdsec", "neuvector"),
                 },
             },
             "config": schema.StringAttribute{

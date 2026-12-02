@@ -47,12 +47,14 @@ order = index(local.groups, each.key) + 1
 - `column_axis_values` (String) Comma-separated list of column labels for the grid (e.g. 'US-East, EU-West, Asia'). Determines column order in the grid layout.
 - `description` (String) Description for this group. This is visible on Status Page. This can be in markdown format.
 - `is_expanded_by_default` (Boolean) Is this group expanded by default on Status Page? Defaults to `true`.
+- `offline_threshold_percent` (Number) Percentage of monitored resources or sub-groups (1 to 100) that must be offline for this group to show Offline when Status Aggregation is 'Threshold'. Defaults to `50`.
 - `order` (Number) This group's place on its status page, lowest first. Groups that share a place are shown in the order of their IDs. Setting it places this group and moves no other, so a configuration that numbers every group ends up exactly as written. Left out when you create a group, it goes after the page's last group. See [Order](#order).
 - `parent_status_page_group_id` (String) ID of the Status Page Group this group is nested under. Empty for top level groups. The ID of a `oneuptime_status_page_group`.
 - `row_axis_label` (String) Label shown above the row axis when the group is rendered as a grid (e.g. 'Service', 'Tenant'). Free-form so you can use any dimension you like.
 - `row_axis_values` (String) Comma-separated list of row labels for the grid (e.g. 'Auth, API, Database'). Determines row order in the grid layout.
 - `show_current_status` (Boolean) Show current status like offline, operational or degraded. Defaults to `true`.
 - `show_uptime_percent` (Boolean) Show uptime percent of this group for the last 90 days. Defaults to `false`.
+- `status_aggregation` (String) How this group rolls up the statuses of its resources and sub-groups. 'Worst Status' (default) uses the worst status; 'Partial Outage' shows Degraded when some are offline and Offline only when all are offline; 'Threshold' shows Offline once at least offlineThresholdPercent are offline; 'Best Status' uses the healthiest status. Allowed values: `Worst Status`, `Partial Outage`, `Threshold`, `Best Status`. Defaults to `Worst Status`.
 - `uptime_percent_precision` (String) Precision of uptime percent of this group for the last 90 days. Allowed values: `99% (No Decimal)`, `99.9% (One Decimal)`, `99.99% (Two Decimal)`, `99.999% (Three Decimal)`.
 - `view_mode` (String) Layout of this group on the status page. 'List' renders resources stacked vertically (default). 'Grid' renders resources as a matrix using row and column axes. Allowed values: `List`, `Grid`. Defaults to `List`.
 
