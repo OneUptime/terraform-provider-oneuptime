@@ -10,16 +10,16 @@ import (
 func init() {
     RegisterDataSources("shard04", []OrderedDataSource{
         {Order: 46, New: NewDataStoreFindingDataSource},
-        {Order: 184, New: NewAlertPrivacyRuleDataSource},
-        {Order: 248, New: NewPodmanHostLabelRuleDataSource},
-        {Order: 278, New: NewStatusPageGroupDataSource},
-        {Order: 310, New: NewAutoRemediationDecisionDataSource},
-        {Order: 315, New: NewRunnerUserOwnerDataSource},
-        {Order: 374, New: NewAiAgentDataSource},
-        {Order: 420, New: NewStorageArrayFeedDataSource},
-        {Order: 441, New: NewNetworkDeviceOwnerRuleDataSource},
-        {Order: 467, New: NewPodmanHostDataSource},
-        {Order: 524, New: NewCloudResourceUserOwnerDataSource},
-        {Order: 543, New: NewRumApplicationOwnerRuleDataSource},
+        {Order: 186, New: NewAlertPrivacyRuleDataSource},
+        {Order: 250, New: NewPodmanHostLabelRuleDataSource},
+        {Order: 280, New: NewStatusPageGroupDataSource},
+        {Order: 312, New: NewAutoRemediationDecisionDataSource},
+        {Order: 317, New: NewRunnerUserOwnerDataSource},
+        {Order: 376, New: NewAiAgentDataSource},
+        {Order: 422, New: NewStorageArrayFeedDataSource},
+        {Order: 443, New: NewNetworkDeviceOwnerRuleDataSource},
+        {Order: 469, New: NewPodmanHostDataSource},
+        {Order: 526, New: NewCloudResourceUserOwnerDataSource},
+        {Order: 545, New: NewRumApplicationOwnerRuleDataSource},
     }, nil)
 }

@@ -13,11 +13,11 @@ func init() {
         {Order: 26, New: NewThreatIntelFeedResource},
         {Order: 49, New: NewDataSecuritySettingResource},
         {Order: 55, New: NewDataReconciliationResource},
-        {Order: 145, New: NewAlertEpisodeTeamOwnerResource},
-        {Order: 151, New: NewAlertIncidentRuleResource},
-        {Order: 206, New: NewStatusPageMonitorRuleResource},
-        {Order: 214, New: NewPodmanHostLabelRuleResource},
-        {Order: 457, New: NewCloudResourceUserOwnerResource},
-        {Order: 466, New: NewDatabaseOwnerRuleResource},
+        {Order: 147, New: NewAlertEpisodeTeamOwnerResource},
+        {Order: 153, New: NewAlertIncidentRuleResource},
+        {Order: 208, New: NewStatusPageMonitorRuleResource},
+        {Order: 216, New: NewPodmanHostLabelRuleResource},
+        {Order: 459, New: NewCloudResourceUserOwnerResource},
+        {Order: 468, New: NewDatabaseOwnerRuleResource},
     }, nil)
 }
