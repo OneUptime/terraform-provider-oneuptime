@@ -51,7 +51,6 @@ type StorageArrayResourceModel struct {
     RetainTelemetryDataForDays types.Number `tfsdk:"retain_telemetry_data_for_days"`
     TelemetryRetentionConfig JSONSubsetValue `tfsdk:"telemetry_retention_config"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -64,25 +63,9 @@ type StorageArrayResourceModel struct {
     SystemId types.String `tfsdk:"system_id"`
     OsName types.String `tfsdk:"os_name"`
     OsVersion types.String `tfsdk:"os_version"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    CapacityBytes types.Number `tfsdk:"capacity_bytes"`
-    UsedBytes types.Number `tfsdk:"used_bytes"`
-    CapacityUsedPercent types.Number `tfsdk:"capacity_used_percent"`
     DataReductionRatio types.Number `tfsdk:"data_reduction_ratio"`
-    OpenAlertCount types.Number `tfsdk:"open_alert_count"`
-    CriticalAlertCount types.Number `tfsdk:"critical_alert_count"`
-    WarningAlertCount types.Number `tfsdk:"warning_alert_count"`
-    VolumeCount types.Number `tfsdk:"volume_count"`
-    HostCount types.Number `tfsdk:"host_count"`
-    PodCount types.Number `tfsdk:"pod_count"`
-    FileSystemCount types.Number `tfsdk:"file_system_count"`
-    BucketCount types.Number `tfsdk:"bucket_count"`
-    HardwareComponentCount types.Number `tfsdk:"hardware_component_count"`
-    UnhealthyHardwareCount types.Number `tfsdk:"unhealthy_hardware_count"`
     CountsByKind JSONSubsetValue `tfsdk:"counts_by_kind"`
-    HealthStatus types.Number `tfsdk:"health_status"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
@@ -176,11 +159,6 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -239,82 +217,17 @@ func (r *StorageArrayResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Version of the array's operating system as it reports it on its platform's identity series.",
                 Computed: true,
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Connection status of the OTel Collector agent (connected or disconnected).",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime Storage Array Agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When metrics were last received from this storage array.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "capacity_bytes": schema.NumberAttribute{
-                MarkdownDescription: "Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.",
-                Computed: true,
-            },
-            "used_bytes": schema.NumberAttribute{
-                MarkdownDescription: "Cached physical space used on the array in bytes: capacity minus empty space, or capacity times utilization when the empty series is missing. Null until the first array metric batch arrives.",
-                Computed: true,
-            },
-            "capacity_used_percent": schema.NumberAttribute{
-                MarkdownDescription: "Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
                 Computed: true,
             },
             "data_reduction_ratio": schema.NumberAttribute{
                 MarkdownDescription: "Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
                 Computed: true,
             },
-            "open_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).",
-                Computed: true,
-            },
-            "critical_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of open array alerts with critical severity.",
-                Computed: true,
-            },
-            "warning_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of open array alerts with warning severity.",
-                Computed: true,
-            },
-            "volume_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of volumes on the array (FlashArray).",
-                Computed: true,
-            },
-            "host_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hosts defined on the array (FlashArray).",
-                Computed: true,
-            },
-            "pod_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of pods (ActiveCluster / ActiveDR replication containers) on the array (FlashArray).",
-                Computed: true,
-            },
-            "file_system_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of file systems on the array (FlashBlade).",
-                Computed: true,
-            },
-            "bucket_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of object store buckets on the array (FlashBlade).",
-                Computed: true,
-            },
-            "hardware_component_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hardware components the array reports (chassis, controllers, drive bays, power supplies, fans, ports, blades...).",
-                Computed: true,
-            },
-            "unhealthy_hardware_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.",
-                Computed: true,
-            },
             "counts_by_kind": schema.StringAttribute{
                 MarkdownDescription: "Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {\"Volume\": 120, \"Host\": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "health_status": schema.NumberAttribute{
-                MarkdownDescription: "Cached array health derived from the array's open alerts and hardware state: 0 = OK, 1 = Warning (a warning alert, or a degraded or unknown component), 2 = Critical (a critical alert, or a failed or critical component). Rendered as the health pill. Null until the first metric batch arrives.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -487,7 +400,6 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
         "retainTelemetryDataForDays": true,
         "telemetryRetentionConfig": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -500,25 +412,9 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
         "systemId": true,
         "osName": true,
         "osVersion": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "capacityBytes": true,
-        "usedBytes": true,
-        "capacityUsedPercent": true,
         "dataReductionRatio": true,
-        "openAlertCount": true,
-        "criticalAlertCount": true,
-        "warningAlertCount": true,
-        "volumeCount": true,
-        "hostCount": true,
-        "podCount": true,
-        "fileSystemCount": true,
-        "bucketCount": true,
-        "hardwareComponentCount": true,
-        "unhealthyHardwareCount": true,
         "countsByKind": true,
-        "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
@@ -743,17 +639,6 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1250,50 +1135,6 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.OsVersion = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1338,31 +1179,7 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CapacityBytes = NumberFromAPI(data.CapacityBytes, dataMap["capacityBytes"])
-    data.UsedBytes = NumberFromAPI(data.UsedBytes, dataMap["usedBytes"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     data.DataReductionRatio = NumberFromAPI(data.DataReductionRatio, dataMap["dataReductionRatio"])
-    data.OpenAlertCount = NumberFromAPI(data.OpenAlertCount, dataMap["openAlertCount"])
-    data.CriticalAlertCount = NumberFromAPI(data.CriticalAlertCount, dataMap["criticalAlertCount"])
-    data.WarningAlertCount = NumberFromAPI(data.WarningAlertCount, dataMap["warningAlertCount"])
-    data.VolumeCount = NumberFromAPI(data.VolumeCount, dataMap["volumeCount"])
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.FileSystemCount = NumberFromAPI(data.FileSystemCount, dataMap["fileSystemCount"])
-    data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
-    data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
-    data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
     if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1407,7 +1224,6 @@ func (r *StorageArrayResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.CountsByKind = NewJSONSubsetNull()
     }
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1554,7 +1370,6 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
         "retainTelemetryDataForDays": true,
         "telemetryRetentionConfig": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1567,25 +1382,9 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
         "systemId": true,
         "osName": true,
         "osVersion": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "capacityBytes": true,
-        "usedBytes": true,
-        "capacityUsedPercent": true,
         "dataReductionRatio": true,
-        "openAlertCount": true,
-        "criticalAlertCount": true,
-        "warningAlertCount": true,
-        "volumeCount": true,
-        "hostCount": true,
-        "podCount": true,
-        "fileSystemCount": true,
-        "bucketCount": true,
-        "hardwareComponentCount": true,
-        "unhealthyHardwareCount": true,
         "countsByKind": true,
-        "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
@@ -1812,17 +1611,6 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2318,50 +2106,6 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.OsVersion = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2406,31 +2150,7 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CapacityBytes = NumberFromAPI(data.CapacityBytes, dataMap["capacityBytes"])
-    data.UsedBytes = NumberFromAPI(data.UsedBytes, dataMap["usedBytes"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     data.DataReductionRatio = NumberFromAPI(data.DataReductionRatio, dataMap["dataReductionRatio"])
-    data.OpenAlertCount = NumberFromAPI(data.OpenAlertCount, dataMap["openAlertCount"])
-    data.CriticalAlertCount = NumberFromAPI(data.CriticalAlertCount, dataMap["criticalAlertCount"])
-    data.WarningAlertCount = NumberFromAPI(data.WarningAlertCount, dataMap["warningAlertCount"])
-    data.VolumeCount = NumberFromAPI(data.VolumeCount, dataMap["volumeCount"])
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.FileSystemCount = NumberFromAPI(data.FileSystemCount, dataMap["fileSystemCount"])
-    data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
-    data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
-    data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
     if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2475,7 +2195,6 @@ func (r *StorageArrayResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.CountsByKind = NewJSONSubsetNull()
     }
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2693,7 +2412,6 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
         "retainTelemetryDataForDays": true,
         "telemetryRetentionConfig": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2706,25 +2424,9 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
         "systemId": true,
         "osName": true,
         "osVersion": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "capacityBytes": true,
-        "usedBytes": true,
-        "capacityUsedPercent": true,
         "dataReductionRatio": true,
-        "openAlertCount": true,
-        "criticalAlertCount": true,
-        "warningAlertCount": true,
-        "volumeCount": true,
-        "hostCount": true,
-        "podCount": true,
-        "fileSystemCount": true,
-        "bucketCount": true,
-        "hardwareComponentCount": true,
-        "unhealthyHardwareCount": true,
         "countsByKind": true,
-        "healthStatus": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
@@ -2945,17 +2647,6 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3451,50 +3142,6 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.OsVersion = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3539,31 +3186,7 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CapacityBytes = NumberFromAPI(data.CapacityBytes, dataMap["capacityBytes"])
-    data.UsedBytes = NumberFromAPI(data.UsedBytes, dataMap["usedBytes"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     data.DataReductionRatio = NumberFromAPI(data.DataReductionRatio, dataMap["dataReductionRatio"])
-    data.OpenAlertCount = NumberFromAPI(data.OpenAlertCount, dataMap["openAlertCount"])
-    data.CriticalAlertCount = NumberFromAPI(data.CriticalAlertCount, dataMap["criticalAlertCount"])
-    data.WarningAlertCount = NumberFromAPI(data.WarningAlertCount, dataMap["warningAlertCount"])
-    data.VolumeCount = NumberFromAPI(data.VolumeCount, dataMap["volumeCount"])
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.FileSystemCount = NumberFromAPI(data.FileSystemCount, dataMap["fileSystemCount"])
-    data.BucketCount = NumberFromAPI(data.BucketCount, dataMap["bucketCount"])
-    data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, dataMap["hardwareComponentCount"])
-    data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, dataMap["unhealthyHardwareCount"])
     if obj, ok := dataMap["countsByKind"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3608,7 +3231,6 @@ func (r *StorageArrayResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.CountsByKind = NewJSONSubsetNull()
     }
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

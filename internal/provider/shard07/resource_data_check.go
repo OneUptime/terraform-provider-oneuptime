@@ -61,7 +61,6 @@ type DataCheckResourceModel struct {
     AlertCondition types.String `tfsdk:"alert_condition"`
     AlertThreshold types.Number `tfsdk:"alert_threshold"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -74,12 +73,7 @@ type DataCheckResourceModel struct {
     Health types.String `tfsdk:"health"`
     HealthRank types.Number `tfsdk:"health_rank"`
     DataReconciliationId types.String `tfsdk:"data_reconciliation_id"`
-    LastRunAt RFC3339Value `tfsdk:"last_run_at"`
-    LastRunStatus types.String `tfsdk:"last_run_status"`
-    LastRunMessage types.String `tfsdk:"last_run_message"`
-    LastValue types.Number `tfsdk:"last_value"`
     FailingRowsSample JSONSubsetValue `tfsdk:"failing_rows_sample"`
-    LastSegmentCount types.Number `tfsdk:"last_segment_count"`
     ExternalId types.String `tfsdk:"external_id"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -263,11 +257,6 @@ func (r *DataCheckResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -323,30 +312,9 @@ func (r *DataCheckResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "For a check that reads one side of a reconciliation: the reconciliation's ID. Such a check is changed only from its reconciliation.",
                 Computed: true,
             },
-            "last_run_at": schema.StringAttribute{
-                MarkdownDescription: "When the check last ran.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_run_status": schema.StringAttribute{
-                MarkdownDescription: "How the last run went: Ran, or Failed.",
-                Computed: true,
-            },
-            "last_run_message": schema.StringAttribute{
-                MarkdownDescription: "Why the last run failed, when it did.",
-                Computed: true,
-            },
-            "last_value": schema.NumberAttribute{
-                MarkdownDescription: "The value the last run read - the largest segment's, for a segmented check.",
-                Computed: true,
-            },
             "failing_rows_sample": schema.StringAttribute{
                 MarkdownDescription: "A masked sample of the rows the last run found failing, when the project keeps them. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "last_segment_count": schema.NumberAttribute{
-                MarkdownDescription: "How many segments the last run read.",
                 Computed: true,
             },
             "external_id": schema.StringAttribute{
@@ -552,7 +520,6 @@ func (r *DataCheckResource) Create(ctx context.Context, req resource.CreateReque
         "alertCondition": true,
         "alertThreshold": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -565,12 +532,7 @@ func (r *DataCheckResource) Create(ctx context.Context, req resource.CreateReque
         "health": true,
         "healthRank": true,
         "dataReconciliationId": true,
-        "lastRunAt": true,
-        "lastRunStatus": true,
-        "lastRunMessage": true,
-        "lastValue": true,
         "failingRowsSample": true,
-        "lastSegmentCount": true,
         "externalId": true,
         "createdByUserId": true,
         "_id": true,
@@ -1205,17 +1167,6 @@ func (r *DataCheckResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1627,106 +1578,6 @@ func (r *DataCheckResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.DataReconciliationId = types.StringNull()
     }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunStatus"].(string); ok {
-        data.LastRunStatus = types.StringValue(val)
-    } else {
-        data.LastRunStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["lastRunMessage"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunMessage"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunMessage"].(string); ok {
-        data.LastRunMessage = types.StringValue(val)
-    } else {
-        data.LastRunMessage = types.StringNull()
-    }
-    data.LastValue = NumberFromAPI(data.LastValue, dataMap["lastValue"])
     if obj, ok := dataMap["failingRowsSample"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1771,7 +1622,6 @@ func (r *DataCheckResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.FailingRowsSample = NewJSONSubsetNull()
     }
-    data.LastSegmentCount = NumberFromAPI(data.LastSegmentCount, dataMap["lastSegmentCount"])
     if obj, ok := dataMap["externalId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1912,7 +1762,6 @@ func (r *DataCheckResource) Read(ctx context.Context, req resource.ReadRequest, 
         "alertCondition": true,
         "alertThreshold": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1925,12 +1774,7 @@ func (r *DataCheckResource) Read(ctx context.Context, req resource.ReadRequest, 
         "health": true,
         "healthRank": true,
         "dataReconciliationId": true,
-        "lastRunAt": true,
-        "lastRunStatus": true,
-        "lastRunMessage": true,
-        "lastValue": true,
         "failingRowsSample": true,
-        "lastSegmentCount": true,
         "externalId": true,
         "createdByUserId": true,
         "_id": true,
@@ -2566,17 +2410,6 @@ func (r *DataCheckResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2988,106 +2821,6 @@ func (r *DataCheckResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.DataReconciliationId = types.StringNull()
     }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunStatus"].(string); ok {
-        data.LastRunStatus = types.StringValue(val)
-    } else {
-        data.LastRunStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["lastRunMessage"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunMessage"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunMessage"].(string); ok {
-        data.LastRunMessage = types.StringValue(val)
-    } else {
-        data.LastRunMessage = types.StringNull()
-    }
-    data.LastValue = NumberFromAPI(data.LastValue, dataMap["lastValue"])
     if obj, ok := dataMap["failingRowsSample"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3132,7 +2865,6 @@ func (r *DataCheckResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.FailingRowsSample = NewJSONSubsetNull()
     }
-    data.LastSegmentCount = NumberFromAPI(data.LastSegmentCount, dataMap["lastSegmentCount"])
     if obj, ok := dataMap["externalId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3370,7 +3102,6 @@ func (r *DataCheckResource) Update(ctx context.Context, req resource.UpdateReque
         "alertCondition": true,
         "alertThreshold": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3383,12 +3114,7 @@ func (r *DataCheckResource) Update(ctx context.Context, req resource.UpdateReque
         "health": true,
         "healthRank": true,
         "dataReconciliationId": true,
-        "lastRunAt": true,
-        "lastRunStatus": true,
-        "lastRunMessage": true,
-        "lastValue": true,
         "failingRowsSample": true,
-        "lastSegmentCount": true,
         "externalId": true,
         "createdByUserId": true,
         "_id": true,
@@ -4018,17 +3744,6 @@ func (r *DataCheckResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4440,106 +4155,6 @@ func (r *DataCheckResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.DataReconciliationId = types.StringNull()
     }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunStatus"].(string); ok {
-        data.LastRunStatus = types.StringValue(val)
-    } else {
-        data.LastRunStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["lastRunMessage"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunMessage = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunMessage"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunMessage = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunMessage"].(string); ok {
-        data.LastRunMessage = types.StringValue(val)
-    } else {
-        data.LastRunMessage = types.StringNull()
-    }
-    data.LastValue = NumberFromAPI(data.LastValue, dataMap["lastValue"])
     if obj, ok := dataMap["failingRowsSample"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4584,7 +4199,6 @@ func (r *DataCheckResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.FailingRowsSample = NewJSONSubsetNull()
     }
-    data.LastSegmentCount = NumberFromAPI(data.LastSegmentCount, dataMap["lastSegmentCount"])
     if obj, ok := dataMap["externalId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

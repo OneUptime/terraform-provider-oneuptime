@@ -65,15 +65,12 @@ resource "oneuptime_cloud_resource" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When telemetry was last received for this resource.
-- `otel_collector_status` (String) Whether telemetry is currently being received (connected) or has gone stale (disconnected).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `provider_resource_id` (String) For a resource: the provider's id for it - its Azure resource id, its AWS ARN or its Google Cloud full resource name. Where the metrics do not name the resource completely (an AWS resource whose ARN needs an id no metric reports), a readable composite of what they do name.
 - `runtime_name` (String) Last-seen process.runtime.name OpenTelemetry resource attribute.
 - `runtime_version` (String) Last-seen process.runtime.version OpenTelemetry resource attribute.
 - `slug` (String) Friendly globally unique name for your object.
 - `telemetry_attributes` (String) For a resource: the metric attributes, exactly as stored, that select its metrics - for example azuremonitor.resource_id, or the CloudWatch Namespace and identifying Dimensions with the account and region. The resource's pages and the monitors created from them filter on these. A JSON value: read it with `jsondecode()`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

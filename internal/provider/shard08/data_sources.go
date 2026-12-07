@@ -25,15 +25,15 @@ func init() {
         {Order: 297, New: NewScheduledMaintenanceCustomFieldDataSource},
         {Order: 331, New: NewSmsLogDataSource},
         {Order: 343, New: NewScheduledMaintenanceTemplateUserOwnerDataSource},
-        {Order: 446, New: NewOidCollectionTemplateDataSource},
-        {Order: 479, New: NewOpenstackCloudUserOwnerDataSource},
-        {Order: 480, New: NewDockerSwarmClusterUserOwnerDataSource},
-        {Order: 513, New: NewCloudCostLineItemDataSource},
-        {Order: 535, New: NewDatabaseOwnerRuleDataSource},
-        {Order: 562, New: NewEscalationRuleTeamLegacyDataSource},
-        {Order: 582, New: NewOpenstackCloudUserOwnerLegacyDataSource},
+        {Order: 448, New: NewOidCollectionTemplateDataSource},
+        {Order: 481, New: NewOpenstackCloudUserOwnerDataSource},
+        {Order: 482, New: NewDockerSwarmClusterUserOwnerDataSource},
+        {Order: 515, New: NewCloudCostLineItemDataSource},
+        {Order: 537, New: NewDatabaseOwnerRuleDataSource},
+        {Order: 564, New: NewEscalationRuleTeamLegacyDataSource},
+        {Order: 584, New: NewOpenstackCloudUserOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 121, Name: "escalation_rule_team", LegacyName: "team_on_call_duty_escalation_rule", New: NewEscalationRuleTeamDataSource, NewLegacy: NewEscalationRuleTeamLegacyDataSource},
-        {Order: 479, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerDataSource, NewLegacy: NewOpenstackCloudUserOwnerLegacyDataSource},
+        {Order: 481, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerDataSource, NewLegacy: NewOpenstackCloudUserOwnerLegacyDataSource},
     })
 }

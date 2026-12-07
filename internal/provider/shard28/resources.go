@@ -13,9 +13,9 @@ func init() {
         {Order: 224, New: NewDockerSwarmClusterLabelRuleResource},
         {Order: 293, New: NewScheduledMaintenanceTemplateResource},
         {Order: 304, New: NewOnCallScheduleLayerUserResource},
-        {Order: 307, New: NewScheduledMaintenanceExternalCalendarResource},
-        {Order: 414, New: NewDockerSwarmClusterResource},
-        {Order: 415, New: NewProxmoxClusterTeamOwnerResource},
-        {Order: 445, New: NewServerlessFunctionOwnerRuleResource},
+        {Order: 309, New: NewScheduledMaintenanceExternalCalendarResource},
+        {Order: 416, New: NewDockerSwarmClusterResource},
+        {Order: 417, New: NewProxmoxClusterTeamOwnerResource},
+        {Order: 447, New: NewServerlessFunctionOwnerRuleResource},
     }, nil)
 }

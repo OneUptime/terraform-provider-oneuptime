@@ -43,14 +43,10 @@ resource "oneuptime_kubernetes_cluster" "example" {
 
 - `agent_version` (String) Version of the OneUptime Kubernetes agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.
 - `ai_access_configured_at` (String) When OneUptime AI access to this cluster was first configured: by the in-cluster Runner's first registration, or by anyone saving an AI access setting. Set by the server; never cleared, so an in-cluster Runner that registers later never overwrites a setting an operator chose.
-- `ai_access_last_error` (String) The most recent failure OneUptime AI hit while running kubectl on this cluster, kept until the next successful command. Set by the server.
-- `ai_access_last_verified_at` (String) When a kubectl command from OneUptime AI last succeeded on this cluster. Set by the server.
 - `ai_access_runner_bound_at` (String) When a Runner was first bound to this cluster for OneUptime AI access. Set by the server; never cleared, so a cluster whose Runner was cleared or deleted is not silently re-bound when the in-cluster Runner registers again.
 - `ai_agent_reset_at` (String) When this cluster's AI agent was last reset: its key stopped working at once, and it registers again by itself. Set by the server.
 - `archived_at` (String) When was this Kubernetes cluster archived?
 - `archived_by_user_id` (String) User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).
-- `compliance_summary` (String) How the cluster stood against the Pod Security Standards and the CIS Kubernetes Benchmark when it was last scored: each framework's score and failing controls. Set by the server. A JSON value: read it with `jsondecode()`.
-- `compliance_summary_refreshed_at` (String) When the cluster's compliance summary was last worked out. Set by the server.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
@@ -60,14 +56,8 @@ resource "oneuptime_kubernetes_cluster" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When metrics were last received from this cluster.
-- `namespace_count` (Number) Cached count of namespaces in this cluster.
-- `node_count` (Number) Cached count of nodes in this cluster.
-- `otel_collector_status` (String) Connection status of the OTel Collector agent (connected or disconnected).
-- `pod_count` (Number) Cached count of pods in this cluster.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -58,6 +58,7 @@ type DataStoreResourceModel struct {
     ConnectionString types.String `tfsdk:"connection_string"`
     ScanExclusions JSONSubsetValue `tfsdk:"scan_exclusions"`
     WatchedPaths types.String `tfsdk:"watched_paths"`
+    WatchedTables JSONSubsetValue `tfsdk:"watched_tables"`
     Purpose types.String `tfsdk:"purpose"`
     Retention types.String `tfsdk:"retention"`
     LegalBasis types.String `tfsdk:"legal_basis"`
@@ -65,7 +66,6 @@ type DataStoreResourceModel struct {
     IsTableHealthEnabled types.Bool `tfsdk:"is_table_health_enabled"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -91,31 +91,21 @@ type DataStoreResourceModel struct {
     Exposure types.String `tfsdk:"exposure"`
     Posture JSONSubsetValue `tfsdk:"posture"`
     CloudTags JSONSubsetValue `tfsdk:"cloud_tags"`
-    SizeInBytes types.Number `tfsdk:"size_in_bytes"`
-    ObjectCount types.Number `tfsdk:"object_count"`
     EstimatedRecords types.Number `tfsdk:"estimated_records"`
-    LastActivityAt RFC3339Value `tfsdk:"last_activity_at"`
     ConfigurationReadAt RFC3339Value `tfsdk:"configuration_read_at"`
     ContentScannedAt RFC3339Value `tfsdk:"content_scanned_at"`
-    ContentScanStatus types.String `tfsdk:"content_scan_status"`
-    NextContentScanAt RFC3339Value `tfsdk:"next_content_scan_at"`
     TableHealthCollectedAt RFC3339Value `tfsdk:"table_health_collected_at"`
     TableHealthAttemptedAt RFC3339Value `tfsdk:"table_health_attempted_at"`
-    TableHealthStatus types.String `tfsdk:"table_health_status"`
     TableHealthMessage types.String `tfsdk:"table_health_message"`
-    TableHealthAssetCount types.Number `tfsdk:"table_health_asset_count"`
     TableHealthSkippedTables JSONSubsetValue `tfsdk:"table_health_skipped_tables"`
     NewPersonalDataColumns JSONSubsetValue `tfsdk:"new_personal_data_columns"`
     TableHealthRemovedAt RFC3339Value `tfsdk:"table_health_removed_at"`
     TableHealthDatabaseServerId types.String `tfsdk:"table_health_database_server_id"`
     TableHealthDatabaseName types.String `tfsdk:"table_health_database_name"`
-    FindingCount types.Number `tfsdk:"finding_count"`
-    OpenIssueCount types.Number `tfsdk:"open_issue_count"`
     HighestIssueSeverity types.String `tfsdk:"highest_issue_severity"`
     RiskScore types.Number `tfsdk:"risk_score"`
     IsArchived types.Bool `tfsdk:"is_archived"`
     FirstSeenAt RFC3339Value `tfsdk:"first_seen_at"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -261,6 +251,19 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "watched_tables": schema.StringAttribute{
+                MarkdownDescription: "The tables of a Microsoft Dataverse environment Data Observability watches beside its core business tables and its own custom tables: logical names, such as msdyn_workorder. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
             "purpose": schema.StringAttribute{
                 MarkdownDescription: "Why the store holds personal data, for the GDPR record of processing.",
                 Optional: true,
@@ -327,11 +330,6 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -445,21 +443,8 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
-            "size_in_bytes": schema.NumberAttribute{
-                MarkdownDescription: "How much data the store holds, from the metrics already collected.",
-                Computed: true,
-            },
-            "object_count": schema.NumberAttribute{
-                MarkdownDescription: "How many objects, rows or documents the store holds, when known.",
-                Computed: true,
-            },
             "estimated_records": schema.NumberAttribute{
                 MarkdownDescription: "An estimate of how many records with sensitive data the store holds, from its samples.",
-                Computed: true,
-            },
-            "last_activity_at": schema.StringAttribute{
-                MarkdownDescription: "When the store was last read or written, when its metrics or traces say.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "configuration_read_at": schema.StringAttribute{
@@ -469,15 +454,6 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
             },
             "content_scanned_at": schema.StringAttribute{
                 MarkdownDescription: "When the store's content was last sampled.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "content_scan_status": schema.StringAttribute{
-                MarkdownDescription: "How the last content scan ended, or why it could not run.",
-                Computed: true,
-            },
-            "next_content_scan_at": schema.StringAttribute{
-                MarkdownDescription: "When the store's content is next sampled.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -491,16 +467,8 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "table_health_status": schema.StringAttribute{
-                MarkdownDescription: "How the last collection of the store's tables ended: Collected, or Failed.",
-                Computed: true,
-            },
             "table_health_message": schema.StringAttribute{
                 MarkdownDescription: "Why the last collection failed, or what it had to leave out.",
-                Computed: true,
-            },
-            "table_health_asset_count": schema.NumberAttribute{
-                MarkdownDescription: "How many tables and views the last collection found.",
                 Computed: true,
             },
             "table_health_skipped_tables": schema.StringAttribute{
@@ -526,14 +494,6 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The database on that server the Database Agent reads for Data Observability.",
                 Computed: true,
             },
-            "finding_count": schema.NumberAttribute{
-                MarkdownDescription: "How many data types were found at how many locations.",
-                Computed: true,
-            },
-            "open_issue_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the store's issues are open.",
-                Computed: true,
-            },
             "highest_issue_severity": schema.StringAttribute{
                 MarkdownDescription: "The severity of the store's worst open issue.",
                 Computed: true,
@@ -548,11 +508,6 @@ func (r *DataStoreResource) schemaDefinition() schema.Schema {
             },
             "first_seen_at": schema.StringAttribute{
                 MarkdownDescription: "When OneUptime first found the store.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last found the store.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -680,6 +635,9 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     if !data.WatchedPaths.IsNull() && !data.WatchedPaths.IsUnknown() {
         requestDataMap["watchedPaths"] = data.WatchedPaths.ValueString()
     }
+    if parsedWatchedTables := r.parseJSONField(data.WatchedTables); parsedWatchedTables != nil {
+        requestDataMap["watchedTables"] = parsedWatchedTables
+    }
     if !data.Purpose.IsNull() && !data.Purpose.IsUnknown() {
         requestDataMap["purpose"] = data.Purpose.ValueString()
     }
@@ -763,6 +721,7 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         "probeConnectionVariable": true,
         "scanExclusions": true,
         "watchedPaths": true,
+        "watchedTables": true,
         "purpose": true,
         "retention": true,
         "legalBasis": true,
@@ -770,7 +729,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         "isTableHealthEnabled": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -796,31 +754,21 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         "exposure": true,
         "posture": true,
         "cloudTags": true,
-        "sizeInBytes": true,
-        "objectCount": true,
         "estimatedRecords": true,
-        "lastActivityAt": true,
         "configurationReadAt": true,
         "contentScannedAt": true,
-        "contentScanStatus": true,
-        "nextContentScanAt": true,
         "tableHealthCollectedAt": true,
         "tableHealthAttemptedAt": true,
-        "tableHealthStatus": true,
         "tableHealthMessage": true,
-        "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
         "tableHealthRemovedAt": true,
         "tableHealthDatabaseServerId": true,
         "tableHealthDatabaseName": true,
-        "findingCount": true,
-        "openIssueCount": true,
         "highestIssueSeverity": true,
         "riskScore": true,
         "isArchived": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1270,6 +1218,50 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.WatchedPaths = types.StringNull()
     }
+    if obj, ok := dataMap["watchedTables"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["watchedTables"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["watchedTables"].(string); ok {
+        data.WatchedTables = NewJSONSubsetValue(val)
+    } else {
+        data.WatchedTables = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["purpose"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1491,17 +1483,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2570,20 +2551,7 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.CloudTags = NewJSONSubsetNull()
     }
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
-    data.ObjectCount = NumberFromAPI(data.ObjectCount, dataMap["objectCount"])
     data.EstimatedRecords = NumberFromAPI(data.EstimatedRecords, dataMap["estimatedRecords"])
-    if obj, ok := dataMap["lastActivityAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastActivityAt = NewRFC3339Value(val)
-        } else {
-            data.LastActivityAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastActivityAt"].(string); ok && val != "" {
-        data.LastActivityAt = NewRFC3339Value(val)
-    } else {
-        data.LastActivityAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["configurationReadAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ConfigurationReadAt = NewRFC3339Value(val)
@@ -2606,61 +2574,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.ContentScannedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["contentScanStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["contentScanStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["contentScanStatus"].(string); ok {
-        data.ContentScanStatus = types.StringValue(val)
-    } else {
-        data.ContentScanStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["nextContentScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextContentScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextContentScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextContentScanAt"].(string); ok && val != "" {
-        data.NextContentScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextContentScanAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["tableHealthCollectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TableHealthCollectedAt = NewRFC3339Value(val)
@@ -2682,50 +2595,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         data.TableHealthAttemptedAt = NewRFC3339Value(val)
     } else {
         data.TableHealthAttemptedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tableHealthStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["tableHealthStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["tableHealthStatus"].(string); ok {
-        data.TableHealthStatus = types.StringValue(val)
-    } else {
-        data.TableHealthStatus = types.StringNull()
     }
     if obj, ok := dataMap["tableHealthMessage"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2771,7 +2640,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.TableHealthMessage = types.StringNull()
     }
-    data.TableHealthAssetCount = NumberFromAPI(data.TableHealthAssetCount, dataMap["tableHealthAssetCount"])
     if obj, ok := dataMap["tableHealthSkippedTables"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2959,8 +2827,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.TableHealthDatabaseName = types.StringNull()
     }
-    data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
-    data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])
     if obj, ok := dataMap["highestIssueSeverity"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3019,17 +2885,6 @@ func (r *DataStoreResource) Create(ctx context.Context, req resource.CreateReque
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3127,6 +2982,7 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         "probeConnectionVariable": true,
         "scanExclusions": true,
         "watchedPaths": true,
+        "watchedTables": true,
         "purpose": true,
         "retention": true,
         "legalBasis": true,
@@ -3134,7 +2990,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         "isTableHealthEnabled": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3160,31 +3015,21 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         "exposure": true,
         "posture": true,
         "cloudTags": true,
-        "sizeInBytes": true,
-        "objectCount": true,
         "estimatedRecords": true,
-        "lastActivityAt": true,
         "configurationReadAt": true,
         "contentScannedAt": true,
-        "contentScanStatus": true,
-        "nextContentScanAt": true,
         "tableHealthCollectedAt": true,
         "tableHealthAttemptedAt": true,
-        "tableHealthStatus": true,
         "tableHealthMessage": true,
-        "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
         "tableHealthRemovedAt": true,
         "tableHealthDatabaseServerId": true,
         "tableHealthDatabaseName": true,
-        "findingCount": true,
-        "openIssueCount": true,
         "highestIssueSeverity": true,
         "riskScore": true,
         "isArchived": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -3635,6 +3480,50 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.WatchedPaths = types.StringNull()
     }
+    if obj, ok := dataMap["watchedTables"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["watchedTables"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["watchedTables"].(string); ok {
+        data.WatchedTables = NewJSONSubsetValue(val)
+    } else {
+        data.WatchedTables = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["purpose"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3856,17 +3745,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4935,20 +4813,7 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.CloudTags = NewJSONSubsetNull()
     }
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
-    data.ObjectCount = NumberFromAPI(data.ObjectCount, dataMap["objectCount"])
     data.EstimatedRecords = NumberFromAPI(data.EstimatedRecords, dataMap["estimatedRecords"])
-    if obj, ok := dataMap["lastActivityAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastActivityAt = NewRFC3339Value(val)
-        } else {
-            data.LastActivityAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastActivityAt"].(string); ok && val != "" {
-        data.LastActivityAt = NewRFC3339Value(val)
-    } else {
-        data.LastActivityAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["configurationReadAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ConfigurationReadAt = NewRFC3339Value(val)
@@ -4971,61 +4836,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.ContentScannedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["contentScanStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["contentScanStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["contentScanStatus"].(string); ok {
-        data.ContentScanStatus = types.StringValue(val)
-    } else {
-        data.ContentScanStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["nextContentScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextContentScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextContentScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextContentScanAt"].(string); ok && val != "" {
-        data.NextContentScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextContentScanAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["tableHealthCollectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TableHealthCollectedAt = NewRFC3339Value(val)
@@ -5047,50 +4857,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.TableHealthAttemptedAt = NewRFC3339Value(val)
     } else {
         data.TableHealthAttemptedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tableHealthStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["tableHealthStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["tableHealthStatus"].(string); ok {
-        data.TableHealthStatus = types.StringValue(val)
-    } else {
-        data.TableHealthStatus = types.StringNull()
     }
     if obj, ok := dataMap["tableHealthMessage"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -5136,7 +4902,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.TableHealthMessage = types.StringNull()
     }
-    data.TableHealthAssetCount = NumberFromAPI(data.TableHealthAssetCount, dataMap["tableHealthAssetCount"])
     if obj, ok := dataMap["tableHealthSkippedTables"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5324,8 +5089,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.TableHealthDatabaseName = types.StringNull()
     }
-    data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
-    data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])
     if obj, ok := dataMap["highestIssueSeverity"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5384,17 +5147,6 @@ func (r *DataStoreResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -5479,6 +5231,7 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     writtenFromConfig := map[string]bool{
         "data_subjects": !data.DataSubjects.Equal(state.DataSubjects),
         "scan_exclusions": !data.ScanExclusions.Equal(state.ScanExclusions),
+        "watched_tables": !data.WatchedTables.Equal(state.WatchedTables),
     }
 
     // What the configuration sets, and what Terraform planned (see keepPlannedValues).
@@ -5537,6 +5290,14 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     }
     if !data.WatchedPaths.IsUnknown() && !state.WatchedPaths.IsUnknown() && !data.WatchedPaths.Equal(state.WatchedPaths) {
         requestDataMap["watchedPaths"] = data.WatchedPaths.ValueString()
+    }
+    if !data.WatchedTables.IsUnknown() && !state.WatchedTables.IsUnknown() && !data.WatchedTables.Equal(state.WatchedTables) {
+        var watchedtablesData interface{}
+        if err := json.Unmarshal([]byte(data.WatchedTables.ValueString()), &watchedtablesData); err == nil {
+            requestDataMap["watchedTables"] = watchedtablesData
+        } else {
+            requestDataMap["watchedTables"] = data.WatchedTables.ValueString()
+        }
     }
     if !data.Purpose.IsUnknown() && !state.Purpose.IsUnknown() && !data.Purpose.Equal(state.Purpose) {
         requestDataMap["purpose"] = data.Purpose.ValueString()
@@ -5605,6 +5366,7 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         "probeConnectionVariable": true,
         "scanExclusions": true,
         "watchedPaths": true,
+        "watchedTables": true,
         "purpose": true,
         "retention": true,
         "legalBasis": true,
@@ -5612,7 +5374,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         "isTableHealthEnabled": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -5638,31 +5399,21 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         "exposure": true,
         "posture": true,
         "cloudTags": true,
-        "sizeInBytes": true,
-        "objectCount": true,
         "estimatedRecords": true,
-        "lastActivityAt": true,
         "configurationReadAt": true,
         "contentScannedAt": true,
-        "contentScanStatus": true,
-        "nextContentScanAt": true,
         "tableHealthCollectedAt": true,
         "tableHealthAttemptedAt": true,
-        "tableHealthStatus": true,
         "tableHealthMessage": true,
-        "tableHealthAssetCount": true,
         "tableHealthSkippedTables": true,
         "newPersonalDataColumns": true,
         "tableHealthRemovedAt": true,
         "tableHealthDatabaseServerId": true,
         "tableHealthDatabaseName": true,
-        "findingCount": true,
-        "openIssueCount": true,
         "highestIssueSeverity": true,
         "riskScore": true,
         "isArchived": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -6107,6 +5858,50 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.WatchedPaths = types.StringNull()
     }
+    if obj, ok := dataMap["watchedTables"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WatchedTables = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.WatchedTables = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["watchedTables"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WatchedTables = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["watchedTables"].(string); ok {
+        data.WatchedTables = NewJSONSubsetValue(val)
+    } else {
+        data.WatchedTables = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["purpose"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6328,17 +6123,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7407,20 +7191,7 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.CloudTags = NewJSONSubsetNull()
     }
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
-    data.ObjectCount = NumberFromAPI(data.ObjectCount, dataMap["objectCount"])
     data.EstimatedRecords = NumberFromAPI(data.EstimatedRecords, dataMap["estimatedRecords"])
-    if obj, ok := dataMap["lastActivityAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastActivityAt = NewRFC3339Value(val)
-        } else {
-            data.LastActivityAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastActivityAt"].(string); ok && val != "" {
-        data.LastActivityAt = NewRFC3339Value(val)
-    } else {
-        data.LastActivityAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["configurationReadAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ConfigurationReadAt = NewRFC3339Value(val)
@@ -7443,61 +7214,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.ContentScannedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["contentScanStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ContentScanStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ContentScanStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ContentScanStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["contentScanStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ContentScanStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentScanStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["contentScanStatus"].(string); ok {
-        data.ContentScanStatus = types.StringValue(val)
-    } else {
-        data.ContentScanStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["nextContentScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextContentScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextContentScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextContentScanAt"].(string); ok && val != "" {
-        data.NextContentScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextContentScanAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["tableHealthCollectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TableHealthCollectedAt = NewRFC3339Value(val)
@@ -7519,50 +7235,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         data.TableHealthAttemptedAt = NewRFC3339Value(val)
     } else {
         data.TableHealthAttemptedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tableHealthStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TableHealthStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TableHealthStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.TableHealthStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["tableHealthStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TableHealthStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.TableHealthStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["tableHealthStatus"].(string); ok {
-        data.TableHealthStatus = types.StringValue(val)
-    } else {
-        data.TableHealthStatus = types.StringNull()
     }
     if obj, ok := dataMap["tableHealthMessage"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7608,7 +7280,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.TableHealthMessage = types.StringNull()
     }
-    data.TableHealthAssetCount = NumberFromAPI(data.TableHealthAssetCount, dataMap["tableHealthAssetCount"])
     if obj, ok := dataMap["tableHealthSkippedTables"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7796,8 +7467,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.TableHealthDatabaseName = types.StringNull()
     }
-    data.FindingCount = NumberFromAPI(data.FindingCount, dataMap["findingCount"])
-    data.OpenIssueCount = NumberFromAPI(data.OpenIssueCount, dataMap["openIssueCount"])
     if obj, ok := dataMap["highestIssueSeverity"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7856,17 +7525,6 @@ func (r *DataStoreResource) Update(ctx context.Context, req resource.UpdateReque
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7972,7 +7630,7 @@ func (r *DataStoreResource) ImportState(ctx context.Context, req resource.Import
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
     // These hold the record as OneUptime keeps it, keys it fills in itself
     // included, until an update writes them (see importsettle.go).
-    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"data_subjects", "scan_exclusions"})...)
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"data_subjects", "scan_exclusions", "watched_tables"})...)
 
     // An import adopts the record's entries of each list OneUptime adds to as well (see entries.go).
     if r.client.HoldsDeclaredEntries() {
@@ -8018,6 +7676,9 @@ func (r *DataStoreResource) keepPlannedValues(data *DataStoreResourceModel, plan
     }
     if config.WatchedPaths.IsNull() && !plan.WatchedPaths.IsUnknown() {
         data.WatchedPaths = plan.WatchedPaths
+    }
+    if config.WatchedTables.IsNull() && !plan.WatchedTables.IsUnknown() {
+        data.WatchedTables = plan.WatchedTables
     }
     if config.Purpose.IsNull() && !plan.Purpose.IsUnknown() {
         data.Purpose = plan.Purpose

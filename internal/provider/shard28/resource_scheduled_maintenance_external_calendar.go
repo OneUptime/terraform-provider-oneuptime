@@ -48,7 +48,6 @@ type ScheduledMaintenanceExternalCalendarResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     RefreshIntervalInMinutes types.Number `tfsdk:"refresh_interval_in_minutes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -56,13 +55,7 @@ type ScheduledMaintenanceExternalCalendarResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     CalendarHost types.String `tfsdk:"calendar_host"`
-    LastReadAt RFC3339Value `tfsdk:"last_read_at"`
-    LastReadAttemptAt RFC3339Value `tfsdk:"last_read_attempt_at"`
-    LastReadError types.String `tfsdk:"last_read_error"`
-    LastReadHttpStatus types.Number `tfsdk:"last_read_http_status"`
-    EventCount types.Number `tfsdk:"event_count"`
     HasMoreEvents types.Bool `tfsdk:"has_more_events"`
-    NextReadAt RFC3339Value `tfsdk:"next_read_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -141,11 +134,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) schemaDefinition() schema
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -181,35 +169,8 @@ func (r *ScheduledMaintenanceExternalCalendarResource) schemaDefinition() schema
                 MarkdownDescription: "The host the calendar link points at, such as calendar.google.com - what the page shows in place of the secret link.",
                 Computed: true,
             },
-            "last_read_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last read the calendar without a problem. Empty until the first read.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_read_attempt_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last tried to read the calendar.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_read_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last read failed - NotFound, AccessDenied, ServerError, Unreachable, NotAllowed, Timeout, TooLarge, TooManyRedirects, NotACalendar or TooComplex. Empty when it worked.",
-                Computed: true,
-            },
-            "last_read_http_status": schema.NumberAttribute{
-                MarkdownDescription: "The HTTP status the calendar's server answered the last failed read with, when it answered.",
-                Computed: true,
-            },
-            "event_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the calendar's events OneUptime keeps: those from 90 days back to a year ahead, up to 2,000.",
-                Computed: true,
-            },
             "has_more_events": schema.BoolAttribute{
                 MarkdownDescription: "True when the calendar holds more events in the window than OneUptime keeps: the 2,000 nearest today are kept.",
-                Computed: true,
-            },
-            "next_read_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime next reads the calendar.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -362,7 +323,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Create(ctx context.Contex
         "isEnabled": true,
         "refreshIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -370,13 +330,7 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Create(ctx context.Contex
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "calendarHost": true,
-        "lastReadAt": true,
-        "lastReadAttemptAt": true,
-        "lastReadError": true,
-        "lastReadHttpStatus": true,
-        "eventCount": true,
         "hasMoreEvents": true,
-        "nextReadAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -523,17 +477,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Create(ctx context.Contex
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -810,87 +753,8 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Create(ctx context.Contex
     } else {
         data.CalendarHost = types.StringNull()
     }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAttemptAt"].(string); ok && val != "" {
-        data.LastReadAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastReadError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastReadError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastReadError"].(string); ok {
-        data.LastReadError = types.StringValue(val)
-    } else {
-        data.LastReadError = types.StringNull()
-    }
-    data.LastReadHttpStatus = NumberFromAPI(data.LastReadHttpStatus, dataMap["lastReadHttpStatus"])
-    data.EventCount = NumberFromAPI(data.EventCount, dataMap["eventCount"])
     if val, ok := dataMap["hasMoreEvents"].(bool); ok {
         data.HasMoreEvents = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["nextReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReadAt = NewRFC3339Value(val)
-        } else {
-            data.NextReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReadAt"].(string); ok && val != "" {
-        data.NextReadAt = NewRFC3339Value(val)
-    } else {
-        data.NextReadAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -973,7 +837,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Read(ctx context.Context,
         "isEnabled": true,
         "refreshIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -981,13 +844,7 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Read(ctx context.Context,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "calendarHost": true,
-        "lastReadAt": true,
-        "lastReadAttemptAt": true,
-        "lastReadError": true,
-        "lastReadHttpStatus": true,
-        "eventCount": true,
         "hasMoreEvents": true,
-        "nextReadAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1136,17 +993,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Read(ctx context.Context,
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1422,87 +1268,8 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Read(ctx context.Context,
     } else {
         data.CalendarHost = types.StringNull()
     }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAttemptAt"].(string); ok && val != "" {
-        data.LastReadAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastReadError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastReadError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastReadError"].(string); ok {
-        data.LastReadError = types.StringValue(val)
-    } else {
-        data.LastReadError = types.StringNull()
-    }
-    data.LastReadHttpStatus = NumberFromAPI(data.LastReadHttpStatus, dataMap["lastReadHttpStatus"])
-    data.EventCount = NumberFromAPI(data.EventCount, dataMap["eventCount"])
     if val, ok := dataMap["hasMoreEvents"].(bool); ok {
         data.HasMoreEvents = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["nextReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReadAt = NewRFC3339Value(val)
-        } else {
-            data.NextReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReadAt"].(string); ok && val != "" {
-        data.NextReadAt = NewRFC3339Value(val)
-    } else {
-        data.NextReadAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1646,7 +1413,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Update(ctx context.Contex
         "isEnabled": true,
         "refreshIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1654,13 +1420,7 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Update(ctx context.Contex
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "calendarHost": true,
-        "lastReadAt": true,
-        "lastReadAttemptAt": true,
-        "lastReadError": true,
-        "lastReadHttpStatus": true,
-        "eventCount": true,
         "hasMoreEvents": true,
-        "nextReadAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1802,17 +1562,6 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Update(ctx context.Contex
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2089,87 +1838,8 @@ func (r *ScheduledMaintenanceExternalCalendarResource) Update(ctx context.Contex
     } else {
         data.CalendarHost = types.StringNull()
     }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAttemptAt"].(string); ok && val != "" {
-        data.LastReadAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastReadError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastReadError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastReadError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastReadError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastReadError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastReadError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastReadError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastReadError"].(string); ok {
-        data.LastReadError = types.StringValue(val)
-    } else {
-        data.LastReadError = types.StringNull()
-    }
-    data.LastReadHttpStatus = NumberFromAPI(data.LastReadHttpStatus, dataMap["lastReadHttpStatus"])
-    data.EventCount = NumberFromAPI(data.EventCount, dataMap["eventCount"])
     if val, ok := dataMap["hasMoreEvents"].(bool); ok {
         data.HasMoreEvents = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["nextReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReadAt = NewRFC3339Value(val)
-        } else {
-            data.NextReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReadAt"].(string); ok && val != "" {
-        data.NextReadAt = NewRFC3339Value(val)
-    } else {
-        data.NextReadAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

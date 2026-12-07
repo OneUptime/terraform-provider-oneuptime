@@ -41,8 +41,6 @@ resource "oneuptime_docker_host" "example" {
 
 - `agent_version` (String) Version of the OneUptime Docker agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.
 - `ai_access_configured_at` (String) When OneUptime AI access to this Docker host was first configured by anyone saving an AI access setting. Set by the server; never cleared, so a Docker AI agent that registers later never overwrites a setting an operator chose.
-- `ai_access_last_error` (String) The most recent failure OneUptime AI hit while running a command on this Docker host, kept until the next successful command. Set by the server.
-- `ai_access_last_verified_at` (String) When a command from OneUptime AI last succeeded on this Docker host through its Docker AI agent. Set by the server.
 - `ai_agent_reset_at` (String) When this Docker host's AI agent was last reset: its key stopped working at once, and it registers again by itself. Set by the server.
 - `archived_at` (String) When was this Docker host archived?
 - `archived_by_user_id` (String) User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).
@@ -58,13 +56,10 @@ resource "oneuptime_docker_host" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When metrics were last received from this host.
 - `os_type` (String) Operating system type of the Docker host.
 - `os_version` (String) Operating system version of the Docker host.
-- `otel_collector_status` (String) Connection status of the OTel Collector agent (connected or disconnected).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

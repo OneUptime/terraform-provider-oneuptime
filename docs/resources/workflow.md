@@ -52,15 +52,11 @@ resource "oneuptime_workflow" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_webhook_error` (String) Why the last request to a trigger that checks signatures was refused, if it was. Cleared by the next request that is accepted, and by saving a new signing secret.
-- `last_webhook_error_at` (String) When the last webhook error happened.
-- `last_webhook_request_at` (String) When a request signed with the webhook signing secret last arrived. Empty until the sender's first one.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `run_as_given_at` (String) When the person in runAsGivenByUserId last gave the workflow its permissions. Set by OneUptime.
 - `run_as_given_by_api_key_id` (String) ID of the project API key whose permissions the workflow runs with when it runs as more than Default and a key gave them. Set by OneUptime. The ID of a `oneuptime_api_key`.
 - `run_as_given_by_user_id` (String) ID of the person whose permissions the workflow runs with when it runs as more than Default. Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

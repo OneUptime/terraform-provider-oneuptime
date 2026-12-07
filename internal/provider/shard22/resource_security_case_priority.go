@@ -54,7 +54,6 @@ type SecurityCasePriorityResourceModel struct {
     ContainWithinInMinutes types.Number `tfsdk:"contain_within_in_minutes"`
     IsArchived types.Bool `tfsdk:"is_archived"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -197,11 +196,6 @@ func (r *SecurityCasePriorityResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -429,7 +423,6 @@ func (r *SecurityCasePriorityResource) Create(ctx context.Context, req resource.
         "containWithinInMinutes": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -656,17 +649,6 @@ func (r *SecurityCasePriorityResource) Create(ctx context.Context, req resource.
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1087,7 +1069,6 @@ func (r *SecurityCasePriorityResource) Read(ctx context.Context, req resource.Re
         "containWithinInMinutes": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1315,17 +1296,6 @@ func (r *SecurityCasePriorityResource) Read(ctx context.Context, req resource.Re
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1828,7 +1798,6 @@ func (r *SecurityCasePriorityResource) Update(ctx context.Context, req resource.
         "containWithinInMinutes": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2050,17 +2019,6 @@ func (r *SecurityCasePriorityResource) Update(ctx context.Context, req resource.
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

@@ -42,6 +42,7 @@ type TraceRecordingRuleDataSourceModel struct {
     OutputMetricName types.String `tfsdk:"output_metric_name"`
     Definition types.String `tfsdk:"definition"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
+    ComputedUntil types.String `tfsdk:"computed_until"`
     SortOrder types.Number `tfsdk:"sort_order"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -124,6 +125,10 @@ func (d *TraceRecordingRuleDataSource) Schema(ctx context.Context, req datasourc
             "is_enabled": schema.BoolAttribute{
                 MarkdownDescription: "Whether this rule is evaluated by the recording rule cron.",
                 Optional: true,
+                Computed: true,
+            },
+            "computed_until": schema.StringAttribute{
+                MarkdownDescription: "The end of the last minute this rule has written into its metric. Null means it has not run yet.",
                 Computed: true,
             },
             "sort_order": schema.NumberAttribute{
@@ -251,6 +256,7 @@ func (d *TraceRecordingRuleDataSource) Read(ctx context.Context, req datasource.
         "outputMetricName": true,
         "definition": true,
         "isEnabled": true,
+        "computedUntil": true,
         "sortOrder": true,
         "createdByUserId": true,
         "_id": true,
@@ -654,6 +660,30 @@ func (d *TraceRecordingRuleDataSource) Read(ctx context.Context, req datasource.
         data.IsEnabled = types.BoolValue(val)
     } else {
         data.IsEnabled = types.BoolNull()
+    }
+    if obj, ok := item["computedUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ComputedUntil = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ComputedUntil = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ComputedUntil = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ComputedUntil = types.StringValue(string(jsonBytes))
+        } else {
+            data.ComputedUntil = types.StringNull()
+        }
+    } else if arr, ok := item["computedUntil"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ComputedUntil = types.StringValue(string(jsonBytes))
+        } else {
+            data.ComputedUntil = types.StringNull()
+        }
+    } else if val, ok := item["computedUntil"].(string); ok {
+        data.ComputedUntil = types.StringValue(val)
+    } else {
+        data.ComputedUntil = types.StringNull()
     }
     data.SortOrder = NumberFromAPI(data.SortOrder, item["sortOrder"])
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {

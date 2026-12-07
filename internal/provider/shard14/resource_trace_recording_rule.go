@@ -49,13 +49,13 @@ type TraceRecordingRuleResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     SortOrder types.Number `tfsdk:"sort_order"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    ComputedUntil RFC3339Value `tfsdk:"computed_until"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -146,11 +146,6 @@ func (r *TraceRecordingRuleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -180,6 +175,11 @@ func (r *TraceRecordingRuleResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
+                Computed: true,
+            },
+            "computed_until": schema.StringAttribute{
+                MarkdownDescription: "The end of the last minute this rule has written into its metric. Null means it has not run yet.",
+                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -337,13 +337,13 @@ func (r *TraceRecordingRuleResource) Create(ctx context.Context, req resource.Cr
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
+        "computedUntil": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -579,17 +579,6 @@ func (r *TraceRecordingRuleResource) Create(ctx context.Context, req resource.Cr
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -821,6 +810,17 @@ func (r *TraceRecordingRuleResource) Create(ctx context.Context, req resource.Cr
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
+    if obj, ok := dataMap["computedUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ComputedUntil = NewRFC3339Value(val)
+        } else {
+            data.ComputedUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["computedUntil"].(string); ok && val != "" {
+        data.ComputedUntil = NewRFC3339Value(val)
+    } else {
+        data.ComputedUntil = NewRFC3339Null()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -906,13 +906,13 @@ func (r *TraceRecordingRuleResource) Read(ctx context.Context, req resource.Read
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
+        "computedUntil": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1149,17 +1149,6 @@ func (r *TraceRecordingRuleResource) Read(ctx context.Context, req resource.Read
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1391,6 +1380,17 @@ func (r *TraceRecordingRuleResource) Read(ctx context.Context, req resource.Read
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
+    if obj, ok := dataMap["computedUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ComputedUntil = NewRFC3339Value(val)
+        } else {
+            data.ComputedUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["computedUntil"].(string); ok && val != "" {
+        data.ComputedUntil = NewRFC3339Value(val)
+    } else {
+        data.ComputedUntil = NewRFC3339Null()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1543,13 +1543,13 @@ func (r *TraceRecordingRuleResource) Update(ctx context.Context, req resource.Up
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
+        "computedUntil": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1780,17 +1780,6 @@ func (r *TraceRecordingRuleResource) Update(ctx context.Context, req resource.Up
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2021,6 +2010,17 @@ func (r *TraceRecordingRuleResource) Update(ctx context.Context, req resource.Up
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := dataMap["computedUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ComputedUntil = NewRFC3339Value(val)
+        } else {
+            data.ComputedUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["computedUntil"].(string); ok && val != "" {
+        data.ComputedUntil = NewRFC3339Value(val)
+    } else {
+        data.ComputedUntil = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

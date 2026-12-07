@@ -52,7 +52,6 @@ resource "oneuptime_block" "example" {
 - `security_automatic_response_policy_id` (String) ID of the automatic response policy that made the block. The ID of a `oneuptime_automatic_response_policy`.
 - `security_playbook_run_id` (String) ID of the playbook run whose step made the block. The ID of a `oneuptime_security_playbook_run`.
 - `source` (String) Who or what made the block: a Person, a Playbook, an AutomaticResponse policy, OneUptimeAi or an Api key.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

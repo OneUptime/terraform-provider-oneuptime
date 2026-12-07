@@ -21,10 +21,10 @@ func init() {
         {Order: 199, New: NewSloLabelRuleResource},
         {Order: 263, New: NewScheduledMaintenanceCustomFieldResource},
         {Order: 300, New: NewMonitorGroupUserOwnerResource},
-        {Order: 334, New: NewDataSourceResource},
-        {Order: 391, New: NewNetworkDeviceDiscoveryScanResource},
-        {Order: 399, New: NewNetworkSiteStatusEventResource},
-        {Order: 409, New: NewPodmanHostResource},
-        {Order: 454, New: NewCloudCostSettingResource},
+        {Order: 336, New: NewDataSourceResource},
+        {Order: 393, New: NewNetworkDeviceDiscoveryScanResource},
+        {Order: 401, New: NewNetworkSiteStatusEventResource},
+        {Order: 411, New: NewPodmanHostResource},
+        {Order: 456, New: NewCloudCostSettingResource},
     }, nil)
 }

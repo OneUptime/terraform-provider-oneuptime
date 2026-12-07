@@ -19,14 +19,14 @@ func init() {
         {Order: 281, New: NewStatusPageDomainDataSource},
         {Order: 290, New: NewStatusPageHeaderLinkDataSource},
         {Order: 299, New: NewWorkflowDataSource},
-        {Order: 399, New: NewInventoryItemRelationshipDataSource},
-        {Order: 403, New: NewDashboardDomainDataSource},
-        {Order: 484, New: NewIotDeviceCredentialDataSource},
-        {Order: 517, New: NewCloudTagSettingDataSource},
-        {Order: 539, New: NewQueueLabelRuleDataSource},
-        {Order: 556, New: NewProfileDataSource},
-        {Order: 586, New: NewIotDeviceCredentialLegacyDataSource},
+        {Order: 401, New: NewInventoryItemRelationshipDataSource},
+        {Order: 405, New: NewDashboardDomainDataSource},
+        {Order: 486, New: NewIotDeviceCredentialDataSource},
+        {Order: 519, New: NewCloudTagSettingDataSource},
+        {Order: 541, New: NewQueueLabelRuleDataSource},
+        {Order: 558, New: NewProfileDataSource},
+        {Order: 588, New: NewIotDeviceCredentialLegacyDataSource},
     }, []LegacyDataSourceAlias{
-        {Order: 484, Name: "iot_device_credential", LegacyName: "io_t_device_credential", New: NewIotDeviceCredentialDataSource, NewLegacy: NewIotDeviceCredentialLegacyDataSource},
+        {Order: 486, Name: "iot_device_credential", LegacyName: "io_t_device_credential", New: NewIotDeviceCredentialDataSource, NewLegacy: NewIotDeviceCredentialLegacyDataSource},
     })
 }

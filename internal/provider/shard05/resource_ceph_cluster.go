@@ -56,7 +56,6 @@ type CephClusterResourceModel struct {
     AiRemediationMode types.String `tfsdk:"ai_remediation_mode"`
     AiCommandAllowlist JSONSubsetValue `tfsdk:"ai_command_allowlist"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -65,22 +64,11 @@ type CephClusterResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
     Fsid types.String `tfsdk:"fsid"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
     CephVersion types.String `tfsdk:"ceph_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    MonCount types.Number `tfsdk:"mon_count"`
-    OsdCount types.Number `tfsdk:"osd_count"`
-    OsdUpCount types.Number `tfsdk:"osd_up_count"`
-    OsdInCount types.Number `tfsdk:"osd_in_count"`
-    PoolCount types.Number `tfsdk:"pool_count"`
-    HealthStatus types.Number `tfsdk:"health_status"`
-    CapacityUsedPercent types.Number `tfsdk:"capacity_used_percent"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
-    AiAccessLastVerifiedAt RFC3339Value `tfsdk:"ai_access_last_verified_at"`
-    AiAccessLastError types.String `tfsdk:"ai_access_last_error"`
     AiAccessConfiguredAt RFC3339Value `tfsdk:"ai_access_configured_at"`
     AiAgentResetAt RFC3339Value `tfsdk:"ai_agent_reset_at"`
 }
@@ -207,11 +195,6 @@ func (r *CephClusterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -254,49 +237,12 @@ func (r *CephClusterResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Ceph cluster fsid, sourced from the ceph.cluster.fsid OTel resource attribute when known.",
                 Computed: true,
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Connection status of the OTel Collector agent (connected or disconnected).",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime Ceph agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
                 Computed: true,
             },
             "ceph_version": schema.StringAttribute{
                 MarkdownDescription: "Ceph version reported by this cluster.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When metrics were last received from this cluster.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "mon_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of Ceph monitors (mons) in this cluster.",
-                Computed: true,
-            },
-            "osd_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of OSDs in this cluster.",
-                Computed: true,
-            },
-            "osd_up_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of OSDs that are up (ceph_osd_up == 1) in this cluster. Rendered as 'X up / Y in / Z total' next to osdCount.",
-                Computed: true,
-            },
-            "osd_in_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of OSDs that are in the cluster (ceph_osd_in == 1). Rendered as 'X up / Y in / Z total' next to osdCount.",
-                Computed: true,
-            },
-            "pool_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of pools in this cluster.",
-                Computed: true,
-            },
-            "health_status": schema.NumberAttribute{
-                MarkdownDescription: "Cached latest ceph_health_status value: 0 = HEALTH_OK, 1 = HEALTH_WARN, 2 = HEALTH_ERR. Rendered as the OK/WARN/ERR health pill. Null until the first metric batch arrives.",
-                Computed: true,
-            },
-            "capacity_used_percent": schema.NumberAttribute{
-                MarkdownDescription: "Cached cluster capacity usage percent (ceph_cluster_total_used_bytes / ceph_cluster_total_bytes * 100). Stored as decimal so sub-percent precision survives the round trip. Null until both series appear in one metric batch.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -313,15 +259,6 @@ func (r *CephClusterResource) schemaDefinition() schema.Schema {
             },
             "archived_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "ai_access_last_verified_at": schema.StringAttribute{
-                MarkdownDescription: "When a command from OneUptime AI last succeeded on this Ceph cluster through its Ceph AI agent. Set by the server.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "ai_access_last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent failure OneUptime AI hit while running a command on this Ceph cluster, kept until the next successful command. Set by the server.",
                 Computed: true,
             },
             "ai_access_configured_at": schema.StringAttribute{
@@ -493,7 +430,6 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -502,22 +438,11 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
         "lastModifiedByUserId": true,
         "slug": true,
         "fsid": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "cephVersion": true,
-        "lastSeenAt": true,
-        "monCount": true,
-        "osdCount": true,
-        "osdUpCount": true,
-        "osdInCount": true,
-        "poolCount": true,
-        "healthStatus": true,
-        "capacityUsedPercent": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -832,17 +757,6 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1163,50 +1077,6 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.Fsid = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1295,24 +1165,6 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.CephVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.MonCount = NumberFromAPI(data.MonCount, dataMap["monCount"])
-    data.OsdCount = NumberFromAPI(data.OsdCount, dataMap["osdCount"])
-    data.OsdUpCount = NumberFromAPI(data.OsdUpCount, dataMap["osdUpCount"])
-    data.OsdInCount = NumberFromAPI(data.OsdInCount, dataMap["osdInCount"])
-    data.PoolCount = NumberFromAPI(data.PoolCount, dataMap["poolCount"])
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1412,61 +1264,6 @@ func (r *CephClusterResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -1539,7 +1336,6 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1548,22 +1344,11 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
         "lastModifiedByUserId": true,
         "slug": true,
         "fsid": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "cephVersion": true,
-        "lastSeenAt": true,
-        "monCount": true,
-        "osdCount": true,
-        "osdUpCount": true,
-        "osdInCount": true,
-        "poolCount": true,
-        "healthStatus": true,
-        "capacityUsedPercent": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -1880,17 +1665,6 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2210,50 +1984,6 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.Fsid = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2342,24 +2072,6 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CephVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.MonCount = NumberFromAPI(data.MonCount, dataMap["monCount"])
-    data.OsdCount = NumberFromAPI(data.OsdCount, dataMap["osdCount"])
-    data.OsdUpCount = NumberFromAPI(data.OsdUpCount, dataMap["osdUpCount"])
-    data.OsdInCount = NumberFromAPI(data.OsdInCount, dataMap["osdInCount"])
-    data.PoolCount = NumberFromAPI(data.PoolCount, dataMap["poolCount"])
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2458,61 +2170,6 @@ func (r *CephClusterResource) Read(ctx context.Context, req resource.ReadRequest
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2672,7 +2329,6 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2681,22 +2337,11 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
         "lastModifiedByUserId": true,
         "slug": true,
         "fsid": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "cephVersion": true,
-        "lastSeenAt": true,
-        "monCount": true,
-        "osdCount": true,
-        "osdUpCount": true,
-        "osdInCount": true,
-        "poolCount": true,
-        "healthStatus": true,
-        "capacityUsedPercent": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -3007,17 +2652,6 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3337,50 +2971,6 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.Fsid = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3469,24 +3059,6 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CephVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.MonCount = NumberFromAPI(data.MonCount, dataMap["monCount"])
-    data.OsdCount = NumberFromAPI(data.OsdCount, dataMap["osdCount"])
-    data.OsdUpCount = NumberFromAPI(data.OsdUpCount, dataMap["osdUpCount"])
-    data.OsdInCount = NumberFromAPI(data.OsdInCount, dataMap["osdInCount"])
-    data.PoolCount = NumberFromAPI(data.PoolCount, dataMap["poolCount"])
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, dataMap["healthStatus"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, dataMap["capacityUsedPercent"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3585,61 +3157,6 @@ func (r *CephClusterResource) Update(ctx context.Context, req resource.UpdateReq
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

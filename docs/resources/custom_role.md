@@ -74,7 +74,6 @@ resource "oneuptime_custom_role" "example" {
 - `permission_count` (Number) How many permissions the role holds. OneUptime keeps it as permissions are added to the role and taken out of it.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

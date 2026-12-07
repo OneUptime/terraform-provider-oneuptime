@@ -60,18 +60,13 @@ type DetectionRuleResourceModel struct {
     AlertSeverityId types.String `tfsdk:"alert_severity_id"`
     IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastEvaluatedAt RFC3339Value `tfsdk:"last_evaluated_at"`
     EvaluatingUntil RFC3339Value `tfsdk:"evaluating_until"`
-    LastFailedAt RFC3339Value `tfsdk:"last_failed_at"`
-    LastMatchAt RFC3339Value `tfsdk:"last_match_at"`
-    LastError types.String `tfsdk:"last_error"`
     AddedByOneUptimeAt RFC3339Value `tfsdk:"added_by_one_uptime_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -257,11 +252,6 @@ func (r *DetectionRuleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -293,28 +283,9 @@ func (r *DetectionRuleResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
-            "last_evaluated_at": schema.StringAttribute{
-                MarkdownDescription: "When the detection engine last evaluated this rule. Null means it has never run.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "evaluating_until": schema.StringAttribute{
                 MarkdownDescription: "While the detection engine records what a run found: the end of the events that run judged. Null when no run is recording.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_failed_at": schema.StringAttribute{
-                MarkdownDescription: "When the rule's last scheduled run failed. Null when its last run worked.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_match_at": schema.StringAttribute{
-                MarkdownDescription: "When this rule most recently matched security events. Null means it has never matched.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent evaluation error, if any. Cleared on the next successful evaluation.",
                 Computed: true,
             },
             "added_by_one_uptime_at": schema.StringAttribute{
@@ -521,18 +492,13 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
         "alertSeverityId": true,
         "incidentSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastEvaluatedAt": true,
         "evaluatingUntil": true,
-        "lastFailedAt": true,
-        "lastMatchAt": true,
-        "lastError": true,
         "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -962,17 +928,6 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1204,17 +1159,6 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["evaluatingUntil"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.EvaluatingUntil = NewRFC3339Value(val)
@@ -1225,72 +1169,6 @@ func (r *DetectionRuleResource) Create(ctx context.Context, req resource.CreateR
         data.EvaluatingUntil = NewRFC3339Value(val)
     } else {
         data.EvaluatingUntil = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFailedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFailedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFailedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFailedAt"].(string); ok && val != "" {
-        data.LastFailedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFailedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastMatchAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMatchAt = NewRFC3339Value(val)
-        } else {
-            data.LastMatchAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMatchAt"].(string); ok && val != "" {
-        data.LastMatchAt = NewRFC3339Value(val)
-    } else {
-        data.LastMatchAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
     }
     if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1399,18 +1277,13 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
         "alertSeverityId": true,
         "incidentSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastEvaluatedAt": true,
         "evaluatingUntil": true,
-        "lastFailedAt": true,
-        "lastMatchAt": true,
-        "lastError": true,
         "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1841,17 +1714,6 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2083,17 +1945,6 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["evaluatingUntil"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.EvaluatingUntil = NewRFC3339Value(val)
@@ -2104,72 +1955,6 @@ func (r *DetectionRuleResource) Read(ctx context.Context, req resource.ReadReque
         data.EvaluatingUntil = NewRFC3339Value(val)
     } else {
         data.EvaluatingUntil = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFailedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFailedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFailedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFailedAt"].(string); ok && val != "" {
-        data.LastFailedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFailedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastMatchAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMatchAt = NewRFC3339Value(val)
-        } else {
-            data.LastMatchAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMatchAt"].(string); ok && val != "" {
-        data.LastMatchAt = NewRFC3339Value(val)
-    } else {
-        data.LastMatchAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
     }
     if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2378,18 +2163,13 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
         "alertSeverityId": true,
         "incidentSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastEvaluatedAt": true,
         "evaluatingUntil": true,
-        "lastFailedAt": true,
-        "lastMatchAt": true,
-        "lastError": true,
         "addedByOneUptimeAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -2814,17 +2594,6 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3056,17 +2825,6 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["evaluatingUntil"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.EvaluatingUntil = NewRFC3339Value(val)
@@ -3077,72 +2835,6 @@ func (r *DetectionRuleResource) Update(ctx context.Context, req resource.UpdateR
         data.EvaluatingUntil = NewRFC3339Value(val)
     } else {
         data.EvaluatingUntil = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFailedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFailedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFailedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFailedAt"].(string); ok && val != "" {
-        data.LastFailedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFailedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastMatchAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMatchAt = NewRFC3339Value(val)
-        } else {
-            data.LastMatchAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMatchAt"].(string); ok && val != "" {
-        data.LastMatchAt = NewRFC3339Value(val)
-    } else {
-        data.LastMatchAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
     }
     if obj, ok := dataMap["addedByOneUptimeAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

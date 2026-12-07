@@ -49,6 +49,7 @@ type AlertEpisodeOnCallRuleResourceModel struct {
     WhenToPage types.String `tfsdk:"when_to_page"`
     WorkingHours JSONSubsetValue `tfsdk:"working_hours"`
     WorkingHoursTimezone types.String `tfsdk:"working_hours_timezone"`
+    WorkingHoursHolidayCalendarId types.String `tfsdk:"working_hours_holiday_calendar_id"`
     AiHoldTimeInMinutes types.Number `tfsdk:"ai_hold_time_in_minutes"`
     PageAs types.String `tfsdk:"page_as"`
     ProjectId types.String `tfsdk:"project_id"`
@@ -61,7 +62,6 @@ type AlertEpisodeOnCallRuleResourceModel struct {
     EpisodeDescriptionPattern types.String `tfsdk:"episode_description_pattern"`
     OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -137,6 +137,15 @@ func (r *AlertEpisodeOnCallRuleResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
+            },
+            "working_hours_holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "When When to Page is Working Hours: the ID of a holiday calendar whose holidays are outside the working hours of this rule. A record that matches it on a holiday is paged about when the working hours after the holiday begin. Empty: every day of the working hours is a working day. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
             },
             "ai_hold_time_in_minutes": schema.NumberAttribute{
                 MarkdownDescription: "When When to Page is After OneUptime AI: how many minutes OneUptime AI may hold the page while it investigates and fixes (1 to 30). Empty: 10. If OneUptime AI has not resolved the record by then, the policies page as usual.",
@@ -240,11 +249,6 @@ func (r *AlertEpisodeOnCallRuleResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -371,6 +375,9 @@ func (r *AlertEpisodeOnCallRuleResource) Create(ctx context.Context, req resourc
     if !data.WorkingHoursTimezone.IsNull() && !data.WorkingHoursTimezone.IsUnknown() {
         requestDataMap["workingHoursTimezone"] = data.WorkingHoursTimezone.ValueString()
     }
+    if !data.WorkingHoursHolidayCalendarId.IsNull() && !data.WorkingHoursHolidayCalendarId.IsUnknown() {
+        requestDataMap["workingHoursHolidayCalendarId"] = data.WorkingHoursHolidayCalendarId.ValueString()
+    }
     if !data.AiHoldTimeInMinutes.IsNull() && !data.AiHoldTimeInMinutes.IsUnknown() {
         requestDataMap["aiHoldTimeInMinutes"] = r.bigFloatToFloat64(data.AiHoldTimeInMinutes.ValueBigFloat())
     }
@@ -457,6 +464,7 @@ func (r *AlertEpisodeOnCallRuleResource) Create(ctx context.Context, req resourc
         "whenToPage": true,
         "workingHours": true,
         "workingHoursTimezone": true,
+        "workingHoursHolidayCalendarId": true,
         "aiHoldTimeInMinutes": true,
         "pageAs": true,
         "projectId": true,
@@ -469,7 +477,6 @@ func (r *AlertEpisodeOnCallRuleResource) Create(ctx context.Context, req resourc
         "episodeDescriptionPattern": true,
         "onCallDutyPolicies": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -685,6 +692,50 @@ func (r *AlertEpisodeOnCallRuleResource) Create(ctx context.Context, req resourc
         data.WorkingHoursTimezone = types.StringValue(val)
     } else {
         data.WorkingHoursTimezone = types.StringNull()
+    }
+    if obj, ok := dataMap["workingHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["workingHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["workingHoursHolidayCalendarId"].(string); ok {
+        data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.WorkingHoursHolidayCalendarId = types.StringNull()
     }
     data.AiHoldTimeInMinutes = NumberFromAPI(data.AiHoldTimeInMinutes, dataMap["aiHoldTimeInMinutes"])
     if obj, ok := dataMap["pageAs"].(map[string]interface{}); ok {
@@ -1027,17 +1078,6 @@ func (r *AlertEpisodeOnCallRuleResource) Create(ctx context.Context, req resourc
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1395,6 +1435,7 @@ func (r *AlertEpisodeOnCallRuleResource) Read(ctx context.Context, req resource.
         "whenToPage": true,
         "workingHours": true,
         "workingHoursTimezone": true,
+        "workingHoursHolidayCalendarId": true,
         "aiHoldTimeInMinutes": true,
         "pageAs": true,
         "projectId": true,
@@ -1407,7 +1448,6 @@ func (r *AlertEpisodeOnCallRuleResource) Read(ctx context.Context, req resource.
         "episodeDescriptionPattern": true,
         "onCallDutyPolicies": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1624,6 +1664,50 @@ func (r *AlertEpisodeOnCallRuleResource) Read(ctx context.Context, req resource.
         data.WorkingHoursTimezone = types.StringValue(val)
     } else {
         data.WorkingHoursTimezone = types.StringNull()
+    }
+    if obj, ok := dataMap["workingHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["workingHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["workingHoursHolidayCalendarId"].(string); ok {
+        data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.WorkingHoursHolidayCalendarId = types.StringNull()
     }
     data.AiHoldTimeInMinutes = NumberFromAPI(data.AiHoldTimeInMinutes, dataMap["aiHoldTimeInMinutes"])
     if obj, ok := dataMap["pageAs"].(map[string]interface{}); ok {
@@ -1966,17 +2050,6 @@ func (r *AlertEpisodeOnCallRuleResource) Read(ctx context.Context, req resource.
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2371,6 +2444,9 @@ func (r *AlertEpisodeOnCallRuleResource) Update(ctx context.Context, req resourc
     if !data.WorkingHoursTimezone.IsUnknown() && !state.WorkingHoursTimezone.IsUnknown() && !data.WorkingHoursTimezone.Equal(state.WorkingHoursTimezone) {
         requestDataMap["workingHoursTimezone"] = data.WorkingHoursTimezone.ValueString()
     }
+    if !data.WorkingHoursHolidayCalendarId.IsUnknown() && !state.WorkingHoursHolidayCalendarId.IsUnknown() && !data.WorkingHoursHolidayCalendarId.Equal(state.WorkingHoursHolidayCalendarId) {
+        requestDataMap["workingHoursHolidayCalendarId"] = data.WorkingHoursHolidayCalendarId.ValueString()
+    }
     if !data.AiHoldTimeInMinutes.IsUnknown() && !state.AiHoldTimeInMinutes.IsUnknown() && !data.AiHoldTimeInMinutes.Equal(state.AiHoldTimeInMinutes) {
         requestDataMap["aiHoldTimeInMinutes"] = r.bigFloatToFloat64(data.AiHoldTimeInMinutes.ValueBigFloat())
     }
@@ -2431,6 +2507,7 @@ func (r *AlertEpisodeOnCallRuleResource) Update(ctx context.Context, req resourc
         "whenToPage": true,
         "workingHours": true,
         "workingHoursTimezone": true,
+        "workingHoursHolidayCalendarId": true,
         "aiHoldTimeInMinutes": true,
         "pageAs": true,
         "projectId": true,
@@ -2443,7 +2520,6 @@ func (r *AlertEpisodeOnCallRuleResource) Update(ctx context.Context, req resourc
         "episodeDescriptionPattern": true,
         "onCallDutyPolicies": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2654,6 +2730,50 @@ func (r *AlertEpisodeOnCallRuleResource) Update(ctx context.Context, req resourc
         data.WorkingHoursTimezone = types.StringValue(val)
     } else {
         data.WorkingHoursTimezone = types.StringNull()
+    }
+    if obj, ok := dataMap["workingHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["workingHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["workingHoursHolidayCalendarId"].(string); ok {
+        data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.WorkingHoursHolidayCalendarId = types.StringNull()
     }
     data.AiHoldTimeInMinutes = NumberFromAPI(data.AiHoldTimeInMinutes, dataMap["aiHoldTimeInMinutes"])
     if obj, ok := dataMap["pageAs"].(map[string]interface{}); ok {
@@ -2996,17 +3116,6 @@ func (r *AlertEpisodeOnCallRuleResource) Update(ctx context.Context, req resourc
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3401,6 +3510,9 @@ func (r *AlertEpisodeOnCallRuleResource) keepPlannedValues(data *AlertEpisodeOnC
     }
     if config.WorkingHoursTimezone.IsNull() && !plan.WorkingHoursTimezone.IsUnknown() {
         data.WorkingHoursTimezone = plan.WorkingHoursTimezone
+    }
+    if config.WorkingHoursHolidayCalendarId.IsNull() && !plan.WorkingHoursHolidayCalendarId.IsUnknown() {
+        data.WorkingHoursHolidayCalendarId = plan.WorkingHoursHolidayCalendarId
     }
     if config.AiHoldTimeInMinutes.IsNull() && !plan.AiHoldTimeInMinutes.IsUnknown() {
         data.AiHoldTimeInMinutes = plan.AiHoldTimeInMinutes

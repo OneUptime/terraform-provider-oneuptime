@@ -51,6 +51,7 @@ type RunbookExecutionDataSourceModel struct {
     StartedAt types.String `tfsdk:"started_at"`
     CompletedAt types.String `tfsdk:"completed_at"`
     FailureReason types.String `tfsdk:"failure_reason"`
+    StuckAfter types.String `tfsdk:"stuck_after"`
 }
 
 func (d *RunbookExecutionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -177,6 +178,10 @@ func (d *RunbookExecutionDataSource) Schema(ctx context.Context, req datasource.
             "failure_reason": schema.StringAttribute{
                 MarkdownDescription: "Reason this runbook execution failed (if it did).",
                 Optional: true,
+                Computed: true,
+            },
+            "stuck_after": schema.StringAttribute{
+                MarkdownDescription: "When this execution, while running, is failed as stuck unless it moves on: the time limit of the step it is running, and a grace period. Worked out by OneUptime as the execution runs; empty while it waits on a person, and no longer used once it has ended.",
                 Computed: true,
             },
         },
@@ -314,6 +319,7 @@ func (d *RunbookExecutionDataSource) Read(ctx context.Context, req datasource.Re
         "startedAt": true,
         "completedAt": true,
         "failureReason": true,
+        "stuckAfter": true,
         "_id": true,
     }
 
@@ -950,6 +956,30 @@ func (d *RunbookExecutionDataSource) Read(ctx context.Context, req datasource.Re
         data.FailureReason = types.StringValue(val)
     } else {
         data.FailureReason = types.StringNull()
+    }
+    if obj, ok := item["stuckAfter"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StuckAfter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StuckAfter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StuckAfter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StuckAfter = types.StringValue(string(jsonBytes))
+        } else {
+            data.StuckAfter = types.StringNull()
+        }
+    } else if arr, ok := item["stuckAfter"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StuckAfter = types.StringValue(string(jsonBytes))
+        } else {
+            data.StuckAfter = types.StringNull()
+        }
+    } else if val, ok := item["stuckAfter"].(string); ok {
+        data.StuckAfter = types.StringValue(val)
+    } else {
+        data.StuckAfter = types.StringNull()
     }
 
     // Write logs using the tflog package

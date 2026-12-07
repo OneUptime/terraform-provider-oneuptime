@@ -47,6 +47,7 @@ type LlmLogDataSourceModel struct {
     CachedInputTokens types.Number `tfsdk:"cached_input_tokens"`
     CacheCreationTokens types.Number `tfsdk:"cache_creation_tokens"`
     CostInUsdCents types.Number `tfsdk:"cost_in_usd_cents"`
+    CostPerMillionTokensInUsdCents types.Number `tfsdk:"cost_per_million_tokens_in_usd_cents"`
     WasBilled types.Bool `tfsdk:"was_billed"`
     Status types.String `tfsdk:"status"`
     StatusMessage types.String `tfsdk:"status_message"`
@@ -167,6 +168,11 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
             },
             "cost_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "Total cost in USD cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "The price per million tokens this call was billed at, in USD cents: its provider's, or its fast model's for a call on the fast model.",
                 Optional: true,
                 Computed: true,
             },
@@ -341,6 +347,10 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["costInUSDCents"] = LookupNumber(data.CostInUsdCents)
         filterNames = append(filterNames, "cost_in_usd_cents = "+data.CostInUsdCents.ValueBigFloat().String())
     }
+    if !data.CostPerMillionTokensInUsdCents.IsNull() && !data.CostPerMillionTokensInUsdCents.IsUnknown() {
+        filters["costPerMillionTokensInUSDCents"] = LookupNumber(data.CostPerMillionTokensInUsdCents)
+        filterNames = append(filterNames, "cost_per_million_tokens_in_usd_cents = "+data.CostPerMillionTokensInUsdCents.ValueBigFloat().String())
+    }
     if !data.WasBilled.IsNull() && !data.WasBilled.IsUnknown() {
         filters["wasBilled"] = data.WasBilled.ValueBool()
         filterNames = append(filterNames, "was_billed = "+fmt.Sprintf("%t", data.WasBilled.ValueBool()))
@@ -425,6 +435,7 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "cachedInputTokens": true,
         "cacheCreationTokens": true,
         "costInUSDCents": true,
+        "costPerMillionTokensInUSDCents": true,
         "wasBilled": true,
         "status": true,
         "statusMessage": true,
@@ -846,6 +857,7 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     data.CachedInputTokens = NumberFromAPI(data.CachedInputTokens, item["cachedInputTokens"])
     data.CacheCreationTokens = NumberFromAPI(data.CacheCreationTokens, item["cacheCreationTokens"])
     data.CostInUsdCents = NumberFromAPI(data.CostInUsdCents, item["costInUSDCents"])
+    data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, item["costPerMillionTokensInUSDCents"])
     if val, ok := item["wasBilled"].(bool); ok {
         data.WasBilled = types.BoolValue(val)
     } else {

@@ -62,5 +62,6 @@ data "oneuptime_network_site" "by_id" {
 - `labels` (Set of String) Labels to group and filter sites by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_rollup_at` (String) When the health rollup for this site was last computed.
+- `next_rollup_due_at` (String) When the health rollup for this site is next worked out if nothing changes before then: when a device that has never reported a poll outcome goes stale, or at the latest twelve hours after its last rollup.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `updated_at` (String) Date and Time when the object was updated.

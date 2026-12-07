@@ -45,6 +45,7 @@ data "oneuptime_alert_on_call_rule" "by_id" {
 - `name` (String) Name of this alert on-call rule.
 - `page_as` (String) What the people this rule's on-call policies page are asked to do: Responders take the record on - acknowledging their page acknowledges it and stops every other page about it; Observers are kept informed while somebody else responds - acknowledging their page only says they have seen it, and the record is not acknowledged.
 - `when_to_page` (String) When the on-call policies of this rule page: Right Away, as soon as a record matches it; Working Hours, only during the working hours of this rule - a record that matches it outside them is paged about when they begin; or After OneUptime AI, for alert and incident rules - when OneUptime AI may fix what the record is about, it responds first, and the policies page only if it has not resolved the record within the hold time.
+- `working_hours_holiday_calendar_id` (String) When When to Page is Working Hours: the ID of a holiday calendar whose holidays are outside the working hours of this rule. A record that matches it on a holiday is paged about when the working hours after the holiday begin. Empty: every day of the working hours is a working day. The ID of a `oneuptime_holiday_calendar`.
 - `working_hours_timezone` (String) The IANA time zone the working hours of this rule are in: Europe/London. Written without the working hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.
 
 ### Read-Only

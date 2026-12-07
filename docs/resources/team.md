@@ -47,7 +47,6 @@ resource "oneuptime_team" "example" {
 - `scim_group_linked_at` (String) When a SCIM identity provider first took this team as one of its groups. Empty for a team no identity provider has taken.
 - `should_have_at_least_one_member` (Boolean) Can this team have no members? Owner team should have at least 1 member, other teams can have no members.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

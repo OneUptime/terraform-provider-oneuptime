@@ -41,6 +41,9 @@ type CloudCostDataSourceModel struct {
     AmortizedCost types.Number `tfsdk:"amortized_cost"`
     NetCost types.Number `tfsdk:"net_cost"`
     Currency types.String `tfsdk:"currency"`
+    CostInUsd types.Number `tfsdk:"cost_in_usd"`
+    AmortizedCostInUsd types.Number `tfsdk:"amortized_cost_in_usd"`
+    NetCostInUsd types.Number `tfsdk:"net_cost_in_usd"`
     ReadAt types.String `tfsdk:"read_at"`
     Tags types.String `tfsdk:"tags"`
 }
@@ -51,7 +54,7 @@ func (d *CloudCostDataSource) Metadata(ctx context.Context, req datasource.Metad
 
 func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "API endpoints for Cloud Cost Look up an existing cloud cost by `id`, or by any of its other arguments (`account_id`, `amortized_cost`, `cloud_account_id`, ...): each one set must match, and exactly one cloud cost may match them all.",
+        MarkdownDescription: "API endpoints for Cloud Cost Look up an existing cloud cost by `id`, or by any of its other arguments (`account_id`, `amortized_cost`, `amortized_cost_in_usd`, ...): each one set must match, and exactly one cloud cost may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -119,6 +122,21 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
             },
             "currency": schema.StringAttribute{
                 MarkdownDescription: "Currency.",
+                Optional: true,
+                Computed: true,
+            },
+            "cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Cost in USD.",
+                Optional: true,
+                Computed: true,
+            },
+            "amortized_cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Amortized Cost in USD.",
+                Optional: true,
+                Computed: true,
+            },
+            "net_cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Net Cost in USD.",
                 Optional: true,
                 Computed: true,
             },
@@ -214,6 +232,18 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["currency"] = data.Currency.ValueString()
         filterNames = append(filterNames, "currency = "+fmt.Sprintf("%q", data.Currency.ValueString()))
     }
+    if !data.CostInUsd.IsNull() && !data.CostInUsd.IsUnknown() {
+        filters["costInUsd"] = LookupNumber(data.CostInUsd)
+        filterNames = append(filterNames, "cost_in_usd = "+data.CostInUsd.ValueBigFloat().String())
+    }
+    if !data.AmortizedCostInUsd.IsNull() && !data.AmortizedCostInUsd.IsUnknown() {
+        filters["amortizedCostInUsd"] = LookupNumber(data.AmortizedCostInUsd)
+        filterNames = append(filterNames, "amortized_cost_in_usd = "+data.AmortizedCostInUsd.ValueBigFloat().String())
+    }
+    if !data.NetCostInUsd.IsNull() && !data.NetCostInUsd.IsUnknown() {
+        filters["netCostInUsd"] = LookupNumber(data.NetCostInUsd)
+        filterNames = append(filterNames, "net_cost_in_usd = "+data.NetCostInUsd.ValueBigFloat().String())
+    }
     if !data.Tags.IsNull() && !data.Tags.IsUnknown() {
         filters["tags"] = data.Tags.ValueString()
         filterNames = append(filterNames, "tags = "+fmt.Sprintf("%q", data.Tags.ValueString()))
@@ -248,6 +278,9 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         "amortizedCost": true,
         "netCost": true,
         "currency": true,
+        "costInUsd": true,
+        "amortizedCostInUsd": true,
+        "netCostInUsd": true,
         "readAt": true,
         "tags": true,
         "_id": true,
@@ -578,6 +611,9 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.Currency = types.StringNull()
     }
+    data.CostInUsd = NumberFromAPI(data.CostInUsd, item["costInUsd"])
+    data.AmortizedCostInUsd = NumberFromAPI(data.AmortizedCostInUsd, item["amortizedCostInUsd"])
+    data.NetCostInUsd = NumberFromAPI(data.NetCostInUsd, item["netCostInUsd"])
     if obj, ok := item["readAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ReadAt = types.StringValue(val)

@@ -79,7 +79,6 @@ type NetworkDeviceResourceModel struct {
     IsArchived types.Bool `tfsdk:"is_archived"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -93,8 +92,6 @@ type NetworkDeviceResourceModel struct {
     DiscoveredDetails JSONSubsetValue `tfsdk:"discovered_details"`
     IsMacAddressLearned types.Bool `tfsdk:"is_mac_address_learned"`
     CurrentMonitorStatusId types.String `tfsdk:"current_monitor_status_id"`
-    NextPollAt RFC3339Value `tfsdk:"next_poll_at"`
-    LastWalkLog JSONSubsetValue `tfsdk:"last_walk_log"`
     SysDescr types.String `tfsdk:"sys_descr"`
     SysName types.String `tfsdk:"sys_name"`
     SysObjectId types.String `tfsdk:"sys_object_id"`
@@ -107,17 +104,8 @@ type NetworkDeviceResourceModel struct {
     SerialNumber types.String `tfsdk:"serial_number"`
     FirmwareVersion types.String `tfsdk:"firmware_version"`
     SoftwareVersion types.String `tfsdk:"software_version"`
-    LastRebootedAt RFC3339Value `tfsdk:"last_rebooted_at"`
     CdpNeighbors JSONSubsetValue `tfsdk:"cdp_neighbors"`
     LldpNeighbors JSONSubsetValue `tfsdk:"lldp_neighbors"`
-    SnmpTableSnapshot JSONSubsetValue `tfsdk:"snmp_table_snapshot"`
-    TransceiverSnapshot JSONSubsetValue `tfsdk:"transceiver_snapshot"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    LastPolledAt RFC3339Value `tfsdk:"last_polled_at"`
-    LastPollReceivedAt RFC3339Value `tfsdk:"last_poll_received_at"`
-    IsReachable types.Bool `tfsdk:"is_reachable"`
-    IsSnmpReachable types.Bool `tfsdk:"is_snmp_reachable"`
-    LastSnmpSeenAt RFC3339Value `tfsdk:"last_snmp_seen_at"`
     RefreshRequestedAt RFC3339Value `tfsdk:"refresh_requested_at"`
     InterfacesTotal types.Number `tfsdk:"interfaces_total"`
     InterfacesUp types.Number `tfsdk:"interfaces_up"`
@@ -460,11 +448,6 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -528,16 +511,6 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Whats the current status ID of this network device? Stamped from the monitor that polls it. The ID of a `oneuptime_monitor_status`.",
                 Computed: true,
             },
-            "next_poll_at": schema.StringAttribute{
-                MarkdownDescription: "When the assigned probe should next poll this device. Advanced by the claim cycle; a device created now is due immediately.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_walk_log": schema.StringAttribute{
-                MarkdownDescription: "The previous poll's interface counters. Kept so interface rates (bandwidth, utilization, errors/sec) can be computed as counter deltas between polls, and stores nothing else - the rest of the walk response has no reader and this column is rewritten on every poll of every device. Managed by the server. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
             "sys_descr": schema.StringAttribute{
                 MarkdownDescription: "System description (sysDescr) enriched from SNMP walks of this device.",
                 Computed: true,
@@ -586,11 +559,6 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Operating system / software revision from ENTITY-MIB (entPhysicalSoftwareRev). Managed by the probe.",
                 Computed: true,
             },
-            "last_rebooted_at": schema.StringAttribute{
-                MarkdownDescription: "Device boot time computed from sysUpTime on each walk. Managed by the probe.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "cdp_neighbors": schema.StringAttribute{
                 MarkdownDescription: "CDP neighbors discovered on the last SNMP walk, complementing LLDP for the topology graph. Managed by the probe. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
@@ -599,44 +567,6 @@ func (r *NetworkDeviceResource) schemaDefinition() schema.Schema {
             "lldp_neighbors": schema.StringAttribute{
                 MarkdownDescription: "LLDP neighbors discovered on the last SNMP walk, used to build the network topology graph. Managed by the probe. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "snmp_table_snapshot": schema.StringAttribute{
-                MarkdownDescription: "The rows of every SNMP table collected on the last successful walk - tunnels, radios, neighbours and so on - with their values. Managed by the probe. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "transceiver_snapshot": schema.StringAttribute{
-                MarkdownDescription: "The transceivers (SFP, SFP+, QSFP and similar optics) in this device's ports: who made each one, its temperature, supply voltage, bias current and transmit and receive power against the device's own warning and alarm thresholds, its health, whether it is still detected, and a month of daily received power averages. Managed by the probe. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When SNMP data was last received from this device.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_polled_at": schema.StringAttribute{
-                MarkdownDescription: "When the assigned probe last ATTEMPTED an SNMP walk of this device, whether or not the device answered. Paired with lastSeenAt (which only moves on a successful walk) this is what separates \"the device did not answer\" from \"we have not asked recently\". Managed by the probe.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_poll_received_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime received the poll whose result this device shows (isReachable, isSnmpReachable, the interface counts, the SNMP table and transceiver snapshots). A poll received earlier never overwrites that result: a retried poll, or one that waited longer in the queue than the poll after it. Managed by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "is_reachable": schema.BoolAttribute{
-                MarkdownDescription: "Whether the most recent SNMP walk reached this device. NULL means it has never been polled. This — not the age of lastSeenAt — is what the device list, the topology graph and the site rollup read, so a device whose last poll succeeded is never shown as down just because the probe is behind schedule. Managed by the probe.",
-                Computed: true,
-            },
-            "is_snmp_reachable": schema.BoolAttribute{
-                MarkdownDescription: "Whether the most recent SNMP walk of this device succeeded. Separate from isReachable, which is the ping verdict: a device that answers ping but not SNMP is Up with a failing SNMP walk, which almost always means wrong credentials or SNMP disabled on the device. NULL means no walk was attempted — the device has no usable SNMP credentials (it is pinged only) or has never been polled. Managed by the probe.",
-                Computed: true,
-            },
-            "last_snmp_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the last SUCCESSFUL SNMP walk of this device completed — the moment its interfaces, inventory and health OIDs were last refreshed. Only moves on a successful walk, so it stays honest while lastSeenAt keeps moving on ping alone. Managed by the probe.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "refresh_requested_at": schema.StringAttribute{
@@ -940,7 +870,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -954,8 +883,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         "discoveredDetails": true,
         "isMacAddressLearned": true,
         "currentMonitorStatusId": true,
-        "nextPollAt": true,
-        "lastWalkLog": true,
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
@@ -968,17 +895,8 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         "serialNumber": true,
         "firmwareVersion": true,
         "softwareVersion": true,
-        "lastRebootedAt": true,
         "cdpNeighbors": true,
         "lldpNeighbors": true,
-        "snmpTableSnapshot": true,
-        "transceiverSnapshot": true,
-        "lastSeenAt": true,
-        "lastPolledAt": true,
-        "lastPollReceivedAt": true,
-        "isReachable": true,
-        "isSnmpReachable": true,
-        "lastSnmpSeenAt": true,
         "refreshRequestedAt": true,
         "interfacesTotal": true,
         "interfacesUp": true,
@@ -2233,17 +2151,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2741,61 +2648,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         data.CurrentMonitorStatusId = types.StringValue(val)
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
-    }
-    if obj, ok := dataMap["nextPollAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPollAt = NewRFC3339Value(val)
-        } else {
-            data.NextPollAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPollAt"].(string); ok && val != "" {
-        data.NextPollAt = NewRFC3339Value(val)
-    } else {
-        data.NextPollAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWalkLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastWalkLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastWalkLog"].(string); ok {
-        data.LastWalkLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastWalkLog = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["sysDescr"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3325,17 +3177,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.SoftwareVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastRebootedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRebootedAt = NewRFC3339Value(val)
-        } else {
-            data.LastRebootedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRebootedAt"].(string); ok && val != "" {
-        data.LastRebootedAt = NewRFC3339Value(val)
-    } else {
-        data.LastRebootedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["cdpNeighbors"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3423,148 +3264,6 @@ func (r *NetworkDeviceResource) Create(ctx context.Context, req resource.CreateR
         data.LldpNeighbors = NewJSONSubsetValue(val)
     } else {
         data.LldpNeighbors = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["snmpTableSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["snmpTableSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["snmpTableSnapshot"].(string); ok {
-        data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.SnmpTableSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["transceiverSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["transceiverSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["transceiverSnapshot"].(string); ok {
-        data.TransceiverSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.TransceiverSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPolledAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPolledAt = NewRFC3339Value(val)
-        } else {
-            data.LastPolledAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPolledAt"].(string); ok && val != "" {
-        data.LastPolledAt = NewRFC3339Value(val)
-    } else {
-        data.LastPolledAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPollReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPollReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LastPollReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPollReceivedAt"].(string); ok && val != "" {
-        data.LastPollReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LastPollReceivedAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["isReachable"].(bool); ok {
-        data.IsReachable = types.BoolValue(val)
-    } else {
-        data.IsReachable = types.BoolNull()
-    }
-    if val, ok := dataMap["isSnmpReachable"].(bool); ok {
-        data.IsSnmpReachable = types.BoolValue(val)
-    } else {
-        data.IsSnmpReachable = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastSnmpSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSnmpSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSnmpSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSnmpSeenAt"].(string); ok && val != "" {
-        data.LastSnmpSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSnmpSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["refreshRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3754,7 +3453,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3768,8 +3466,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         "discoveredDetails": true,
         "isMacAddressLearned": true,
         "currentMonitorStatusId": true,
-        "nextPollAt": true,
-        "lastWalkLog": true,
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
@@ -3782,17 +3478,8 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         "serialNumber": true,
         "firmwareVersion": true,
         "softwareVersion": true,
-        "lastRebootedAt": true,
         "cdpNeighbors": true,
         "lldpNeighbors": true,
-        "snmpTableSnapshot": true,
-        "transceiverSnapshot": true,
-        "lastSeenAt": true,
-        "lastPolledAt": true,
-        "lastPollReceivedAt": true,
-        "isReachable": true,
-        "isSnmpReachable": true,
-        "lastSnmpSeenAt": true,
         "refreshRequestedAt": true,
         "interfacesTotal": true,
         "interfacesUp": true,
@@ -5048,17 +4735,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5556,61 +5232,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         data.CurrentMonitorStatusId = types.StringValue(val)
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
-    }
-    if obj, ok := dataMap["nextPollAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPollAt = NewRFC3339Value(val)
-        } else {
-            data.NextPollAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPollAt"].(string); ok && val != "" {
-        data.NextPollAt = NewRFC3339Value(val)
-    } else {
-        data.NextPollAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWalkLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastWalkLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastWalkLog"].(string); ok {
-        data.LastWalkLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastWalkLog = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["sysDescr"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -6140,17 +5761,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.SoftwareVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastRebootedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRebootedAt = NewRFC3339Value(val)
-        } else {
-            data.LastRebootedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRebootedAt"].(string); ok && val != "" {
-        data.LastRebootedAt = NewRFC3339Value(val)
-    } else {
-        data.LastRebootedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["cdpNeighbors"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6238,148 +5848,6 @@ func (r *NetworkDeviceResource) Read(ctx context.Context, req resource.ReadReque
         data.LldpNeighbors = NewJSONSubsetValue(val)
     } else {
         data.LldpNeighbors = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["snmpTableSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["snmpTableSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["snmpTableSnapshot"].(string); ok {
-        data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.SnmpTableSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["transceiverSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["transceiverSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["transceiverSnapshot"].(string); ok {
-        data.TransceiverSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.TransceiverSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPolledAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPolledAt = NewRFC3339Value(val)
-        } else {
-            data.LastPolledAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPolledAt"].(string); ok && val != "" {
-        data.LastPolledAt = NewRFC3339Value(val)
-    } else {
-        data.LastPolledAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPollReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPollReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LastPollReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPollReceivedAt"].(string); ok && val != "" {
-        data.LastPollReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LastPollReceivedAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["isReachable"].(bool); ok {
-        data.IsReachable = types.BoolValue(val)
-    } else {
-        data.IsReachable = types.BoolNull()
-    }
-    if val, ok := dataMap["isSnmpReachable"].(bool); ok {
-        data.IsSnmpReachable = types.BoolValue(val)
-    } else {
-        data.IsSnmpReachable = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastSnmpSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSnmpSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSnmpSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSnmpSeenAt"].(string); ok && val != "" {
-        data.LastSnmpSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSnmpSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["refreshRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -6736,7 +6204,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -6750,8 +6217,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         "discoveredDetails": true,
         "isMacAddressLearned": true,
         "currentMonitorStatusId": true,
-        "nextPollAt": true,
-        "lastWalkLog": true,
         "sysDescr": true,
         "sysName": true,
         "sysObjectId": true,
@@ -6764,17 +6229,8 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         "serialNumber": true,
         "firmwareVersion": true,
         "softwareVersion": true,
-        "lastRebootedAt": true,
         "cdpNeighbors": true,
         "lldpNeighbors": true,
-        "snmpTableSnapshot": true,
-        "transceiverSnapshot": true,
-        "lastSeenAt": true,
-        "lastPolledAt": true,
-        "lastPollReceivedAt": true,
-        "isReachable": true,
-        "isSnmpReachable": true,
-        "lastSnmpSeenAt": true,
         "refreshRequestedAt": true,
         "interfacesTotal": true,
         "interfacesUp": true,
@@ -8024,17 +7480,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8532,61 +7977,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         data.CurrentMonitorStatusId = types.StringValue(val)
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
-    }
-    if obj, ok := dataMap["nextPollAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPollAt = NewRFC3339Value(val)
-        } else {
-            data.NextPollAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPollAt"].(string); ok && val != "" {
-        data.NextPollAt = NewRFC3339Value(val)
-    } else {
-        data.NextPollAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWalkLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWalkLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastWalkLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastWalkLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWalkLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastWalkLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastWalkLog"].(string); ok {
-        data.LastWalkLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastWalkLog = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["sysDescr"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -9116,17 +8506,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.SoftwareVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastRebootedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRebootedAt = NewRFC3339Value(val)
-        } else {
-            data.LastRebootedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRebootedAt"].(string); ok && val != "" {
-        data.LastRebootedAt = NewRFC3339Value(val)
-    } else {
-        data.LastRebootedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["cdpNeighbors"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -9214,148 +8593,6 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
         data.LldpNeighbors = NewJSONSubsetValue(val)
     } else {
         data.LldpNeighbors = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["snmpTableSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.SnmpTableSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["snmpTableSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SnmpTableSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.SnmpTableSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["snmpTableSnapshot"].(string); ok {
-        data.SnmpTableSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.SnmpTableSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["transceiverSnapshot"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.TransceiverSnapshot = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.TransceiverSnapshot = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["transceiverSnapshot"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.TransceiverSnapshot = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.TransceiverSnapshot = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["transceiverSnapshot"].(string); ok {
-        data.TransceiverSnapshot = NewJSONSubsetValue(val)
-    } else {
-        data.TransceiverSnapshot = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPolledAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPolledAt = NewRFC3339Value(val)
-        } else {
-            data.LastPolledAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPolledAt"].(string); ok && val != "" {
-        data.LastPolledAt = NewRFC3339Value(val)
-    } else {
-        data.LastPolledAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPollReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPollReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LastPollReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPollReceivedAt"].(string); ok && val != "" {
-        data.LastPollReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LastPollReceivedAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["isReachable"].(bool); ok {
-        data.IsReachable = types.BoolValue(val)
-    } else {
-        data.IsReachable = types.BoolNull()
-    }
-    if val, ok := dataMap["isSnmpReachable"].(bool); ok {
-        data.IsSnmpReachable = types.BoolValue(val)
-    } else {
-        data.IsSnmpReachable = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastSnmpSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSnmpSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSnmpSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSnmpSeenAt"].(string); ok && val != "" {
-        data.LastSnmpSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSnmpSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["refreshRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

@@ -49,14 +49,12 @@ type IncomingRequestSecretResourceModel struct {
     Monitors types.Set `tfsdk:"monitors"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastUsedAt RFC3339Value `tfsdk:"last_used_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -141,11 +139,6 @@ func (r *IncomingRequestSecretResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -175,11 +168,6 @@ func (r *IncomingRequestSecretResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "last_used_at": schema.StringAttribute{
-                MarkdownDescription: "About when a request was last accepted with this secret, to the nearest five minutes. Empty means none has been accepted with it yet. Use it to find secrets that are safe to delete.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -333,14 +321,12 @@ func (r *IncomingRequestSecretResource) Create(ctx context.Context, req resource
         "monitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastUsedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -592,17 +578,6 @@ func (r *IncomingRequestSecretResource) Create(ctx context.Context, req resource
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -834,17 +809,6 @@ func (r *IncomingRequestSecretResource) Create(ctx context.Context, req resource
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -927,14 +891,12 @@ func (r *IncomingRequestSecretResource) Read(ctx context.Context, req resource.R
         "monitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastUsedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1187,17 +1149,6 @@ func (r *IncomingRequestSecretResource) Read(ctx context.Context, req resource.R
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1429,17 +1380,6 @@ func (r *IncomingRequestSecretResource) Read(ctx context.Context, req resource.R
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1575,14 +1515,12 @@ func (r *IncomingRequestSecretResource) Update(ctx context.Context, req resource
         "monitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastUsedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1829,17 +1767,6 @@ func (r *IncomingRequestSecretResource) Update(ctx context.Context, req resource
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2070,17 +1997,6 @@ func (r *IncomingRequestSecretResource) Update(ctx context.Context, req resource
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

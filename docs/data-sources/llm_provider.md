@@ -34,6 +34,8 @@ data "oneuptime_llm_provider" "by_id" {
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User).
 - `description` (String) Description of this LLM configuration.
+- `fast_model_cost_per_million_tokens_in_usd_cents` (Number) Cost per million tokens of calls on the Fast Model Name, in USD cents. Used for billing on global providers. Empty: the Cost Per Million Tokens.
+- `fast_model_name` (String) A smaller, cheaper model of the same provider for short calls, such as classifying an investigation or titling a conversation (e.g., gpt-5.1-mini, claude-haiku-5-5). Optional: left empty, those calls use the Model Name.
 - `has_additional_params` (Boolean) Whether Additional Parameters are saved. Worked out from the parameters on every read.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_default` (Boolean) Is this the default LLM provider for the project? When set, the global LLM provider will not be used.

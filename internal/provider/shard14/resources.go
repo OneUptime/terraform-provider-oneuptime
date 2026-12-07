@@ -19,11 +19,11 @@ func init() {
         {Order: 235, New: NewVmwareHealthSettingResource},
         {Order: 238, New: NewRunbookLabelRuleResource},
         {Order: 260, New: NewScheduledMaintenanceEventResource},
-        {Order: 345, New: NewDashboardResource},
-        {Order: 359, New: NewOnCallUserGroupResource},
-        {Order: 418, New: NewProxmoxClusterUserOwnerResource},
-        {Order: 478, New: NewRumApplicationOwnerRuleResource},
-        {Order: 489, New: NewVmwareHealthSettingLegacyResource},
+        {Order: 347, New: NewDashboardResource},
+        {Order: 361, New: NewOnCallUserGroupResource},
+        {Order: 420, New: NewProxmoxClusterUserOwnerResource},
+        {Order: 480, New: NewRumApplicationOwnerRuleResource},
+        {Order: 491, New: NewVmwareHealthSettingLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 235, Name: "vmware_health_setting", LegacyName: "v_mware_health_setting", New: NewVmwareHealthSettingResource, NewLegacy: NewVmwareHealthSettingLegacyResource},
     })

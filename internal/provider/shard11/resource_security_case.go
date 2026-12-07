@@ -57,7 +57,6 @@ type SecurityCaseResourceModel struct {
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -67,9 +66,7 @@ type SecurityCaseResourceModel struct {
     CaseNumber types.Number `tfsdk:"case_number"`
     CaseNumberWithPrefix types.String `tfsdk:"case_number_with_prefix"`
     Source types.String `tfsdk:"source"`
-    DetectionCount types.Number `tfsdk:"detection_count"`
     FirstDetectedAt RFC3339Value `tfsdk:"first_detected_at"`
-    LastDetectedAt RFC3339Value `tfsdk:"last_detected_at"`
     AcknowledgedAt RFC3339Value `tfsdk:"acknowledged_at"`
     ContainedAt RFC3339Value `tfsdk:"contained_at"`
     BlockedAt RFC3339Value `tfsdk:"blocked_at"`
@@ -81,9 +78,6 @@ type SecurityCaseResourceModel struct {
     AcknowledgeMissedAt RFC3339Value `tfsdk:"acknowledge_missed_at"`
     ContainWarnedAt RFC3339Value `tfsdk:"contain_warned_at"`
     ContainMissedAt RFC3339Value `tfsdk:"contain_missed_at"`
-    NextDueAt RFC3339Value `tfsdk:"next_due_at"`
-    NextTargetCheckAt RFC3339Value `tfsdk:"next_target_check_at"`
-    NextStepCheckAt RFC3339Value `tfsdk:"next_step_check_at"`
     ClosedByUserId types.String `tfsdk:"closed_by_user_id"`
     GroupingKey types.String `tfsdk:"grouping_key"`
     NotifiedSecurityCasePriorityId types.String `tfsdk:"notified_security_case_priority_id"`
@@ -96,7 +90,6 @@ type SecurityCaseResourceModel struct {
     AiTriagePromptInjectionSuspected types.Bool `tfsdk:"ai_triage_prompt_injection_suspected"`
     AiResponseState types.String `tfsdk:"ai_response_state"`
     AiHandOffReason types.String `tfsdk:"ai_hand_off_reason"`
-    AiNextLookAt RFC3339Value `tfsdk:"ai_next_look_at"`
     AiTookCaseAt RFC3339Value `tfsdk:"ai_took_case_at"`
     AiClosedAt RFC3339Value `tfsdk:"ai_closed_at"`
     AiHoldOutcome types.String `tfsdk:"ai_hold_outcome"`
@@ -268,11 +261,6 @@ func (r *SecurityCaseResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -322,17 +310,8 @@ func (r *SecurityCaseResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "What opened the case: a Detection Rule, Threat Intel, a Connected Product, Entity Risk, or a person (Manual).",
                 Computed: true,
             },
-            "detection_count": schema.NumberAttribute{
-                MarkdownDescription: "How many distinct detections the case holds.",
-                Computed: true,
-            },
             "first_detected_at": schema.StringAttribute{
                 MarkdownDescription: "When the case's earliest detection fired.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_detected_at": schema.StringAttribute{
-                MarkdownDescription: "When a detection of the case last fired.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -390,21 +369,6 @@ func (r *SecurityCaseResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "next_due_at": schema.StringAttribute{
-                MarkdownDescription: "The earliest due time of a response target the case has not met yet, a missed one included. Empty when every target is met or the case has none.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_target_check_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime next checks the case's response targets: when one is about to be missed, or is missed. Empty when there is nothing left to check.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_step_check_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime next checks the steps of the case's Response Plan itself. Empty once the case is closed.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "closed_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who closed the case. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
@@ -452,11 +416,6 @@ func (r *SecurityCaseResource) schemaDefinition() schema.Schema {
             },
             "ai_hand_off_reason": schema.StringAttribute{
                 MarkdownDescription: "Why OneUptime AI last handed the case to people, such as SteeringText, HighestPriority or ProtectedTarget.",
-                Computed: true,
-            },
-            "ai_next_look_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime AI next looks at the case while it works it. Empty when it is not working the case.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "ai_took_case_at": schema.StringAttribute{
@@ -703,7 +662,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         "customFields": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -713,9 +671,7 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         "caseNumber": true,
         "caseNumberWithPrefix": true,
         "source": true,
-        "detectionCount": true,
         "firstDetectedAt": true,
-        "lastDetectedAt": true,
         "acknowledgedAt": true,
         "containedAt": true,
         "blockedAt": true,
@@ -727,9 +683,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         "acknowledgeMissedAt": true,
         "containWarnedAt": true,
         "containMissedAt": true,
-        "nextDueAt": true,
-        "nextTargetCheckAt": true,
-        "nextStepCheckAt": true,
         "closedByUserId": true,
         "groupingKey": true,
         "notifiedSecurityCasePriorityId": true,
@@ -742,7 +695,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         "aiTriagePromptInjectionSuspected": true,
         "aiResponseState": true,
         "aiHandOffReason": true,
-        "aiNextLookAt": true,
         "aiTookCaseAt": true,
         "aiClosedAt": true,
         "aiHoldOutcome": true,
@@ -1364,17 +1316,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1695,7 +1636,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.Source = types.StringNull()
     }
-    data.DetectionCount = NumberFromAPI(data.DetectionCount, dataMap["detectionCount"])
     if obj, ok := dataMap["firstDetectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstDetectedAt = NewRFC3339Value(val)
@@ -1706,17 +1646,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         data.FirstDetectedAt = NewRFC3339Value(val)
     } else {
         data.FirstDetectedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastDetectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDetectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDetectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDetectedAt"].(string); ok && val != "" {
-        data.LastDetectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDetectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["acknowledgedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1828,39 +1757,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
         data.ContainMissedAt = NewRFC3339Value(val)
     } else {
         data.ContainMissedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextDueAt = NewRFC3339Value(val)
-        } else {
-            data.NextDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextDueAt"].(string); ok && val != "" {
-        data.NextDueAt = NewRFC3339Value(val)
-    } else {
-        data.NextDueAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextTargetCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextTargetCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextTargetCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextTargetCheckAt"].(string); ok && val != "" {
-        data.NextTargetCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextTargetCheckAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextStepCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextStepCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextStepCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextStepCheckAt"].(string); ok && val != "" {
-        data.NextStepCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextStepCheckAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["closedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2318,17 +2214,6 @@ func (r *SecurityCaseResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.AiHandOffReason = types.StringNull()
     }
-    if obj, ok := dataMap["aiNextLookAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiNextLookAt = NewRFC3339Value(val)
-        } else {
-            data.AiNextLookAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiNextLookAt"].(string); ok && val != "" {
-        data.AiNextLookAt = NewRFC3339Value(val)
-    } else {
-        data.AiNextLookAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["aiTookCaseAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiTookCaseAt = NewRFC3339Value(val)
@@ -2555,7 +2440,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         "customFields": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2565,9 +2449,7 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         "caseNumber": true,
         "caseNumberWithPrefix": true,
         "source": true,
-        "detectionCount": true,
         "firstDetectedAt": true,
-        "lastDetectedAt": true,
         "acknowledgedAt": true,
         "containedAt": true,
         "blockedAt": true,
@@ -2579,9 +2461,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         "acknowledgeMissedAt": true,
         "containWarnedAt": true,
         "containMissedAt": true,
-        "nextDueAt": true,
-        "nextTargetCheckAt": true,
-        "nextStepCheckAt": true,
         "closedByUserId": true,
         "groupingKey": true,
         "notifiedSecurityCasePriorityId": true,
@@ -2594,7 +2473,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         "aiTriagePromptInjectionSuspected": true,
         "aiResponseState": true,
         "aiHandOffReason": true,
-        "aiNextLookAt": true,
         "aiTookCaseAt": true,
         "aiClosedAt": true,
         "aiHoldOutcome": true,
@@ -3221,17 +3099,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3552,7 +3419,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.Source = types.StringNull()
     }
-    data.DetectionCount = NumberFromAPI(data.DetectionCount, dataMap["detectionCount"])
     if obj, ok := dataMap["firstDetectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstDetectedAt = NewRFC3339Value(val)
@@ -3563,17 +3429,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         data.FirstDetectedAt = NewRFC3339Value(val)
     } else {
         data.FirstDetectedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastDetectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDetectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDetectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDetectedAt"].(string); ok && val != "" {
-        data.LastDetectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDetectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["acknowledgedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3685,39 +3540,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
         data.ContainMissedAt = NewRFC3339Value(val)
     } else {
         data.ContainMissedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextDueAt = NewRFC3339Value(val)
-        } else {
-            data.NextDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextDueAt"].(string); ok && val != "" {
-        data.NextDueAt = NewRFC3339Value(val)
-    } else {
-        data.NextDueAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextTargetCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextTargetCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextTargetCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextTargetCheckAt"].(string); ok && val != "" {
-        data.NextTargetCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextTargetCheckAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextStepCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextStepCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextStepCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextStepCheckAt"].(string); ok && val != "" {
-        data.NextStepCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextStepCheckAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["closedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4175,17 +3997,6 @@ func (r *SecurityCaseResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.AiHandOffReason = types.StringNull()
     }
-    if obj, ok := dataMap["aiNextLookAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiNextLookAt = NewRFC3339Value(val)
-        } else {
-            data.AiNextLookAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiNextLookAt"].(string); ok && val != "" {
-        data.AiNextLookAt = NewRFC3339Value(val)
-    } else {
-        data.AiNextLookAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["aiTookCaseAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiTookCaseAt = NewRFC3339Value(val)
@@ -4523,7 +4334,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         "customFields": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -4533,9 +4343,7 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         "caseNumber": true,
         "caseNumberWithPrefix": true,
         "source": true,
-        "detectionCount": true,
         "firstDetectedAt": true,
-        "lastDetectedAt": true,
         "acknowledgedAt": true,
         "containedAt": true,
         "blockedAt": true,
@@ -4547,9 +4355,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         "acknowledgeMissedAt": true,
         "containWarnedAt": true,
         "containMissedAt": true,
-        "nextDueAt": true,
-        "nextTargetCheckAt": true,
-        "nextStepCheckAt": true,
         "closedByUserId": true,
         "groupingKey": true,
         "notifiedSecurityCasePriorityId": true,
@@ -4562,7 +4367,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         "aiTriagePromptInjectionSuspected": true,
         "aiResponseState": true,
         "aiHandOffReason": true,
-        "aiNextLookAt": true,
         "aiTookCaseAt": true,
         "aiClosedAt": true,
         "aiHoldOutcome": true,
@@ -5179,17 +4983,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5510,7 +5303,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.Source = types.StringNull()
     }
-    data.DetectionCount = NumberFromAPI(data.DetectionCount, dataMap["detectionCount"])
     if obj, ok := dataMap["firstDetectedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstDetectedAt = NewRFC3339Value(val)
@@ -5521,17 +5313,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         data.FirstDetectedAt = NewRFC3339Value(val)
     } else {
         data.FirstDetectedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastDetectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDetectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDetectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDetectedAt"].(string); ok && val != "" {
-        data.LastDetectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDetectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["acknowledgedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -5643,39 +5424,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         data.ContainMissedAt = NewRFC3339Value(val)
     } else {
         data.ContainMissedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextDueAt = NewRFC3339Value(val)
-        } else {
-            data.NextDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextDueAt"].(string); ok && val != "" {
-        data.NextDueAt = NewRFC3339Value(val)
-    } else {
-        data.NextDueAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextTargetCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextTargetCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextTargetCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextTargetCheckAt"].(string); ok && val != "" {
-        data.NextTargetCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextTargetCheckAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextStepCheckAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextStepCheckAt = NewRFC3339Value(val)
-        } else {
-            data.NextStepCheckAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextStepCheckAt"].(string); ok && val != "" {
-        data.NextStepCheckAt = NewRFC3339Value(val)
-    } else {
-        data.NextStepCheckAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["closedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -6132,17 +5880,6 @@ func (r *SecurityCaseResource) Update(ctx context.Context, req resource.UpdateRe
         data.AiHandOffReason = types.StringValue(val)
     } else {
         data.AiHandOffReason = types.StringNull()
-    }
-    if obj, ok := dataMap["aiNextLookAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiNextLookAt = NewRFC3339Value(val)
-        } else {
-            data.AiNextLookAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiNextLookAt"].(string); ok && val != "" {
-        data.AiNextLookAt = NewRFC3339Value(val)
-    } else {
-        data.AiNextLookAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["aiTookCaseAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

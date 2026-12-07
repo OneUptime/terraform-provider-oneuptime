@@ -57,7 +57,6 @@ type ProxmoxClusterResourceModel struct {
     AiRemediationMode types.String `tfsdk:"ai_remediation_mode"`
     AiCommandAllowlist JSONSubsetValue `tfsdk:"ai_command_allowlist"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -65,23 +64,12 @@ type ProxmoxClusterResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
     PveVersion types.String `tfsdk:"pve_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    AgentLastSeenAt RFC3339Value `tfsdk:"agent_last_seen_at"`
-    NodeCount types.Number `tfsdk:"node_count"`
-    OnlineNodeCount types.Number `tfsdk:"online_node_count"`
-    GuestCount types.Number `tfsdk:"guest_count"`
-    StorageCount types.Number `tfsdk:"storage_count"`
-    GuestsWithoutBackupCount types.Number `tfsdk:"guests_without_backup_count"`
     IsQuorate types.Bool `tfsdk:"is_quorate"`
-    LastNotificationAt RFC3339Value `tfsdk:"last_notification_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
-    AiAccessLastVerifiedAt RFC3339Value `tfsdk:"ai_access_last_verified_at"`
-    AiAccessLastError types.String `tfsdk:"ai_access_last_error"`
     AiAccessConfiguredAt RFC3339Value `tfsdk:"ai_access_configured_at"`
     AiAgentResetAt RFC3339Value `tfsdk:"ai_agent_reset_at"`
 }
@@ -217,11 +205,6 @@ func (r *ProxmoxClusterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -260,10 +243,6 @@ func (r *ProxmoxClusterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Whether the cluster is being read: connected while it was read in the last 15 minutes, disconnected once it was not (see Agent Last Seen At for whether the agent is still sending).",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime Proxmox agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
                 Computed: true,
@@ -272,43 +251,8 @@ func (r *ProxmoxClusterResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Proxmox VE version reported by this cluster.",
                 Computed: true,
             },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the cluster was last read: when the agent last read its nodes, guests or storage from the Proxmox VE API, or a node last pushed its own status.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "agent_last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the OneUptime Proxmox agent last sent anything for this cluster, whether or not it could read the Proxmox VE API.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "node_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of nodes in this cluster.",
-                Computed: true,
-            },
-            "online_node_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of nodes currently online (pve_up == 1) in this cluster. Rendered as 'Nodes X/Y online' next to nodeCount.",
-                Computed: true,
-            },
-            "guest_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of guests (VMs and containers) in this cluster.",
-                Computed: true,
-            },
-            "storage_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of storage pools in this cluster.",
-                Computed: true,
-            },
-            "guests_without_backup_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of guests not covered by ANY backup job (pve_not_backed_up_total). NULL until the exporter's cluster-level backup-info collector reports. Coverage by a job is NOT the same as recent/successful backups — freshness needs the PVE task log or PBS API.",
-                Computed: true,
-            },
             "is_quorate": schema.BoolAttribute{
                 MarkdownDescription: "True while the cluster reports corosync quorum (pve_up for cluster/<name>). Null until it reports.",
-                Computed: true,
-            },
-            "last_notification_at": schema.StringAttribute{
-                MarkdownDescription: "When Proxmox VE last sent one of its notifications (backups, replication, fencing, updates) to OneUptime.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -325,15 +269,6 @@ func (r *ProxmoxClusterResource) schemaDefinition() schema.Schema {
             },
             "archived_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "ai_access_last_verified_at": schema.StringAttribute{
-                MarkdownDescription: "When a command from OneUptime AI last succeeded on this Proxmox cluster through its Proxmox AI agent. Set by the server.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "ai_access_last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent failure OneUptime AI hit while running a command on this Proxmox cluster, kept until the next successful command. Set by the server.",
                 Computed: true,
             },
             "ai_access_configured_at": schema.StringAttribute{
@@ -509,7 +444,6 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -517,23 +451,12 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "pveVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "nodeCount": true,
-        "onlineNodeCount": true,
-        "guestCount": true,
-        "storageCount": true,
-        "guestsWithoutBackupCount": true,
         "isQuorate": true,
-        "lastNotificationAt": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -893,17 +816,6 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1179,50 +1091,6 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1311,48 +1179,10 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
     } else {
         data.PveVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.OnlineNodeCount = NumberFromAPI(data.OnlineNodeCount, dataMap["onlineNodeCount"])
-    data.GuestCount = NumberFromAPI(data.GuestCount, dataMap["guestCount"])
-    data.StorageCount = NumberFromAPI(data.StorageCount, dataMap["storageCount"])
-    data.GuestsWithoutBackupCount = NumberFromAPI(data.GuestsWithoutBackupCount, dataMap["guestsWithoutBackupCount"])
     if val, ok := dataMap["isQuorate"].(bool); ok {
         data.IsQuorate = types.BoolValue(val)
     } else {
         data.IsQuorate = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.LastNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastNotificationAt"].(string); ok && val != "" {
-        data.LastNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.LastNotificationAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1453,61 +1283,6 @@ func (r *ProxmoxClusterResource) Create(ctx context.Context, req resource.Create
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -1581,7 +1356,6 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1589,23 +1363,12 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "pveVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "nodeCount": true,
-        "onlineNodeCount": true,
-        "guestCount": true,
-        "storageCount": true,
-        "guestsWithoutBackupCount": true,
         "isQuorate": true,
-        "lastNotificationAt": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -1966,17 +1729,6 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2252,50 +2004,6 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2384,48 +2092,10 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.PveVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.OnlineNodeCount = NumberFromAPI(data.OnlineNodeCount, dataMap["onlineNodeCount"])
-    data.GuestCount = NumberFromAPI(data.GuestCount, dataMap["guestCount"])
-    data.StorageCount = NumberFromAPI(data.StorageCount, dataMap["storageCount"])
-    data.GuestsWithoutBackupCount = NumberFromAPI(data.GuestsWithoutBackupCount, dataMap["guestsWithoutBackupCount"])
     if val, ok := dataMap["isQuorate"].(bool); ok {
         data.IsQuorate = types.BoolValue(val)
     } else {
         data.IsQuorate = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.LastNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastNotificationAt"].(string); ok && val != "" {
-        data.LastNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.LastNotificationAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2525,61 +2195,6 @@ func (r *ProxmoxClusterResource) Read(ctx context.Context, req resource.ReadRequ
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2743,7 +2358,6 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2751,23 +2365,12 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
         "pveVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "nodeCount": true,
-        "onlineNodeCount": true,
-        "guestCount": true,
-        "storageCount": true,
-        "guestsWithoutBackupCount": true,
         "isQuorate": true,
-        "lastNotificationAt": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -3122,17 +2725,6 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3408,50 +3000,6 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3540,48 +3088,10 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
     } else {
         data.PveVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.OnlineNodeCount = NumberFromAPI(data.OnlineNodeCount, dataMap["onlineNodeCount"])
-    data.GuestCount = NumberFromAPI(data.GuestCount, dataMap["guestCount"])
-    data.StorageCount = NumberFromAPI(data.StorageCount, dataMap["storageCount"])
-    data.GuestsWithoutBackupCount = NumberFromAPI(data.GuestsWithoutBackupCount, dataMap["guestsWithoutBackupCount"])
     if val, ok := dataMap["isQuorate"].(bool); ok {
         data.IsQuorate = types.BoolValue(val)
     } else {
         data.IsQuorate = types.BoolNull()
-    }
-    if obj, ok := dataMap["lastNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.LastNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastNotificationAt"].(string); ok && val != "" {
-        data.LastNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.LastNotificationAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3681,61 +3191,6 @@ func (r *ProxmoxClusterResource) Update(ctx context.Context, req resource.Update
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

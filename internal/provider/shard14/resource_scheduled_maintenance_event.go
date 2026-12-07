@@ -80,7 +80,6 @@ type ScheduledMaintenanceEventResourceModel struct {
     PublishOnStatusPageAt RFC3339Value `tfsdk:"publish_on_status_page_at"`
     EnableReminders types.Bool `tfsdk:"enable_reminders"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -92,11 +91,8 @@ type ScheduledMaintenanceEventResourceModel struct {
     SubscriberNotificationStatusOnEventScheduled types.String `tfsdk:"subscriber_notification_status_on_event_scheduled"`
     SubscriberNotificationStatusMessage types.String `tfsdk:"subscriber_notification_status_message"`
     IsOwnerNotifiedOfResourceCreation types.Bool `tfsdk:"is_owner_notified_of_resource_creation"`
-    NextSubscriberNotificationBeforeTheEventAt RFC3339Value `tfsdk:"next_subscriber_notification_before_the_event_at"`
     ScheduledMaintenanceNumber types.Number `tfsdk:"scheduled_maintenance_number"`
     ScheduledMaintenanceNumberWithPrefix types.String `tfsdk:"scheduled_maintenance_number_with_prefix"`
-    NextReminderNotificationAt RFC3339Value `tfsdk:"next_reminder_notification_at"`
-    ReminderNotificationSentCount types.Number `tfsdk:"reminder_notification_sent_count"`
 }
 
 func (r *ScheduledMaintenanceEventResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -481,11 +477,6 @@ func (r *ScheduledMaintenanceEventResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -543,11 +534,6 @@ func (r *ScheduledMaintenanceEventResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Are owners notified of when this resource is created?",
                 Computed: true,
             },
-            "next_subscriber_notification_before_the_event_at": schema.StringAttribute{
-                MarkdownDescription: "When will the next notification to subscribers be sent out?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "scheduled_maintenance_number": schema.NumberAttribute{
                 MarkdownDescription: "Scheduled Maintenance Number.",
                 Computed: true,
@@ -561,15 +547,6 @@ func (r *ScheduledMaintenanceEventResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "next_reminder_notification_at": schema.StringAttribute{
-                MarkdownDescription: "When will the next reminder notification be sent to owners of this maintenance event? This is set automatically based on the reminder rules configured for this project.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "reminder_notification_sent_count": schema.NumberAttribute{
-                MarkdownDescription: "How many reminder notifications have been sent to owners of this maintenance event so far.",
-                Computed: true,
             },
         },
     }
@@ -842,7 +819,6 @@ func (r *ScheduledMaintenanceEventResource) Create(ctx context.Context, req reso
         "publishOnStatusPageAt": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -854,11 +830,8 @@ func (r *ScheduledMaintenanceEventResource) Create(ctx context.Context, req reso
         "subscriberNotificationStatusOnEventScheduled": true,
         "subscriberNotificationStatusMessage": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "nextSubscriberNotificationBeforeTheEventAt": true,
         "scheduledMaintenanceNumber": true,
         "scheduledMaintenanceNumberWithPrefix": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "_id": true,
     }
 
@@ -1921,17 +1894,6 @@ func (r *ScheduledMaintenanceEventResource) Create(ctx context.Context, req reso
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2342,17 +2304,6 @@ func (r *ScheduledMaintenanceEventResource) Create(ctx context.Context, req reso
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-        } else {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(string); ok && val != "" {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-    } else {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-    }
     data.ScheduledMaintenanceNumber = NumberFromAPI(data.ScheduledMaintenanceNumber, dataMap["scheduledMaintenanceNumber"])
     if obj, ok := dataMap["scheduledMaintenanceNumberWithPrefix"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2398,18 +2349,6 @@ func (r *ScheduledMaintenanceEventResource) Create(ctx context.Context, req reso
     } else {
         data.ScheduledMaintenanceNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2486,7 +2425,6 @@ func (r *ScheduledMaintenanceEventResource) Read(ctx context.Context, req resour
         "publishOnStatusPageAt": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2498,11 +2436,8 @@ func (r *ScheduledMaintenanceEventResource) Read(ctx context.Context, req resour
         "subscriberNotificationStatusOnEventScheduled": true,
         "subscriberNotificationStatusMessage": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "nextSubscriberNotificationBeforeTheEventAt": true,
         "scheduledMaintenanceNumber": true,
         "scheduledMaintenanceNumberWithPrefix": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "_id": true,
     }
 
@@ -3566,17 +3501,6 @@ func (r *ScheduledMaintenanceEventResource) Read(ctx context.Context, req resour
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3987,17 +3911,6 @@ func (r *ScheduledMaintenanceEventResource) Read(ctx context.Context, req resour
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-        } else {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(string); ok && val != "" {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-    } else {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-    }
     data.ScheduledMaintenanceNumber = NumberFromAPI(data.ScheduledMaintenanceNumber, dataMap["scheduledMaintenanceNumber"])
     if obj, ok := dataMap["scheduledMaintenanceNumberWithPrefix"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4043,18 +3956,6 @@ func (r *ScheduledMaintenanceEventResource) Read(ctx context.Context, req resour
     } else {
         data.ScheduledMaintenanceNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -4295,7 +4196,6 @@ func (r *ScheduledMaintenanceEventResource) Update(ctx context.Context, req reso
         "publishOnStatusPageAt": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -4307,11 +4207,8 @@ func (r *ScheduledMaintenanceEventResource) Update(ctx context.Context, req reso
         "subscriberNotificationStatusOnEventScheduled": true,
         "subscriberNotificationStatusMessage": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "nextSubscriberNotificationBeforeTheEventAt": true,
         "scheduledMaintenanceNumber": true,
         "scheduledMaintenanceNumberWithPrefix": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "_id": true,
     }
 
@@ -5369,17 +5266,6 @@ func (r *ScheduledMaintenanceEventResource) Update(ctx context.Context, req reso
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5790,17 +5676,6 @@ func (r *ScheduledMaintenanceEventResource) Update(ctx context.Context, req reso
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-        } else {
-            data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSubscriberNotificationBeforeTheEventAt"].(string); ok && val != "" {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Value(val)
-    } else {
-        data.NextSubscriberNotificationBeforeTheEventAt = NewRFC3339Null()
-    }
     data.ScheduledMaintenanceNumber = NumberFromAPI(data.ScheduledMaintenanceNumber, dataMap["scheduledMaintenanceNumber"])
     if obj, ok := dataMap["scheduledMaintenanceNumberWithPrefix"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -5846,18 +5721,6 @@ func (r *ScheduledMaintenanceEventResource) Update(ctx context.Context, req reso
     } else {
         data.ScheduledMaintenanceNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {

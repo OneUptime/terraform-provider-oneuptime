@@ -46,6 +46,8 @@ type DataSecurityScanDataSourceModel struct {
     FinishedAt types.String `tfsdk:"finished_at"`
     DurationInMs types.Number `tfsdk:"duration_in_ms"`
     StoresRead types.Number `tfsdk:"stores_read"`
+    RequestsMade types.Number `tfsdk:"requests_made"`
+    AccountScope types.String `tfsdk:"account_scope"`
     ObjectsRead types.Number `tfsdk:"objects_read"`
     RowsRead types.Number `tfsdk:"rows_read"`
     BytesRead types.Number `tfsdk:"bytes_read"`
@@ -155,6 +157,15 @@ func (d *DataSecurityScanDataSource) Schema(ctx context.Context, req datasource.
             "stores_read": schema.NumberAttribute{
                 MarkdownDescription: "How many stores a configuration read covered.",
                 Optional: true,
+                Computed: true,
+            },
+            "requests_made": schema.NumberAttribute{
+                MarkdownDescription: "How many requests a configuration read sent to the cloud's APIs, whether it finished or not.",
+                Optional: true,
+                Computed: true,
+            },
+            "account_scope": schema.StringAttribute{
+                MarkdownDescription: "The only accounts a configuration read covered, when a change in them made it due. Not set when it read every account. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "objects_read": schema.NumberAttribute{
@@ -277,6 +288,10 @@ func (d *DataSecurityScanDataSource) Read(ctx context.Context, req datasource.Re
         filters["storesRead"] = LookupNumber(data.StoresRead)
         filterNames = append(filterNames, "stores_read = "+data.StoresRead.ValueBigFloat().String())
     }
+    if !data.RequestsMade.IsNull() && !data.RequestsMade.IsUnknown() {
+        filters["requestsMade"] = LookupNumber(data.RequestsMade)
+        filterNames = append(filterNames, "requests_made = "+data.RequestsMade.ValueBigFloat().String())
+    }
     if !data.ObjectsRead.IsNull() && !data.ObjectsRead.IsUnknown() {
         filters["objectsRead"] = LookupNumber(data.ObjectsRead)
         filterNames = append(filterNames, "objects_read = "+data.ObjectsRead.ValueBigFloat().String())
@@ -332,6 +347,8 @@ func (d *DataSecurityScanDataSource) Read(ctx context.Context, req datasource.Re
         "finishedAt": true,
         "durationInMs": true,
         "storesRead": true,
+        "requestsMade": true,
+        "accountScope": true,
         "objectsRead": true,
         "rowsRead": true,
         "bytesRead": true,
@@ -810,6 +827,31 @@ func (d *DataSecurityScanDataSource) Read(ctx context.Context, req datasource.Re
     }
     data.DurationInMs = NumberFromAPI(data.DurationInMs, item["durationInMs"])
     data.StoresRead = NumberFromAPI(data.StoresRead, item["storesRead"])
+    data.RequestsMade = NumberFromAPI(data.RequestsMade, item["requestsMade"])
+    if obj, ok := item["accountScope"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AccountScope = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AccountScope = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AccountScope = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AccountScope = types.StringValue(string(jsonBytes))
+        } else {
+            data.AccountScope = types.StringNull()
+        }
+    } else if arr, ok := item["accountScope"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AccountScope = types.StringValue(string(jsonBytes))
+        } else {
+            data.AccountScope = types.StringNull()
+        }
+    } else if val, ok := item["accountScope"].(string); ok {
+        data.AccountScope = types.StringValue(val)
+    } else {
+        data.AccountScope = types.StringNull()
+    }
     data.ObjectsRead = NumberFromAPI(data.ObjectsRead, item["objectsRead"])
     data.RowsRead = NumberFromAPI(data.RowsRead, item["rowsRead"])
     data.BytesRead = NumberFromAPI(data.BytesRead, item["bytesRead"])

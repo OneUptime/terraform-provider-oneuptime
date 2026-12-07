@@ -54,7 +54,6 @@ resource "oneuptime_packet_capture" "example" {
 - `status` (String) Where the capture is: "Pending" (waiting for the probe), "Running" (the probe is capturing), "Completed" (the file is ready) or "Failed" (see Status Message). Managed by OneUptime and the probe.
 - `status_message` (String) Why a capture failed - the interface is gone, the probe may not capture, the filter did not compile - or what the capture tool said when it stopped by itself. Managed by OneUptime and the probe.
 - `stop_requested_at` (String) When someone pressed Stop on the running capture. The probe stops at its next check, within about ten seconds, and uploads what it captured. Managed by OneUptime.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

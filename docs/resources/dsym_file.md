@@ -56,7 +56,6 @@ resource "oneuptime_dsym_file" "example" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `size_in_bytes` (Number) Size of the stored symbols in bytes.
 - `symbol_count` (Number) How many function symbols this build of the binary has.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

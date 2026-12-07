@@ -56,6 +56,7 @@ type NetworkSiteDataSourceModel struct {
     Longitude types.Number `tfsdk:"longitude"`
     CurrentMonitorStatusId types.String `tfsdk:"current_monitor_status_id"`
     LastRollupAt types.String `tfsdk:"last_rollup_at"`
+    NextRollupDueAt types.String `tfsdk:"next_rollup_due_at"`
     HealthRollupPolicy types.String `tfsdk:"health_rollup_policy"`
     OfflineThresholdPercent types.Number `tfsdk:"offline_threshold_percent"`
     ShouldAlertWhenUnhealthy types.Bool `tfsdk:"should_alert_when_unhealthy"`
@@ -207,6 +208,10 @@ func (d *NetworkSiteDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "last_rollup_at": schema.StringAttribute{
                 MarkdownDescription: "When the health rollup for this site was last computed.",
+                Computed: true,
+            },
+            "next_rollup_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the health rollup for this site is next worked out if nothing changes before then: when a device that has never reported a poll outcome goes stale, or at the latest twelve hours after its last rollup.",
                 Computed: true,
             },
             "health_rollup_policy": schema.StringAttribute{
@@ -427,6 +432,7 @@ func (d *NetworkSiteDataSource) Read(ctx context.Context, req datasource.ReadReq
         "longitude": true,
         "currentMonitorStatusId": true,
         "lastRollupAt": true,
+        "nextRollupDueAt": true,
         "healthRollupPolicy": true,
         "offlineThresholdPercent": true,
         "shouldAlertWhenUnhealthy": true,
@@ -1072,6 +1078,30 @@ func (d *NetworkSiteDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.LastRollupAt = types.StringValue(val)
     } else {
         data.LastRollupAt = types.StringNull()
+    }
+    if obj, ok := item["nextRollupDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.NextRollupDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.NextRollupDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.NextRollupDueAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.NextRollupDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextRollupDueAt = types.StringNull()
+        }
+    } else if arr, ok := item["nextRollupDueAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.NextRollupDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextRollupDueAt = types.StringNull()
+        }
+    } else if val, ok := item["nextRollupDueAt"].(string); ok {
+        data.NextRollupDueAt = types.StringValue(val)
+    } else {
+        data.NextRollupDueAt = types.StringNull()
     }
     if obj, ok := item["healthRollupPolicy"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

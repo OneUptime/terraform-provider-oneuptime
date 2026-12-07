@@ -59,7 +59,6 @@ type HostResourceModel struct {
     CollectorConfigId types.String `tfsdk:"collector_config_id"`
     IsCollectorConfigPinned types.Bool `tfsdk:"is_collector_config_pinned"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -67,9 +66,7 @@ type HostResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
     OsType types.String `tfsdk:"os_type"`
     OsVersion types.String `tfsdk:"os_version"`
     HostId types.String `tfsdk:"host_id"`
@@ -78,7 +75,6 @@ type HostResourceModel struct {
     HostIpAddresses types.String `tfsdk:"host_ip_addresses"`
     CpuCores types.Number `tfsdk:"cpu_cores"`
     TotalMemoryBytes types.Number `tfsdk:"total_memory_bytes"`
-    ProcessCount types.Number `tfsdk:"process_count"`
     ContainerRuntime types.String `tfsdk:"container_runtime"`
     DockerHostId types.String `tfsdk:"docker_host_id"`
     KubernetesClusterId types.String `tfsdk:"kubernetes_cluster_id"`
@@ -94,31 +90,18 @@ type HostResourceModel struct {
     CloudPlatform types.String `tfsdk:"cloud_platform"`
     CloudRegion types.String `tfsdk:"cloud_region"`
     CloudAccountId types.String `tfsdk:"cloud_account_id"`
-    AiAccessLastVerifiedAt RFC3339Value `tfsdk:"ai_access_last_verified_at"`
-    AiAccessLastError types.String `tfsdk:"ai_access_last_error"`
     AiAccessConfiguredAt RFC3339Value `tfsdk:"ai_access_configured_at"`
     AiAgentResetAt RFC3339Value `tfsdk:"ai_agent_reset_at"`
     CollectorInstanceUid types.String `tfsdk:"collector_instance_uid"`
-    CollectorLastContactAt RFC3339Value `tfsdk:"collector_last_contact_at"`
     CollectorRegisteredAt RFC3339Value `tfsdk:"collector_registered_at"`
     CollectorConfigVersionId types.String `tfsdk:"collector_config_version_id"`
     CollectorConfigHash types.String `tfsdk:"collector_config_hash"`
-    CollectorConfigStatus types.String `tfsdk:"collector_config_status"`
-    CollectorConfigError types.String `tfsdk:"collector_config_error"`
     CollectorFailedConfigHash types.String `tfsdk:"collector_failed_config_hash"`
-    IsCollectorHealthy types.Bool `tfsdk:"is_collector_healthy"`
-    CollectorHealthError types.String `tfsdk:"collector_health_error"`
     CollectorHostFeatures types.String `tfsdk:"collector_host_features"`
-    LatestCpuPercent types.Number `tfsdk:"latest_cpu_percent"`
-    LatestMemoryPercent types.Number `tfsdk:"latest_memory_percent"`
-    LatestSwapPercent types.Number `tfsdk:"latest_swap_percent"`
-    LatestDiskPercent types.Number `tfsdk:"latest_disk_percent"`
     LatestDiskMountpoint types.String `tfsdk:"latest_disk_mountpoint"`
-    LatestInodesPercent types.Number `tfsdk:"latest_inodes_percent"`
     LatestInodesMountpoint types.String `tfsdk:"latest_inodes_mountpoint"`
     LatestLoadAverage15m types.Number `tfsdk:"latest_load_average15m"`
     BootedAt RFC3339Value `tfsdk:"booted_at"`
-    FailedSystemdUnitCount types.Number `tfsdk:"failed_systemd_unit_count"`
     FailedSystemdUnits JSONSubsetValue `tfsdk:"failed_systemd_units"`
     ReadingsUpdatedAt RFC3339Value `tfsdk:"readings_updated_at"`
 }
@@ -266,11 +249,6 @@ func (r *HostResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -309,17 +287,8 @@ func (r *HostResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Connection status of the OTel Collector reporting on this host (connected or disconnected).",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime agent reporting telemetry on this host, as self-reported via the oneuptime.agent.version resource attribute.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When telemetry was last received from this host.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "os_type": schema.StringAttribute{
@@ -352,10 +321,6 @@ func (r *HostResource) schemaDefinition() schema.Schema {
             },
             "total_memory_bytes": schema.NumberAttribute{
                 MarkdownDescription: "Total physical memory in bytes, sourced from system.memory.usage metric (sum of all states).",
-                Computed: true,
-            },
-            "process_count": schema.NumberAttribute{
-                MarkdownDescription: "Most recent process count from system.processes.count metric.",
                 Computed: true,
             },
             "container_runtime": schema.StringAttribute{
@@ -422,15 +387,6 @@ func (r *HostResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Last-seen value of the cloud.account.id OpenTelemetry resource attribute.",
                 Computed: true,
             },
-            "ai_access_last_verified_at": schema.StringAttribute{
-                MarkdownDescription: "When a command from OneUptime AI last succeeded on this host through its Host AI agent. Set by the server.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "ai_access_last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent failure OneUptime AI hit while running a command on this host, kept until the next successful command. Set by the server.",
-                Computed: true,
-            },
             "ai_access_configured_at": schema.StringAttribute{
                 MarkdownDescription: "When OneUptime AI access to this host was first configured by anyone saving an AI access setting. Set by the server; never cleared, so a Host AI agent that registers later never overwrites a setting an operator chose.",
                 CustomType: RFC3339Type{},
@@ -443,11 +399,6 @@ func (r *HostResource) schemaDefinition() schema.Schema {
             },
             "collector_instance_uid": schema.StringAttribute{
                 MarkdownDescription: "The OpAMP instance ID of the collector OneUptime manages on this host. Empty when the host's collector was installed by hand. Set by the server.",
-                Computed: true,
-            },
-            "collector_last_contact_at": schema.StringAttribute{
-                MarkdownDescription: "When the collector OneUptime manages on this host last reported to OneUptime. Set by the server.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "collector_registered_at": schema.StringAttribute{
@@ -463,52 +414,16 @@ func (r *HostResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The SHA-256 of the config this host reports it runs. Set by the server.",
                 Computed: true,
             },
-            "collector_config_status": schema.StringAttribute{
-                MarkdownDescription: "Where this host stands with the config OneUptime sends it: waiting, applying, applied or failed. Set by the server.",
-                Computed: true,
-            },
-            "collector_config_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last config OneUptime sent this host did not start there, as the host reported it. Set by the server.",
-                Computed: true,
-            },
             "collector_failed_config_hash": schema.StringAttribute{
                 MarkdownDescription: "The SHA-256 of a config that did not start on this host, which OneUptime does not send it again until the config changes. Clear it to try that config again.",
-                Computed: true,
-            },
-            "is_collector_healthy": schema.BoolAttribute{
-                MarkdownDescription: "Whether the collector OneUptime manages on this host last reported itself healthy. Set by the server.",
-                Computed: true,
-            },
-            "collector_health_error": schema.StringAttribute{
-                MarkdownDescription: "The error the collector OneUptime manages on this host last reported, while it is not healthy. Set by the server.",
                 Computed: true,
             },
             "collector_host_features": schema.StringAttribute{
                 MarkdownDescription: "What the OneUptime installer found on this host for its default config to read: journald, systemd. Set by the server.",
                 Computed: true,
             },
-            "latest_cpu_percent": schema.NumberAttribute{
-                MarkdownDescription: "CPU busy time (user and system) across all of the host's cores in its last report, as a percent. Set by the server.",
-                Computed: true,
-            },
-            "latest_memory_percent": schema.NumberAttribute{
-                MarkdownDescription: "Memory in use in the host's last report, buffers and page cache not counted, as a percent. Set by the server.",
-                Computed: true,
-            },
-            "latest_swap_percent": schema.NumberAttribute{
-                MarkdownDescription: "Swap space in use in the host's last report, as a percent. Empty on a host without swap. Set by the server.",
-                Computed: true,
-            },
-            "latest_disk_percent": schema.NumberAttribute{
-                MarkdownDescription: "How full the host's fullest filesystem was in its last report, as a percent. Set by the server.",
-                Computed: true,
-            },
             "latest_disk_mountpoint": schema.StringAttribute{
                 MarkdownDescription: "The mount point of the host's fullest filesystem in its last report. Set by the server.",
-                Computed: true,
-            },
-            "latest_inodes_percent": schema.NumberAttribute{
-                MarkdownDescription: "The share of inodes in use on the filesystem that used the most of them in the host's last report. Set by the server.",
                 Computed: true,
             },
             "latest_inodes_mountpoint": schema.StringAttribute{
@@ -522,10 +437,6 @@ func (r *HostResource) schemaDefinition() schema.Schema {
             "booted_at": schema.StringAttribute{
                 MarkdownDescription: "When the host last started, from the system.uptime metric its collector reports. Set by the server.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "failed_systemd_unit_count": schema.NumberAttribute{
-                MarkdownDescription: "How many systemd units were in the failed state in the host's last report. Linux only. Set by the server.",
                 Computed: true,
             },
             "failed_systemd_units": schema.StringAttribute{
@@ -706,7 +617,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         "collectorConfigId": true,
         "isCollectorConfigPinned": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -714,9 +624,7 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
         "osType": true,
         "osVersion": true,
         "hostId": true,
@@ -725,7 +633,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         "hostIpAddresses": true,
         "cpuCores": true,
         "totalMemoryBytes": true,
-        "processCount": true,
         "containerRuntime": true,
         "dockerHostId": true,
         "kubernetesClusterId": true,
@@ -741,31 +648,18 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         "cloudPlatform": true,
         "cloudRegion": true,
         "cloudAccountId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "collectorInstanceUid": true,
-        "collectorLastContactAt": true,
         "collectorRegisteredAt": true,
         "collectorConfigVersionId": true,
         "collectorConfigHash": true,
-        "collectorConfigStatus": true,
-        "collectorConfigError": true,
         "collectorFailedConfigHash": true,
-        "isCollectorHealthy": true,
-        "collectorHealthError": true,
         "collectorHostFeatures": true,
-        "latestCpuPercent": true,
-        "latestMemoryPercent": true,
-        "latestSwapPercent": true,
-        "latestDiskPercent": true,
         "latestDiskMountpoint": true,
-        "latestInodesPercent": true,
         "latestInodesMountpoint": true,
         "latestLoadAverage15m": true,
         "bootedAt": true,
-        "failedSystemdUnitCount": true,
         "failedSystemdUnits": true,
         "readingsUpdatedAt": true,
         "_id": true,
@@ -1174,17 +1068,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1460,50 +1343,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1547,17 +1386,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         data.AgentVersion = types.StringValue(val)
     } else {
         data.AgentVersion = types.StringNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["osType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1825,7 +1653,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     }
     data.CpuCores = NumberFromAPI(data.CpuCores, dataMap["cpuCores"])
     data.TotalMemoryBytes = NumberFromAPI(data.TotalMemoryBytes, dataMap["totalMemoryBytes"])
-    data.ProcessCount = NumberFromAPI(data.ProcessCount, dataMap["processCount"])
     if obj, ok := dataMap["containerRuntime"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2453,61 +2280,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.CloudAccountId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -2573,17 +2345,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         data.CollectorInstanceUid = types.StringValue(val)
     } else {
         data.CollectorInstanceUid = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorLastContactAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.CollectorLastContactAt = NewRFC3339Value(val)
-        } else {
-            data.CollectorLastContactAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["collectorLastContactAt"].(string); ok && val != "" {
-        data.CollectorLastContactAt = NewRFC3339Value(val)
-    } else {
-        data.CollectorLastContactAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["collectorRegisteredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2684,94 +2445,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.CollectorConfigHash = types.StringNull()
     }
-    if obj, ok := dataMap["collectorConfigStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigStatus"].(string); ok {
-        data.CollectorConfigStatus = types.StringValue(val)
-    } else {
-        data.CollectorConfigStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorConfigError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigError"].(string); ok {
-        data.CollectorConfigError = types.StringValue(val)
-    } else {
-        data.CollectorConfigError = types.StringNull()
-    }
     if obj, ok := dataMap["collectorFailedConfigHash"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2815,55 +2488,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
         data.CollectorFailedConfigHash = types.StringValue(val)
     } else {
         data.CollectorFailedConfigHash = types.StringNull()
-    }
-    if val, ok := dataMap["isCollectorHealthy"].(bool); ok {
-        data.IsCollectorHealthy = types.BoolValue(val)
-    } else {
-        data.IsCollectorHealthy = types.BoolNull()
-    }
-    if obj, ok := dataMap["collectorHealthError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorHealthError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorHealthError"].(string); ok {
-        data.CollectorHealthError = types.StringValue(val)
-    } else {
-        data.CollectorHealthError = types.StringNull()
     }
     if obj, ok := dataMap["collectorHostFeatures"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2909,10 +2533,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.CollectorHostFeatures = types.StringNull()
     }
-    data.LatestCpuPercent = NumberFromAPI(data.LatestCpuPercent, dataMap["latestCpuPercent"])
-    data.LatestMemoryPercent = NumberFromAPI(data.LatestMemoryPercent, dataMap["latestMemoryPercent"])
-    data.LatestSwapPercent = NumberFromAPI(data.LatestSwapPercent, dataMap["latestSwapPercent"])
-    data.LatestDiskPercent = NumberFromAPI(data.LatestDiskPercent, dataMap["latestDiskPercent"])
     if obj, ok := dataMap["latestDiskMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2957,7 +2577,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.LatestDiskMountpoint = types.StringNull()
     }
-    data.LatestInodesPercent = NumberFromAPI(data.LatestInodesPercent, dataMap["latestInodesPercent"])
     if obj, ok := dataMap["latestInodesMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3014,7 +2633,6 @@ func (r *HostResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.BootedAt = NewRFC3339Null()
     }
-    data.FailedSystemdUnitCount = NumberFromAPI(data.FailedSystemdUnitCount, dataMap["failedSystemdUnitCount"])
     if obj, ok := dataMap["failedSystemdUnits"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3123,7 +2741,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "collectorConfigId": true,
         "isCollectorConfigPinned": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3131,9 +2748,7 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
         "osType": true,
         "osVersion": true,
         "hostId": true,
@@ -3142,7 +2757,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "hostIpAddresses": true,
         "cpuCores": true,
         "totalMemoryBytes": true,
-        "processCount": true,
         "containerRuntime": true,
         "dockerHostId": true,
         "kubernetesClusterId": true,
@@ -3158,31 +2772,18 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "cloudPlatform": true,
         "cloudRegion": true,
         "cloudAccountId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "collectorInstanceUid": true,
-        "collectorLastContactAt": true,
         "collectorRegisteredAt": true,
         "collectorConfigVersionId": true,
         "collectorConfigHash": true,
-        "collectorConfigStatus": true,
-        "collectorConfigError": true,
         "collectorFailedConfigHash": true,
-        "isCollectorHealthy": true,
-        "collectorHealthError": true,
         "collectorHostFeatures": true,
-        "latestCpuPercent": true,
-        "latestMemoryPercent": true,
-        "latestSwapPercent": true,
-        "latestDiskPercent": true,
         "latestDiskMountpoint": true,
-        "latestInodesPercent": true,
         "latestInodesMountpoint": true,
         "latestLoadAverage15m": true,
         "bootedAt": true,
-        "failedSystemdUnitCount": true,
         "failedSystemdUnits": true,
         "readingsUpdatedAt": true,
         "_id": true,
@@ -3592,17 +3193,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3878,50 +3468,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3965,17 +3511,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         data.AgentVersion = types.StringValue(val)
     } else {
         data.AgentVersion = types.StringNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["osType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4243,7 +3778,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     }
     data.CpuCores = NumberFromAPI(data.CpuCores, dataMap["cpuCores"])
     data.TotalMemoryBytes = NumberFromAPI(data.TotalMemoryBytes, dataMap["totalMemoryBytes"])
-    data.ProcessCount = NumberFromAPI(data.ProcessCount, dataMap["processCount"])
     if obj, ok := dataMap["containerRuntime"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4871,61 +4405,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.CloudAccountId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -4991,17 +4470,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         data.CollectorInstanceUid = types.StringValue(val)
     } else {
         data.CollectorInstanceUid = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorLastContactAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.CollectorLastContactAt = NewRFC3339Value(val)
-        } else {
-            data.CollectorLastContactAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["collectorLastContactAt"].(string); ok && val != "" {
-        data.CollectorLastContactAt = NewRFC3339Value(val)
-    } else {
-        data.CollectorLastContactAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["collectorRegisteredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -5102,94 +4570,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.CollectorConfigHash = types.StringNull()
     }
-    if obj, ok := dataMap["collectorConfigStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigStatus"].(string); ok {
-        data.CollectorConfigStatus = types.StringValue(val)
-    } else {
-        data.CollectorConfigStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorConfigError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigError"].(string); ok {
-        data.CollectorConfigError = types.StringValue(val)
-    } else {
-        data.CollectorConfigError = types.StringNull()
-    }
     if obj, ok := dataMap["collectorFailedConfigHash"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5233,55 +4613,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         data.CollectorFailedConfigHash = types.StringValue(val)
     } else {
         data.CollectorFailedConfigHash = types.StringNull()
-    }
-    if val, ok := dataMap["isCollectorHealthy"].(bool); ok {
-        data.IsCollectorHealthy = types.BoolValue(val)
-    } else {
-        data.IsCollectorHealthy = types.BoolNull()
-    }
-    if obj, ok := dataMap["collectorHealthError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorHealthError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorHealthError"].(string); ok {
-        data.CollectorHealthError = types.StringValue(val)
-    } else {
-        data.CollectorHealthError = types.StringNull()
     }
     if obj, ok := dataMap["collectorHostFeatures"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -5327,10 +4658,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.CollectorHostFeatures = types.StringNull()
     }
-    data.LatestCpuPercent = NumberFromAPI(data.LatestCpuPercent, dataMap["latestCpuPercent"])
-    data.LatestMemoryPercent = NumberFromAPI(data.LatestMemoryPercent, dataMap["latestMemoryPercent"])
-    data.LatestSwapPercent = NumberFromAPI(data.LatestSwapPercent, dataMap["latestSwapPercent"])
-    data.LatestDiskPercent = NumberFromAPI(data.LatestDiskPercent, dataMap["latestDiskPercent"])
     if obj, ok := dataMap["latestDiskMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5375,7 +4702,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.LatestDiskMountpoint = types.StringNull()
     }
-    data.LatestInodesPercent = NumberFromAPI(data.LatestInodesPercent, dataMap["latestInodesPercent"])
     if obj, ok := dataMap["latestInodesMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5432,7 +4758,6 @@ func (r *HostResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.BootedAt = NewRFC3339Null()
     }
-    data.FailedSystemdUnitCount = NumberFromAPI(data.FailedSystemdUnitCount, dataMap["failedSystemdUnitCount"])
     if obj, ok := dataMap["failedSystemdUnits"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5636,7 +4961,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "collectorConfigId": true,
         "isCollectorConfigPinned": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -5644,9 +4968,7 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
         "osType": true,
         "osVersion": true,
         "hostId": true,
@@ -5655,7 +4977,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "hostIpAddresses": true,
         "cpuCores": true,
         "totalMemoryBytes": true,
-        "processCount": true,
         "containerRuntime": true,
         "dockerHostId": true,
         "kubernetesClusterId": true,
@@ -5671,31 +4992,18 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "cloudPlatform": true,
         "cloudRegion": true,
         "cloudAccountId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "collectorInstanceUid": true,
-        "collectorLastContactAt": true,
         "collectorRegisteredAt": true,
         "collectorConfigVersionId": true,
         "collectorConfigHash": true,
-        "collectorConfigStatus": true,
-        "collectorConfigError": true,
         "collectorFailedConfigHash": true,
-        "isCollectorHealthy": true,
-        "collectorHealthError": true,
         "collectorHostFeatures": true,
-        "latestCpuPercent": true,
-        "latestMemoryPercent": true,
-        "latestSwapPercent": true,
-        "latestDiskPercent": true,
         "latestDiskMountpoint": true,
-        "latestInodesPercent": true,
         "latestInodesMountpoint": true,
         "latestLoadAverage15m": true,
         "bootedAt": true,
-        "failedSystemdUnitCount": true,
         "failedSystemdUnits": true,
         "readingsUpdatedAt": true,
         "_id": true,
@@ -6099,17 +5407,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6385,50 +5682,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6472,17 +5725,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         data.AgentVersion = types.StringValue(val)
     } else {
         data.AgentVersion = types.StringNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["osType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -6750,7 +5992,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     }
     data.CpuCores = NumberFromAPI(data.CpuCores, dataMap["cpuCores"])
     data.TotalMemoryBytes = NumberFromAPI(data.TotalMemoryBytes, dataMap["totalMemoryBytes"])
-    data.ProcessCount = NumberFromAPI(data.ProcessCount, dataMap["processCount"])
     if obj, ok := dataMap["containerRuntime"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7378,61 +6619,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.CloudAccountId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -7498,17 +6684,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         data.CollectorInstanceUid = types.StringValue(val)
     } else {
         data.CollectorInstanceUid = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorLastContactAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.CollectorLastContactAt = NewRFC3339Value(val)
-        } else {
-            data.CollectorLastContactAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["collectorLastContactAt"].(string); ok && val != "" {
-        data.CollectorLastContactAt = NewRFC3339Value(val)
-    } else {
-        data.CollectorLastContactAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["collectorRegisteredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -7609,94 +6784,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.CollectorConfigHash = types.StringNull()
     }
-    if obj, ok := dataMap["collectorConfigStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigStatus"].(string); ok {
-        data.CollectorConfigStatus = types.StringValue(val)
-    } else {
-        data.CollectorConfigStatus = types.StringNull()
-    }
-    if obj, ok := dataMap["collectorConfigError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorConfigError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorConfigError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorConfigError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorConfigError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorConfigError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorConfigError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorConfigError"].(string); ok {
-        data.CollectorConfigError = types.StringValue(val)
-    } else {
-        data.CollectorConfigError = types.StringNull()
-    }
     if obj, ok := dataMap["collectorFailedConfigHash"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7740,55 +6827,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
         data.CollectorFailedConfigHash = types.StringValue(val)
     } else {
         data.CollectorFailedConfigHash = types.StringNull()
-    }
-    if val, ok := dataMap["isCollectorHealthy"].(bool); ok {
-        data.IsCollectorHealthy = types.BoolValue(val)
-    } else {
-        data.IsCollectorHealthy = types.BoolNull()
-    }
-    if obj, ok := dataMap["collectorHealthError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CollectorHealthError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CollectorHealthError = types.StringValue(string(jsonBytes))
-            } else {
-                data.CollectorHealthError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["collectorHealthError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CollectorHealthError = types.StringValue(string(jsonBytes))
-        } else {
-            data.CollectorHealthError = types.StringNull()
-        }
-    } else if val, ok := dataMap["collectorHealthError"].(string); ok {
-        data.CollectorHealthError = types.StringValue(val)
-    } else {
-        data.CollectorHealthError = types.StringNull()
     }
     if obj, ok := dataMap["collectorHostFeatures"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7834,10 +6872,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.CollectorHostFeatures = types.StringNull()
     }
-    data.LatestCpuPercent = NumberFromAPI(data.LatestCpuPercent, dataMap["latestCpuPercent"])
-    data.LatestMemoryPercent = NumberFromAPI(data.LatestMemoryPercent, dataMap["latestMemoryPercent"])
-    data.LatestSwapPercent = NumberFromAPI(data.LatestSwapPercent, dataMap["latestSwapPercent"])
-    data.LatestDiskPercent = NumberFromAPI(data.LatestDiskPercent, dataMap["latestDiskPercent"])
     if obj, ok := dataMap["latestDiskMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7882,7 +6916,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.LatestDiskMountpoint = types.StringNull()
     }
-    data.LatestInodesPercent = NumberFromAPI(data.LatestInodesPercent, dataMap["latestInodesPercent"])
     if obj, ok := dataMap["latestInodesMountpoint"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7939,7 +6972,6 @@ func (r *HostResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.BootedAt = NewRFC3339Null()
     }
-    data.FailedSystemdUnitCount = NumberFromAPI(data.FailedSystemdUnitCount, dataMap["failedSystemdUnitCount"])
     if obj, ok := dataMap["failedSystemdUnits"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

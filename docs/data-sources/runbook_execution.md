@@ -53,5 +53,6 @@ data "oneuptime_runbook_execution" "by_id" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `started_at` (String) Time at which this runbook execution started.
 - `step_executions` (String) Per-step execution state. Each entry mirrors a step from the runbook with status, output, and timestamps. A JSON value: read it with `jsondecode()`.
+- `stuck_after` (String) When this execution, while running, is failed as stuck unless it moves on: the time limit of the step it is running, and a grace period. Worked out by OneUptime as the execution runs; empty while it waits on a person, and no longer used once it has ended.
 - `trigger_details` (String) More about what started this run: for a scheduled run, the time it was due (scheduledFor) and whether it made up for times OneUptime missed (isCatchUp) or waited for the run before it (waitedForPreviousRun); for a webhook call, the address it came from (callerIp). A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

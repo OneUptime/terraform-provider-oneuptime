@@ -72,7 +72,6 @@ type CloudBudgetResourceModel struct {
     NotifyUsers types.Set `tfsdk:"notify_users"`
     NotifyTeams types.Set `tfsdk:"notify_teams"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -83,7 +82,6 @@ type CloudBudgetResourceModel struct {
     ProjectedThisMonth types.Number `tfsdk:"projected_this_month"`
     SpentThisPeriod types.Number `tfsdk:"spent_this_period"`
     ProjectedThisPeriod types.Number `tfsdk:"projected_this_period"`
-    LastCheckedAt RFC3339Value `tfsdk:"last_checked_at"`
     AlertState JSONSubsetValue `tfsdk:"alert_state"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     NotifyUserEmails types.Set `tfsdk:"notify_user_emails"`
@@ -354,11 +352,6 @@ func (r *CloudBudgetResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -404,11 +397,6 @@ func (r *CloudBudgetResource) schemaDefinition() schema.Schema {
             },
             "projected_this_period": schema.NumberAttribute{
                 MarkdownDescription: "What the budget's scope is on course to cost by the end of its period, when last checked: the rest of this month at the pace of the last full week, and the period's later months as forecast.",
-                Computed: true,
-            },
-            "last_checked_at": schema.StringAttribute{
-                MarkdownDescription: "When the budget was last compared with what the accounts cost.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "alert_state": schema.StringAttribute{
@@ -664,7 +652,6 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
         "notifyUsers": true,
         "notifyTeams": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -675,7 +662,6 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
         "projectedThisMonth": true,
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
-        "lastCheckedAt": true,
         "alertState": true,
         "createdByUserId": true,
         "_id": true,
@@ -1459,17 +1445,6 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1705,17 +1680,6 @@ func (r *CloudBudgetResource) Create(ctx context.Context, req resource.CreateReq
     data.ProjectedThisMonth = NumberFromAPI(data.ProjectedThisMonth, dataMap["projectedThisMonth"])
     data.SpentThisPeriod = NumberFromAPI(data.SpentThisPeriod, dataMap["spentThisPeriod"])
     data.ProjectedThisPeriod = NumberFromAPI(data.ProjectedThisPeriod, dataMap["projectedThisPeriod"])
-    if obj, ok := dataMap["lastCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCheckedAt"].(string); ok && val != "" {
-        data.LastCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCheckedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1865,7 +1829,6 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
         "notifyUsers": true,
         "notifyTeams": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1876,7 +1839,6 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
         "projectedThisMonth": true,
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
-        "lastCheckedAt": true,
         "alertState": true,
         "createdByUserId": true,
         "_id": true,
@@ -2665,17 +2627,6 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2911,17 +2862,6 @@ func (r *CloudBudgetResource) Read(ctx context.Context, req resource.ReadRequest
     data.ProjectedThisMonth = NumberFromAPI(data.ProjectedThisMonth, dataMap["projectedThisMonth"])
     data.SpentThisPeriod = NumberFromAPI(data.SpentThisPeriod, dataMap["spentThisPeriod"])
     data.ProjectedThisPeriod = NumberFromAPI(data.ProjectedThisPeriod, dataMap["projectedThisPeriod"])
-    if obj, ok := dataMap["lastCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCheckedAt"].(string); ok && val != "" {
-        data.LastCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCheckedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3203,7 +3143,6 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
         "notifyUsers": true,
         "notifyTeams": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3214,7 +3153,6 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
         "projectedThisMonth": true,
         "spentThisPeriod": true,
         "projectedThisPeriod": true,
-        "lastCheckedAt": true,
         "alertState": true,
         "createdByUserId": true,
         "_id": true,
@@ -3993,17 +3931,6 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4239,17 +4166,6 @@ func (r *CloudBudgetResource) Update(ctx context.Context, req resource.UpdateReq
     data.ProjectedThisMonth = NumberFromAPI(data.ProjectedThisMonth, dataMap["projectedThisMonth"])
     data.SpentThisPeriod = NumberFromAPI(data.SpentThisPeriod, dataMap["spentThisPeriod"])
     data.ProjectedThisPeriod = NumberFromAPI(data.ProjectedThisPeriod, dataMap["projectedThisPeriod"])
-    if obj, ok := dataMap["lastCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCheckedAt"].(string); ok && val != "" {
-        data.LastCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCheckedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["alertState"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

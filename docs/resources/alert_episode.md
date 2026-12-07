@@ -41,7 +41,6 @@ resource "oneuptime_alert_episode" "example" {
 
 ### Read-Only
 
-- `alert_count` (Number) Denormalized count of alerts in this episode.
 - `alert_grouping_rule_id` (String) Alert Grouping Rule ID that created this episode. The ID of a `oneuptime_alert_grouping_rule`.
 - `all_alerts_resolved_at` (String) When all alerts in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.
@@ -56,7 +55,6 @@ resource "oneuptime_alert_episode" "example" {
 - `id` (String) Unique identifier for the resource.
 - `is_on_call_policy_executed` (Boolean) Whether the on-call policy has been executed for this episode.
 - `is_owner_notified_of_episode_creation` (Boolean) Are owners notified when this episode is created?
-- `last_alert_added_at` (String) When the last alert was added to this episode.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
@@ -65,7 +63,6 @@ resource "oneuptime_alert_episode" "example" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `resolved_at` (String) When this episode was resolved.
 - `title_template` (String) Template used to generate the episode title. Stored for dynamic variable updates.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -80,6 +80,7 @@ type ProjectDataSourceModel struct {
     RequirePhoneMethodForOnCall types.Bool `tfsdk:"require_phone_method_for_on_call"`
     DetectVoicemailOnCalls types.Bool `tfsdk:"detect_voicemail_on_calls"`
     CallVoice types.String `tfsdk:"call_voice"`
+    CallMessageTemplate types.String `tfsdk:"call_message_template"`
     EnableAutoRechargeSmsOrCallBalance types.Bool `tfsdk:"enable_auto_recharge_sms_or_call_balance"`
     AiCurrentBalanceInUsdCents types.Number `tfsdk:"ai_current_balance_in_usd_cents"`
     AutoAiRechargeByBalanceInUsd types.Number `tfsdk:"auto_ai_recharge_by_balance_in_usd"`
@@ -475,6 +476,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             },
             "call_voice": schema.StringAttribute{
                 MarkdownDescription: "The voice the project's calls speak with through this server's Twilio account, when the server lets projects choose: a neural Amazon Polly or Google voice. Leave it empty for the server's voice.",
+                Optional: true,
+                Computed: true,
+            },
+            "call_message_template": schema.StringAttribute{
+                MarkdownDescription: "What on-call calls say about the incident or alert after the keys, in place of its title, with its title, severity, resources affected, state, number and description filled in. Leave it empty to say the title.",
                 Optional: true,
                 Computed: true,
             },
@@ -1324,6 +1330,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["callVoice"] = data.CallVoice.ValueString()
         filterNames = append(filterNames, "call_voice = "+fmt.Sprintf("%q", data.CallVoice.ValueString()))
     }
+    if !data.CallMessageTemplate.IsNull() && !data.CallMessageTemplate.IsUnknown() {
+        filters["callMessageTemplate"] = data.CallMessageTemplate.ValueString()
+        filterNames = append(filterNames, "call_message_template = "+fmt.Sprintf("%q", data.CallMessageTemplate.ValueString()))
+    }
     if !data.EnableAutoRechargeSmsOrCallBalance.IsNull() && !data.EnableAutoRechargeSmsOrCallBalance.IsUnknown() {
         filters["enableAutoRechargeSmsOrCallBalance"] = data.EnableAutoRechargeSmsOrCallBalance.ValueBool()
         filterNames = append(filterNames, "enable_auto_recharge_sms_or_call_balance = "+fmt.Sprintf("%t", data.EnableAutoRechargeSmsOrCallBalance.ValueBool()))
@@ -1861,6 +1871,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
         "callVoice": true,
+        "callMessageTemplate": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "aiCurrentBalanceInUSDCents": true,
         "autoAiRechargeByBalanceInUSD": true,
@@ -2875,6 +2886,30 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.CallVoice = types.StringValue(val)
     } else {
         data.CallVoice = types.StringNull()
+    }
+    if obj, ok := item["callMessageTemplate"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if arr, ok := item["callMessageTemplate"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if val, ok := item["callMessageTemplate"].(string); ok {
+        data.CallMessageTemplate = types.StringValue(val)
+    } else {
+        data.CallMessageTemplate = types.StringNull()
     }
     if val, ok := item["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)

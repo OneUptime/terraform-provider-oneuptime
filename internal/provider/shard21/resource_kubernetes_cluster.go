@@ -59,7 +59,6 @@ type KubernetesClusterResourceModel struct {
     AiRemediationMode types.String `tfsdk:"ai_remediation_mode"`
     AiKubectlCommandAllowlist JSONSubsetValue `tfsdk:"ai_kubectl_command_allowlist"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -67,22 +66,13 @@ type KubernetesClusterResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    NodeCount types.Number `tfsdk:"node_count"`
-    PodCount types.Number `tfsdk:"pod_count"`
-    NamespaceCount types.Number `tfsdk:"namespace_count"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
-    AiAccessLastVerifiedAt RFC3339Value `tfsdk:"ai_access_last_verified_at"`
-    AiAccessLastError types.String `tfsdk:"ai_access_last_error"`
     AiAccessConfiguredAt RFC3339Value `tfsdk:"ai_access_configured_at"`
     AiAgentResetAt RFC3339Value `tfsdk:"ai_agent_reset_at"`
     AiAccessRunnerBoundAt RFC3339Value `tfsdk:"ai_access_runner_bound_at"`
-    ComplianceSummary JSONSubsetValue `tfsdk:"compliance_summary"`
-    ComplianceSummaryRefreshedAt RFC3339Value `tfsdk:"compliance_summary_refreshed_at"`
 }
 
 func (r *KubernetesClusterResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -229,11 +219,6 @@ func (r *KubernetesClusterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -272,29 +257,8 @@ func (r *KubernetesClusterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Connection status of the OTel Collector agent (connected or disconnected).",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime Kubernetes agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When metrics were last received from this cluster.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "node_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of nodes in this cluster.",
-                Computed: true,
-            },
-            "pod_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of pods in this cluster.",
-                Computed: true,
-            },
-            "namespace_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of namespaces in this cluster.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -313,15 +277,6 @@ func (r *KubernetesClusterResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
-            "ai_access_last_verified_at": schema.StringAttribute{
-                MarkdownDescription: "When a kubectl command from OneUptime AI last succeeded on this cluster. Set by the server.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "ai_access_last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent failure OneUptime AI hit while running kubectl on this cluster, kept until the next successful command. Set by the server.",
-                Computed: true,
-            },
             "ai_access_configured_at": schema.StringAttribute{
                 MarkdownDescription: "When OneUptime AI access to this cluster was first configured: by the in-cluster Runner's first registration, or by anyone saving an AI access setting. Set by the server; never cleared, so an in-cluster Runner that registers later never overwrites a setting an operator chose.",
                 CustomType: RFC3339Type{},
@@ -334,16 +289,6 @@ func (r *KubernetesClusterResource) schemaDefinition() schema.Schema {
             },
             "ai_access_runner_bound_at": schema.StringAttribute{
                 MarkdownDescription: "When a Runner was first bound to this cluster for OneUptime AI access. Set by the server; never cleared, so a cluster whose Runner was cleared or deleted is not silently re-bound when the in-cluster Runner registers again.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "compliance_summary": schema.StringAttribute{
-                MarkdownDescription: "How the cluster stood against the Pod Security Standards and the CIS Kubernetes Benchmark when it was last scored: each framework's score and failing controls. Set by the server. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "compliance_summary_refreshed_at": schema.StringAttribute{
-                MarkdownDescription: "When the cluster's compliance summary was last worked out. Set by the server.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -516,7 +461,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
         "aiRemediationMode": true,
         "aiKubectlCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -524,22 +468,13 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "nodeCount": true,
-        "podCount": true,
-        "namespaceCount": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "aiAccessRunnerBoundAt": true,
-        "complianceSummary": true,
-        "complianceSummaryRefreshedAt": true,
         "_id": true,
     }
 
@@ -985,17 +920,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1271,50 +1195,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1359,20 +1239,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.NamespaceCount = NumberFromAPI(data.NamespaceCount, dataMap["namespaceCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1472,61 +1338,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -1559,61 +1370,6 @@ func (r *KubernetesClusterResource) Create(ctx context.Context, req resource.Cre
         data.AiAccessRunnerBoundAt = NewRFC3339Value(val)
     } else {
         data.AiAccessRunnerBoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["complianceSummary"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["complianceSummary"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["complianceSummary"].(string); ok {
-        data.ComplianceSummary = NewJSONSubsetValue(val)
-    } else {
-        data.ComplianceSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["complianceSummaryRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["complianceSummaryRefreshedAt"].(string); ok && val != "" {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -1668,7 +1424,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
         "aiRemediationMode": true,
         "aiKubectlCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1676,22 +1431,13 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "nodeCount": true,
-        "podCount": true,
-        "namespaceCount": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "aiAccessRunnerBoundAt": true,
-        "complianceSummary": true,
-        "complianceSummaryRefreshedAt": true,
         "_id": true,
     }
 
@@ -2138,17 +1884,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2424,50 +2159,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2512,20 +2203,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.NamespaceCount = NumberFromAPI(data.NamespaceCount, dataMap["namespaceCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2625,61 +2302,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -2712,61 +2334,6 @@ func (r *KubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
         data.AiAccessRunnerBoundAt = NewRFC3339Value(val)
     } else {
         data.AiAccessRunnerBoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["complianceSummary"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["complianceSummary"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["complianceSummary"].(string); ok {
-        data.ComplianceSummary = NewJSONSubsetValue(val)
-    } else {
-        data.ComplianceSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["complianceSummaryRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["complianceSummaryRefreshedAt"].(string); ok && val != "" {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -2913,7 +2480,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
         "aiRemediationMode": true,
         "aiKubectlCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2921,22 +2487,13 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "slug": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "nodeCount": true,
-        "podCount": true,
-        "namespaceCount": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "aiAccessRunnerBoundAt": true,
-        "complianceSummary": true,
-        "complianceSummaryRefreshedAt": true,
         "_id": true,
     }
 
@@ -3377,17 +2934,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3663,50 +3209,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.Slug = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3751,20 +3253,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.NodeCount = NumberFromAPI(data.NodeCount, dataMap["nodeCount"])
-    data.PodCount = NumberFromAPI(data.PodCount, dataMap["podCount"])
-    data.NamespaceCount = NumberFromAPI(data.NamespaceCount, dataMap["namespaceCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3864,61 +3352,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -3951,61 +3384,6 @@ func (r *KubernetesClusterResource) Update(ctx context.Context, req resource.Upd
         data.AiAccessRunnerBoundAt = NewRFC3339Value(val)
     } else {
         data.AiAccessRunnerBoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["complianceSummary"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ComplianceSummary = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ComplianceSummary = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["complianceSummary"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ComplianceSummary = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ComplianceSummary = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["complianceSummary"].(string); ok {
-        data.ComplianceSummary = NewJSONSubsetValue(val)
-    } else {
-        data.ComplianceSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["complianceSummaryRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["complianceSummaryRefreshedAt"].(string); ok && val != "" {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.ComplianceSummaryRefreshedAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

@@ -63,14 +63,8 @@ resource "oneuptime_data_check" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_run_at` (String) When the check last ran.
-- `last_run_message` (String) Why the last run failed, when it did.
-- `last_run_status` (String) How the last run went: Ran, or Failed.
-- `last_segment_count` (Number) How many segments the last run read.
-- `last_value` (Number) The value the last run read - the largest segment's, for a segmented check.
 - `monitor_id` (String) ID of the Metrics monitor that alerts on the check. The ID of a `oneuptime_monitor`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

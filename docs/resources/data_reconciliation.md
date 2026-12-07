@@ -66,7 +66,6 @@ resource "oneuptime_data_reconciliation" "example" {
 - `status_message` (String) Why the reconciliation is waiting or failed.
 - `target_data_check_id` (String) ID of the data check that reads the target, made and kept by the reconciliation. The ID of a `oneuptime_data_check`.
 - `target_value` (Number) The target's value at the latest comparison.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -79,7 +79,6 @@ type ScheduledMaintenanceTemplateResourceModel struct {
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     SendSubscriberNotificationsOnBeforeTheEvent JSONSubsetValue `tfsdk:"send_subscriber_notifications_on_before_the_event"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -88,7 +87,6 @@ type ScheduledMaintenanceTemplateResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    ScheduleNextEventAt RFC3339Value `tfsdk:"schedule_next_event_at"`
 }
 
 func (r *ScheduledMaintenanceTemplateResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -461,11 +459,6 @@ func (r *ScheduledMaintenanceTemplateResource) schemaDefinition() schema.Schema 
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -510,11 +503,6 @@ func (r *ScheduledMaintenanceTemplateResource) schemaDefinition() schema.Schema 
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "schedule_next_event_at": schema.StringAttribute{
-                MarkdownDescription: "When is the next event scheduled?",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
         },
     }
@@ -780,7 +768,6 @@ func (r *ScheduledMaintenanceTemplateResource) Create(ctx context.Context, req r
         "customFields": true,
         "sendSubscriberNotificationsOnBeforeTheEvent": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -789,7 +776,6 @@ func (r *ScheduledMaintenanceTemplateResource) Create(ctx context.Context, req r
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextEventAt": true,
         "_id": true,
     }
 
@@ -1895,17 +1881,6 @@ func (r *ScheduledMaintenanceTemplateResource) Create(ctx context.Context, req r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2225,17 +2200,6 @@ func (r *ScheduledMaintenanceTemplateResource) Create(ctx context.Context, req r
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["scheduleNextEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextEventAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextEventAt"].(string); ok && val != "" {
-        data.ScheduleNextEventAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextEventAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2306,7 +2270,6 @@ func (r *ScheduledMaintenanceTemplateResource) Read(ctx context.Context, req res
         "customFields": true,
         "sendSubscriberNotificationsOnBeforeTheEvent": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2315,7 +2278,6 @@ func (r *ScheduledMaintenanceTemplateResource) Read(ctx context.Context, req res
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextEventAt": true,
         "_id": true,
     }
 
@@ -3422,17 +3384,6 @@ func (r *ScheduledMaintenanceTemplateResource) Read(ctx context.Context, req res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3752,17 +3703,6 @@ func (r *ScheduledMaintenanceTemplateResource) Read(ctx context.Context, req res
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["scheduleNextEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextEventAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextEventAt"].(string); ok && val != "" {
-        data.ScheduleNextEventAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextEventAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -3999,7 +3939,6 @@ func (r *ScheduledMaintenanceTemplateResource) Update(ctx context.Context, req r
         "customFields": true,
         "sendSubscriberNotificationsOnBeforeTheEvent": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -4008,7 +3947,6 @@ func (r *ScheduledMaintenanceTemplateResource) Update(ctx context.Context, req r
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextEventAt": true,
         "_id": true,
     }
 
@@ -5109,17 +5047,6 @@ func (r *ScheduledMaintenanceTemplateResource) Update(ctx context.Context, req r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5438,17 +5365,6 @@ func (r *ScheduledMaintenanceTemplateResource) Update(ctx context.Context, req r
         data.CreatedByUserId = types.StringValue(val)
     } else {
         data.CreatedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["scheduleNextEventAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextEventAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextEventAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextEventAt"].(string); ok && val != "" {
-        data.ScheduleNextEventAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextEventAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

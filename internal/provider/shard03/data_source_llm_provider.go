@@ -42,6 +42,7 @@ type LlmProviderDataSourceModel struct {
     LlmType types.String `tfsdk:"llm_type"`
     ApiKey types.String `tfsdk:"api_key"`
     ModelName types.String `tfsdk:"model_name"`
+    FastModelName types.String `tfsdk:"fast_model_name"`
     BaseUrl types.String `tfsdk:"base_url"`
     AdditionalParams types.String `tfsdk:"additional_params"`
     HasAdditionalParams types.Bool `tfsdk:"has_additional_params"`
@@ -49,6 +50,7 @@ type LlmProviderDataSourceModel struct {
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     IsDefault types.Bool `tfsdk:"is_default"`
     CostPerMillionTokensInUsdCents types.Number `tfsdk:"cost_per_million_tokens_in_usd_cents"`
+    FastModelCostPerMillionTokensInUsdCents types.Number `tfsdk:"fast_model_cost_per_million_tokens_in_usd_cents"`
     RequestTimeoutInSeconds types.Number `tfsdk:"request_timeout_in_seconds"`
 }
 
@@ -134,6 +136,11 @@ func (d *LlmProviderDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
+            "fast_model_name": schema.StringAttribute{
+                MarkdownDescription: "A smaller, cheaper model of the same provider for short calls, such as classifying an investigation or titling a conversation (e.g., gpt-5.1-mini, claude-haiku-5-5). Optional: left empty, those calls use the Model Name.",
+                Optional: true,
+                Computed: true,
+            },
             "base_url": schema.StringAttribute{
                 MarkdownDescription: "The base URL for the LLM API. Required for Azure OpenAI / Microsoft Foundry (the resource's endpoint, such as https://<resource>.openai.azure.com/openai/v1), Ollama and OpenAI-compatible servers, optional for others. The API key and the Additional Parameters are sent to it, so only Project Owners and Project Admins can change it. Everyone who may read the project's settings can read it, so never put a key, a token or a password in it: use the API Key.",
                 Optional: true,
@@ -164,6 +171,11 @@ func (d *LlmProviderDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "Cost per million tokens in USD cents. Used for billing when using global LLM providers.",
+                Optional: true,
+                Computed: true,
+            },
+            "fast_model_cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "Cost per million tokens of calls on the Fast Model Name, in USD cents. Used for billing on global providers. Empty: the Cost Per Million Tokens.",
                 Optional: true,
                 Computed: true,
             },
@@ -251,6 +263,10 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["modelName"] = data.ModelName.ValueString()
         filterNames = append(filterNames, "model_name = "+fmt.Sprintf("%q", data.ModelName.ValueString()))
     }
+    if !data.FastModelName.IsNull() && !data.FastModelName.IsUnknown() {
+        filters["fastModelName"] = data.FastModelName.ValueString()
+        filterNames = append(filterNames, "fast_model_name = "+fmt.Sprintf("%q", data.FastModelName.ValueString()))
+    }
     if !data.BaseUrl.IsNull() && !data.BaseUrl.IsUnknown() {
         filters["baseUrl"] = data.BaseUrl.ValueString()
         filterNames = append(filterNames, "base_url = "+fmt.Sprintf("%q", data.BaseUrl.ValueString()))
@@ -270,6 +286,10 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
     if !data.CostPerMillionTokensInUsdCents.IsNull() && !data.CostPerMillionTokensInUsdCents.IsUnknown() {
         filters["costPerMillionTokensInUSDCents"] = LookupNumber(data.CostPerMillionTokensInUsdCents)
         filterNames = append(filterNames, "cost_per_million_tokens_in_usd_cents = "+data.CostPerMillionTokensInUsdCents.ValueBigFloat().String())
+    }
+    if !data.FastModelCostPerMillionTokensInUsdCents.IsNull() && !data.FastModelCostPerMillionTokensInUsdCents.IsUnknown() {
+        filters["fastModelCostPerMillionTokensInUSDCents"] = LookupNumber(data.FastModelCostPerMillionTokensInUsdCents)
+        filterNames = append(filterNames, "fast_model_cost_per_million_tokens_in_usd_cents = "+data.FastModelCostPerMillionTokensInUsdCents.ValueBigFloat().String())
     }
     if !data.RequestTimeoutInSeconds.IsNull() && !data.RequestTimeoutInSeconds.IsUnknown() {
         filters["requestTimeoutInSeconds"] = LookupNumber(data.RequestTimeoutInSeconds)
@@ -306,6 +326,7 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
         "llmType": true,
         "apiKey": true,
         "modelName": true,
+        "fastModelName": true,
         "baseUrl": true,
         "additionalParams": true,
         "hasAdditionalParams": true,
@@ -313,6 +334,7 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
         "createdByUserId": true,
         "isDefault": true,
         "costPerMillionTokensInUSDCents": true,
+        "fastModelCostPerMillionTokensInUSDCents": true,
         "requestTimeoutInSeconds": true,
         "_id": true,
     }
@@ -735,6 +757,30 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.ModelName = types.StringNull()
     }
+    if obj, ok := item["fastModelName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FastModelName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if arr, ok := item["fastModelName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if val, ok := item["fastModelName"].(string); ok {
+        data.FastModelName = types.StringValue(val)
+    } else {
+        data.FastModelName = types.StringNull()
+    }
     if obj, ok := item["baseUrl"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.BaseUrl = types.StringValue(val)
@@ -842,6 +888,7 @@ func (d *LlmProviderDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.IsDefault = types.BoolNull()
     }
     data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, item["costPerMillionTokensInUSDCents"])
+    data.FastModelCostPerMillionTokensInUsdCents = NumberFromAPI(data.FastModelCostPerMillionTokensInUsdCents, item["fastModelCostPerMillionTokensInUSDCents"])
     data.RequestTimeoutInSeconds = NumberFromAPI(data.RequestTimeoutInSeconds, item["requestTimeoutInSeconds"])
 
     // Write logs using the tflog package

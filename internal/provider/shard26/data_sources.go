@@ -20,11 +20,11 @@ func init() {
         {Order: 284, New: NewStatusPageAnnouncementDataSource},
         {Order: 311, New: NewAutoRemediationSuggestionDataSource},
         {Order: 316, New: NewRunnerTeamOwnerDataSource},
-        {Order: 392, New: NewTeamOrLabelBudgetDataSource},
-        {Order: 466, New: NewAddressNameDataSource},
-        {Order: 472, New: NewProxmoxClusterDataSource},
-        {Order: 500, New: NewCollectorConfigDataSource},
-        {Order: 525, New: NewCloudResourceTeamOwnerDataSource},
-        {Order: 531, New: NewDatabaseFeedDataSource},
+        {Order: 394, New: NewTeamOrLabelBudgetDataSource},
+        {Order: 468, New: NewAddressNameDataSource},
+        {Order: 474, New: NewProxmoxClusterDataSource},
+        {Order: 502, New: NewCollectorConfigDataSource},
+        {Order: 527, New: NewCloudResourceTeamOwnerDataSource},
+        {Order: 533, New: NewDatabaseFeedDataSource},
     }, nil)
 }

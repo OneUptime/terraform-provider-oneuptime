@@ -93,6 +93,7 @@ type IncidentDataSourceModel struct {
     CreatedIncidentTemplateId types.String `tfsdk:"created_incident_template_id"`
     SeriesFingerprint types.String `tfsdk:"series_fingerprint"`
     SeriesLabels types.String `tfsdk:"series_labels"`
+    RolledUpSeriesFingerprints types.String `tfsdk:"rolled_up_series_fingerprints"`
     MonitorSummary types.String `tfsdk:"monitor_summary"`
     EvaluationDetails types.String `tfsdk:"evaluation_details"`
     CreatedByProbeId types.String `tfsdk:"created_by_probe_id"`
@@ -436,6 +437,10 @@ func (d *IncidentDataSource) Schema(ctx context.Context, req datasource.SchemaRe
             },
             "series_labels": schema.StringAttribute{
                 MarkdownDescription: "Attribute key/value pairs that identify the affected series (e.g. {host.name: prod-db-01}) when this incident was created from a per-series metric breach. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "rolled_up_series_fingerprints": schema.StringAttribute{
+                MarkdownDescription: "When this incident stands for many series of a grouped monitor - those an evaluation found breaching past the incidents it opens for a criteria at once - the fingerprints of those series. It resolves once none of them breaches. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "monitor_summary": schema.StringAttribute{
@@ -804,6 +809,7 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         "createdIncidentTemplateId": true,
         "seriesFingerprint": true,
         "seriesLabels": true,
+        "rolledUpSeriesFingerprints": true,
         "monitorSummary": true,
         "evaluationDetails": true,
         "createdByProbeId": true,
@@ -2324,6 +2330,30 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.SeriesLabels = types.StringValue(val)
     } else {
         data.SeriesLabels = types.StringNull()
+    }
+    if obj, ok := item["rolledUpSeriesFingerprints"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RolledUpSeriesFingerprints = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RolledUpSeriesFingerprints = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RolledUpSeriesFingerprints = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RolledUpSeriesFingerprints = types.StringValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = types.StringNull()
+        }
+    } else if arr, ok := item["rolledUpSeriesFingerprints"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RolledUpSeriesFingerprints = types.StringValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = types.StringNull()
+        }
+    } else if val, ok := item["rolledUpSeriesFingerprints"].(string); ok {
+        data.RolledUpSeriesFingerprints = types.StringValue(val)
+    } else {
+        data.RolledUpSeriesFingerprints = types.StringNull()
     }
     if obj, ok := item["monitorSummary"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

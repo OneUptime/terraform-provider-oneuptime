@@ -56,7 +56,6 @@ type RunbookResourceModel struct {
     ScheduleMissedRunPolicy types.String `tfsdk:"schedule_missed_run_policy"`
     IsWebhookEnabled types.Bool `tfsdk:"is_webhook_enabled"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -65,7 +64,6 @@ type RunbookResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    ScheduleNextRunAt RFC3339Value `tfsdk:"schedule_next_run_at"`
     ScheduleQueuedRunAt RFC3339Value `tfsdk:"schedule_queued_run_at"`
 }
 
@@ -204,11 +202,6 @@ func (r *RunbookResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -253,11 +246,6 @@ func (r *RunbookResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "schedule_next_run_at": schema.StringAttribute{
-                MarkdownDescription: "When the runbook's schedule starts its next run. Worked out by OneUptime; empty while the schedule is off.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "schedule_queued_run_at": schema.StringAttribute{
                 MarkdownDescription: "The scheduled time a run is waiting for the current run to end for, when \"If a Run Is Still Going\" is \"RunAfter\". Set and cleared by OneUptime.",
@@ -438,7 +426,6 @@ func (r *RunbookResource) Create(ctx context.Context, req resource.CreateRequest
         "scheduleMissedRunPolicy": true,
         "isWebhookEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -447,7 +434,6 @@ func (r *RunbookResource) Create(ctx context.Context, req resource.CreateRequest
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextRunAt": true,
         "scheduleQueuedRunAt": true,
         "_id": true,
     }
@@ -852,17 +838,6 @@ func (r *RunbookResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1182,17 +1157,6 @@ func (r *RunbookResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["scheduleNextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextRunAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextRunAt"].(string); ok && val != "" {
-        data.ScheduleNextRunAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextRunAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["scheduleQueuedRunAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ScheduleQueuedRunAt = NewRFC3339Value(val)
@@ -1256,7 +1220,6 @@ func (r *RunbookResource) Read(ctx context.Context, req resource.ReadRequest, re
         "scheduleMissedRunPolicy": true,
         "isWebhookEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1265,7 +1228,6 @@ func (r *RunbookResource) Read(ctx context.Context, req resource.ReadRequest, re
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextRunAt": true,
         "scheduleQueuedRunAt": true,
         "_id": true,
     }
@@ -1671,17 +1633,6 @@ func (r *RunbookResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2001,17 +1952,6 @@ func (r *RunbookResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["scheduleNextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextRunAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextRunAt"].(string); ok && val != "" {
-        data.ScheduleNextRunAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextRunAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["scheduleQueuedRunAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ScheduleQueuedRunAt = NewRFC3339Value(val)
@@ -2161,7 +2101,6 @@ func (r *RunbookResource) Update(ctx context.Context, req resource.UpdateRequest
         "scheduleMissedRunPolicy": true,
         "isWebhookEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2170,7 +2109,6 @@ func (r *RunbookResource) Update(ctx context.Context, req resource.UpdateRequest
         "lastModifiedByUserId": true,
         "slug": true,
         "createdByUserId": true,
-        "scheduleNextRunAt": true,
         "scheduleQueuedRunAt": true,
         "_id": true,
     }
@@ -2570,17 +2508,6 @@ func (r *RunbookResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2899,17 +2826,6 @@ func (r *RunbookResource) Update(ctx context.Context, req resource.UpdateRequest
         data.CreatedByUserId = types.StringValue(val)
     } else {
         data.CreatedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["scheduleNextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ScheduleNextRunAt = NewRFC3339Value(val)
-        } else {
-            data.ScheduleNextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["scheduleNextRunAt"].(string); ok && val != "" {
-        data.ScheduleNextRunAt = NewRFC3339Value(val)
-    } else {
-        data.ScheduleNextRunAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["scheduleQueuedRunAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

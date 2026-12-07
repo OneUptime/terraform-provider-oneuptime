@@ -29,7 +29,8 @@ data "oneuptime_source_map" "by_id" {
 ### Optional
 
 - `bundle_path` (String) Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough.
-- `content` (String) The source map JSON (version 3) for this bundle.
+- `content` (String) The source map JSON (version 3) for this bundle. Required on create.
+- `content_hash` (String) SHA-256 of the source map JSON, in hex. Maps with the same JSON share one stored copy of it.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).

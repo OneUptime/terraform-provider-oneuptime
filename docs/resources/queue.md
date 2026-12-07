@@ -42,7 +42,6 @@ resource "oneuptime_queue" "example" {
 - `auto_archived_at` (String) When this queue was archived automatically because no discovery source had seen it for a while. Empty when it was archived by a person or is not archived.
 - `automatic_assignments` (String) Label and owner ids that label rules or owner rules attached automatically. Maintained by OneUptime. A JSON value: read it with `jsondecode()`.
 - `broker_address` (String) The broker address (host[:port]) last reported for this queue by its telemetry, with any credentials removed. Display only - it is not part of the queue's identity.
-- `broker_metrics_last_seen_at` (String) When the broker's own metrics for this queue (backlog, lag, dead letters, ...) were last received. Empty when they never were.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
@@ -53,12 +52,10 @@ resource "oneuptime_queue" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When this queue was last seen by any discovery source - application messaging spans or broker metrics.
 - `manually_restored_at` (String) When a person last restored this queue from the archive. Automatic archiving leaves it alone until it is seen again or a grace period passes.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `queue_identifier` (String) Stable identity of this queue within the project: the messaging system's identity family, the broker scope (the Azure Service Bus / Event Hubs namespace, empty for every other system) and the destination, canonicalized and joined with '|' (e.g. kafka||orders.created, servicebus|orders-prod|orders). An ActiveMQ queue keys as jms, like the JMS clients that use it, so both are one queue. Computed by the server for manually added queues.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

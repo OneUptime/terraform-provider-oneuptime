@@ -52,7 +52,6 @@ resource "oneuptime_security_case" "example" {
 - `ai_hold_ended_by_user_id` (String) The person who ended OneUptime AI's hold of the case's alerts, by pressing Page now or taking the case. Empty when OneUptime ended it.
 - `ai_hold_outcome` (String) Whether OneUptime AI is responding first to the case before anyone is alerted (Holding), and how that ended: Resolved with nobody alerted, handed to people (NeedsApproval, HandedOff, TimeRanOut and the rest), or stopped by a person (PageNow, TakenByPerson) or a priority rise (RoseInPriority). Empty for a case never held.
 - `ai_hold_until` (String) When people are alerted about the case at the latest while OneUptime AI responds first to it. Empty when it is not held.
-- `ai_next_look_at` (String) When OneUptime AI next looks at the case while it works it. Empty when it is not working the case.
 - `ai_response_state` (String) Where OneUptime AI stands on the case when it works it: Working, WaitingForPeople, HandedToPeople or Finished. Empty for a case OneUptime AI never worked.
 - `ai_suggested_playbook_id` (String) ID of the project's playbook OneUptime AI suggested running when it triaged the case. It runs only when a person runs it.
 - `ai_suggested_security_case_priority_id` (String) ID of the priority OneUptime AI suggested when it triaged the case. The case's own priority changes only when a person sets it.
@@ -74,24 +73,18 @@ resource "oneuptime_security_case" "example" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) ID of the person who opened the case by hand. The ID of a `oneuptime_user` (see the data source).
-- `detection_count` (Number) How many distinct detections the case holds.
 - `first_detected_at` (String) When the case's earliest detection fired.
 - `grouping_key` (String) What new detections are matched on to join this case while it is open: the entity they are about, or the detection's own fingerprint.
 - `id` (String) Unique identifier for the resource.
 - `incident_id` (String) ID of the OneUptime incident declared for this case. The ID of a `oneuptime_incident`.
-- `last_detected_at` (String) When a detection of the case last fired.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `next_due_at` (String) The earliest due time of a response target the case has not met yet, a missed one included. Empty when every target is met or the case has none.
-- `next_step_check_at` (String) When OneUptime next checks the steps of the case's Response Plan itself. Empty once the case is closed.
-- `next_target_check_at` (String) When OneUptime next checks the case's response targets: when one is about to be missed, or is missed. Empty when there is nothing left to check.
 - `notified_security_case_priority_id` (String) ID of the highest priority people have been told about this case at. They are told again only when it rises above it.
 - `project_id` (String) ID of the project this case belongs to. The ID of a `oneuptime_project`.
 - `source` (String) What opened the case: a Detection Rule, Threat Intel, a Connected Product, Entity Risk, or a person (Manual).
 - `time_to_block_in_seconds` (Number) Seconds from the address's first malicious request to an automatic response policy's block of it taking hold.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

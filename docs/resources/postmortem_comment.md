@@ -49,7 +49,6 @@ resource "oneuptime_postmortem_comment" "example" {
 - `project_id` (String) ID of the project this comment belongs to. The ID of a `oneuptime_project`.
 - `resolved_at` (String) When the thread was resolved. Empty while it is open.
 - `resolved_by_user_id` (String) ID of the person who resolved the thread. The ID of a `oneuptime_user` (see the data source).
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

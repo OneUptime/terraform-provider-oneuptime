@@ -44,7 +44,6 @@ type InventoryItemRelationshipResourceModel struct {
     RelationshipType types.String `tfsdk:"relationship_type"`
     Source types.String `tfsdk:"source"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -52,9 +51,6 @@ type InventoryItemRelationshipResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     FirstSeenAt RFC3339Value `tfsdk:"first_seen_at"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    CallCount types.Number `tfsdk:"call_count"`
-    ErrorCount types.Number `tfsdk:"error_count"`
     AvgDurationMs types.Number `tfsdk:"avg_duration_ms"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -128,11 +124,6 @@ func (r *InventoryItemRelationshipResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -167,19 +158,6 @@ func (r *InventoryItemRelationshipResource) schemaDefinition() schema.Schema {
             "first_seen_at": schema.StringAttribute{
                 MarkdownDescription: "When this relationship was first observed in telemetry.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "Most recent time this relationship was observed (bumped, throttled). Drives staleness pruning.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "call_count": schema.NumberAttribute{
-                MarkdownDescription: "Calls observed over this edge in the most recent computation window (depends-on edges only).",
-                Computed: true,
-            },
-            "error_count": schema.NumberAttribute{
-                MarkdownDescription: "Errored calls observed over this edge in the most recent computation window (depends-on edges only).",
                 Computed: true,
             },
             "avg_duration_ms": schema.NumberAttribute{
@@ -325,7 +303,6 @@ func (r *InventoryItemRelationshipResource) Create(ctx context.Context, req reso
         "relationshipType": true,
         "source": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -333,9 +310,6 @@ func (r *InventoryItemRelationshipResource) Create(ctx context.Context, req reso
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
-        "callCount": true,
-        "errorCount": true,
         "avgDurationMs": true,
         "createdByUserId": true,
         "_id": true,
@@ -567,17 +541,6 @@ func (r *InventoryItemRelationshipResource) Create(ctx context.Context, req reso
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -821,19 +784,6 @@ func (r *InventoryItemRelationshipResource) Create(ctx context.Context, req reso
     } else {
         data.FirstSeenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CallCount = NumberFromAPI(data.CallCount, dataMap["callCount"])
-    data.ErrorCount = NumberFromAPI(data.ErrorCount, dataMap["errorCount"])
     data.AvgDurationMs = NumberFromAPI(data.AvgDurationMs, dataMap["avgDurationMs"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -913,7 +863,6 @@ func (r *InventoryItemRelationshipResource) Read(ctx context.Context, req resour
         "relationshipType": true,
         "source": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -921,9 +870,6 @@ func (r *InventoryItemRelationshipResource) Read(ctx context.Context, req resour
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
-        "callCount": true,
-        "errorCount": true,
         "avgDurationMs": true,
         "createdByUserId": true,
         "_id": true,
@@ -1157,17 +1103,6 @@ func (r *InventoryItemRelationshipResource) Read(ctx context.Context, req resour
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1410,19 +1345,6 @@ func (r *InventoryItemRelationshipResource) Read(ctx context.Context, req resour
     } else {
         data.FirstSeenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CallCount = NumberFromAPI(data.CallCount, dataMap["callCount"])
-    data.ErrorCount = NumberFromAPI(data.ErrorCount, dataMap["errorCount"])
     data.AvgDurationMs = NumberFromAPI(data.AvgDurationMs, dataMap["avgDurationMs"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1537,7 +1459,6 @@ func (r *InventoryItemRelationshipResource) Update(ctx context.Context, req reso
         "relationshipType": true,
         "source": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1545,9 +1466,6 @@ func (r *InventoryItemRelationshipResource) Update(ctx context.Context, req reso
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
-        "callCount": true,
-        "errorCount": true,
         "avgDurationMs": true,
         "createdByUserId": true,
         "_id": true,
@@ -1775,17 +1693,6 @@ func (r *InventoryItemRelationshipResource) Update(ctx context.Context, req reso
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2028,19 +1935,6 @@ func (r *InventoryItemRelationshipResource) Update(ctx context.Context, req reso
     } else {
         data.FirstSeenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    data.CallCount = NumberFromAPI(data.CallCount, dataMap["callCount"])
-    data.ErrorCount = NumberFromAPI(data.ErrorCount, dataMap["errorCount"])
     data.AvgDurationMs = NumberFromAPI(data.AvgDurationMs, dataMap["avgDurationMs"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

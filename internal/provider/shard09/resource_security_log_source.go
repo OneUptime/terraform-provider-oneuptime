@@ -43,7 +43,6 @@ type SecurityLogSourceResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     CaseMinimumSeverity types.String `tfsdk:"case_minimum_severity"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -51,10 +50,6 @@ type SecurityLogSourceResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Cursor types.String `tfsdk:"cursor"`
-    LastScannedAt RFC3339Value `tfsdk:"last_scanned_at"`
-    LastEventFoundAt RFC3339Value `tfsdk:"last_event_found_at"`
-    LastScanResult JSONSubsetValue `tfsdk:"last_scan_result"`
-    LastError types.String `tfsdk:"last_error"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -111,11 +106,6 @@ func (r *SecurityLogSourceResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -149,25 +139,6 @@ func (r *SecurityLogSourceResource) schemaDefinition() schema.Schema {
             },
             "cursor": schema.StringAttribute{
                 MarkdownDescription: "The time up to which logs have been read, as an ISO string: the end of the last window the scan finished.",
-                Computed: true,
-            },
-            "last_scanned_at": schema.StringAttribute{
-                MarkdownDescription: "When the logs were last read.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_event_found_at": schema.StringAttribute{
-                MarkdownDescription: "When a security event was last found in the logs.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_scan_result": schema.StringAttribute{
-                MarkdownDescription: "What the last scan read and found: the log lines read, the security events found, and how many of each kind. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "last_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last scan failed, if it did. Cleared by the next scan that succeeds.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -309,7 +280,6 @@ func (r *SecurityLogSourceResource) Create(ctx context.Context, req resource.Cre
         "isEnabled": true,
         "caseMinimumSeverity": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -317,10 +287,6 @@ func (r *SecurityLogSourceResource) Create(ctx context.Context, req resource.Cre
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "cursor": true,
-        "lastScannedAt": true,
-        "lastEventFoundAt": true,
-        "lastScanResult": true,
-        "lastError": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -422,17 +388,6 @@ func (r *SecurityLogSourceResource) Create(ctx context.Context, req resource.Cre
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -709,116 +664,6 @@ func (r *SecurityLogSourceResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.Cursor = types.StringNull()
     }
-    if obj, ok := dataMap["lastScannedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastScannedAt = NewRFC3339Value(val)
-        } else {
-            data.LastScannedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastScannedAt"].(string); ok && val != "" {
-        data.LastScannedAt = NewRFC3339Value(val)
-    } else {
-        data.LastScannedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastEventFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEventFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastEventFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEventFoundAt"].(string); ok && val != "" {
-        data.LastEventFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastEventFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastScanResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastScanResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastScanResult"].(string); ok {
-        data.LastScanResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastScanResult = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -898,7 +743,6 @@ func (r *SecurityLogSourceResource) Read(ctx context.Context, req resource.ReadR
         "isEnabled": true,
         "caseMinimumSeverity": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -906,10 +750,6 @@ func (r *SecurityLogSourceResource) Read(ctx context.Context, req resource.ReadR
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "cursor": true,
-        "lastScannedAt": true,
-        "lastEventFoundAt": true,
-        "lastScanResult": true,
-        "lastError": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1013,17 +853,6 @@ func (r *SecurityLogSourceResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1298,116 +1127,6 @@ func (r *SecurityLogSourceResource) Read(ctx context.Context, req resource.ReadR
         data.Cursor = types.StringValue(val)
     } else {
         data.Cursor = types.StringNull()
-    }
-    if obj, ok := dataMap["lastScannedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastScannedAt = NewRFC3339Value(val)
-        } else {
-            data.LastScannedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastScannedAt"].(string); ok && val != "" {
-        data.LastScannedAt = NewRFC3339Value(val)
-    } else {
-        data.LastScannedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastEventFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEventFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastEventFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEventFoundAt"].(string); ok && val != "" {
-        data.LastEventFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastEventFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastScanResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastScanResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastScanResult"].(string); ok {
-        data.LastScanResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastScanResult = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1535,7 +1254,6 @@ func (r *SecurityLogSourceResource) Update(ctx context.Context, req resource.Upd
         "isEnabled": true,
         "caseMinimumSeverity": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1543,10 +1261,6 @@ func (r *SecurityLogSourceResource) Update(ctx context.Context, req resource.Upd
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "cursor": true,
-        "lastScannedAt": true,
-        "lastEventFoundAt": true,
-        "lastScanResult": true,
-        "lastError": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1643,17 +1357,6 @@ func (r *SecurityLogSourceResource) Update(ctx context.Context, req resource.Upd
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1929,116 +1632,6 @@ func (r *SecurityLogSourceResource) Update(ctx context.Context, req resource.Upd
         data.Cursor = types.StringValue(val)
     } else {
         data.Cursor = types.StringNull()
-    }
-    if obj, ok := dataMap["lastScannedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastScannedAt = NewRFC3339Value(val)
-        } else {
-            data.LastScannedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastScannedAt"].(string); ok && val != "" {
-        data.LastScannedAt = NewRFC3339Value(val)
-    } else {
-        data.LastScannedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastEventFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEventFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastEventFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEventFoundAt"].(string); ok && val != "" {
-        data.LastEventFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastEventFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastScanResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastScanResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastScanResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastScanResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastScanResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastScanResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastScanResult"].(string); ok {
-        data.LastScanResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastScanResult = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

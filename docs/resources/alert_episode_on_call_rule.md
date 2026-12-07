@@ -38,6 +38,7 @@ resource "oneuptime_alert_episode_on_call_rule" "example" {
 - `page_as` (String) What the people this rule's on-call policies page are asked to do: Responders take the record on - acknowledging their page acknowledges it and stops every other page about it; Observers are kept informed while somebody else responds - acknowledging their page only says they have seen it, and the record is not acknowledged. Allowed values: `Responders`, `Observers`. Defaults to `Responders`.
 - `when_to_page` (String) When the on-call policies of this rule page: Right Away, as soon as a record matches it; Working Hours, only during the working hours of this rule - a record that matches it outside them is paged about when they begin; or After OneUptime AI, for alert and incident rules - when OneUptime AI may fix what the record is about, it responds first, and the policies page only if it has not resolved the record within the hold time. Allowed values: `Right Away`, `Working Hours`, `After OneUptime AI`. Defaults to `Right Away`.
 - `working_hours` (String) When this rule may page, when When to Page is Working Hours: the same daily or weekly windows as an on-call schedule layer's restriction times, read in the time zone of this rule. A weekly window is on the days it names: its startTime and endTime must fall on its startDay and endDay in that zone, or the write is refused with a 400 that names the window; a day left out is filled in from its time. A JSON value: write it with `jsonencode()`.
+- `working_hours_holiday_calendar_id` (String) When When to Page is Working Hours: the ID of a holiday calendar whose holidays are outside the working hours of this rule. A record that matches it on a holiday is paged about when the working hours after the holiday begin. Empty: every day of the working hours is a working day. The ID of a `oneuptime_holiday_calendar`.
 - `working_hours_timezone` (String) The IANA time zone the working hours of this rule are in: Europe/London. Written without the working hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.
 
 ### Read-Only
@@ -53,7 +54,6 @@ resource "oneuptime_alert_episode_on_call_rule" "example" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -45,6 +45,7 @@ resource "oneuptime_data_store" "example" {
 - `scan_probe_id` (String) A probe that scans the store's content from inside your network instead of OneUptime's workers. The ID of a `oneuptime_probe`.
 - `sensitivity_override` (String) A sensitivity people set by hand, which the store is treated as instead of what the scans found. Allowed values: `Restricted`, `Confidential`, `Internal`, `Public`.
 - `watched_paths` (String) The paths of a bucket Data Observability watches like tables, one per line.
+- `watched_tables` (String) The tables of a Microsoft Dataverse environment Data Observability watches beside its core business tables and its own custom tables: logical names, such as msdyn_workorder. A JSON value: write it with `jsonencode()`.
 
 ### Read-Only
 
@@ -54,7 +55,6 @@ resource "oneuptime_data_store" "example" {
 - `cloud_resource_id` (String) The cloud resource the store was discovered from, if any. The ID of a `oneuptime_cloud_resource`.
 - `cloud_tags` (String) The store's tags or labels in its cloud. A JSON value: read it with `jsondecode()`.
 - `configuration_read_at` (String) When the store's configuration and access were last read.
-- `content_scan_status` (String) How the last content scan ended, or why it could not run.
 - `content_scanned_at` (String) When the store's content was last sampled.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
@@ -67,21 +67,15 @@ resource "oneuptime_data_store" "example" {
 - `estimated_records` (Number) An estimate of how many records with sensitive data the store holds, from its samples.
 - `exposure` (String) Where the store sits relative to the internet and other organizations: Public, Other accounts, Internet reachable, Private or Unknown.
 - `family` (String) The store's family: object storage, database, warehouse, search, cache, file system, snapshot or telemetry.
-- `finding_count` (Number) How many data types were found at how many locations.
 - `first_seen_at` (String) When OneUptime first found the store.
 - `highest_issue_severity` (String) The severity of the store's worst open issue.
 - `id` (String) Unique identifier for the resource.
 - `is_archived` (Boolean) The store is gone from its cloud or source; it is kept with its history.
-- `last_activity_at` (String) When the store was last read or written, when its metrics or traces say.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When OneUptime last found the store.
 - `new_personal_data_columns` (String) Columns added lately whose names say they hold personal data, as a collection saw them appear. A JSON value: read it with `jsondecode()`.
-- `next_content_scan_at` (String) When the store's content is next sampled.
-- `object_count` (Number) How many objects, rows or documents the store holds, when known.
-- `open_issue_count` (Number) How many of the store's issues are open.
 - `posture` (String) What the store's configuration says about its safety: public access, encryption, backups, logging and the rest. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of the project this data store belongs to. The ID of a `oneuptime_project`.
 - `provider_resource_id` (String) The store's id in its cloud: an ARN, an Azure resource id or a Google Cloud resource name.
@@ -90,10 +84,8 @@ resource "oneuptime_data_store" "example" {
 - `risk_score` (Number) The risk score of the store's worst open issue, from 0 to 100.
 - `sensitivity` (String) How sensitive the store is: Restricted, Confidential, Internal or Public, from the most sensitive data type found in it.
 - `service_id` (String) The telemetry service whose logs, traces, exceptions, replays or AI conversations the store is. The ID of a `oneuptime_service`.
-- `size_in_bytes` (Number) How much data the store holds, from the metrics already collected.
 - `store_key` (String) What identifies the store within the project: its provider, kind and native id. One row per store, however often it is discovered.
 - `subject_countries` (String) Countries whose people's data the store holds, from country-bound data types (ISO 3166-1 alpha-2). A JSON value: read it with `jsondecode()`.
-- `table_health_asset_count` (Number) How many tables and views the last collection found.
 - `table_health_attempted_at` (String) When the last collection of the store's tables ended, whether it collected them or failed.
 - `table_health_collected_at` (String) When Data Observability last collected the store's tables.
 - `table_health_database_name` (String) The database on that server the Database Agent reads for Data Observability.
@@ -101,8 +93,6 @@ resource "oneuptime_data_store" "example" {
 - `table_health_message` (String) Why the last collection failed, or what it had to leave out.
 - `table_health_removed_at` (String) When the database was removed from Data Observability. Data Security keeps it, with its connection and what its scans found.
 - `table_health_skipped_tables` (String) The tables the database keeps refusing, skipped until their next try: what is not read of each, why, and when it is asked again. A JSON value: read it with `jsondecode()`.
-- `table_health_status` (String) How the last collection of the store's tables ended: Collected, or Failed.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

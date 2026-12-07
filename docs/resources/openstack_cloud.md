@@ -63,59 +63,32 @@ resource "oneuptime_openstack_cloud" "example" {
 
 ### Read-Only
 
-- `active_instance_count` (Number) How many instances are ACTIVE.
 - `agent_version` (String) Version of the OneUptime OpenStack agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.
 - `ai_access_configured_at` (String) When OneUptime AI access to this OpenStack cloud was first configured by anyone saving an AI access setting. Set by the server; never cleared, so an OpenStack AI agent that registers later never overwrites a setting an operator chose.
-- `ai_access_last_error` (String) The most recent failure OneUptime AI hit while running a command on this OpenStack cloud, kept until the next successful command. Set by the server.
-- `ai_access_last_verified_at` (String) When a command from OneUptime AI last succeeded on this OpenStack cloud through its OpenStack AI agent. Set by the server.
 - `ai_agent_reset_at` (String) When this OpenStack cloud's AI agent was last reset: its key stopped working at once, and it registers again by itself. Set by the server.
 - `archived_at` (String) When was this OpenStack cloud archived?
 - `archived_by_user_id` (String) User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).
-- `availability_zone_count` (Number) How many availability zones this cloud reports.
-- `capacity_snapshot` (String) What this cloud's capacity added up to when a worker last read its inventory, as JSON: what is allocated and what can be, by zone, aggregate, region and cloud, how many more of each flavor fit, when each thing fills up, and what no instance explains. Written by the server. A JSON value: read it with `jsondecode()`.
 - `collection_error` (String) What went wrong in the last collection, in words. Written by the probe.
 - `collection_error_code` (String) Why the last collection failed or was partial, as a code the dashboard turns into a next step (InvalidCredential, UntrustedCertificate, ConnectionTimedOut, ...). Written by the probe.
 - `collection_settings_version` (Number) Counts changes to the probe collection settings, so a report from a collection that started before a change is not shown as the current status. Written by the server.
-- `collection_status` (String) Where probe collection stands: Pending (the probe has not tried the current settings yet), Succeeded, PartiallySucceeded (some of the cloud could not be read) or Failed. Written by the server and the probe.
 - `collection_summary` (String) What the last collection found: the regions, how each service answered, how many hypervisors, instances, networks, volumes and projects it read, and what it left out. Written by the probe. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `credentials_updated_at` (String) When the credential was last changed. Set by the server.
-- `down_service_count` (Number) How many enabled services and agents are down. A service someone disabled is not counted.
-- `floating_ip_count` (Number) How many floating IPs this cloud reports.
-- `hypervisor_count` (Number) How many hypervisors this cloud reports.
 - `id` (String) Unique identifier for the resource.
-- `instance_count` (Number) How many instances this cloud reports, in every project.
 - `is_credential_set` (Boolean) Whether a credential is saved. Set by the server from the secret itself.
-- `last_collection_at` (String) When the probe last tried to collect this cloud, whether it worked or not. Written by the server.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When metrics were last received from this cloud.
-- `last_successful_collection_at` (String) When a collection of this cloud last worked, in full or in part. Written by the server.
-- `memory_allocated_bytes` (Number) Memory promised to instances. This is what is promised, not what is in use.
-- `memory_capacity_bytes` (Number) Memory the cloud can promise to instances, as Placement counts it.
-- `network_count` (Number) How many networks this cloud reports, in every project.
-- `next_collection_at` (String) When the probe collects this cloud next. Written by the server.
-- `otel_collector_status` (String) Connection status of the OTel Collector agent (connected or disconnected).
 - `presented_certificate` (String) The certificate an API presented when the last collection did not trust it: its SHA-256 fingerprint, subject, issuer, validity and the host that showed it, so a person can check it and trust exactly that certificate. Written by the probe. A JSON value: read it with `jsondecode()`.
-- `project_count` (Number) How many OpenStack projects this cloud reports.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `region_count` (Number) How many regions this cloud reports.
-- `router_count` (Number) How many routers this cloud reports, in every project.
-- `service_count` (Number) How many services and agents (nova-compute, neutron agents, cinder-volume and so on) this cloud reports.
 - `slug` (String) Friendly globally unique name for your object.
-- `spend_snapshot` (String) What this cloud's usage added up to when a worker last read its inventory, as JSON: this month against last, the largest domains and flavors, the top growers, and what could be reclaimed. Estimates, never an invoice. Written by the server. A JSON value: read it with `jsondecode()`.
-- `storage_capacity_bytes` (Number) Total size of the cloud's Cinder storage pools.
-- `storage_used_bytes` (Number) How much of the cloud's Cinder storage pools is used.
-- `updated_at` (String) Date and Time when the object was updated.
 - `usage_read_at` (String) The time this cloud's usage has been counted up to. Written by the server, and how a time is never counted twice.
 - `vcpu_allocated` (Number) vCPUs promised to instances. This is what is promised, not what is busy.
 - `vcpu_capacity` (Number) vCPUs the cloud can promise to instances, as Placement counts them: (total - reserved) * allocation ratio.
-- `volume_count` (Number) How many volumes this cloud reports, in every project.
 
 ## Import
 

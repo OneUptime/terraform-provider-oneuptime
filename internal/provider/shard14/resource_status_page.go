@@ -123,7 +123,6 @@ type StatusPageResourceModel struct {
     DefaultLanguage types.String `tfsdk:"default_language"`
     EnabledLanguages JSONSubsetValue `tfsdk:"enabled_languages"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -135,7 +134,6 @@ type StatusPageResourceModel struct {
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
     IsOwnerNotifiedOfResourceCreation types.Bool `tfsdk:"is_owner_notified_of_resource_creation"`
-    SendNextReportBy RFC3339Value `tfsdk:"send_next_report_by"`
 }
 
 func (r *StatusPageResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -869,11 +867,6 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -930,11 +923,6 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
             },
             "is_owner_notified_of_resource_creation": schema.BoolAttribute{
                 MarkdownDescription: "Are owners notified of when this resource is created?",
-                Computed: true,
-            },
-            "send_next_report_by": schema.StringAttribute{
-                MarkdownDescription: "When the next report goes out. The server works it out from the schedule.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
         },
@@ -1367,7 +1355,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "defaultLanguage": true,
         "enabledLanguages": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1379,7 +1366,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "sendNextReportBy": true,
         "_id": true,
     }
 
@@ -3105,17 +3091,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3493,17 +3468,6 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SendNextReportBy = NewRFC3339Value(val)
-        } else {
-            data.SendNextReportBy = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sendNextReportBy"].(string); ok && val != "" {
-        data.SendNextReportBy = NewRFC3339Value(val)
-    } else {
-        data.SendNextReportBy = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -3620,7 +3584,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "defaultLanguage": true,
         "enabledLanguages": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3632,7 +3595,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "sendNextReportBy": true,
         "_id": true,
     }
 
@@ -5359,17 +5321,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5746,17 +5697,6 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     }
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SendNextReportBy = NewRFC3339Value(val)
-        } else {
-            data.SendNextReportBy = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sendNextReportBy"].(string); ok && val != "" {
-        data.SendNextReportBy = NewRFC3339Value(val)
-    } else {
-        data.SendNextReportBy = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -6175,7 +6115,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "defaultLanguage": true,
         "enabledLanguages": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -6187,7 +6126,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "archivedAt": true,
         "archivedByUserId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "sendNextReportBy": true,
         "_id": true,
     }
 
@@ -7908,17 +7846,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8295,17 +8222,6 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     }
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["sendNextReportBy"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SendNextReportBy = NewRFC3339Value(val)
-        } else {
-            data.SendNextReportBy = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sendNextReportBy"].(string); ok && val != "" {
-        data.SendNextReportBy = NewRFC3339Value(val)
-    } else {
-        data.SendNextReportBy = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

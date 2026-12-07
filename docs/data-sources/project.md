@@ -61,6 +61,7 @@ data "oneuptime_project" "by_id" {
 - `billing_marketplace` (String) The cloud marketplace that bills this project (AWS, Azure or GoogleCloud). Empty when the project is billed by a card on file.
 - `business_details` (String) Business legal name, address and any tax information to appear on invoices.
 - `business_details_country` (String) Two-letter ISO country code for billing address (e.g., US, GB, DE).
+- `call_message_template` (String) What on-call calls say about the incident or alert after the keys, in place of its title, with its title, severity, resources affected, state, number and description filled in. Leave it empty to say the title.
 - `call_voice` (String) The voice the project's calls speak with through this server's Twilio account, when the server lets projects choose: a neural Amazon Polly or Google voice. Leave it empty for the server's voice.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.

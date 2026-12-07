@@ -43,6 +43,7 @@ data "oneuptime_metric_recording_rule" "by_id" {
 
 ### Read-Only
 
+- `computed_until` (String) The end of the last minute this rule has written into its metric. Null means it has not run yet.
 - `created_at` (String) Date and Time when the object was created.
 - `definition` (String) Sources (aliased input metrics), arithmetic expression, and optional group-by attribute. A JSON value: read it with `jsondecode()`.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

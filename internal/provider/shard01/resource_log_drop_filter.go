@@ -50,15 +50,12 @@ type LogDropFilterResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     SortOrder types.Number `tfsdk:"sort_order"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    DroppedCount types.Number `tfsdk:"dropped_count"`
-    LastDroppedAt RFC3339Value `tfsdk:"last_dropped_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -147,11 +144,6 @@ func (r *LogDropFilterResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -181,15 +173,6 @@ func (r *LogDropFilterResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "dropped_count": schema.NumberAttribute{
-                MarkdownDescription: "Total number of logs this filter has discarded since it was created.",
-                Computed: true,
-            },
-            "last_dropped_at": schema.StringAttribute{
-                MarkdownDescription: "When this filter most recently discarded a log. Null means it has never matched anything.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -351,15 +334,12 @@ func (r *LogDropFilterResource) Create(ctx context.Context, req resource.CreateR
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "droppedCount": true,
-        "lastDroppedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -596,17 +576,6 @@ func (r *LogDropFilterResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -838,18 +807,6 @@ func (r *LogDropFilterResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    data.DroppedCount = NumberFromAPI(data.DroppedCount, dataMap["droppedCount"])
-    if obj, ok := dataMap["lastDroppedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDroppedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDroppedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDroppedAt"].(string); ok && val != "" {
-        data.LastDroppedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDroppedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -934,15 +891,12 @@ func (r *LogDropFilterResource) Read(ctx context.Context, req resource.ReadReque
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "droppedCount": true,
-        "lastDroppedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1180,17 +1134,6 @@ func (r *LogDropFilterResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1422,18 +1365,6 @@ func (r *LogDropFilterResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    data.DroppedCount = NumberFromAPI(data.DroppedCount, dataMap["droppedCount"])
-    if obj, ok := dataMap["lastDroppedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDroppedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDroppedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDroppedAt"].(string); ok && val != "" {
-        data.LastDroppedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDroppedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1580,15 +1511,12 @@ func (r *LogDropFilterResource) Update(ctx context.Context, req resource.UpdateR
         "isEnabled": true,
         "sortOrder": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "droppedCount": true,
-        "lastDroppedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1820,17 +1748,6 @@ func (r *LogDropFilterResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2061,18 +1978,6 @@ func (r *LogDropFilterResource) Update(ctx context.Context, req resource.UpdateR
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    data.DroppedCount = NumberFromAPI(data.DroppedCount, dataMap["droppedCount"])
-    if obj, ok := dataMap["lastDroppedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastDroppedAt = NewRFC3339Value(val)
-        } else {
-            data.LastDroppedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastDroppedAt"].(string); ok && val != "" {
-        data.LastDroppedAt = NewRFC3339Value(val)
-    } else {
-        data.LastDroppedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

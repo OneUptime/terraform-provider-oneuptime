@@ -54,7 +54,6 @@ resource "oneuptime_automatic_response_policy" "example" {
 - `trial_started_at` (String) When the policy's trial run started.
 - `turned_on_at` (String) When the policy was last turned on: its blocks run without approval from here.
 - `turned_on_by_user_id` (String) ID of the person who last turned the policy on. The ID of a `oneuptime_user` (see the data source).
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

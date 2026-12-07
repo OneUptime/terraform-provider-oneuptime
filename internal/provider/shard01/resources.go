@@ -17,11 +17,11 @@ func init() {
         {Order: 209, New: NewHostOwnerRuleResource},
         {Order: 226, New: NewIotFleetLabelRuleResource},
         {Order: 275, New: NewPostmortemRuleResource},
-        {Order: 337, New: NewExceptionResource},
-        {Order: 379, New: NewKubernetesClusterUserOwnerResource},
-        {Order: 381, New: NewNetworkDeviceResource},
-        {Order: 452, New: NewCloudTagSettingResource},
-        {Order: 486, New: NewIotFleetLabelRuleLegacyResource},
+        {Order: 339, New: NewExceptionResource},
+        {Order: 381, New: NewKubernetesClusterUserOwnerResource},
+        {Order: 383, New: NewNetworkDeviceResource},
+        {Order: 454, New: NewCloudTagSettingResource},
+        {Order: 488, New: NewIotFleetLabelRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 226, Name: "iot_fleet_label_rule", LegacyName: "io_t_fleet_label_rule", New: NewIotFleetLabelRuleResource, NewLegacy: NewIotFleetLabelRuleLegacyResource},
     })

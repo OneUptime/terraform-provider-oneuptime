@@ -72,17 +72,12 @@ type SloErrorBudgetPolicyTierResourceModel struct {
     IncidentOwnerUsers types.Set `tfsdk:"incident_owner_users"`
     AddSloOwnersAsOwners types.Bool `tfsdk:"add_slo_owners_as_owners"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastAlertCreatedAt RFC3339Value `tfsdk:"last_alert_created_at"`
-    LastAlertResolvedAt RFC3339Value `tfsdk:"last_alert_resolved_at"`
-    LastIncidentCreatedAt RFC3339Value `tfsdk:"last_incident_created_at"`
-    LastIncidentResolvedAt RFC3339Value `tfsdk:"last_incident_resolved_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     AlertOwnerUserEmails types.Set `tfsdk:"alert_owner_user_emails"`
     IncidentOwnerUserEmails types.Set `tfsdk:"incident_owner_user_emails"`
@@ -367,11 +362,6 @@ func (r *SloErrorBudgetPolicyTierResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -401,26 +391,6 @@ func (r *SloErrorBudgetPolicyTierResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "last_alert_created_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an alert was raised by this tier. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_alert_resolved_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an alert raised by this tier was resolved. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_incident_created_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an incident was declared by this tier. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_incident_resolved_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an incident declared by this tier was resolved. Computed by the worker.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -708,17 +678,12 @@ func (r *SloErrorBudgetPolicyTierResource) Create(ctx context.Context, req resou
         "incidentOwnerUsers": true,
         "addSloOwnersAsOwners": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastAlertCreatedAt": true,
-        "lastAlertResolvedAt": true,
-        "lastIncidentCreatedAt": true,
-        "lastIncidentResolvedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1542,17 +1507,6 @@ func (r *SloErrorBudgetPolicyTierResource) Create(ctx context.Context, req resou
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1784,50 +1738,6 @@ func (r *SloErrorBudgetPolicyTierResource) Create(ctx context.Context, req resou
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastAlertCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertCreatedAt"].(string); ok && val != "" {
-        data.LastAlertCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAlertResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertResolvedAt"].(string); ok && val != "" {
-        data.LastAlertResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertResolvedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentCreatedAt"].(string); ok && val != "" {
-        data.LastIncidentCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentResolvedAt"].(string); ok && val != "" {
-        data.LastIncidentResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentResolvedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1937,17 +1847,12 @@ func (r *SloErrorBudgetPolicyTierResource) Read(ctx context.Context, req resourc
         "incidentOwnerUsers": true,
         "addSloOwnersAsOwners": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastAlertCreatedAt": true,
-        "lastAlertResolvedAt": true,
-        "lastIncidentCreatedAt": true,
-        "lastIncidentResolvedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2778,17 +2683,6 @@ func (r *SloErrorBudgetPolicyTierResource) Read(ctx context.Context, req resourc
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3019,50 +2913,6 @@ func (r *SloErrorBudgetPolicyTierResource) Read(ctx context.Context, req resourc
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastAlertCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertCreatedAt"].(string); ok && val != "" {
-        data.LastAlertCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAlertResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertResolvedAt"].(string); ok && val != "" {
-        data.LastAlertResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertResolvedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentCreatedAt"].(string); ok && val != "" {
-        data.LastIncidentCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentResolvedAt"].(string); ok && val != "" {
-        data.LastIncidentResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentResolvedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3306,17 +3156,12 @@ func (r *SloErrorBudgetPolicyTierResource) Update(ctx context.Context, req resou
         "incidentOwnerUsers": true,
         "addSloOwnersAsOwners": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastAlertCreatedAt": true,
-        "lastAlertResolvedAt": true,
-        "lastIncidentCreatedAt": true,
-        "lastIncidentResolvedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -4135,17 +3980,6 @@ func (r *SloErrorBudgetPolicyTierResource) Update(ctx context.Context, req resou
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4376,50 +4210,6 @@ func (r *SloErrorBudgetPolicyTierResource) Update(ctx context.Context, req resou
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastAlertCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertCreatedAt"].(string); ok && val != "" {
-        data.LastAlertCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAlertResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlertResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastAlertResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlertResolvedAt"].(string); ok && val != "" {
-        data.LastAlertResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastAlertResolvedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentCreatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentCreatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentCreatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentCreatedAt"].(string); ok && val != "" {
-        data.LastIncidentCreatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentCreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastIncidentResolvedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentResolvedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentResolvedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentResolvedAt"].(string); ok && val != "" {
-        data.LastIncidentResolvedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentResolvedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

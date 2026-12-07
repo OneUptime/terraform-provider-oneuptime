@@ -41,8 +41,6 @@ resource "oneuptime_cloud_account" "example" {
 ### Read-Only
 
 - `ai_access_configured_at` (String) When OneUptime AI access to this account was first configured by anyone saving an AI access setting. Set by the server; never cleared, so a Cloud AI agent that connects later never overwrites a setting an operator chose.
-- `ai_access_last_error` (String) The most recent failure OneUptime AI hit in this account — an operation that failed, or a Cloud AI agent that could not connect to it — kept until the next success. Set by the server.
-- `ai_access_last_verified_at` (String) When an operation from OneUptime AI last succeeded in this account through its Cloud AI agent. Set by the server.
 - `ai_agent_reset_at` (String) When this account's Cloud AI agent was last reset: every key it had stopped working, and it stays disconnected until its setup command runs again. Set by the server.
 - `cloud_connection_id` (String) ID of the connection that reads this account, if one does. The ID of a `oneuptime_cloud_connection`.
 - `cost_summary` (String) What the account cost this month so far, at its pace and last month, from its cloud's billing, and whether its costs could be read. A JSON value: read it with `jsondecode()`.
@@ -56,14 +54,10 @@ resource "oneuptime_cloud_account" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When a cloud connection last reached the account.
 - `project_id` (String) ID of the project this account belongs to. The ID of a `oneuptime_project`.
 - `provider_account_name` (String) What the cloud calls the account: an AWS account alias, an Azure subscription's or a Google Cloud project's name.
-- `region_count` (Number) How many regions the account's live resources are in.
-- `resource_count` (Number) How many live resources the account has in OneUptime.
 - `resource_summary` (String) The account's live resources counted by type and by region (CloudAccountSummary). A JSON value: read it with `jsondecode()`.
 - `savings_summary` (String) How many ways to spend less the account's cloud recommends and what they would save a month, and whether they could be read. A JSON value: read it with `jsondecode()`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

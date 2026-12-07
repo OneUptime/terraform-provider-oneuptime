@@ -47,9 +47,6 @@ resource "oneuptime_external_mcp_server" "example" {
 - `created_by_user_id` (String) ID of the user who added this MCP server. The ID of a `oneuptime_user` (see the data source).
 - `header_names` (String) The names of the headers the server signs in with, without their values. Worked out from the headers on every read.
 - `id` (String) Unique identifier for the resource.
-- `last_checked_at` (String) When OneUptime last tried to connect to the server. Empty means never.
-- `last_connected_at` (String) When OneUptime last connected to the server and read its tools.
-- `last_error` (String) Why the last connection failed, with secrets removed. Cleared by the next connection that works.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
@@ -60,7 +57,6 @@ resource "oneuptime_external_mcp_server" "example" {
 - `server_version` (String) The version the server gave when OneUptime last connected, if any.
 - `tools` (String) The tools the server offered when OneUptime last connected: each one's name, description and argument names, whether the server marks it read-only or as a change, and the fingerprint of its definition that a Project Admin's read-only mark holds. A JSON value: read it with `jsondecode()`.
 - `transport` (String) How the server talks, as OneUptime found out when it last connected: StreamableHttp or Sse.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

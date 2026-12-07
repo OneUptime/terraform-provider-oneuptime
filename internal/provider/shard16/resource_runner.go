@@ -49,7 +49,6 @@ type RunnerResourceModel struct {
     IsProjectDefault types.Bool `tfsdk:"is_project_default"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -58,8 +57,6 @@ type RunnerResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Slug types.String `tfsdk:"slug"`
     AgentVersion JSONSubsetValue `tfsdk:"agent_version"`
-    LastAlive RFC3339Value `tfsdk:"last_alive"`
-    ConnectionStatus types.String `tfsdk:"connection_status"`
     CanRunAiCommands types.Bool `tfsdk:"can_run_ai_commands"`
     TakesCodeFixes types.Bool `tfsdk:"takes_code_fixes"`
     CanRunCodeFixes types.Bool `tfsdk:"can_run_code_fixes"`
@@ -152,11 +149,6 @@ func (r *RunnerResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -198,15 +190,6 @@ func (r *RunnerResource) schemaDefinition() schema.Schema {
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Self-reported version of the Runner binary. Updated on each heartbeat.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "last_alive": schema.StringAttribute{
-                MarkdownDescription: "Most recent heartbeat from this agent.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "connection_status": schema.StringAttribute{
-                MarkdownDescription: "Connected if the agent has heartbeated recently.",
                 Computed: true,
             },
             "can_run_ai_commands": schema.BoolAttribute{
@@ -385,7 +368,6 @@ func (r *RunnerResource) Create(ctx context.Context, req resource.CreateRequest,
         "isProjectDefault": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -394,8 +376,6 @@ func (r *RunnerResource) Create(ctx context.Context, req resource.CreateRequest,
         "lastModifiedByUserId": true,
         "slug": true,
         "agentVersion": true,
-        "lastAlive": true,
-        "connectionStatus": true,
         "canRunAiCommands": true,
         "takesCodeFixes": true,
         "canRunCodeFixes": true,
@@ -625,17 +605,6 @@ func (r *RunnerResource) Create(ctx context.Context, req resource.CreateRequest,
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -956,61 +925,6 @@ func (r *RunnerResource) Create(ctx context.Context, req resource.CreateRequest,
     } else {
         data.AgentVersion = NewJSONSubsetNull()
     }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
-    }
     if val, ok := dataMap["canRunAiCommands"].(bool); ok {
         data.CanRunAiCommands = types.BoolValue(val)
     }
@@ -1152,7 +1066,6 @@ func (r *RunnerResource) Read(ctx context.Context, req resource.ReadRequest, res
         "isProjectDefault": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1161,8 +1074,6 @@ func (r *RunnerResource) Read(ctx context.Context, req resource.ReadRequest, res
         "lastModifiedByUserId": true,
         "slug": true,
         "agentVersion": true,
-        "lastAlive": true,
-        "connectionStatus": true,
         "canRunAiCommands": true,
         "takesCodeFixes": true,
         "canRunCodeFixes": true,
@@ -1394,17 +1305,6 @@ func (r *RunnerResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1724,61 +1624,6 @@ func (r *RunnerResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.AgentVersion = NewJSONSubsetNull()
     }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
-    }
     if val, ok := dataMap["canRunAiCommands"].(bool); ok {
         data.CanRunAiCommands = types.BoolValue(val)
     }
@@ -1979,7 +1824,6 @@ func (r *RunnerResource) Update(ctx context.Context, req resource.UpdateRequest,
         "isProjectDefault": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1988,8 +1832,6 @@ func (r *RunnerResource) Update(ctx context.Context, req resource.UpdateRequest,
         "lastModifiedByUserId": true,
         "slug": true,
         "agentVersion": true,
-        "lastAlive": true,
-        "connectionStatus": true,
         "canRunAiCommands": true,
         "takesCodeFixes": true,
         "canRunCodeFixes": true,
@@ -2215,17 +2057,6 @@ func (r *RunnerResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2544,61 +2375,6 @@ func (r *RunnerResource) Update(ctx context.Context, req resource.UpdateRequest,
         data.AgentVersion = NewJSONSubsetValue(val)
     } else {
         data.AgentVersion = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
     }
     if val, ok := dataMap["canRunAiCommands"].(bool); ok {
         data.CanRunAiCommands = types.BoolValue(val)

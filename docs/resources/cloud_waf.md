@@ -45,7 +45,6 @@ resource "oneuptime_cloud_waf" "example" {
 - `status` (String) Where the WAF stands, as OneUptime last read it: Checking, Enforcing, Waiting for your rule, No free priority, Applying, Changed by hand, or Failed.
 - `status_message` (String) Why the WAF is not enforcing the blocklist, and what to do: empty when it is.
 - `status_reason` (String) Why the WAF is not enforcing the blocklist, as a sentence and its values that the Dashboard words in the reader's language: empty when it is. A JSON value: read it with `jsondecode()`.
-- `updated_at` (String) Date and Time when the object was updated.
 - `waf_id` (String) The WAF as its cloud names it: a web ACL's ARN, an Azure WAF policy's resource ID, or a Cloud Armor policy's name with its project.
 
 ## Import

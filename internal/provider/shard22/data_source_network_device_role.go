@@ -42,6 +42,7 @@ type NetworkDeviceRoleDataSourceModel struct {
     Key types.String `tfsdk:"key"`
     Description types.String `tfsdk:"description"`
     TopologyShape types.String `tfsdk:"topology_shape"`
+    TopologyIcon types.String `tfsdk:"topology_icon"`
     IsCoreLayer types.Bool `tfsdk:"is_core_layer"`
     IsSnmpWalkable types.Bool `tfsdk:"is_snmp_walkable"`
     Order types.Number `tfsdk:"order"`
@@ -126,6 +127,11 @@ func (d *NetworkDeviceRoleDataSource) Schema(ctx context.Context, req datasource
             },
             "topology_shape": schema.StringAttribute{
                 MarkdownDescription: "The shape devices of this role are drawn with on the network topology map.",
+                Optional: true,
+                Computed: true,
+            },
+            "topology_icon": schema.StringAttribute{
+                MarkdownDescription: "The icon drawn inside the shape of this role's devices on the network topology map, such as kiosk or ups. Empty draws the shape alone.",
                 Optional: true,
                 Computed: true,
             },
@@ -229,6 +235,10 @@ func (d *NetworkDeviceRoleDataSource) Read(ctx context.Context, req datasource.R
         filters["topologyShape"] = data.TopologyShape.ValueString()
         filterNames = append(filterNames, "topology_shape = "+fmt.Sprintf("%q", data.TopologyShape.ValueString()))
     }
+    if !data.TopologyIcon.IsNull() && !data.TopologyIcon.IsUnknown() {
+        filters["topologyIcon"] = data.TopologyIcon.ValueString()
+        filterNames = append(filterNames, "topology_icon = "+fmt.Sprintf("%q", data.TopologyIcon.ValueString()))
+    }
     if !data.IsCoreLayer.IsNull() && !data.IsCoreLayer.IsUnknown() {
         filters["isCoreLayer"] = data.IsCoreLayer.ValueBool()
         filterNames = append(filterNames, "is_core_layer = "+fmt.Sprintf("%t", data.IsCoreLayer.ValueBool()))
@@ -276,6 +286,7 @@ func (d *NetworkDeviceRoleDataSource) Read(ctx context.Context, req datasource.R
         "key": true,
         "description": true,
         "topologyShape": true,
+        "topologyIcon": true,
         "isCoreLayer": true,
         "isSnmpWalkable": true,
         "order": true,
@@ -700,6 +711,30 @@ func (d *NetworkDeviceRoleDataSource) Read(ctx context.Context, req datasource.R
         data.TopologyShape = types.StringValue(val)
     } else {
         data.TopologyShape = types.StringNull()
+    }
+    if obj, ok := item["topologyIcon"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if arr, ok := item["topologyIcon"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if val, ok := item["topologyIcon"].(string); ok {
+        data.TopologyIcon = types.StringValue(val)
+    } else {
+        data.TopologyIcon = types.StringNull()
     }
     if val, ok := item["isCoreLayer"].(bool); ok {
         data.IsCoreLayer = types.BoolValue(val)

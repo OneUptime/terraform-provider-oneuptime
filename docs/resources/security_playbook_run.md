@@ -49,7 +49,6 @@ resource "oneuptime_security_playbook_run" "example" {
 - `threat_intel_matched` (Boolean) Whether a Check Threat Intel step of this run found a known-bad entity. Steps set to run only on a match read it.
 - `trigger` (String) What started the run: Case Opened, Detection Added, Manual for a person, or Automatic Response for an automatic response policy's block.
 - `triggered_by_user_id` (String) ID of the person who ran the playbook. The ID of a `oneuptime_user` (see the data source).
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

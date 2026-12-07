@@ -50,7 +50,6 @@ type ProbeResourceModel struct {
     ShouldAutoEnableProbeOnNewMonitors types.Bool `tfsdk:"should_auto_enable_probe_on_new_monitors"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -62,15 +61,9 @@ type ProbeResourceModel struct {
     MajorVersionBehindNotifiedFor types.Number `tfsdk:"major_version_behind_notified_for"`
     EgressIpAddress types.String `tfsdk:"egress_ip_address"`
     InterfaceIpAddresses types.String `tfsdk:"interface_ip_addresses"`
-    LastAlive RFC3339Value `tfsdk:"last_alive"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    ConnectionStatus types.String `tfsdk:"connection_status"`
     ChecksLateSince RFC3339Value `tfsdk:"checks_late_since"`
-    ChecksLastLateAt RFC3339Value `tfsdk:"checks_last_late_at"`
-    ChecksLastLateDueAt RFC3339Value `tfsdk:"checks_last_late_due_at"`
     DevicePollsLateSince RFC3339Value `tfsdk:"device_polls_late_since"`
-    DevicePollsLastLateAt RFC3339Value `tfsdk:"device_polls_last_late_at"`
-    DevicePollsLastLateDueAt RFC3339Value `tfsdk:"device_polls_last_late_due_at"`
     PacketCaptureCapability JSONSubsetValue `tfsdk:"packet_capture_capability"`
     SnmpTrapReceiver JSONSubsetValue `tfsdk:"snmp_trap_receiver"`
 }
@@ -170,11 +163,6 @@ func (r *ProbeResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -229,11 +217,6 @@ func (r *ProbeResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The IP addresses on this probe's own network interfaces, as the probe last listed them when it checked in, separated by commas. Set by OneUptime from the probe's own requests; Security Events knows the probe's own polls and checks by them, and the blocklist never blocks them.",
                 Computed: true,
             },
-            "last_alive": schema.StringAttribute{
-                MarkdownDescription: "When the probe last checked in. Set by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who created this object (if this object was created by a User).",
                 Computed: true,
@@ -241,37 +224,13 @@ func (r *ProbeResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "connection_status": schema.StringAttribute{
-                MarkdownDescription: "Connection Status of the Probe.",
-                Computed: true,
-            },
             "checks_late_since": schema.StringAttribute{
                 MarkdownDescription: "When this probe's monitors started waiting more than a minute past their check time. Set by OneUptime; empty while they are checked on time.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "checks_last_late_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last found one of this probe's monitors waiting more than a minute past its check time. Set by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "checks_last_late_due_at": schema.StringAttribute{
-                MarkdownDescription: "When the longest-waiting of this probe's monitor checks was due, at the latest reading that found one waiting more than a minute past its check time: how far behind the probe is. Set by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "device_polls_late_since": schema.StringAttribute{
                 MarkdownDescription: "When the network devices this probe polls started waiting more than a minute past their poll time. Set by OneUptime; empty while they are polled on time.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "device_polls_last_late_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last found one of the network devices this probe polls waiting more than a minute past its poll time. Set by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "device_polls_last_late_due_at": schema.StringAttribute{
-                MarkdownDescription: "When the longest-waiting of the network device polls this probe does was due, at the latest reading that found one waiting more than a minute past its poll time: how far behind the probe is. Set by OneUptime.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -437,7 +396,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         "shouldAutoEnableProbeOnNewMonitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -449,15 +407,9 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         "majorVersionBehindNotifiedFor": true,
         "egressIpAddress": true,
         "interfaceIpAddresses": true,
-        "lastAlive": true,
         "createdByUserId": true,
-        "connectionStatus": true,
         "checksLateSince": true,
-        "checksLastLateAt": true,
-        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
-        "devicePollsLastLateAt": true,
-        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
         "snmpTrapReceiver": true,
         "_id": true,
@@ -770,17 +722,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1190,17 +1131,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         data.InterfaceIpAddresses = types.StringNull()
     }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1245,50 +1175,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
-    }
     if obj, ok := dataMap["checksLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ChecksLateSince = NewRFC3339Value(val)
@@ -1300,28 +1186,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         data.ChecksLateSince = NewRFC3339Null()
     }
-    if obj, ok := dataMap["checksLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateAt"].(string); ok && val != "" {
-        data.ChecksLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
-        data.ChecksLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateDueAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -1332,28 +1196,6 @@ func (r *ProbeResource) Create(ctx context.Context, req resource.CreateRequest, 
         data.DevicePollsLateSince = NewRFC3339Value(val)
     } else {
         data.DevicePollsLateSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -1483,7 +1325,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "shouldAutoEnableProbeOnNewMonitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1495,15 +1336,9 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "majorVersionBehindNotifiedFor": true,
         "egressIpAddress": true,
         "interfaceIpAddresses": true,
-        "lastAlive": true,
         "createdByUserId": true,
-        "connectionStatus": true,
         "checksLateSince": true,
-        "checksLastLateAt": true,
-        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
-        "devicePollsLastLateAt": true,
-        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
         "snmpTrapReceiver": true,
         "_id": true,
@@ -1818,17 +1653,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2237,17 +2061,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.InterfaceIpAddresses = types.StringNull()
     }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2292,50 +2105,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
-    }
     if obj, ok := dataMap["checksLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ChecksLateSince = NewRFC3339Value(val)
@@ -2347,28 +2116,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.ChecksLateSince = NewRFC3339Null()
     }
-    if obj, ok := dataMap["checksLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateAt"].(string); ok && val != "" {
-        data.ChecksLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
-        data.ChecksLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateDueAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -2379,28 +2126,6 @@ func (r *ProbeResource) Read(ctx context.Context, req resource.ReadRequest, resp
         data.DevicePollsLateSince = NewRFC3339Value(val)
     } else {
         data.DevicePollsLateSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -2597,7 +2322,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "shouldAutoEnableProbeOnNewMonitors": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2609,15 +2333,9 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "majorVersionBehindNotifiedFor": true,
         "egressIpAddress": true,
         "interfaceIpAddresses": true,
-        "lastAlive": true,
         "createdByUserId": true,
-        "connectionStatus": true,
         "checksLateSince": true,
-        "checksLastLateAt": true,
-        "checksLastLateDueAt": true,
         "devicePollsLateSince": true,
-        "devicePollsLastLateAt": true,
-        "devicePollsLastLateDueAt": true,
         "packetCaptureCapability": true,
         "snmpTrapReceiver": true,
         "_id": true,
@@ -2926,17 +2644,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3345,17 +3052,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.InterfaceIpAddresses = types.StringNull()
     }
-    if obj, ok := dataMap["lastAlive"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAlive = NewRFC3339Value(val)
-        } else {
-            data.LastAlive = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAlive"].(string); ok && val != "" {
-        data.LastAlive = NewRFC3339Value(val)
-    } else {
-        data.LastAlive = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3400,50 +3096,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["connectionStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ConnectionStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ConnectionStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.ConnectionStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["connectionStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ConnectionStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.ConnectionStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["connectionStatus"].(string); ok {
-        data.ConnectionStatus = types.StringValue(val)
-    } else {
-        data.ConnectionStatus = types.StringNull()
-    }
     if obj, ok := dataMap["checksLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ChecksLateSince = NewRFC3339Value(val)
@@ -3455,28 +3107,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.ChecksLateSince = NewRFC3339Null()
     }
-    if obj, ok := dataMap["checksLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateAt"].(string); ok && val != "" {
-        data.ChecksLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["checksLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ChecksLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.ChecksLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["checksLastLateDueAt"].(string); ok && val != "" {
-        data.ChecksLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.ChecksLastLateDueAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["devicePollsLateSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.DevicePollsLateSince = NewRFC3339Value(val)
@@ -3487,28 +3117,6 @@ func (r *ProbeResource) Update(ctx context.Context, req resource.UpdateRequest, 
         data.DevicePollsLateSince = NewRFC3339Value(val)
     } else {
         data.DevicePollsLateSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["devicePollsLastLateDueAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-        } else {
-            data.DevicePollsLastLateDueAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["devicePollsLastLateDueAt"].(string); ok && val != "" {
-        data.DevicePollsLastLateDueAt = NewRFC3339Value(val)
-    } else {
-        data.DevicePollsLastLateDueAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["packetCaptureCapability"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)

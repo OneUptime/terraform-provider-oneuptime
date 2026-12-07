@@ -68,6 +68,7 @@ type KubernetesClusterDataSourceModel struct {
     AiAccessRunnerBoundAt types.String `tfsdk:"ai_access_runner_bound_at"`
     ComplianceSummary types.String `tfsdk:"compliance_summary"`
     ComplianceSummaryRefreshedAt types.String `tfsdk:"compliance_summary_refreshed_at"`
+    ComplianceSummaryDueAt types.String `tfsdk:"compliance_summary_due_at"`
 }
 
 func (d *KubernetesClusterDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -264,6 +265,10 @@ func (d *KubernetesClusterDataSource) Schema(ctx context.Context, req datasource
                 MarkdownDescription: "When the cluster's compliance summary was last worked out. Set by the server.",
                 Computed: true,
             },
+            "compliance_summary_due_at": schema.StringAttribute{
+                MarkdownDescription: "When the cluster's compliance summary is to be worked out again: when what it reads changed, or when the last one is old enough. Set by the server.",
+                Computed: true,
+            },
         },
     }
 }
@@ -450,6 +455,7 @@ func (d *KubernetesClusterDataSource) Read(ctx context.Context, req datasource.R
         "aiAccessRunnerBoundAt": true,
         "complianceSummary": true,
         "complianceSummaryRefreshedAt": true,
+        "complianceSummaryDueAt": true,
         "_id": true,
     }
 
@@ -1316,6 +1322,30 @@ func (d *KubernetesClusterDataSource) Read(ctx context.Context, req datasource.R
         data.ComplianceSummaryRefreshedAt = types.StringValue(val)
     } else {
         data.ComplianceSummaryRefreshedAt = types.StringNull()
+    }
+    if obj, ok := item["complianceSummaryDueAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ComplianceSummaryDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ComplianceSummaryDueAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ComplianceSummaryDueAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ComplianceSummaryDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ComplianceSummaryDueAt = types.StringNull()
+        }
+    } else if arr, ok := item["complianceSummaryDueAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ComplianceSummaryDueAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ComplianceSummaryDueAt = types.StringNull()
+        }
+    } else if val, ok := item["complianceSummaryDueAt"].(string); ok {
+        data.ComplianceSummaryDueAt = types.StringValue(val)
+    } else {
+        data.ComplianceSummaryDueAt = types.StringNull()
     }
 
     // Write logs using the tflog package

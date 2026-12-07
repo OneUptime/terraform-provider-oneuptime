@@ -43,12 +43,14 @@ data "oneuptime_data_security_scan" "by_id" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `objects_read` (Number) How many objects or files the scan sampled.
 - `probe_id` (String) The probe that ran the scan, when one did. The ID of a `oneuptime_probe`.
+- `requests_made` (Number) How many requests a configuration read sent to the cloud's APIs, whether it finished or not.
 - `rows_read` (Number) How many rows or records the scan sampled.
 - `status` (String) Running, Succeeded, Partly succeeded, Failed or Skipped.
 - `stores_read` (Number) How many stores a configuration read covered.
 
 ### Read-Only
 
+- `account_scope` (String) The only accounts a configuration read covered, when a change in them made it due. Not set when it read every account. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `finished_at` (String) When the scan finished.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

@@ -59,16 +59,12 @@ resource "oneuptime_network_device_discovery_scan" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `next_scan_at` (String) When a recurring scan is next due to run. Managed by the server.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `responded_host_count` (Number) Number of hosts that answered the check this scan performed: SNMP responders on an SNMP scan, hosts that answered the ping sweep on an ICMP scan. Managed by the scanning probe.
 - `run_requested_at` (String) When someone last ran this scan again on demand (Run Again), for the run it is on now or ran last. Empty when that run started by itself: when the scan was created, on its schedule, or after a settings change. Managed by the server.
 - `run_requested_by_user_id` (String) ID of the User who last ran this scan again on demand, for the run it is on now or ran last. Empty when that run started by itself, when an API key asked for it, or once the user is deleted. Managed by the server. The ID of a `oneuptime_user` (see the data source).
-- `scanned_host_count` (Number) Total number of host addresses swept in the subnet. Managed by the scanning probe.
 - `started_at` (String) When the scanning probe started this scan. Managed by the scanning probe.
 - `status` (String) Status of this discovery scan: "Pending", "In Progress", "Completed" or "Failed". Managed by the scanning probe.
 - `status_message` (String) Details about the current status of this scan, e.g. the failure reason. Managed by the scanning probe.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

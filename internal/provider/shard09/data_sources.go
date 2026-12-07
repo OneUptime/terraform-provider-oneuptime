@@ -17,9 +17,10 @@ func init() {
         {Order: 227, New: NewSloErrorBudgetPolicyTierDataSource},
         {Order: 318, New: NewTeamTeamOwnerDataSource},
         {Order: 344, New: NewScheduledMaintenanceNoteTemplateDataSource},
-        {Order: 356, New: NewOnCallDutyPolicyFeedDataSource},
-        {Order: 398, New: NewInventoryItemCustomFieldDataSource},
-        {Order: 464, New: NewNetworkSiteAssignmentRuleDataSource},
-        {Order: 509, New: NewCloudBudgetDataSource},
+        {Order: 353, New: NewHolidayCalendarDataSource},
+        {Order: 358, New: NewOnCallDutyPolicyFeedDataSource},
+        {Order: 400, New: NewInventoryItemCustomFieldDataSource},
+        {Order: 466, New: NewNetworkSiteAssignmentRuleDataSource},
+        {Order: 511, New: NewCloudBudgetDataSource},
     }, nil)
 }

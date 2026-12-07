@@ -72,7 +72,6 @@ resource "oneuptime_exception" "example" {
 - `regressed_at` (String) When this exception last came back after it was resolved. Empty when it has not come back since someone last resolved or reopened it.
 - `split_from_telemetry_exception_id` (String) ID of the exception a scrub rule split this one from. Empty for an exception no rule split. The ID of a `oneuptime_exception`.
 - `unhandled` (Boolean) True when at least one occurrence of this exception escaped its span scope (was unhandled, per OTel exception.escaped).
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

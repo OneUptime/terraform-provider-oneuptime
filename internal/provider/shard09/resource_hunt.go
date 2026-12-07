@@ -53,7 +53,6 @@ type HuntResourceModel struct {
     NotifyTeams types.Set `tfsdk:"notify_teams"`
     LibraryHuntId types.String `tfsdk:"library_hunt_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -62,13 +61,6 @@ type HuntResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ScheduledByUserId types.String `tfsdk:"scheduled_by_user_id"`
     SearchedUpToAt RFC3339Value `tfsdk:"searched_up_to_at"`
-    NextRunAt RFC3339Value `tfsdk:"next_run_at"`
-    LastRunAt RFC3339Value `tfsdk:"last_run_at"`
-    LastRunEventCount types.Number `tfsdk:"last_run_event_count"`
-    LastRunError types.String `tfsdk:"last_run_error"`
-    LastFoundAt RFC3339Value `tfsdk:"last_found_at"`
-    LastFoundSinceAt RFC3339Value `tfsdk:"last_found_since_at"`
-    LastFoundEventCount types.Number `tfsdk:"last_found_event_count"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     NotifyUserEmails types.Set `tfsdk:"notify_user_emails"`
 }
@@ -191,11 +183,6 @@ func (r *HuntResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -234,38 +221,6 @@ func (r *HuntResource) schemaDefinition() schema.Schema {
             "searched_up_to_at": schema.StringAttribute{
                 MarkdownDescription: "How far the scheduled runs have searched: the next run reads the events from here on. Set to the moment the schedule is set or the search changes.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_run_at": schema.StringAttribute{
-                MarkdownDescription: "When the hunt next runs on its schedule. Empty for a hunt that is not scheduled.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_run_at": schema.StringAttribute{
-                MarkdownDescription: "When the hunt last ran on its schedule, whether it found anything or not.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_run_event_count": schema.NumberAttribute{
-                MarkdownDescription: "How many events the hunt's last scheduled run found.",
-                Computed: true,
-            },
-            "last_run_error": schema.StringAttribute{
-                MarkdownDescription: "Why the hunt's last scheduled run could not be made. Empty when it ran.",
-                Computed: true,
-            },
-            "last_found_at": schema.StringAttribute{
-                MarkdownDescription: "The end of the events the last run that found something searched: what it found arrived before this.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_found_since_at": schema.StringAttribute{
-                MarkdownDescription: "The start of the events the last run that found something searched: what it found arrived after this.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_found_event_count": schema.NumberAttribute{
-                MarkdownDescription: "How many events the last run that found something found.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -456,7 +411,6 @@ func (r *HuntResource) Create(ctx context.Context, req resource.CreateRequest, r
         "notifyTeams": true,
         "libraryHuntId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -465,13 +419,6 @@ func (r *HuntResource) Create(ctx context.Context, req resource.CreateRequest, r
         "lastModifiedByUserId": true,
         "scheduledByUserId": true,
         "searchedUpToAt": true,
-        "nextRunAt": true,
-        "lastRunAt": true,
-        "lastRunEventCount": true,
-        "lastRunError": true,
-        "lastFoundAt": true,
-        "lastFoundSinceAt": true,
-        "lastFoundEventCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -899,17 +846,6 @@ func (r *HuntResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1196,96 +1132,6 @@ func (r *HuntResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.SearchedUpToAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["nextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextRunAt = NewRFC3339Value(val)
-        } else {
-            data.NextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextRunAt"].(string); ok && val != "" {
-        data.NextRunAt = NewRFC3339Value(val)
-    } else {
-        data.NextRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    data.LastRunEventCount = NumberFromAPI(data.LastRunEventCount, dataMap["lastRunEventCount"])
-    if obj, ok := dataMap["lastRunError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunError"].(string); ok {
-        data.LastRunError = types.StringValue(val)
-    } else {
-        data.LastRunError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundAt"].(string); ok && val != "" {
-        data.LastFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFoundSinceAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundSinceAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundSinceAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundSinceAt"].(string); ok && val != "" {
-        data.LastFoundSinceAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundSinceAt = NewRFC3339Null()
-    }
-    data.LastFoundEventCount = NumberFromAPI(data.LastFoundEventCount, dataMap["lastFoundEventCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1376,7 +1222,6 @@ func (r *HuntResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "notifyTeams": true,
         "libraryHuntId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1385,13 +1230,6 @@ func (r *HuntResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "lastModifiedByUserId": true,
         "scheduledByUserId": true,
         "searchedUpToAt": true,
-        "nextRunAt": true,
-        "lastRunAt": true,
-        "lastRunEventCount": true,
-        "lastRunError": true,
-        "lastFoundAt": true,
-        "lastFoundSinceAt": true,
-        "lastFoundEventCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1824,17 +1662,6 @@ func (r *HuntResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2121,96 +1948,6 @@ func (r *HuntResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     } else {
         data.SearchedUpToAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["nextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextRunAt = NewRFC3339Value(val)
-        } else {
-            data.NextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextRunAt"].(string); ok && val != "" {
-        data.NextRunAt = NewRFC3339Value(val)
-    } else {
-        data.NextRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    data.LastRunEventCount = NumberFromAPI(data.LastRunEventCount, dataMap["lastRunEventCount"])
-    if obj, ok := dataMap["lastRunError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunError"].(string); ok {
-        data.LastRunError = types.StringValue(val)
-    } else {
-        data.LastRunError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundAt"].(string); ok && val != "" {
-        data.LastFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFoundSinceAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundSinceAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundSinceAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundSinceAt"].(string); ok && val != "" {
-        data.LastFoundSinceAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundSinceAt = NewRFC3339Null()
-    }
-    data.LastFoundEventCount = NumberFromAPI(data.LastFoundEventCount, dataMap["lastFoundEventCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2379,7 +2116,6 @@ func (r *HuntResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "notifyTeams": true,
         "libraryHuntId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2388,13 +2124,6 @@ func (r *HuntResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "lastModifiedByUserId": true,
         "scheduledByUserId": true,
         "searchedUpToAt": true,
-        "nextRunAt": true,
-        "lastRunAt": true,
-        "lastRunEventCount": true,
-        "lastRunError": true,
-        "lastFoundAt": true,
-        "lastFoundSinceAt": true,
-        "lastFoundEventCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2817,17 +2546,6 @@ func (r *HuntResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3114,96 +2832,6 @@ func (r *HuntResource) Update(ctx context.Context, req resource.UpdateRequest, r
     } else {
         data.SearchedUpToAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["nextRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextRunAt = NewRFC3339Value(val)
-        } else {
-            data.NextRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextRunAt"].(string); ok && val != "" {
-        data.NextRunAt = NewRFC3339Value(val)
-    } else {
-        data.NextRunAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastRunAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRunAt = NewRFC3339Value(val)
-        } else {
-            data.LastRunAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRunAt"].(string); ok && val != "" {
-        data.LastRunAt = NewRFC3339Value(val)
-    } else {
-        data.LastRunAt = NewRFC3339Null()
-    }
-    data.LastRunEventCount = NumberFromAPI(data.LastRunEventCount, dataMap["lastRunEventCount"])
-    if obj, ok := dataMap["lastRunError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastRunError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastRunError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastRunError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastRunError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastRunError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastRunError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastRunError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastRunError"].(string); ok {
-        data.LastRunError = types.StringValue(val)
-    } else {
-        data.LastRunError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFoundAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundAt"].(string); ok && val != "" {
-        data.LastFoundAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFoundSinceAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFoundSinceAt = NewRFC3339Value(val)
-        } else {
-            data.LastFoundSinceAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFoundSinceAt"].(string); ok && val != "" {
-        data.LastFoundSinceAt = NewRFC3339Value(val)
-    } else {
-        data.LastFoundSinceAt = NewRFC3339Null()
-    }
-    data.LastFoundEventCount = NumberFromAPI(data.LastFoundEventCount, dataMap["lastFoundEventCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

@@ -21,12 +21,12 @@ func init() {
         {Order: 261, New: NewScheduledMaintenanceStateTimelineResource},
         {Order: 281, New: NewTeamUserOwnerResource},
         {Order: 282, New: NewRunbookVariableResource},
-        {Order: 377, New: NewKubernetesClusterResource},
-        {Order: 383, New: NewNetworkDeviceUserOwnerResource},
-        {Order: 400, New: NewNetworkSiteLinkResource},
-        {Order: 435, New: NewVcenterTeamOwnerResource},
-        {Order: 506, New: NewVcenterTeamOwnerLegacyResource},
+        {Order: 379, New: NewKubernetesClusterResource},
+        {Order: 385, New: NewNetworkDeviceUserOwnerResource},
+        {Order: 402, New: NewNetworkSiteLinkResource},
+        {Order: 437, New: NewVcenterTeamOwnerResource},
+        {Order: 508, New: NewVcenterTeamOwnerLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 435, Name: "vcenter_team_owner", LegacyName: "v_center_team_owner", New: NewVcenterTeamOwnerResource, NewLegacy: NewVcenterTeamOwnerLegacyResource},
+        {Order: 437, Name: "vcenter_team_owner", LegacyName: "v_center_team_owner", New: NewVcenterTeamOwnerResource, NewLegacy: NewVcenterTeamOwnerLegacyResource},
     })
 }

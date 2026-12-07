@@ -57,7 +57,6 @@ type WorkflowResourceModel struct {
     WebhookSecretKey types.String `tfsdk:"webhook_secret_key"`
     IncomingEmailSecretKey types.String `tfsdk:"incoming_email_secret_key"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -73,9 +72,6 @@ type WorkflowResourceModel struct {
     RunAsGivenByApiKeyId types.String `tfsdk:"run_as_given_by_api_key_id"`
     RunAsGivenAt RFC3339Value `tfsdk:"run_as_given_at"`
     IsWebhookSigningSecretSet types.Bool `tfsdk:"is_webhook_signing_secret_set"`
-    LastWebhookRequestAt RFC3339Value `tfsdk:"last_webhook_request_at"`
-    LastWebhookError types.String `tfsdk:"last_webhook_error"`
-    LastWebhookErrorAt RFC3339Value `tfsdk:"last_webhook_error_at"`
 }
 
 func (r *WorkflowResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -210,11 +206,6 @@ func (r *WorkflowResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -288,20 +279,6 @@ func (r *WorkflowResource) schemaDefinition() schema.Schema {
             },
             "is_webhook_signing_secret_set": schema.BoolAttribute{
                 MarkdownDescription: "Whether a webhook signing secret is saved. A trigger that checks signatures refuses every request until it is. Set by the server from the signing secret itself.",
-                Computed: true,
-            },
-            "last_webhook_request_at": schema.StringAttribute{
-                MarkdownDescription: "When a request signed with the webhook signing secret last arrived. Empty until the sender's first one.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_webhook_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last request to a trigger that checks signatures was refused, if it was. Cleared by the next request that is accepted, and by saving a new signing secret.",
-                Computed: true,
-            },
-            "last_webhook_error_at": schema.StringAttribute{
-                MarkdownDescription: "When the last webhook error happened.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
         },
@@ -471,7 +448,6 @@ func (r *WorkflowResource) Create(ctx context.Context, req resource.CreateReques
         "webhookSecretKey": true,
         "incomingEmailSecretKey": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -487,9 +463,6 @@ func (r *WorkflowResource) Create(ctx context.Context, req resource.CreateReques
         "runAsGivenByApiKeyId": true,
         "runAsGivenAt": true,
         "isWebhookSigningSecretSet": true,
-        "lastWebhookRequestAt": true,
-        "lastWebhookError": true,
-        "lastWebhookErrorAt": true,
         "_id": true,
     }
 
@@ -889,17 +862,6 @@ func (r *WorkflowResource) Create(ctx context.Context, req resource.CreateReques
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1378,72 +1340,6 @@ func (r *WorkflowResource) Create(ctx context.Context, req resource.CreateReques
     if val, ok := dataMap["isWebhookSigningSecretSet"].(bool); ok {
         data.IsWebhookSigningSecretSet = types.BoolValue(val)
     }
-    if obj, ok := dataMap["lastWebhookRequestAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookRequestAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookRequestAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookRequestAt"].(string); ok && val != "" {
-        data.LastWebhookRequestAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookRequestAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWebhookError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastWebhookError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastWebhookError"].(string); ok {
-        data.LastWebhookError = types.StringValue(val)
-    } else {
-        data.LastWebhookError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastWebhookErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookErrorAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookErrorAt"].(string); ok && val != "" {
-        data.LastWebhookErrorAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookErrorAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -1495,7 +1391,6 @@ func (r *WorkflowResource) Read(ctx context.Context, req resource.ReadRequest, r
         "webhookSecretKey": true,
         "incomingEmailSecretKey": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1511,9 +1406,6 @@ func (r *WorkflowResource) Read(ctx context.Context, req resource.ReadRequest, r
         "runAsGivenByApiKeyId": true,
         "runAsGivenAt": true,
         "isWebhookSigningSecretSet": true,
-        "lastWebhookRequestAt": true,
-        "lastWebhookError": true,
-        "lastWebhookErrorAt": true,
         "_id": true,
     }
 
@@ -1915,17 +1807,6 @@ func (r *WorkflowResource) Read(ctx context.Context, req resource.ReadRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2403,72 +2284,6 @@ func (r *WorkflowResource) Read(ctx context.Context, req resource.ReadRequest, r
     if val, ok := dataMap["isWebhookSigningSecretSet"].(bool); ok {
         data.IsWebhookSigningSecretSet = types.BoolValue(val)
     }
-    if obj, ok := dataMap["lastWebhookRequestAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookRequestAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookRequestAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookRequestAt"].(string); ok && val != "" {
-        data.LastWebhookRequestAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookRequestAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWebhookError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastWebhookError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastWebhookError"].(string); ok {
-        data.LastWebhookError = types.StringValue(val)
-    } else {
-        data.LastWebhookError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastWebhookErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookErrorAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookErrorAt"].(string); ok && val != "" {
-        data.LastWebhookErrorAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookErrorAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2606,7 +2421,6 @@ func (r *WorkflowResource) Update(ctx context.Context, req resource.UpdateReques
         "webhookSecretKey": true,
         "incomingEmailSecretKey": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2622,9 +2436,6 @@ func (r *WorkflowResource) Update(ctx context.Context, req resource.UpdateReques
         "runAsGivenByApiKeyId": true,
         "runAsGivenAt": true,
         "isWebhookSigningSecretSet": true,
-        "lastWebhookRequestAt": true,
-        "lastWebhookError": true,
-        "lastWebhookErrorAt": true,
         "_id": true,
     }
 
@@ -3020,17 +2831,6 @@ func (r *WorkflowResource) Update(ctx context.Context, req resource.UpdateReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3507,72 +3307,6 @@ func (r *WorkflowResource) Update(ctx context.Context, req resource.UpdateReques
     }
     if val, ok := dataMap["isWebhookSigningSecretSet"].(bool); ok {
         data.IsWebhookSigningSecretSet = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["lastWebhookRequestAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookRequestAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookRequestAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookRequestAt"].(string); ok && val != "" {
-        data.LastWebhookRequestAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookRequestAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastWebhookError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastWebhookError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastWebhookError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastWebhookError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastWebhookError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastWebhookError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastWebhookError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastWebhookError"].(string); ok {
-        data.LastWebhookError = types.StringValue(val)
-    } else {
-        data.LastWebhookError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastWebhookErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastWebhookErrorAt = NewRFC3339Value(val)
-        } else {
-            data.LastWebhookErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastWebhookErrorAt"].(string); ok && val != "" {
-        data.LastWebhookErrorAt = NewRFC3339Value(val)
-    } else {
-        data.LastWebhookErrorAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

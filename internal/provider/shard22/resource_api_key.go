@@ -44,7 +44,6 @@ type ApiKeyResourceModel struct {
     ExpiresAt RFC3339Value `tfsdk:"expires_at"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -54,7 +53,6 @@ type ApiKeyResourceModel struct {
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ApiKeyHint types.String `tfsdk:"api_key_hint"`
-    LastUsedAt RFC3339Value `tfsdk:"last_used_at"`
     ApiKey types.String `tfsdk:"api_key"`
 }
 
@@ -122,11 +120,6 @@ func (r *ApiKeyResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -174,11 +167,6 @@ func (r *ApiKeyResource) schemaDefinition() schema.Schema {
             },
             "api_key_hint": schema.StringAttribute{
                 MarkdownDescription: "The key's last four characters, to tell it from the project's other keys. Never enough to use the key.",
-                Computed: true,
-            },
-            "last_used_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an API request authenticated with this key. Empty means it has never been used since this was recorded.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "api_key": schema.StringAttribute{
@@ -380,7 +368,6 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         "expiresAt": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -390,7 +377,6 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
-        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -546,17 +532,6 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -921,17 +896,6 @@ func (r *ApiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
     } else {
         data.ApiKeyHint = types.StringNull()
     }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -969,7 +933,6 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
         "expiresAt": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -979,7 +942,6 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
-        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -1137,17 +1099,6 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1511,17 +1462,6 @@ func (r *ApiKeyResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.ApiKeyHint = types.StringNull()
     }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -1614,7 +1554,6 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
         "expiresAt": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1624,7 +1563,6 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
         "slug": true,
         "createdByUserId": true,
         "apiKeyHint": true,
-        "lastUsedAt": true,
         "_id": true,
     }
 
@@ -1776,17 +1714,6 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2149,17 +2076,6 @@ func (r *ApiKeyResource) Update(ctx context.Context, req resource.UpdateRequest,
         data.ApiKeyHint = types.StringValue(val)
     } else {
         data.ApiKeyHint = types.StringNull()
-    }
-    if obj, ok := dataMap["lastUsedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastUsedAt = NewRFC3339Value(val)
-        } else {
-            data.LastUsedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastUsedAt"].(string); ok && val != "" {
-        data.LastUsedAt = NewRFC3339Value(val)
-    } else {
-        data.LastUsedAt = NewRFC3339Null()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

@@ -51,6 +51,7 @@ type AiAgentTaskPullRequestDataSourceModel struct {
     PullRequestState types.String `tfsdk:"pull_request_state"`
     CiStatus types.String `tfsdk:"ci_status"`
     CiStatusAt types.String `tfsdk:"ci_status_at"`
+    NextSyncAt types.String `tfsdk:"next_sync_at"`
     RunnerVerificationStatus types.String `tfsdk:"runner_verification_status"`
     RunnerVerificationSummary types.String `tfsdk:"runner_verification_summary"`
     MergeCommitSha types.String `tfsdk:"merge_commit_sha"`
@@ -192,6 +193,10 @@ func (d *AiAgentTaskPullRequestDataSource) Schema(ctx context.Context, req datas
             },
             "ci_status_at": schema.StringAttribute{
                 MarkdownDescription: "When the CI status last changed.",
+                Computed: true,
+            },
+            "next_sync_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime next reads this open pull request's state and CI from its host. Empty: on the next sync. Written by OneUptime, never by users.",
                 Computed: true,
             },
             "runner_verification_status": schema.StringAttribute{
@@ -466,6 +471,7 @@ func (d *AiAgentTaskPullRequestDataSource) Read(ctx context.Context, req datasou
         "pullRequestState": true,
         "ciStatus": true,
         "ciStatusAt": true,
+        "nextSyncAt": true,
         "runnerVerificationStatus": true,
         "runnerVerificationSummary": true,
         "mergeCommitSha": true,
@@ -1072,6 +1078,30 @@ func (d *AiAgentTaskPullRequestDataSource) Read(ctx context.Context, req datasou
         data.CiStatusAt = types.StringValue(val)
     } else {
         data.CiStatusAt = types.StringNull()
+    }
+    if obj, ok := item["nextSyncAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.NextSyncAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.NextSyncAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.NextSyncAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.NextSyncAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextSyncAt = types.StringNull()
+        }
+    } else if arr, ok := item["nextSyncAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.NextSyncAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextSyncAt = types.StringNull()
+        }
+    } else if val, ok := item["nextSyncAt"].(string); ok {
+        data.NextSyncAt = types.StringValue(val)
+    } else {
+        data.NextSyncAt = types.StringNull()
     }
     if obj, ok := item["runnerVerificationStatus"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

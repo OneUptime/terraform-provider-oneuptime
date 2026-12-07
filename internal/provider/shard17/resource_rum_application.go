@@ -81,7 +81,6 @@ type RumApplicationResourceModel struct {
     ProductAnalyticsRetentionInMonths types.Number `tfsdk:"product_analytics_retention_in_months"`
     IsArchived types.Bool `tfsdk:"is_archived"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -91,14 +90,8 @@ type RumApplicationResourceModel struct {
     Slug types.String `tfsdk:"slug"`
     ClientType types.String `tfsdk:"client_type"`
     SdkLanguage types.String `tfsdk:"sdk_language"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    TracesLastReceivedAt RFC3339Value `tfsdk:"traces_last_received_at"`
-    LogsLastReceivedAt RFC3339Value `tfsdk:"logs_last_received_at"`
-    MetricsLastReceivedAt RFC3339Value `tfsdk:"metrics_last_received_at"`
     SignalArrivalsTrackedSince RFC3339Value `tfsdk:"signal_arrivals_tracked_since"`
-    SessionReplayLastChunkReceivedAt RFC3339Value `tfsdk:"session_replay_last_chunk_received_at"`
     SessionReplayBudgetExceededAt RFC3339Value `tfsdk:"session_replay_budget_exceeded_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
@@ -489,11 +482,6 @@ func (r *RumApplicationResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -540,41 +528,12 @@ func (r *RumApplicationResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Last-seen telemetry.sdk.language resource attribute (e.g. webjs, swift, android). Used to scope this application's client telemetry apart from a same-named backend service.",
                 Computed: true,
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "connected while data has arrived in the last 15 minutes, disconnected once nothing has for 15 minutes (normal while nobody uses the app), and empty until the first data arrives. The Dashboard shows these as Receiving data, No recent traffic and Waiting for data.",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OpenTelemetry SDK reporting this application.",
                 Computed: true,
             },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When telemetry was last received for this application.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "traces_last_received_at": schema.StringAttribute{
-                MarkdownDescription: "When page loads, requests or other spans last arrived from this application.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "logs_last_received_at": schema.StringAttribute{
-                MarkdownDescription: "When log records last arrived from this application.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "metrics_last_received_at": schema.StringAttribute{
-                MarkdownDescription: "When metrics, such as Core Web Vitals, last arrived from this application.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "signal_arrivals_tracked_since": schema.StringAttribute{
                 MarkdownDescription: "Since when OneUptime has recorded when traces, logs and metrics last arrived from this application.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "session_replay_last_chunk_received_at": schema.StringAttribute{
-                MarkdownDescription: "When a session replay chunk was last accepted for this application.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -861,7 +820,6 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
         "productAnalyticsRetentionInMonths": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -871,14 +829,8 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
         "slug": true,
         "clientType": true,
         "sdkLanguage": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "tracesLastReceivedAt": true,
-        "logsLastReceivedAt": true,
-        "metricsLastReceivedAt": true,
         "signalArrivalsTrackedSince": true,
-        "sessionReplayLastChunkReceivedAt": true,
         "sessionReplayBudgetExceededAt": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -1746,17 +1698,6 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2120,50 +2061,6 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
     } else {
         data.SdkLanguage = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2208,50 +2105,6 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tracesLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TracesLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.TracesLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["tracesLastReceivedAt"].(string); ok && val != "" {
-        data.TracesLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.TracesLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["logsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LogsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LogsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["logsLastReceivedAt"].(string); ok && val != "" {
-        data.LogsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LogsLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["metricsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.MetricsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.MetricsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["metricsLastReceivedAt"].(string); ok && val != "" {
-        data.MetricsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.MetricsLastReceivedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["signalArrivalsTrackedSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
@@ -2262,17 +2115,6 @@ func (r *RumApplicationResource) Create(ctx context.Context, req resource.Create
         data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
     } else {
         data.SignalArrivalsTrackedSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["sessionReplayLastChunkReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sessionReplayLastChunkReceivedAt"].(string); ok && val != "" {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["sessionReplayBudgetExceededAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2458,7 +2300,6 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
         "productAnalyticsRetentionInMonths": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2468,14 +2309,8 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
         "slug": true,
         "clientType": true,
         "sdkLanguage": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "tracesLastReceivedAt": true,
-        "logsLastReceivedAt": true,
-        "metricsLastReceivedAt": true,
         "signalArrivalsTrackedSince": true,
-        "sessionReplayLastChunkReceivedAt": true,
         "sessionReplayBudgetExceededAt": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -3344,17 +3179,6 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3718,50 +3542,6 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.SdkLanguage = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3806,50 +3586,6 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tracesLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TracesLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.TracesLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["tracesLastReceivedAt"].(string); ok && val != "" {
-        data.TracesLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.TracesLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["logsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LogsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LogsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["logsLastReceivedAt"].(string); ok && val != "" {
-        data.LogsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LogsLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["metricsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.MetricsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.MetricsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["metricsLastReceivedAt"].(string); ok && val != "" {
-        data.MetricsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.MetricsLastReceivedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["signalArrivalsTrackedSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
@@ -3860,17 +3596,6 @@ func (r *RumApplicationResource) Read(ctx context.Context, req resource.ReadRequ
         data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
     } else {
         data.SignalArrivalsTrackedSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["sessionReplayLastChunkReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sessionReplayLastChunkReceivedAt"].(string); ok && val != "" {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["sessionReplayBudgetExceededAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -4265,7 +3990,6 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
         "productAnalyticsRetentionInMonths": true,
         "isArchived": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -4275,14 +3999,8 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
         "slug": true,
         "clientType": true,
         "sdkLanguage": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "tracesLastReceivedAt": true,
-        "logsLastReceivedAt": true,
-        "metricsLastReceivedAt": true,
         "signalArrivalsTrackedSince": true,
-        "sessionReplayLastChunkReceivedAt": true,
         "sessionReplayBudgetExceededAt": true,
         "createdByUserId": true,
         "archivedAt": true,
@@ -5145,17 +4863,6 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5519,50 +5226,6 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
     } else {
         data.SdkLanguage = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5607,50 +5270,6 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["tracesLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TracesLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.TracesLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["tracesLastReceivedAt"].(string); ok && val != "" {
-        data.TracesLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.TracesLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["logsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LogsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.LogsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["logsLastReceivedAt"].(string); ok && val != "" {
-        data.LogsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.LogsLastReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["metricsLastReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.MetricsLastReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.MetricsLastReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["metricsLastReceivedAt"].(string); ok && val != "" {
-        data.MetricsLastReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.MetricsLastReceivedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["signalArrivalsTrackedSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
@@ -5661,17 +5280,6 @@ func (r *RumApplicationResource) Update(ctx context.Context, req resource.Update
         data.SignalArrivalsTrackedSince = NewRFC3339Value(val)
     } else {
         data.SignalArrivalsTrackedSince = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["sessionReplayLastChunkReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["sessionReplayLastChunkReceivedAt"].(string); ok && val != "" {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.SessionReplayLastChunkReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["sessionReplayBudgetExceededAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

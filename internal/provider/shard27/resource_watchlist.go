@@ -48,20 +48,12 @@ type WatchlistResourceModel struct {
     ImportUrl types.String `tfsdk:"import_url"`
     ImportSchedule types.String `tfsdk:"import_schedule"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    NextImportAt RFC3339Value `tfsdk:"next_import_at"`
-    LastImportAt RFC3339Value `tfsdk:"last_import_at"`
-    LastImportSucceededAt RFC3339Value `tfsdk:"last_import_succeeded_at"`
-    LastImportError types.String `tfsdk:"last_import_error"`
-    LastImportErrorDetail types.String `tfsdk:"last_import_error_detail"`
-    LastImportLinesLeftOut types.Number `tfsdk:"last_import_lines_left_out"`
-    ValueCount types.Number `tfsdk:"value_count"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -163,11 +155,6 @@ func (r *WatchlistResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -197,37 +184,6 @@ func (r *WatchlistResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "next_import_at": schema.StringAttribute{
-                MarkdownDescription: "For a list read from an address: when it is next read. Empty for any other list.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_import_at": schema.StringAttribute{
-                MarkdownDescription: "For a list read from an address: when OneUptime last read it, or tried to.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_import_succeeded_at": schema.StringAttribute{
-                MarkdownDescription: "For a list read from an address: when it was last read without an error. The list holds what the file held then.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_import_error": schema.StringAttribute{
-                MarkdownDescription: "For a list read from an address: why its last read failed. The list keeps the values of the read before. Empty when it worked.",
-                Computed: true,
-            },
-            "last_import_error_detail": schema.StringAttribute{
-                MarkdownDescription: "For a list read from an address: what the address or the network said when its last read failed, as it said it.",
-                Computed: true,
-            },
-            "last_import_lines_left_out": schema.NumberAttribute{
-                MarkdownDescription: "For a list read from an address: how many lines of the file its last read left out - lines that are not values of the list's kind, or whose date to leave the list had passed.",
-                Computed: true,
-            },
-            "value_count": schema.NumberAttribute{
-                MarkdownDescription: "How many values the list holds, counted by OneUptime as values are added and removed. 0 for a list that follows a threat intel feed.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -389,20 +345,12 @@ func (r *WatchlistResource) Create(ctx context.Context, req resource.CreateReque
         "importUrl": true,
         "importSchedule": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "nextImportAt": true,
-        "lastImportAt": true,
-        "lastImportSucceededAt": true,
-        "lastImportError": true,
-        "lastImportErrorDetail": true,
-        "lastImportLinesLeftOut": true,
-        "valueCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -766,17 +714,6 @@ func (r *WatchlistResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1008,129 +945,6 @@ func (r *WatchlistResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["nextImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextImportAt = NewRFC3339Value(val)
-        } else {
-            data.NextImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextImportAt"].(string); ok && val != "" {
-        data.NextImportAt = NewRFC3339Value(val)
-    } else {
-        data.NextImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportAt"].(string); ok && val != "" {
-        data.LastImportAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportSucceededAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportSucceededAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportSucceededAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportSucceededAt"].(string); ok && val != "" {
-        data.LastImportSucceededAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportSucceededAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportError"].(string); ok {
-        data.LastImportError = types.StringValue(val)
-    } else {
-        data.LastImportError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastImportErrorDetail"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportErrorDetail"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportErrorDetail"].(string); ok {
-        data.LastImportErrorDetail = types.StringValue(val)
-    } else {
-        data.LastImportErrorDetail = types.StringNull()
-    }
-    data.LastImportLinesLeftOut = NumberFromAPI(data.LastImportLinesLeftOut, dataMap["lastImportLinesLeftOut"])
-    data.ValueCount = NumberFromAPI(data.ValueCount, dataMap["valueCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1215,20 +1029,12 @@ func (r *WatchlistResource) Read(ctx context.Context, req resource.ReadRequest, 
         "importUrl": true,
         "importSchedule": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "nextImportAt": true,
-        "lastImportAt": true,
-        "lastImportSucceededAt": true,
-        "lastImportError": true,
-        "lastImportErrorDetail": true,
-        "lastImportLinesLeftOut": true,
-        "valueCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1593,17 +1399,6 @@ func (r *WatchlistResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1835,129 +1630,6 @@ func (r *WatchlistResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["nextImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextImportAt = NewRFC3339Value(val)
-        } else {
-            data.NextImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextImportAt"].(string); ok && val != "" {
-        data.NextImportAt = NewRFC3339Value(val)
-    } else {
-        data.NextImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportAt"].(string); ok && val != "" {
-        data.LastImportAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportSucceededAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportSucceededAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportSucceededAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportSucceededAt"].(string); ok && val != "" {
-        data.LastImportSucceededAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportSucceededAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportError"].(string); ok {
-        data.LastImportError = types.StringValue(val)
-    } else {
-        data.LastImportError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastImportErrorDetail"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportErrorDetail"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportErrorDetail"].(string); ok {
-        data.LastImportErrorDetail = types.StringValue(val)
-    } else {
-        data.LastImportErrorDetail = types.StringNull()
-    }
-    data.LastImportLinesLeftOut = NumberFromAPI(data.LastImportLinesLeftOut, dataMap["lastImportLinesLeftOut"])
-    data.ValueCount = NumberFromAPI(data.ValueCount, dataMap["valueCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2098,20 +1770,12 @@ func (r *WatchlistResource) Update(ctx context.Context, req resource.UpdateReque
         "importUrl": true,
         "importSchedule": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "nextImportAt": true,
-        "lastImportAt": true,
-        "lastImportSucceededAt": true,
-        "lastImportError": true,
-        "lastImportErrorDetail": true,
-        "lastImportLinesLeftOut": true,
-        "valueCount": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2470,17 +2134,6 @@ func (r *WatchlistResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2712,129 +2365,6 @@ func (r *WatchlistResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["nextImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextImportAt = NewRFC3339Value(val)
-        } else {
-            data.NextImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextImportAt"].(string); ok && val != "" {
-        data.NextImportAt = NewRFC3339Value(val)
-    } else {
-        data.NextImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportAt"].(string); ok && val != "" {
-        data.LastImportAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportSucceededAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastImportSucceededAt = NewRFC3339Value(val)
-        } else {
-            data.LastImportSucceededAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastImportSucceededAt"].(string); ok && val != "" {
-        data.LastImportSucceededAt = NewRFC3339Value(val)
-    } else {
-        data.LastImportSucceededAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastImportError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportError"].(string); ok {
-        data.LastImportError = types.StringValue(val)
-    } else {
-        data.LastImportError = types.StringNull()
-    }
-    if obj, ok := dataMap["lastImportErrorDetail"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastImportErrorDetail = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastImportErrorDetail = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastImportErrorDetail"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastImportErrorDetail = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastImportErrorDetail = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastImportErrorDetail"].(string); ok {
-        data.LastImportErrorDetail = types.StringValue(val)
-    } else {
-        data.LastImportErrorDetail = types.StringNull()
-    }
-    data.LastImportLinesLeftOut = NumberFromAPI(data.LastImportLinesLeftOut, dataMap["lastImportLinesLeftOut"])
-    data.ValueCount = NumberFromAPI(data.ValueCount, dataMap["valueCount"])
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

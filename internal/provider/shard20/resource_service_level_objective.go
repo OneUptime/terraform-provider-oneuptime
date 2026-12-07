@@ -67,7 +67,6 @@ type ServiceLevelObjectiveResourceModel struct {
     Timezone types.String `tfsdk:"timezone"`
     AtRiskThresholdPercentage types.Number `tfsdk:"at_risk_threshold_percentage"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -78,25 +77,17 @@ type ServiceLevelObjectiveResourceModel struct {
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
     AutoAddedMonitors types.Set `tfsdk:"auto_added_monitors"`
-    CurrentSliPercentage types.Number `tfsdk:"current_sli_percentage"`
-    ErrorBudgetRemainingPercentage types.Number `tfsdk:"error_budget_remaining_percentage"`
     ErrorBudgetRemainingSeconds types.Number `tfsdk:"error_budget_remaining_seconds"`
     ErrorBudgetTotalSeconds types.Number `tfsdk:"error_budget_total_seconds"`
-    GoodEventCount types.Number `tfsdk:"good_event_count"`
-    TotalEventCount types.Number `tfsdk:"total_event_count"`
     ErrorBudgetTotalEvents types.Number `tfsdk:"error_budget_total_events"`
     ErrorBudgetRemainingEvents types.Number `tfsdk:"error_budget_remaining_events"`
     CurrentBurnRate types.Number `tfsdk:"current_burn_rate"`
-    SloStatus types.String `tfsdk:"slo_status"`
     StatusChangeNotificationSentAt RFC3339Value `tfsdk:"status_change_notification_sent_at"`
     CurrentErrorBudgetPolicyTierId types.String `tfsdk:"current_error_budget_policy_tier_id"`
     CurrentErrorBudgetPolicyTierName types.String `tfsdk:"current_error_budget_policy_tier_name"`
     CurrentErrorBudgetPolicyTierEnteredAt RFC3339Value `tfsdk:"current_error_budget_policy_tier_entered_at"`
     DeploymentsAllowed types.Bool `tfsdk:"deployments_allowed"`
     DeploymentsFrozenAt RFC3339Value `tfsdk:"deployments_frozen_at"`
-    LastEvaluatedAt RFC3339Value `tfsdk:"last_evaluated_at"`
-    NextEvaluationAt RFC3339Value `tfsdk:"next_evaluation_at"`
-    LastAccumulatedBucketEndAt RFC3339Value `tfsdk:"last_accumulated_bucket_end_at"`
     FirstAccumulatedBucketStartAt RFC3339Value `tfsdk:"first_accumulated_bucket_start_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -317,11 +308,6 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -374,28 +360,12 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 ElementType: types.StringType,
             },
-            "current_sli_percentage": schema.NumberAttribute{
-                MarkdownDescription: "Current Service Level Indicator over the compliance window, as a percentage. Computed by the worker.",
-                Computed: true,
-            },
-            "error_budget_remaining_percentage": schema.NumberAttribute{
-                MarkdownDescription: "Percentage of the error budget that remains. Can be negative when the budget is exhausted. Computed by the worker.",
-                Computed: true,
-            },
             "error_budget_remaining_seconds": schema.NumberAttribute{
                 MarkdownDescription: "Seconds of error budget that remain. Can be negative when the budget is exhausted. Computed by the worker.",
                 Computed: true,
             },
             "error_budget_total_seconds": schema.NumberAttribute{
                 MarkdownDescription: "Total seconds of error budget for the compliance window. Computed by the worker.",
-                Computed: true,
-            },
-            "good_event_count": schema.NumberAttribute{
-                MarkdownDescription: "For request SLIs: the requests in the compliance window that counted as good (did not fail, or were fast enough). Computed by the worker.",
-                Computed: true,
-            },
-            "total_event_count": schema.NumberAttribute{
-                MarkdownDescription: "For request SLIs: every request in the compliance window that this Service Level Objective measures. Computed by the worker.",
                 Computed: true,
             },
             "error_budget_total_events": schema.NumberAttribute{
@@ -408,10 +378,6 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
             },
             "current_burn_rate": schema.NumberAttribute{
                 MarkdownDescription: "Rate at which the error budget is currently being consumed. A burn rate of 1 exhausts the budget exactly at the end of the window. Computed by the worker.",
-                Computed: true,
-            },
-            "slo_status": schema.StringAttribute{
-                MarkdownDescription: "Current status of this Service Level Objective (Healthy, At Risk, Budget Exhausted, Misconfigured, Paused). Computed by the worker.",
                 Computed: true,
             },
             "status_change_notification_sent_at": schema.StringAttribute{
@@ -438,21 +404,6 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
             },
             "deployments_frozen_at": schema.StringAttribute{
                 MarkdownDescription: "When deployments of this Service Level Objective were frozen: when it entered a tier of its error budget policy that freezes deployments, or the tier it is in started freezing them. Empty while deployments are allowed. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_evaluated_at": schema.StringAttribute{
-                MarkdownDescription: "The last time this Service Level Objective was evaluated. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_evaluation_at": schema.StringAttribute{
-                MarkdownDescription: "When this Service Level Objective is next due for evaluation. Computed by the worker.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_accumulated_bucket_end_at": schema.StringAttribute{
-                MarkdownDescription: "For request SLIs: the end of the newest 5-minute step whose good and total requests were counted. Computed by the worker.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -675,7 +626,6 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         "timezone": true,
         "atRiskThresholdPercentage": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -686,25 +636,17 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "currentSliPercentage": true,
-        "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
         "errorBudgetTotalSeconds": true,
-        "goodEventCount": true,
-        "totalEventCount": true,
         "errorBudgetTotalEvents": true,
         "errorBudgetRemainingEvents": true,
         "currentBurnRate": true,
-        "sloStatus": true,
         "statusChangeNotificationSentAt": true,
         "currentErrorBudgetPolicyTierId": true,
         "currentErrorBudgetPolicyTierName": true,
         "currentErrorBudgetPolicyTierEnteredAt": true,
         "deploymentsAllowed": true,
         "deploymentsFrozenAt": true,
-        "lastEvaluatedAt": true,
-        "nextEvaluationAt": true,
-        "lastAccumulatedBucketEndAt": true,
         "firstAccumulatedBucketStartAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1283,17 +1225,6 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1656,59 +1587,11 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
-    data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
     data.ErrorBudgetTotalSeconds = NumberFromAPI(data.ErrorBudgetTotalSeconds, dataMap["errorBudgetTotalSeconds"])
-    data.GoodEventCount = NumberFromAPI(data.GoodEventCount, dataMap["goodEventCount"])
-    data.TotalEventCount = NumberFromAPI(data.TotalEventCount, dataMap["totalEventCount"])
     data.ErrorBudgetTotalEvents = NumberFromAPI(data.ErrorBudgetTotalEvents, dataMap["errorBudgetTotalEvents"])
     data.ErrorBudgetRemainingEvents = NumberFromAPI(data.ErrorBudgetRemainingEvents, dataMap["errorBudgetRemainingEvents"])
     data.CurrentBurnRate = NumberFromAPI(data.CurrentBurnRate, dataMap["currentBurnRate"])
-    if obj, ok := dataMap["sloStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SloStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["sloStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["sloStatus"].(string); ok {
-        data.SloStatus = types.StringValue(val)
-    } else {
-        data.SloStatus = types.StringNull()
-    }
     if obj, ok := dataMap["statusChangeNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StatusChangeNotificationSentAt = NewRFC3339Value(val)
@@ -1833,39 +1716,6 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
     } else {
         data.DeploymentsFrozenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextEvaluationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextEvaluationAt = NewRFC3339Value(val)
-        } else {
-            data.NextEvaluationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextEvaluationAt"].(string); ok && val != "" {
-        data.NextEvaluationAt = NewRFC3339Value(val)
-    } else {
-        data.NextEvaluationAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAccumulatedBucketEndAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-        } else {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAccumulatedBucketEndAt"].(string); ok && val != "" {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-    } else {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["firstAccumulatedBucketStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstAccumulatedBucketStartAt = NewRFC3339Value(val)
@@ -1981,7 +1831,6 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         "timezone": true,
         "atRiskThresholdPercentage": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1992,25 +1841,17 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "currentSliPercentage": true,
-        "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
         "errorBudgetTotalSeconds": true,
-        "goodEventCount": true,
-        "totalEventCount": true,
         "errorBudgetTotalEvents": true,
         "errorBudgetRemainingEvents": true,
         "currentBurnRate": true,
-        "sloStatus": true,
         "statusChangeNotificationSentAt": true,
         "currentErrorBudgetPolicyTierId": true,
         "currentErrorBudgetPolicyTierName": true,
         "currentErrorBudgetPolicyTierEnteredAt": true,
         "deploymentsAllowed": true,
         "deploymentsFrozenAt": true,
-        "lastEvaluatedAt": true,
-        "nextEvaluationAt": true,
-        "lastAccumulatedBucketEndAt": true,
         "firstAccumulatedBucketStartAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -2590,17 +2431,6 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2963,59 +2793,11 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
-    data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
     data.ErrorBudgetTotalSeconds = NumberFromAPI(data.ErrorBudgetTotalSeconds, dataMap["errorBudgetTotalSeconds"])
-    data.GoodEventCount = NumberFromAPI(data.GoodEventCount, dataMap["goodEventCount"])
-    data.TotalEventCount = NumberFromAPI(data.TotalEventCount, dataMap["totalEventCount"])
     data.ErrorBudgetTotalEvents = NumberFromAPI(data.ErrorBudgetTotalEvents, dataMap["errorBudgetTotalEvents"])
     data.ErrorBudgetRemainingEvents = NumberFromAPI(data.ErrorBudgetRemainingEvents, dataMap["errorBudgetRemainingEvents"])
     data.CurrentBurnRate = NumberFromAPI(data.CurrentBurnRate, dataMap["currentBurnRate"])
-    if obj, ok := dataMap["sloStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SloStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["sloStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["sloStatus"].(string); ok {
-        data.SloStatus = types.StringValue(val)
-    } else {
-        data.SloStatus = types.StringNull()
-    }
     if obj, ok := dataMap["statusChangeNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StatusChangeNotificationSentAt = NewRFC3339Value(val)
@@ -3139,39 +2921,6 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         data.DeploymentsFrozenAt = NewRFC3339Value(val)
     } else {
         data.DeploymentsFrozenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextEvaluationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextEvaluationAt = NewRFC3339Value(val)
-        } else {
-            data.NextEvaluationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextEvaluationAt"].(string); ok && val != "" {
-        data.NextEvaluationAt = NewRFC3339Value(val)
-    } else {
-        data.NextEvaluationAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAccumulatedBucketEndAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-        } else {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAccumulatedBucketEndAt"].(string); ok && val != "" {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-    } else {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["firstAccumulatedBucketStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3402,7 +3151,6 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         "timezone": true,
         "atRiskThresholdPercentage": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3413,25 +3161,17 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         "archivedAt": true,
         "archivedByUserId": true,
         "autoAddedMonitors": true,
-        "currentSliPercentage": true,
-        "errorBudgetRemainingPercentage": true,
         "errorBudgetRemainingSeconds": true,
         "errorBudgetTotalSeconds": true,
-        "goodEventCount": true,
-        "totalEventCount": true,
         "errorBudgetTotalEvents": true,
         "errorBudgetRemainingEvents": true,
         "currentBurnRate": true,
-        "sloStatus": true,
         "statusChangeNotificationSentAt": true,
         "currentErrorBudgetPolicyTierId": true,
         "currentErrorBudgetPolicyTierName": true,
         "currentErrorBudgetPolicyTierEnteredAt": true,
         "deploymentsAllowed": true,
         "deploymentsFrozenAt": true,
-        "lastEvaluatedAt": true,
-        "nextEvaluationAt": true,
-        "lastAccumulatedBucketEndAt": true,
         "firstAccumulatedBucketStartAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -4005,17 +3745,6 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4378,59 +4107,11 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         // For sets, always use empty set instead of null to match default values
         data.AutoAddedMonitors = types.SetValueMust(types.StringType, []attr.Value{})
     }
-    data.CurrentSliPercentage = NumberFromAPI(data.CurrentSliPercentage, dataMap["currentSliPercentage"])
-    data.ErrorBudgetRemainingPercentage = NumberFromAPI(data.ErrorBudgetRemainingPercentage, dataMap["errorBudgetRemainingPercentage"])
     data.ErrorBudgetRemainingSeconds = NumberFromAPI(data.ErrorBudgetRemainingSeconds, dataMap["errorBudgetRemainingSeconds"])
     data.ErrorBudgetTotalSeconds = NumberFromAPI(data.ErrorBudgetTotalSeconds, dataMap["errorBudgetTotalSeconds"])
-    data.GoodEventCount = NumberFromAPI(data.GoodEventCount, dataMap["goodEventCount"])
-    data.TotalEventCount = NumberFromAPI(data.TotalEventCount, dataMap["totalEventCount"])
     data.ErrorBudgetTotalEvents = NumberFromAPI(data.ErrorBudgetTotalEvents, dataMap["errorBudgetTotalEvents"])
     data.ErrorBudgetRemainingEvents = NumberFromAPI(data.ErrorBudgetRemainingEvents, dataMap["errorBudgetRemainingEvents"])
     data.CurrentBurnRate = NumberFromAPI(data.CurrentBurnRate, dataMap["currentBurnRate"])
-    if obj, ok := dataMap["sloStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.SloStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.SloStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.SloStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.SloStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["sloStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.SloStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.SloStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["sloStatus"].(string); ok {
-        data.SloStatus = types.StringValue(val)
-    } else {
-        data.SloStatus = types.StringNull()
-    }
     if obj, ok := dataMap["statusChangeNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StatusChangeNotificationSentAt = NewRFC3339Value(val)
@@ -4554,39 +4235,6 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         data.DeploymentsFrozenAt = NewRFC3339Value(val)
     } else {
         data.DeploymentsFrozenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastEvaluatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastEvaluatedAt = NewRFC3339Value(val)
-        } else {
-            data.LastEvaluatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastEvaluatedAt"].(string); ok && val != "" {
-        data.LastEvaluatedAt = NewRFC3339Value(val)
-    } else {
-        data.LastEvaluatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextEvaluationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextEvaluationAt = NewRFC3339Value(val)
-        } else {
-            data.NextEvaluationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextEvaluationAt"].(string); ok && val != "" {
-        data.NextEvaluationAt = NewRFC3339Value(val)
-    } else {
-        data.NextEvaluationAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAccumulatedBucketEndAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-        } else {
-            data.LastAccumulatedBucketEndAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAccumulatedBucketEndAt"].(string); ok && val != "" {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Value(val)
-    } else {
-        data.LastAccumulatedBucketEndAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["firstAccumulatedBucketStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

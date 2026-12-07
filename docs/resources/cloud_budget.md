@@ -60,7 +60,6 @@ resource "oneuptime_cloud_budget" "example" {
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) ID of the user who created this budget. The ID of a `oneuptime_user` (see the data source).
 - `id` (String) Unique identifier for the resource.
-- `last_checked_at` (String) When the budget was last compared with what the accounts cost.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
@@ -70,7 +69,6 @@ resource "oneuptime_cloud_budget" "example" {
 - `projected_this_period` (Number) What the budget's scope is on course to cost by the end of its period, when last checked: the rest of this month at the pace of the last full week, and the period's later months as forecast.
 - `spent_this_month` (Number) What the accounts cost this month so far, when last checked.
 - `spent_this_period` (Number) What the budget's scope cost in its current period so far (its month, quarter or year), when last checked.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

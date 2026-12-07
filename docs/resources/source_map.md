@@ -16,7 +16,6 @@ resource "oneuptime_source_map" "example" {
   service_id      = oneuptime_service.example.id
   service_version = "1.4.2"
   bundle_path     = "main.a8f1b2.js"
-  content         = "This is an example of very long text content that might be stored in this field. It can contain a lot of information, such as detailed descriptions, comments, or any other lengthy text data that needs to be stored in the database."
 }
 ```
 
@@ -25,12 +24,16 @@ resource "oneuptime_source_map" "example" {
 ### Required
 
 - `bundle_path` (String) Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough.
-- `content` (String) The source map JSON (version 3) for this bundle.
 - `service_id` (String) ID of the telemetry service this source map belongs to. The ID of a `oneuptime_service`.
 - `service_version` (String) The release this source map belongs to. Must exactly match the service.version OpenTelemetry resource attribute sent with the telemetry.
 
+### Optional
+
+- `content` (String) The source map JSON (version 3) for this bundle. Required on create.
+
 ### Read-Only
 
+- `content_hash` (String) SHA-256 of the source map JSON, in hex. Maps with the same JSON share one stored copy of it.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
@@ -42,7 +45,6 @@ resource "oneuptime_source_map" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `size_in_bytes` (Number) Size of the source map JSON in bytes.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

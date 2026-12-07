@@ -51,7 +51,6 @@ type DataProductResourceModel struct {
     OwnerTeamId types.String `tfsdk:"owner_team_id"`
     OwnerUserId types.String `tfsdk:"owner_user_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -59,11 +58,9 @@ type DataProductResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Status types.String `tfsdk:"status"`
-    LateTableCount types.Number `tfsdk:"late_table_count"`
     LateDataAssetIds JSONSubsetValue `tfsdk:"late_data_asset_ids"`
     DataAsOf RFC3339Value `tfsdk:"data_as_of"`
     StatusChangedAt RFC3339Value `tfsdk:"status_changed_at"`
-    StatusCheckedAt RFC3339Value `tfsdk:"status_checked_at"`
     MonitorId types.String `tfsdk:"monitor_id"`
     ServiceLevelObjectiveId types.String `tfsdk:"service_level_objective_id"`
     BadgeToken types.String `tfsdk:"badge_token"`
@@ -177,11 +174,6 @@ func (r *DataProductResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -217,10 +209,6 @@ func (r *DataProductResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Whether the data is fresh by the SLA: On Time, Late, or Unknown while no table has been seen changing.",
                 Computed: true,
             },
-            "late_table_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the tables are late.",
-                Computed: true,
-            },
             "late_data_asset_ids": schema.StringAttribute{
                 MarkdownDescription: "The IDs of the tables that are late. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
@@ -233,11 +221,6 @@ func (r *DataProductResource) schemaDefinition() schema.Schema {
             },
             "status_changed_at": schema.StringAttribute{
                 MarkdownDescription: "When the status last changed.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "status_checked_at": schema.StringAttribute{
-                MarkdownDescription: "When the tables were last checked against the SLA.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -454,7 +437,6 @@ func (r *DataProductResource) Create(ctx context.Context, req resource.CreateReq
         "ownerTeamId": true,
         "ownerUserId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -462,11 +444,9 @@ func (r *DataProductResource) Create(ctx context.Context, req resource.CreateReq
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "status": true,
-        "lateTableCount": true,
         "lateDataAssetIds": true,
         "dataAsOf": true,
         "statusChangedAt": true,
-        "statusCheckedAt": true,
         "monitorId": true,
         "serviceLevelObjectiveId": true,
         "badgeToken": true,
@@ -823,17 +803,6 @@ func (r *DataProductResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1109,7 +1078,6 @@ func (r *DataProductResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.Status = types.StringNull()
     }
-    data.LateTableCount = NumberFromAPI(data.LateTableCount, dataMap["lateTableCount"])
     if obj, ok := dataMap["lateDataAssetIds"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1175,17 +1143,6 @@ func (r *DataProductResource) Create(ctx context.Context, req resource.CreateReq
         data.StatusChangedAt = NewRFC3339Value(val)
     } else {
         data.StatusChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["statusCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.StatusCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.StatusCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["statusCheckedAt"].(string); ok && val != "" {
-        data.StatusCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.StatusCheckedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["monitorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1407,7 +1364,6 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
         "ownerTeamId": true,
         "ownerUserId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1415,11 +1371,9 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "status": true,
-        "lateTableCount": true,
         "lateDataAssetIds": true,
         "dataAsOf": true,
         "statusChangedAt": true,
-        "statusCheckedAt": true,
         "monitorId": true,
         "serviceLevelObjectiveId": true,
         "badgeToken": true,
@@ -1781,17 +1735,6 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2067,7 +2010,6 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.Status = types.StringNull()
     }
-    data.LateTableCount = NumberFromAPI(data.LateTableCount, dataMap["lateTableCount"])
     if obj, ok := dataMap["lateDataAssetIds"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2133,17 +2075,6 @@ func (r *DataProductResource) Read(ctx context.Context, req resource.ReadRequest
         data.StatusChangedAt = NewRFC3339Value(val)
     } else {
         data.StatusChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["statusCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.StatusCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.StatusCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["statusCheckedAt"].(string); ok && val != "" {
-        data.StatusCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.StatusCheckedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["monitorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2438,7 +2369,6 @@ func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateReq
         "ownerTeamId": true,
         "ownerUserId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2446,11 +2376,9 @@ func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateReq
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "status": true,
-        "lateTableCount": true,
         "lateDataAssetIds": true,
         "dataAsOf": true,
         "statusChangedAt": true,
-        "statusCheckedAt": true,
         "monitorId": true,
         "serviceLevelObjectiveId": true,
         "badgeToken": true,
@@ -2802,17 +2730,6 @@ func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3088,7 +3005,6 @@ func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.Status = types.StringNull()
     }
-    data.LateTableCount = NumberFromAPI(data.LateTableCount, dataMap["lateTableCount"])
     if obj, ok := dataMap["lateDataAssetIds"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3154,17 +3070,6 @@ func (r *DataProductResource) Update(ctx context.Context, req resource.UpdateReq
         data.StatusChangedAt = NewRFC3339Value(val)
     } else {
         data.StatusChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["statusCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.StatusCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.StatusCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["statusCheckedAt"].(string); ok && val != "" {
-        data.StatusCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.StatusCheckedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["monitorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

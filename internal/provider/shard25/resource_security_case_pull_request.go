@@ -40,7 +40,6 @@ type SecurityCasePullRequestResourceModel struct {
     SecurityCaseId types.String `tfsdk:"security_case_id"`
     PullRequestUrl types.String `tfsdk:"pull_request_url"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -51,13 +50,11 @@ type SecurityCasePullRequestResourceModel struct {
     PullRequestNumber types.Number `tfsdk:"pull_request_number"`
     RepoOrganizationName types.String `tfsdk:"repo_organization_name"`
     RepoName types.String `tfsdk:"repo_name"`
-    PullRequestState types.String `tfsdk:"pull_request_state"`
     MergeCommitSha types.String `tfsdk:"merge_commit_sha"`
     MergedAt RFC3339Value `tfsdk:"merged_at"`
     DeployedAt RFC3339Value `tfsdk:"deployed_at"`
     DeployedVersion types.String `tfsdk:"deployed_version"`
     DeployedCommitSha types.String `tfsdk:"deployed_commit_sha"`
-    FollowedAt RFC3339Value `tfsdk:"followed_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -104,11 +101,6 @@ func (r *SecurityCasePullRequestResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -157,10 +149,6 @@ func (r *SecurityCasePullRequestResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Name of the repository. Written by OneUptime.",
                 Computed: true,
             },
-            "pull_request_state": schema.StringAttribute{
-                MarkdownDescription: "Whether the pull request is open, merged or closed, as OneUptime last read it from its host.",
-                Computed: true,
-            },
             "merge_commit_sha": schema.StringAttribute{
                 MarkdownDescription: "The commit the pull request merged as: what a deploy must contain to ship it. Written by OneUptime.",
                 Computed: true,
@@ -181,11 +169,6 @@ func (r *SecurityCasePullRequestResource) schemaDefinition() schema.Schema {
             },
             "deployed_commit_sha": schema.StringAttribute{
                 MarkdownDescription: "The commit that deploy ran: the merge commit or a later one. Written by OneUptime.",
-                Computed: true,
-            },
-            "followed_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last read the pull request's state or looked for its deploy.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -319,7 +302,6 @@ func (r *SecurityCasePullRequestResource) Create(ctx context.Context, req resour
         "securityCaseId": true,
         "pullRequestUrl": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -330,13 +312,11 @@ func (r *SecurityCasePullRequestResource) Create(ctx context.Context, req resour
         "pullRequestNumber": true,
         "repoOrganizationName": true,
         "repoName": true,
-        "pullRequestState": true,
         "mergeCommitSha": true,
         "mergedAt": true,
         "deployedAt": true,
         "deployedVersion": true,
         "deployedCommitSha": true,
-        "followedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -479,17 +459,6 @@ func (r *SecurityCasePullRequestResource) Create(ctx context.Context, req resour
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -855,50 +824,6 @@ func (r *SecurityCasePullRequestResource) Create(ctx context.Context, req resour
     } else {
         data.RepoName = types.StringNull()
     }
-    if obj, ok := dataMap["pullRequestState"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.PullRequestState = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.PullRequestState = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.PullRequestState = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.PullRequestState = types.StringValue(string(jsonBytes))
-            } else {
-                data.PullRequestState = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.PullRequestState = types.StringValue(string(jsonBytes))
-            } else {
-                data.PullRequestState = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.PullRequestState = types.StringValue(string(jsonBytes))
-        } else {
-            data.PullRequestState = types.StringNull()
-        }
-    } else if arr, ok := dataMap["pullRequestState"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.PullRequestState = types.StringValue(string(jsonBytes))
-        } else {
-            data.PullRequestState = types.StringNull()
-        }
-    } else if val, ok := dataMap["pullRequestState"].(string); ok {
-        data.PullRequestState = types.StringValue(val)
-    } else {
-        data.PullRequestState = types.StringNull()
-    }
     if obj, ok := dataMap["mergeCommitSha"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1053,17 +978,6 @@ func (r *SecurityCasePullRequestResource) Create(ctx context.Context, req resour
     } else {
         data.DeployedCommitSha = types.StringNull()
     }
-    if obj, ok := dataMap["followedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.FollowedAt = NewRFC3339Value(val)
-        } else {
-            data.FollowedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["followedAt"].(string); ok && val != "" {
-        data.FollowedAt = NewRFC3339Value(val)
-    } else {
-        data.FollowedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1140,7 +1054,6 @@ func (r *SecurityCasePullRequestResource) Read(ctx context.Context, req resource
         "securityCaseId": true,
         "pullRequestUrl": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1151,13 +1064,11 @@ func (r *SecurityCasePullRequestResource) Read(ctx context.Context, req resource
         "pullRequestNumber": true,
         "repoOrganizationName": true,
         "repoName": true,
-        "pullRequestState": true,
         "mergeCommitSha": true,
         "mergedAt": true,
         "deployedAt": true,
         "deployedVersion": true,
         "deployedCommitSha": true,
-        "followedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1302,17 +1213,6 @@ func (r *SecurityCasePullRequestResource) Read(ctx context.Context, req resource
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1677,50 +1577,6 @@ func (r *SecurityCasePullRequestResource) Read(ctx context.Context, req resource
     } else {
         data.RepoName = types.StringNull()
     }
-    if obj, ok := dataMap["pullRequestState"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.PullRequestState = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.PullRequestState = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.PullRequestState = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.PullRequestState = types.StringValue(string(jsonBytes))
-            } else {
-                data.PullRequestState = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.PullRequestState = types.StringValue(string(jsonBytes))
-            } else {
-                data.PullRequestState = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.PullRequestState = types.StringValue(string(jsonBytes))
-        } else {
-            data.PullRequestState = types.StringNull()
-        }
-    } else if arr, ok := dataMap["pullRequestState"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.PullRequestState = types.StringValue(string(jsonBytes))
-        } else {
-            data.PullRequestState = types.StringNull()
-        }
-    } else if val, ok := dataMap["pullRequestState"].(string); ok {
-        data.PullRequestState = types.StringValue(val)
-    } else {
-        data.PullRequestState = types.StringNull()
-    }
     if obj, ok := dataMap["mergeCommitSha"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1874,17 +1730,6 @@ func (r *SecurityCasePullRequestResource) Read(ctx context.Context, req resource
         data.DeployedCommitSha = types.StringValue(val)
     } else {
         data.DeployedCommitSha = types.StringNull()
-    }
-    if obj, ok := dataMap["followedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.FollowedAt = NewRFC3339Value(val)
-        } else {
-            data.FollowedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["followedAt"].(string); ok && val != "" {
-        data.FollowedAt = NewRFC3339Value(val)
-    } else {
-        data.FollowedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

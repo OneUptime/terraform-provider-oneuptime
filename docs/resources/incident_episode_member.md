@@ -45,7 +45,6 @@ resource "oneuptime_incident_episode_member" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `matched_rule_id` (String) ID of the grouping rule that matched this incident. The ID of a `oneuptime_incident_grouping_rule`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

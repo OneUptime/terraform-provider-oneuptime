@@ -179,6 +179,7 @@ To set the layers' order and who takes turns in each in one write, use [`oneupti
 ### Optional
 
 - `description` (String) Description for this layer. This is optional and can be left blank.
+- `holiday_calendar_id` (String) The ID of a holiday calendar whose holidays this layer is off on: on them nobody in the layer is on call, and the layers below it take over. The rotation goes on as it would have. Empty: the layer is on every day its restriction times say. The ID of a `oneuptime_holiday_calendar`.
 - `order` (Number) This layer's priority in its schedule: the lower the number, the higher the priority. Layers that share a number are ranked in the order of their IDs. Setting it places this layer and moves no other, so a configuration that numbers every layer of a schedule ends up exactly as written. Left out when you create a layer, it goes below the schedule's last layer. See [Order](#order).
 - `restriction_times` (String) Restrict this layer to these times. A JSON value: write it with `jsonencode()`. See [Rotation and restriction times](#rotation-and-restriction-times).
 - `rotation` (String) How often would you like to hand off the duty to the next user in this layer? A JSON value: write it with `jsonencode()`. See [Rotation and restriction times](#rotation-and-restriction-times).
@@ -195,7 +196,6 @@ To set the layers' order and who takes turns in each in one write, use [`oneupti
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -42,6 +42,7 @@ data "oneuptime_network_device_role" "by_id" {
 - `name` (String) Any friendly name of this object.
 - `order` (Number) Where this role appears in the role picker and the topology map legend, lowest number first. A new role is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them.
 - `slug` (String) Friendly globally unique name for your object.
+- `topology_icon` (String) The icon drawn inside the shape of this role's devices on the network topology map, such as kiosk or ups. Empty draws the shape alone.
 - `topology_shape` (String) The shape devices of this role are drawn with on the network topology map.
 
 ### Read-Only

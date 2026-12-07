@@ -68,6 +68,7 @@ data "oneuptime_ai_agent_task_pull_request" "by_id" {
 - `deployed_at` (String) When the first recorded deploy that contains the fix ran. Written by the server.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `merged_at` (String) When GitHub merged the pull request. Written by the server.
+- `next_sync_at` (String) When OneUptime next reads this open pull request's state and CI from its host. Empty: on the next sync. Written by OneUptime, never by users.
 - `production_status_at` (String) When the production status last changed. Written by the server.
 - `project_id` (String) ID of the project this pull request belongs to. The ID of a `oneuptime_project`.
 - `updated_at` (String) Date and Time when the object was updated.

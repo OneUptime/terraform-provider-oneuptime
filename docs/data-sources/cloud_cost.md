@@ -30,12 +30,15 @@ data "oneuptime_cloud_cost" "by_id" {
 
 - `account_id` (String) Account.
 - `amortized_cost` (Number) Amortized Cost.
+- `amortized_cost_in_usd` (Number) Amortized Cost in USD.
 - `cloud_account_id` (String) Cloud Account ID.
 - `cloud_connection_id` (String) Cloud Connection ID.
 - `cost` (Number) Cost.
+- `cost_in_usd` (Number) Cost in USD.
 - `currency` (String) Currency.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `net_cost` (Number) Net Cost.
+- `net_cost_in_usd` (Number) Net Cost in USD.
 - `provider_value` (String) Cloud Provider.
 - `region` (String) Region.
 - `resource_id` (String) Resource.

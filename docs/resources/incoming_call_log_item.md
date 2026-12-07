@@ -50,7 +50,6 @@ resource "oneuptime_incoming_call_log_item" "example" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `started_at` (String) When dial started.
 - `status` (String) Status of this dial attempt.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

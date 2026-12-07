@@ -32,6 +32,7 @@ data "oneuptime_on_call_schedule_layer" "by_id" {
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `description` (String) Description for this layer. This is optional and can be left blank.
+- `holiday_calendar_id` (String) The ID of a holiday calendar whose holidays this layer is off on: on them nobody in the layer is on call, and the layers below it take over. The rotation goes on as it would have. Empty: the layer is on every day its restriction times say. The ID of a `oneuptime_holiday_calendar`.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.

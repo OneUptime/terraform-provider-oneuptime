@@ -47,16 +47,12 @@ type NetworkAlertPolicyResourceModel struct {
     MonitorTemplateId types.String `tfsdk:"monitor_template_id"`
     Scope JSONSubsetValue `tfsdk:"scope"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastSyncAt RFC3339Value `tfsdk:"last_sync_at"`
-    LastSyncError types.String `tfsdk:"last_sync_error"`
-    CoveredDeviceCount types.Number `tfsdk:"covered_device_count"`
     TemplateSyncedAt RFC3339Value `tfsdk:"template_synced_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -136,11 +132,6 @@ func (r *NetworkAlertPolicyResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -170,19 +161,6 @@ func (r *NetworkAlertPolicyResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "last_sync_at": schema.StringAttribute{
-                MarkdownDescription: "When the engine last reconciled this policy's monitors against its matching devices. Managed by the engine.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_sync_error": schema.StringAttribute{
-                MarkdownDescription: "Why the engine's last reconciliation of this policy failed, if it did. Cleared by the next successful pass. Managed by the engine.",
-                Computed: true,
-            },
-            "covered_device_count": schema.NumberAttribute{
-                MarkdownDescription: "How many devices matched this policy's scope at the engine's last reconciliation. Managed by the engine.",
                 Computed: true,
             },
             "template_synced_at": schema.StringAttribute{
@@ -341,16 +319,12 @@ func (r *NetworkAlertPolicyResource) Create(ctx context.Context, req resource.Cr
         "monitorTemplateId": true,
         "scope": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncAt": true,
-        "lastSyncError": true,
-        "coveredDeviceCount": true,
         "templateSyncedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -586,17 +560,6 @@ func (r *NetworkAlertPolicyResource) Create(ctx context.Context, req resource.Cr
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -828,62 +791,6 @@ func (r *NetworkAlertPolicyResource) Create(ctx context.Context, req resource.Cr
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncAt"].(string); ok && val != "" {
-        data.LastSyncAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.CoveredDeviceCount = NumberFromAPI(data.CoveredDeviceCount, dataMap["coveredDeviceCount"])
     if obj, ok := dataMap["templateSyncedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TemplateSyncedAt = NewRFC3339Value(val)
@@ -979,16 +886,12 @@ func (r *NetworkAlertPolicyResource) Read(ctx context.Context, req resource.Read
         "monitorTemplateId": true,
         "scope": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncAt": true,
-        "lastSyncError": true,
-        "coveredDeviceCount": true,
         "templateSyncedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1225,17 +1128,6 @@ func (r *NetworkAlertPolicyResource) Read(ctx context.Context, req resource.Read
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1467,62 +1359,6 @@ func (r *NetworkAlertPolicyResource) Read(ctx context.Context, req resource.Read
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncAt"].(string); ok && val != "" {
-        data.LastSyncAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.CoveredDeviceCount = NumberFromAPI(data.CoveredDeviceCount, dataMap["coveredDeviceCount"])
     if obj, ok := dataMap["templateSyncedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TemplateSyncedAt = NewRFC3339Value(val)
@@ -1682,16 +1518,12 @@ func (r *NetworkAlertPolicyResource) Update(ctx context.Context, req resource.Up
         "monitorTemplateId": true,
         "scope": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncAt": true,
-        "lastSyncError": true,
-        "coveredDeviceCount": true,
         "templateSyncedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1922,17 +1754,6 @@ func (r *NetworkAlertPolicyResource) Update(ctx context.Context, req resource.Up
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2164,62 +1985,6 @@ func (r *NetworkAlertPolicyResource) Update(ctx context.Context, req resource.Up
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncAt"].(string); ok && val != "" {
-        data.LastSyncAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.CoveredDeviceCount = NumberFromAPI(data.CoveredDeviceCount, dataMap["coveredDeviceCount"])
     if obj, ok := dataMap["templateSyncedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.TemplateSyncedAt = NewRFC3339Value(val)

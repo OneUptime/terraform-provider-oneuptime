@@ -20,10 +20,10 @@ func init() {
         {Order: 271, New: NewRunbookOwnerRuleDataSource},
         {Order: 328, New: NewScheduledMaintenanceUserOwnerDataSource},
         {Order: 335, New: NewPushNotificationLogDataSource},
-        {Order: 369, New: NewProjectUserProfileDataSource},
-        {Order: 390, New: NewWebAuthnCredentialDataSource},
-        {Order: 394, New: NewExceptionActivityDataSource},
-        {Order: 518, New: NewCloudCostRecommendationDataSource},
-        {Order: 532, New: NewDatabaseTeamOwnerDataSource},
+        {Order: 371, New: NewProjectUserProfileDataSource},
+        {Order: 392, New: NewWebAuthnCredentialDataSource},
+        {Order: 396, New: NewExceptionActivityDataSource},
+        {Order: 520, New: NewCloudCostRecommendationDataSource},
+        {Order: 534, New: NewDatabaseTeamOwnerDataSource},
     }, nil)
 }

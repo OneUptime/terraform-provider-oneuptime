@@ -50,7 +50,6 @@ type QueueResourceModel struct {
     IsArchived types.Bool `tfsdk:"is_archived"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -61,8 +60,6 @@ type QueueResourceModel struct {
     QueueIdentifier types.String `tfsdk:"queue_identifier"`
     BrokerAddress types.String `tfsdk:"broker_address"`
     DiscoverySource types.String `tfsdk:"discovery_source"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    BrokerMetricsLastSeenAt RFC3339Value `tfsdk:"broker_metrics_last_seen_at"`
     AutoArchivedAt RFC3339Value `tfsdk:"auto_archived_at"`
     ManuallyRestoredAt RFC3339Value `tfsdk:"manually_restored_at"`
     AutomaticAssignments JSONSubsetValue `tfsdk:"automatic_assignments"`
@@ -160,11 +157,6 @@ func (r *QueueResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -213,16 +205,6 @@ func (r *QueueResource) schemaDefinition() schema.Schema {
             },
             "discovery_source": schema.StringAttribute{
                 MarkdownDescription: "How this queue was first discovered: traces (messaging spans of instrumented applications), broker-metrics (the broker's own metrics) or manual.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When this queue was last seen by any discovery source - application messaging spans or broker metrics.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "broker_metrics_last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the broker's own metrics for this queue (backlog, lag, dead letters, ...) were last received. Empty when they never were.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "auto_archived_at": schema.StringAttribute{
@@ -415,7 +397,6 @@ func (r *QueueResource) Create(ctx context.Context, req resource.CreateRequest, 
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -426,8 +407,6 @@ func (r *QueueResource) Create(ctx context.Context, req resource.CreateRequest, 
         "queueIdentifier": true,
         "brokerAddress": true,
         "discoverySource": true,
-        "lastSeenAt": true,
-        "brokerMetricsLastSeenAt": true,
         "autoArchivedAt": true,
         "manuallyRestoredAt": true,
         "automaticAssignments": true,
@@ -742,17 +721,6 @@ func (r *QueueResource) Create(ctx context.Context, req resource.CreateRequest, 
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1161,28 +1129,6 @@ func (r *QueueResource) Create(ctx context.Context, req resource.CreateRequest, 
     } else {
         data.DiscoverySource = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["brokerMetricsLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["brokerMetricsLastSeenAt"].(string); ok && val != "" {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["autoArchivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AutoArchivedAt = NewRFC3339Value(val)
@@ -1394,7 +1340,6 @@ func (r *QueueResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1405,8 +1350,6 @@ func (r *QueueResource) Read(ctx context.Context, req resource.ReadRequest, resp
         "queueIdentifier": true,
         "brokerAddress": true,
         "discoverySource": true,
-        "lastSeenAt": true,
-        "brokerMetricsLastSeenAt": true,
         "autoArchivedAt": true,
         "manuallyRestoredAt": true,
         "automaticAssignments": true,
@@ -1723,17 +1666,6 @@ func (r *QueueResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2141,28 +2073,6 @@ func (r *QueueResource) Read(ctx context.Context, req resource.ReadRequest, resp
     } else {
         data.DiscoverySource = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["brokerMetricsLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["brokerMetricsLastSeenAt"].(string); ok && val != "" {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["autoArchivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AutoArchivedAt = NewRFC3339Value(val)
@@ -2431,7 +2341,6 @@ func (r *QueueResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "isArchived": true,
         "labels": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2442,8 +2351,6 @@ func (r *QueueResource) Update(ctx context.Context, req resource.UpdateRequest, 
         "queueIdentifier": true,
         "brokerAddress": true,
         "discoverySource": true,
-        "lastSeenAt": true,
-        "brokerMetricsLastSeenAt": true,
         "autoArchivedAt": true,
         "manuallyRestoredAt": true,
         "automaticAssignments": true,
@@ -2754,17 +2661,6 @@ func (r *QueueResource) Update(ctx context.Context, req resource.UpdateRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3171,28 +3067,6 @@ func (r *QueueResource) Update(ctx context.Context, req resource.UpdateRequest, 
         data.DiscoverySource = types.StringValue(val)
     } else {
         data.DiscoverySource = types.StringNull()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["brokerMetricsLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.BrokerMetricsLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["brokerMetricsLastSeenAt"].(string); ok && val != "" {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.BrokerMetricsLastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["autoArchivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

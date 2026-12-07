@@ -38,7 +38,6 @@ type AiConversationResourceModel struct {
     Id types.String `tfsdk:"id"`
     ProjectId types.String `tfsdk:"project_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -46,7 +45,6 @@ type AiConversationResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Title types.String `tfsdk:"title"`
-    LastMessageAt RFC3339Value `tfsdk:"last_message_at"`
     LlmProviderId types.String `tfsdk:"llm_provider_id"`
     PermissionMode types.String `tfsdk:"permission_mode"`
     PageContext JSONSubsetValue `tfsdk:"page_context"`
@@ -90,11 +88,6 @@ func (r *AiConversationResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -128,11 +121,6 @@ func (r *AiConversationResource) schemaDefinition() schema.Schema {
             },
             "title": schema.StringAttribute{
                 MarkdownDescription: "Title of the conversation. Generated from the first message.",
-                Computed: true,
-            },
-            "last_message_at": schema.StringAttribute{
-                MarkdownDescription: "When the last message in this conversation was sent.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "llm_provider_id": schema.StringAttribute{
@@ -278,7 +266,6 @@ func (r *AiConversationResource) Create(ctx context.Context, req resource.Create
     selectParam := map[string]interface{}{
         "projectId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -286,7 +273,6 @@ func (r *AiConversationResource) Create(ctx context.Context, req resource.Create
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "title": true,
-        "lastMessageAt": true,
         "llmProviderId": true,
         "permissionMode": true,
         "pageContext": true,
@@ -346,17 +332,6 @@ func (r *AiConversationResource) Create(ctx context.Context, req resource.Create
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -632,17 +607,6 @@ func (r *AiConversationResource) Create(ctx context.Context, req resource.Create
         data.Title = types.StringValue(val)
     } else {
         data.Title = types.StringNull()
-    }
-    if obj, ok := dataMap["lastMessageAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMessageAt = NewRFC3339Value(val)
-        } else {
-            data.LastMessageAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMessageAt"].(string); ok && val != "" {
-        data.LastMessageAt = NewRFC3339Value(val)
-    } else {
-        data.LastMessageAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["llmProviderId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -938,7 +902,6 @@ func (r *AiConversationResource) Read(ctx context.Context, req resource.ReadRequ
     selectParam := map[string]interface{}{
         "projectId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -946,7 +909,6 @@ func (r *AiConversationResource) Read(ctx context.Context, req resource.ReadRequ
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "title": true,
-        "lastMessageAt": true,
         "llmProviderId": true,
         "permissionMode": true,
         "pageContext": true,
@@ -1007,17 +969,6 @@ func (r *AiConversationResource) Read(ctx context.Context, req resource.ReadRequ
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1293,17 +1244,6 @@ func (r *AiConversationResource) Read(ctx context.Context, req resource.ReadRequ
         data.Title = types.StringValue(val)
     } else {
         data.Title = types.StringNull()
-    }
-    if obj, ok := dataMap["lastMessageAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMessageAt = NewRFC3339Value(val)
-        } else {
-            data.LastMessageAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMessageAt"].(string); ok && val != "" {
-        data.LastMessageAt = NewRFC3339Value(val)
-    } else {
-        data.LastMessageAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["llmProviderId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

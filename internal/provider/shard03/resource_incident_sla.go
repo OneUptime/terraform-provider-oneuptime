@@ -40,7 +40,6 @@ type IncidentSlaResourceModel struct {
     IncidentId types.String `tfsdk:"incident_id"`
     IncidentSlaRuleId types.String `tfsdk:"incident_sla_rule_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -52,8 +51,6 @@ type IncidentSlaResourceModel struct {
     Status types.String `tfsdk:"status"`
     RespondedAt RFC3339Value `tfsdk:"responded_at"`
     ResolvedAt RFC3339Value `tfsdk:"resolved_at"`
-    LastInternalNoteReminderSentAt RFC3339Value `tfsdk:"last_internal_note_reminder_sent_at"`
-    LastPublicNoteReminderSentAt RFC3339Value `tfsdk:"last_public_note_reminder_sent_at"`
     BreachNotificationSentAt RFC3339Value `tfsdk:"breach_notification_sent_at"`
     SlaStartedAt RFC3339Value `tfsdk:"sla_started_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
@@ -110,11 +107,6 @@ func (r *IncidentSlaResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -167,16 +159,6 @@ func (r *IncidentSlaResource) schemaDefinition() schema.Schema {
             },
             "resolved_at": schema.StringAttribute{
                 MarkdownDescription: "The actual time when the incident was resolved.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_internal_note_reminder_sent_at": schema.StringAttribute{
-                MarkdownDescription: "The last time an internal note reminder was sent.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_public_note_reminder_sent_at": schema.StringAttribute{
-                MarkdownDescription: "The last time a public note reminder was sent.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -321,7 +303,6 @@ func (r *IncidentSlaResource) Create(ctx context.Context, req resource.CreateReq
         "incidentId": true,
         "incidentSlaRuleId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -333,8 +314,6 @@ func (r *IncidentSlaResource) Create(ctx context.Context, req resource.CreateReq
         "status": true,
         "respondedAt": true,
         "resolvedAt": true,
-        "lastInternalNoteReminderSentAt": true,
-        "lastPublicNoteReminderSentAt": true,
         "breachNotificationSentAt": true,
         "slaStartedAt": true,
         "createdByUserId": true,
@@ -479,17 +458,6 @@ func (r *IncidentSlaResource) Create(ctx context.Context, req resource.CreateReq
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -810,28 +778,6 @@ func (r *IncidentSlaResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.ResolvedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastInternalNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastInternalNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPublicNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPublicNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["breachNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.BreachNotificationSentAt = NewRFC3339Value(val)
@@ -930,7 +876,6 @@ func (r *IncidentSlaResource) Read(ctx context.Context, req resource.ReadRequest
         "incidentId": true,
         "incidentSlaRuleId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -942,8 +887,6 @@ func (r *IncidentSlaResource) Read(ctx context.Context, req resource.ReadRequest
         "status": true,
         "respondedAt": true,
         "resolvedAt": true,
-        "lastInternalNoteReminderSentAt": true,
-        "lastPublicNoteReminderSentAt": true,
         "breachNotificationSentAt": true,
         "slaStartedAt": true,
         "createdByUserId": true,
@@ -1090,17 +1033,6 @@ func (r *IncidentSlaResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1420,28 +1352,6 @@ func (r *IncidentSlaResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.ResolvedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastInternalNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastInternalNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPublicNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPublicNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["breachNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.BreachNotificationSentAt = NewRFC3339Value(val)
@@ -1575,7 +1485,6 @@ func (r *IncidentSlaResource) Update(ctx context.Context, req resource.UpdateReq
         "incidentId": true,
         "incidentSlaRuleId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1587,8 +1496,6 @@ func (r *IncidentSlaResource) Update(ctx context.Context, req resource.UpdateReq
         "status": true,
         "respondedAt": true,
         "resolvedAt": true,
-        "lastInternalNoteReminderSentAt": true,
-        "lastPublicNoteReminderSentAt": true,
         "breachNotificationSentAt": true,
         "slaStartedAt": true,
         "createdByUserId": true,
@@ -1729,17 +1636,6 @@ func (r *IncidentSlaResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2058,28 +1954,6 @@ func (r *IncidentSlaResource) Update(ctx context.Context, req resource.UpdateReq
         data.ResolvedAt = NewRFC3339Value(val)
     } else {
         data.ResolvedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastInternalNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastInternalNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastInternalNoteReminderSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastPublicNoteReminderSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastPublicNoteReminderSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPublicNoteReminderSentAt"].(string); ok && val != "" {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastPublicNoteReminderSentAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["breachNotificationSentAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

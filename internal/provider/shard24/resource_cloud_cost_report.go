@@ -64,7 +64,6 @@ type CloudCostReportResourceModel struct {
     SendFirstReportAt RFC3339Value `tfsdk:"send_first_report_at"`
     Timezone types.String `tfsdk:"timezone"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -72,9 +71,6 @@ type CloudCostReportResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     OutsideRecipientsSetByUserId types.String `tfsdk:"outside_recipients_set_by_user_id"`
-    NextSendAt RFC3339Value `tfsdk:"next_send_at"`
-    LastSentAt RFC3339Value `tfsdk:"last_sent_at"`
-    LastSendResult JSONSubsetValue `tfsdk:"last_send_result"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     RecipientUserEmails types.Set `tfsdk:"recipient_user_emails"`
 }
@@ -293,11 +289,6 @@ func (r *CloudCostReportResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -331,21 +322,6 @@ func (r *CloudCostReportResource) schemaDefinition() schema.Schema {
             },
             "outside_recipients_set_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the Cloud admin who last set the report's addresses and channels. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "next_send_at": schema.StringAttribute{
-                MarkdownDescription: "When the report goes out next.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_sent_at": schema.StringAttribute{
-                MarkdownDescription: "When the report last went out to anyone.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_send_result": schema.StringAttribute{
-                MarkdownDescription: "What the last send did: who it reached, and who it left out and why. Written by OneUptime only. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -572,7 +548,6 @@ func (r *CloudCostReportResource) Create(ctx context.Context, req resource.Creat
         "sendFirstReportAt": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -580,9 +555,6 @@ func (r *CloudCostReportResource) Create(ctx context.Context, req resource.Creat
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "outsideRecipientsSetByUserId": true,
-        "nextSendAt": true,
-        "lastSentAt": true,
-        "lastSendResult": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1291,17 +1263,6 @@ func (r *CloudCostReportResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1577,72 +1538,6 @@ func (r *CloudCostReportResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.OutsideRecipientsSetByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["nextSendAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSendAt = NewRFC3339Value(val)
-        } else {
-            data.NextSendAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSendAt"].(string); ok && val != "" {
-        data.NextSendAt = NewRFC3339Value(val)
-    } else {
-        data.NextSendAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSentAt"].(string); ok && val != "" {
-        data.LastSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSendResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastSendResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastSendResult"].(string); ok {
-        data.LastSendResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastSendResult = NewJSONSubsetNull()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1742,7 +1637,6 @@ func (r *CloudCostReportResource) Read(ctx context.Context, req resource.ReadReq
         "sendFirstReportAt": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1750,9 +1644,6 @@ func (r *CloudCostReportResource) Read(ctx context.Context, req resource.ReadReq
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "outsideRecipientsSetByUserId": true,
-        "nextSendAt": true,
-        "lastSentAt": true,
-        "lastSendResult": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2466,17 +2357,6 @@ func (r *CloudCostReportResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2752,72 +2632,6 @@ func (r *CloudCostReportResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.OutsideRecipientsSetByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["nextSendAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSendAt = NewRFC3339Value(val)
-        } else {
-            data.NextSendAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSendAt"].(string); ok && val != "" {
-        data.NextSendAt = NewRFC3339Value(val)
-    } else {
-        data.NextSendAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSentAt"].(string); ok && val != "" {
-        data.LastSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSendResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastSendResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastSendResult"].(string); ok {
-        data.LastSendResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastSendResult = NewJSONSubsetNull()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3043,7 +2857,6 @@ func (r *CloudCostReportResource) Update(ctx context.Context, req resource.Updat
         "sendFirstReportAt": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3051,9 +2864,6 @@ func (r *CloudCostReportResource) Update(ctx context.Context, req resource.Updat
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "outsideRecipientsSetByUserId": true,
-        "nextSendAt": true,
-        "lastSentAt": true,
-        "lastSendResult": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -3757,17 +3567,6 @@ func (r *CloudCostReportResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4042,72 +3841,6 @@ func (r *CloudCostReportResource) Update(ctx context.Context, req resource.Updat
         data.OutsideRecipientsSetByUserId = types.StringValue(val)
     } else {
         data.OutsideRecipientsSetByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["nextSendAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSendAt = NewRFC3339Value(val)
-        } else {
-            data.NextSendAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSendAt"].(string); ok && val != "" {
-        data.NextSendAt = NewRFC3339Value(val)
-    } else {
-        data.NextSendAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSentAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSentAt = NewRFC3339Value(val)
-        } else {
-            data.LastSentAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSentAt"].(string); ok && val != "" {
-        data.LastSentAt = NewRFC3339Value(val)
-    } else {
-        data.LastSentAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSendResult"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSendResult = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastSendResult = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastSendResult"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSendResult = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastSendResult = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastSendResult"].(string); ok {
-        data.LastSendResult = NewJSONSubsetValue(val)
-    } else {
-        data.LastSendResult = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

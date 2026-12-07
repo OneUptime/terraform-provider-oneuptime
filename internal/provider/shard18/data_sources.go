@@ -18,10 +18,10 @@ func init() {
         {Order: 177, New: NewAlertEpisodeUserOwnerDataSource},
         {Order: 217, New: NewIncidentSlaRuleDataSource},
         {Order: 314, New: NewExternalMcpServerDataSource},
-        {Order: 458, New: NewNetworkEndpointDataSource},
-        {Order: 498, New: NewHostTeamOwnerDataSource},
-        {Order: 515, New: NewTagCoverageDayDataSource},
-        {Order: 527, New: NewCloudResourceLabelRuleDataSource},
-        {Order: 540, New: NewQueueOwnerRuleDataSource},
+        {Order: 460, New: NewNetworkEndpointDataSource},
+        {Order: 500, New: NewHostTeamOwnerDataSource},
+        {Order: 517, New: NewTagCoverageDayDataSource},
+        {Order: 529, New: NewCloudResourceLabelRuleDataSource},
+        {Order: 542, New: NewQueueOwnerRuleDataSource},
     }, nil)
 }

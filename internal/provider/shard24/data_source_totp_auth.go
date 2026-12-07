@@ -109,7 +109,7 @@ func (d *TotpAuthDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Computed: true,
             },
             "user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who deleted this object (if this object was deleted by a User). The ID of a `oneuptime_user` (see the data source).",
+                MarkdownDescription: "User ID who owns this TOTP authentication. The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),

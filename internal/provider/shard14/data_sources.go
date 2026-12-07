@@ -22,8 +22,8 @@ func init() {
         {Order: 292, New: NewStatusPageHistoryChartBarColorDataSource},
         {Order: 300, New: NewWorkflowVariableDataSource},
         {Order: 315, New: NewRunnerDataSource},
-        {Order: 378, New: NewAiAgentUserOwnerDataSource},
-        {Order: 471, New: NewPodmanHostUserOwnerDataSource},
-        {Order: 524, New: NewCloudResourceDataSource},
+        {Order: 380, New: NewAiAgentUserOwnerDataSource},
+        {Order: 473, New: NewPodmanHostUserOwnerDataSource},
+        {Order: 526, New: NewCloudResourceDataSource},
     }, nil)
 }

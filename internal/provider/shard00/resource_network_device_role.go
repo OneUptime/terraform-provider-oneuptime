@@ -43,11 +43,11 @@ type NetworkDeviceRoleResourceModel struct {
     Name types.String `tfsdk:"name"`
     Description types.String `tfsdk:"description"`
     TopologyShape types.String `tfsdk:"topology_shape"`
+    TopologyIcon types.String `tfsdk:"topology_icon"`
     IsCoreLayer types.Bool `tfsdk:"is_core_layer"`
     IsSnmpWalkable types.Bool `tfsdk:"is_snmp_walkable"`
     Order types.Number `tfsdk:"order"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -106,6 +106,14 @@ func (r *NetworkDeviceRoleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "topology_icon": schema.StringAttribute{
+                MarkdownDescription: "The icon drawn inside the shape of this role's devices on the network topology map, such as kiosk or ups. Empty draws the shape alone.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
             "is_core_layer": schema.BoolAttribute{
                 MarkdownDescription: "Devices of this role sit at the top of the network - the tiered and radial topology layouts band them above everything else.",
                 Optional: true,
@@ -140,11 +148,6 @@ func (r *NetworkDeviceRoleResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -274,6 +277,9 @@ func (r *NetworkDeviceRoleResource) Create(ctx context.Context, req resource.Cre
     if !data.TopologyShape.IsNull() && !data.TopologyShape.IsUnknown() {
         requestDataMap["topologyShape"] = data.TopologyShape.ValueString()
     }
+    if !data.TopologyIcon.IsNull() && !data.TopologyIcon.IsUnknown() {
+        requestDataMap["topologyIcon"] = data.TopologyIcon.ValueString()
+    }
     if !data.IsCoreLayer.IsNull() && !data.IsCoreLayer.IsUnknown() {
         requestDataMap["isCoreLayer"] = data.IsCoreLayer.ValueBool()
     }
@@ -339,11 +345,11 @@ func (r *NetworkDeviceRoleResource) Create(ctx context.Context, req resource.Cre
         "name": true,
         "description": true,
         "topologyShape": true,
+        "topologyIcon": true,
         "isCoreLayer": true,
         "isSnmpWalkable": true,
         "order": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -528,6 +534,50 @@ func (r *NetworkDeviceRoleResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.TopologyShape = types.StringNull()
     }
+    if obj, ok := dataMap["topologyIcon"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if arr, ok := dataMap["topologyIcon"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if val, ok := dataMap["topologyIcon"].(string); ok {
+        data.TopologyIcon = types.StringValue(val)
+    } else {
+        data.TopologyIcon = types.StringNull()
+    }
     if val, ok := dataMap["isCoreLayer"].(bool); ok {
         data.IsCoreLayer = types.BoolValue(val)
     }
@@ -545,17 +595,6 @@ func (r *NetworkDeviceRoleResource) Create(ctx context.Context, req resource.Cre
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -955,11 +994,11 @@ func (r *NetworkDeviceRoleResource) Read(ctx context.Context, req resource.ReadR
         "name": true,
         "description": true,
         "topologyShape": true,
+        "topologyIcon": true,
         "isCoreLayer": true,
         "isSnmpWalkable": true,
         "order": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1145,6 +1184,50 @@ func (r *NetworkDeviceRoleResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.TopologyShape = types.StringNull()
     }
+    if obj, ok := dataMap["topologyIcon"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if arr, ok := dataMap["topologyIcon"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if val, ok := dataMap["topologyIcon"].(string); ok {
+        data.TopologyIcon = types.StringValue(val)
+    } else {
+        data.TopologyIcon = types.StringNull()
+    }
     if val, ok := dataMap["isCoreLayer"].(bool); ok {
         data.IsCoreLayer = types.BoolValue(val)
     }
@@ -1162,17 +1245,6 @@ func (r *NetworkDeviceRoleResource) Read(ctx context.Context, req resource.ReadR
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1592,6 +1664,9 @@ func (r *NetworkDeviceRoleResource) Update(ctx context.Context, req resource.Upd
     if !data.TopologyShape.IsUnknown() && !state.TopologyShape.IsUnknown() && !data.TopologyShape.Equal(state.TopologyShape) {
         requestDataMap["topologyShape"] = data.TopologyShape.ValueString()
     }
+    if !data.TopologyIcon.IsUnknown() && !state.TopologyIcon.IsUnknown() && !data.TopologyIcon.Equal(state.TopologyIcon) {
+        requestDataMap["topologyIcon"] = data.TopologyIcon.ValueString()
+    }
     if !data.IsCoreLayer.IsUnknown() && !state.IsCoreLayer.IsUnknown() && !data.IsCoreLayer.Equal(state.IsCoreLayer) {
         requestDataMap["isCoreLayer"] = data.IsCoreLayer.ValueBool()
     }
@@ -1631,11 +1706,11 @@ func (r *NetworkDeviceRoleResource) Update(ctx context.Context, req resource.Upd
         "name": true,
         "description": true,
         "topologyShape": true,
+        "topologyIcon": true,
         "isCoreLayer": true,
         "isSnmpWalkable": true,
         "order": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1815,6 +1890,50 @@ func (r *NetworkDeviceRoleResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.TopologyShape = types.StringNull()
     }
+    if obj, ok := dataMap["topologyIcon"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.TopologyIcon = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.TopologyIcon = types.StringValue(string(jsonBytes))
+            } else {
+                data.TopologyIcon = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if arr, ok := dataMap["topologyIcon"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.TopologyIcon = types.StringValue(string(jsonBytes))
+        } else {
+            data.TopologyIcon = types.StringNull()
+        }
+    } else if val, ok := dataMap["topologyIcon"].(string); ok {
+        data.TopologyIcon = types.StringValue(val)
+    } else {
+        data.TopologyIcon = types.StringNull()
+    }
     if val, ok := dataMap["isCoreLayer"].(bool); ok {
         data.IsCoreLayer = types.BoolValue(val)
     }
@@ -1832,17 +1951,6 @@ func (r *NetworkDeviceRoleResource) Update(ctx context.Context, req resource.Upd
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2269,6 +2377,9 @@ func (r *NetworkDeviceRoleResource) keepPlannedValues(data *NetworkDeviceRoleRes
     }
     if config.TopologyShape.IsNull() && !plan.TopologyShape.IsUnknown() {
         data.TopologyShape = plan.TopologyShape
+    }
+    if config.TopologyIcon.IsNull() && !plan.TopologyIcon.IsUnknown() {
+        data.TopologyIcon = plan.TopologyIcon
     }
     if config.IsCoreLayer.IsNull() && !plan.IsCoreLayer.IsUnknown() {
         data.IsCoreLayer = plan.IsCoreLayer

@@ -16,9 +16,9 @@ func init() {
         {Order: 134, New: NewMonitorStatusDataSource},
         {Order: 304, New: NewWorkflowUserOwnerDataSource},
         {Order: 313, New: NewPostmortemRuleDataSource},
-        {Order: 424, New: NewPodmanHostFeedDataSource},
-        {Order: 507, New: NewCloudAccountDataSource},
-        {Order: 511, New: NewCloudCostViewDataSource},
-        {Order: 537, New: NewQueueTeamOwnerDataSource},
+        {Order: 426, New: NewPodmanHostFeedDataSource},
+        {Order: 509, New: NewCloudAccountDataSource},
+        {Order: 513, New: NewCloudCostViewDataSource},
+        {Order: 539, New: NewQueueTeamOwnerDataSource},
     }, nil)
 }

@@ -46,6 +46,7 @@ type OnCallScheduleLayerDataSourceModel struct {
     Rotation types.String `tfsdk:"rotation"`
     HandOffTime types.String `tfsdk:"hand_off_time"`
     RestrictionTimes types.String `tfsdk:"restriction_times"`
+    HolidayCalendarId types.String `tfsdk:"holiday_calendar_id"`
 }
 
 func (d *OnCallScheduleLayerDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -147,6 +148,12 @@ func (d *OnCallScheduleLayerDataSource) Schema(ctx context.Context, req datasour
                 MarkdownDescription: "Restrict this layer to these times. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
+            "holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "The ID of a holiday calendar whose holidays this layer is off on: on them nobody in the layer is on call, and the layers below it take over. The rotation goes on as it would have. Empty: the layer is on every day its restriction times say. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
+            },
         },
     }
 }
@@ -226,6 +233,10 @@ func (d *OnCallScheduleLayerDataSource) Read(ctx context.Context, req datasource
         filters["order"] = LookupNumber(data.Order)
         filterNames = append(filterNames, "order = "+data.Order.ValueBigFloat().String())
     }
+    if !data.HolidayCalendarId.IsNull() && !data.HolidayCalendarId.IsUnknown() {
+        filters["holidayCalendarId"] = data.HolidayCalendarId.ValueString()
+        filterNames = append(filterNames, "holiday_calendar_id = "+fmt.Sprintf("%q", data.HolidayCalendarId.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -261,6 +272,7 @@ func (d *OnCallScheduleLayerDataSource) Read(ctx context.Context, req datasource
         "rotation": true,
         "handOffTime": true,
         "restrictionTimes": true,
+        "holidayCalendarId": true,
         "_id": true,
     }
 
@@ -754,6 +766,30 @@ func (d *OnCallScheduleLayerDataSource) Read(ctx context.Context, req datasource
         data.RestrictionTimes = types.StringValue(val)
     } else {
         data.RestrictionTimes = types.StringNull()
+    }
+    if obj, ok := item["holidayCalendarId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := item["holidayCalendarId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := item["holidayCalendarId"].(string); ok {
+        data.HolidayCalendarId = types.StringValue(val)
+    } else {
+        data.HolidayCalendarId = types.StringNull()
     }
 
     // Write logs using the tflog package

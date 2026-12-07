@@ -37,7 +37,7 @@ data "oneuptime_totp_auth" "by_id" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Name of the TOTP authentication.
 - `two_factor_otp_url` (String) OTP URL of the TOTP authentication.
-- `user_id` (String) User ID who deleted this object (if this object was deleted by a User). The ID of a `oneuptime_user` (see the data source).
+- `user_id` (String) User ID who owns this TOTP authentication. The ID of a `oneuptime_user` (see the data source).
 
 ### Read-Only
 

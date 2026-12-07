@@ -35,7 +35,6 @@ resource "oneuptime_security_case_pull_request" "example" {
 - `deployed_at` (String) When a recorded deploy that contains the pull request's merge commit started. Written by OneUptime.
 - `deployed_commit_sha` (String) The commit that deploy ran: the merge commit or a later one. Written by OneUptime.
 - `deployed_version` (String) The version that deploy shipped, when it named one. Written by OneUptime.
-- `followed_at` (String) When OneUptime last read the pull request's state or looked for its deploy.
 - `id` (String) Unique identifier for the resource.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
@@ -45,10 +44,8 @@ resource "oneuptime_security_case_pull_request" "example" {
 - `merged_at` (String) When the pull request merged. Written by OneUptime.
 - `project_id` (String) ID of the project this pull request belongs to. The ID of a `oneuptime_project`.
 - `pull_request_number` (Number) The pull request's number in its repository. Written by OneUptime.
-- `pull_request_state` (String) Whether the pull request is open, merged or closed, as OneUptime last read it from its host.
 - `repo_name` (String) Name of the repository. Written by OneUptime.
 - `repo_organization_name` (String) Organization, user or group that owns the repository. Written by OneUptime.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

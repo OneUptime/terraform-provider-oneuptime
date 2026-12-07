@@ -25,14 +25,14 @@ func init() {
         {Order: 279, New: NewRunnerUserOwnerResource},
         {Order: 283, New: NewStatusPageSsoResource},
         {Order: 303, New: NewOnCallScheduleLayerResource},
-        {Order: 317, New: NewIncomingCallPolicyLabelRuleResource},
-        {Order: 344, New: NewTableViewResource},
-        {Order: 348, New: NewDashboardSsoResource},
-        {Order: 365, New: NewStorageArrayFeedResource},
-        {Order: 410, New: NewPodmanHostTeamOwnerResource},
-        {Order: 419, New: NewOpenstackCloudUserOwnerResource},
-        {Order: 500, New: NewOpenstackCloudUserOwnerLegacyResource},
+        {Order: 319, New: NewIncomingCallPolicyLabelRuleResource},
+        {Order: 346, New: NewTableViewResource},
+        {Order: 350, New: NewDashboardSsoResource},
+        {Order: 367, New: NewStorageArrayFeedResource},
+        {Order: 412, New: NewPodmanHostTeamOwnerResource},
+        {Order: 421, New: NewOpenstackCloudUserOwnerResource},
+        {Order: 502, New: NewOpenstackCloudUserOwnerLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 419, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerResource, NewLegacy: NewOpenstackCloudUserOwnerLegacyResource},
+        {Order: 421, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerResource, NewLegacy: NewOpenstackCloudUserOwnerLegacyResource},
     })
 }

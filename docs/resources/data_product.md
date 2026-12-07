@@ -50,14 +50,11 @@ resource "oneuptime_data_product" "example" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `late_data_asset_ids` (String) The IDs of the tables that are late. A JSON value: read it with `jsondecode()`.
-- `late_table_count` (Number) How many of the tables are late.
 - `monitor_id` (String) ID of the Metrics monitor that is Degraded, with an incident, while a table is late. The ID of a `oneuptime_monitor`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `service_level_objective_id` (String) ID of the SLO that tracks the data product's SLA, with burn-rate alerts. The ID of a `oneuptime_service_level_objective`.
 - `status` (String) Whether the data is fresh by the SLA: On Time, Late, or Unknown while no table has been seen changing.
 - `status_changed_at` (String) When the status last changed.
-- `status_checked_at` (String) When the tables were last checked against the SLA.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

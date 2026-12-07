@@ -119,6 +119,7 @@ type ProjectResourceModel struct {
     RequirePhoneMethodForOnCall types.Bool `tfsdk:"require_phone_method_for_on_call"`
     DetectVoicemailOnCalls types.Bool `tfsdk:"detect_voicemail_on_calls"`
     CallVoice types.String `tfsdk:"call_voice"`
+    CallMessageTemplate types.String `tfsdk:"call_message_template"`
     EnableAutoRechargeSmsOrCallBalance types.Bool `tfsdk:"enable_auto_recharge_sms_or_call_balance"`
     AutoAiRechargeByBalanceInUsd types.Number `tfsdk:"auto_ai_recharge_by_balance_in_usd"`
     AutoRechargeAiWhenCurrentBalanceFallsInUsd types.Number `tfsdk:"auto_recharge_ai_when_current_balance_falls_in_usd"`
@@ -178,7 +179,6 @@ type ProjectResourceModel struct {
     ProjectProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"project_profiles_daily_ingestion_budget_in_gb"`
     ProjectSecurityEventsDailyIngestionBudgetInGb types.Number `tfsdk:"project_security_events_daily_ingestion_budget_in_gb"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -936,6 +936,14 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     stringvalidator.OneOf("Polly.Joanna-Neural", "Polly.Matthew-Neural", "Polly.Amy-Neural", "Polly.Brian-Neural", "Google.en-US-Neural2-F", "Google.en-US-Neural2-J"),
                 },
             },
+            "call_message_template": schema.StringAttribute{
+                MarkdownDescription: "What on-call calls say about the incident or alert after the keys, in place of its title, with its title, severity, resources affected, state, number and description filled in. Leave it empty to say the title.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
             "enable_auto_recharge_sms_or_call_balance": schema.BoolAttribute{
                 MarkdownDescription: "Enable auto recharge for SMS, Call, and WhatsApp balance for this project.",
                 Optional: true,
@@ -1487,11 +1495,6 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -2062,6 +2065,7 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
         "callVoice": true,
+        "callMessageTemplate": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -2121,7 +2125,6 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "projectProfilesDailyIngestionBudgetInGB": true,
         "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3381,6 +3384,50 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.CallVoice = types.StringNull()
     }
+    if obj, ok := dataMap["callMessageTemplate"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callMessageTemplate"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if val, ok := dataMap["callMessageTemplate"].(string); ok {
+        data.CallMessageTemplate = types.StringValue(val)
+    } else {
+        data.CallMessageTemplate = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -3829,17 +3876,6 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4926,6 +4962,7 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
         "callVoice": true,
+        "callMessageTemplate": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -4985,7 +5022,6 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "projectProfilesDailyIngestionBudgetInGB": true,
         "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -6246,6 +6282,50 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.CallVoice = types.StringNull()
     }
+    if obj, ok := dataMap["callMessageTemplate"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callMessageTemplate"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if val, ok := dataMap["callMessageTemplate"].(string); ok {
+        data.CallMessageTemplate = types.StringValue(val)
+    } else {
+        data.CallMessageTemplate = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -6694,17 +6774,6 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7839,6 +7908,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.CallVoice.IsUnknown() && !state.CallVoice.IsUnknown() && !data.CallVoice.Equal(state.CallVoice) {
         requestDataMap["callVoice"] = data.CallVoice.ValueString()
     }
+    if !data.CallMessageTemplate.IsUnknown() && !state.CallMessageTemplate.IsUnknown() && !data.CallMessageTemplate.Equal(state.CallMessageTemplate) {
+        requestDataMap["callMessageTemplate"] = data.CallMessageTemplate.ValueString()
+    }
     if !data.EnableAutoRechargeSmsOrCallBalance.IsUnknown() && !state.EnableAutoRechargeSmsOrCallBalance.IsUnknown() && !data.EnableAutoRechargeSmsOrCallBalance.Equal(state.EnableAutoRechargeSmsOrCallBalance) {
         requestDataMap["enableAutoRechargeSmsOrCallBalance"] = data.EnableAutoRechargeSmsOrCallBalance.ValueBool()
     }
@@ -8260,6 +8332,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "requirePhoneMethodForOnCall": true,
         "detectVoicemailOnCalls": true,
         "callVoice": true,
+        "callMessageTemplate": true,
         "enableAutoRechargeSmsOrCallBalance": true,
         "autoAiRechargeByBalanceInUSD": true,
         "autoRechargeAiWhenCurrentBalanceFallsInUSD": true,
@@ -8319,7 +8392,6 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "projectProfilesDailyIngestionBudgetInGB": true,
         "projectSecurityEventsDailyIngestionBudgetInGB": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -9574,6 +9646,50 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         data.CallVoice = types.StringNull()
     }
+    if obj, ok := dataMap["callMessageTemplate"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CallMessageTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+            } else {
+                data.CallMessageTemplate = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if arr, ok := dataMap["callMessageTemplate"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CallMessageTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.CallMessageTemplate = types.StringNull()
+        }
+    } else if val, ok := dataMap["callMessageTemplate"].(string); ok {
+        data.CallMessageTemplate = types.StringValue(val)
+    } else {
+        data.CallMessageTemplate = types.StringNull()
+    }
     if val, ok := dataMap["enableAutoRechargeSmsOrCallBalance"].(bool); ok {
         data.EnableAutoRechargeSmsOrCallBalance = types.BoolValue(val)
     }
@@ -10022,17 +10138,6 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -11295,6 +11400,9 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     }
     if config.CallVoice.IsNull() && !plan.CallVoice.IsUnknown() {
         data.CallVoice = plan.CallVoice
+    }
+    if config.CallMessageTemplate.IsNull() && !plan.CallMessageTemplate.IsUnknown() {
+        data.CallMessageTemplate = plan.CallMessageTemplate
     }
     if config.EnableAutoRechargeSmsOrCallBalance.IsNull() && !plan.EnableAutoRechargeSmsOrCallBalance.IsUnknown() {
         data.EnableAutoRechargeSmsOrCallBalance = plan.EnableAutoRechargeSmsOrCallBalance

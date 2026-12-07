@@ -56,6 +56,7 @@ resource "oneuptime_project" "example" {
 - `auto_recharge_sms_or_call_when_current_balance_falls_in_usd` (Number) Auto recharge is triggered when current balance falls to this amount in USD for SMS, Call, and WhatsApp. Defaults to `10`.
 - `business_details` (String) Business legal name, address and any tax information to appear on invoices.
 - `business_details_country` (String) Two-letter ISO country code for billing address (e.g., US, GB, DE).
+- `call_message_template` (String) What on-call calls say about the incident or alert after the keys, in place of its title, with its title, severity, resources affected, state, number and description filled in. Leave it empty to say the title.
 - `call_voice` (String) The voice the project's calls speak with through this server's Twilio account, when the server lets projects choose: a neural Amazon Polly or Google voice. Leave it empty for the server's voice. Allowed values: `Polly.Joanna-Neural`, `Polly.Matthew-Neural`, `Polly.Amy-Neural`, `Polly.Brian-Neural`, `Google.en-US-Neural2-F`, `Google.en-US-Neural2-J`.
 - `default_metric_cardinality_budget` (Number) Project-wide default max distinct series per metric. Services without a per-service override use this value.
 - `default_metric_downsampling_retention_days` (String) Project-wide default retention for each downsampling tier (raw, 1m, 5m, 1h, 1d) in days. A JSON value: write it with `jsonencode()`.
@@ -204,7 +205,6 @@ resource "oneuptime_project" "example" {
 - `traces_daily_ingestion_budget_in_gb` (Number) Set by the instance admin. The most traces this project may send in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. Empty: the instance default. 0: no limit for this project.
 - `traces_ingestion_rate_limit_in_mb_per_second` (Number) Set by the instance admin. The fastest this project may send traces, in MB per second; faster requests are answered 429 with Retry-After. Empty: the instance default. 0: no limit for this project.
 - `trial_ends_at` (String) Permissions - Create: [No access - you don't have permission for this operation], Read: [Project Owner, Project Admin, Project Member, Viewer, Read Project, Project User, Billing Admin, Billing Member, Billing Viewer], Update: [No access - you don't have permission for this operation]
-- `updated_at` (String) Date and Time when the object was updated.
 - `workflow_runs_in_last30_days` (Number) Permissions - Create: [No access - you don't have permission for this operation], Read: [Project Owner, Project Admin, Project Member, Viewer, Read Project, Project User, Billing Admin, Billing Member, Billing Viewer, Security Admin], Update: [No access - you don't have permission for this operation]
 
 ## Import

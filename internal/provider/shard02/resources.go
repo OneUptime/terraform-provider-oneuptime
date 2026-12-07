@@ -16,13 +16,14 @@ func init() {
         {Order: 227, New: NewCephClusterOwnerRuleResource},
         {Order: 245, New: NewDomainResource},
         {Order: 269, New: NewRunbookResource},
-        {Order: 328, New: NewAiAgentResource},
-        {Order: 332, New: NewAiConversationResource},
-        {Order: 370, New: NewVcenterFeedResource},
-        {Order: 394, New: NewNetworkSiteResource},
-        {Order: 439, New: NewHostUserOwnerResource},
-        {Order: 497, New: NewVcenterFeedLegacyResource},
+        {Order: 306, New: NewHolidayResource},
+        {Order: 330, New: NewAiAgentResource},
+        {Order: 334, New: NewAiConversationResource},
+        {Order: 372, New: NewVcenterFeedResource},
+        {Order: 396, New: NewNetworkSiteResource},
+        {Order: 441, New: NewHostUserOwnerResource},
+        {Order: 499, New: NewVcenterFeedLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 370, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
+        {Order: 372, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
     })
 }

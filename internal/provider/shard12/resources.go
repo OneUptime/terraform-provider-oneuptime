@@ -19,8 +19,8 @@ func init() {
         {Order: 139, New: NewAlertTeamOwnerResource},
         {Order: 195, New: NewServiceLevelObjectiveTeamOwnerResource},
         {Order: 298, New: NewMonitorGroupResource},
-        {Order: 305, New: NewOnCallScheduleTeamOwnerResource},
-        {Order: 309, New: NewOnCallDutyPolicyTeamOwnerResource},
-        {Order: 411, New: NewPodmanHostUserOwnerResource},
+        {Order: 307, New: NewOnCallScheduleTeamOwnerResource},
+        {Order: 311, New: NewOnCallDutyPolicyTeamOwnerResource},
+        {Order: 413, New: NewPodmanHostUserOwnerResource},
     }, nil)
 }

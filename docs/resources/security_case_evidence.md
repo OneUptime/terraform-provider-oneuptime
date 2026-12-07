@@ -53,7 +53,6 @@ resource "oneuptime_security_case_evidence" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this evidence belongs to. The ID of a `oneuptime_project`.
 - `sha256` (String) The SHA-256 of the file's bytes as they were uploaded, in hex: compare it with a download's to check it is what was kept.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

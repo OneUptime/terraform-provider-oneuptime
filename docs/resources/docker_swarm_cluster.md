@@ -40,8 +40,6 @@ resource "oneuptime_docker_swarm_cluster" "example" {
 
 - `agent_version` (String) Version of the OneUptime Docker Swarm agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.
 - `ai_access_configured_at` (String) When OneUptime AI access to this Docker Swarm cluster was first configured by anyone saving an AI access setting. Set by the server; never cleared, so a Docker Swarm AI agent that registers later never overwrites a setting an operator chose.
-- `ai_access_last_error` (String) The most recent failure OneUptime AI hit while running a command on this Docker Swarm cluster, kept until the next successful command. Set by the server.
-- `ai_access_last_verified_at` (String) When a command from OneUptime AI last succeeded on this Docker Swarm cluster through its Docker Swarm AI agent. Set by the server.
 - `ai_agent_reset_at` (String) When this Docker Swarm cluster's AI agent was last reset: its key stopped working at once, and it registers again by itself. Set by the server.
 - `archived_at` (String) When was this Docker Swarm cluster archived?
 - `archived_by_user_id` (String) User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).
@@ -55,19 +53,8 @@ resource "oneuptime_docker_swarm_cluster" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When metrics were last received from this cluster.
-- `manager_node_count` (Number) Cached count of nodes with the manager role in this cluster.
-- `network_count` (Number) Cached count of swarm-scoped (overlay) networks in this cluster.
-- `node_count` (Number) Cached count of nodes in this cluster.
-- `otel_collector_status` (String) Connection status of the OTel Collector agent (connected or disconnected).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `ready_node_count` (Number) Cached count of nodes whose status is 'ready' in this cluster. Rendered as 'Nodes X/Y ready' next to nodeCount.
-- `running_task_count` (Number) Cached count of tasks in the running state. Rendered as 'Tasks X/Y running' next to taskCount.
-- `service_count` (Number) Cached count of swarm services in this cluster.
 - `slug` (String) Friendly globally unique name for your object.
-- `stack_count` (Number) Cached count of deployed compose stacks in this cluster.
-- `task_count` (Number) Cached count of swarm tasks (service instances) in this cluster.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

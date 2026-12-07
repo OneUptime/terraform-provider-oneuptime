@@ -15,11 +15,11 @@ func init() {
         {Order: 280, New: NewStatusPageGroupDataSource},
         {Order: 312, New: NewAutoRemediationDecisionDataSource},
         {Order: 317, New: NewRunnerUserOwnerDataSource},
-        {Order: 376, New: NewAiAgentDataSource},
-        {Order: 422, New: NewStorageArrayFeedDataSource},
-        {Order: 443, New: NewNetworkDeviceOwnerRuleDataSource},
-        {Order: 469, New: NewPodmanHostDataSource},
-        {Order: 526, New: NewCloudResourceUserOwnerDataSource},
-        {Order: 545, New: NewRumApplicationOwnerRuleDataSource},
+        {Order: 378, New: NewAiAgentDataSource},
+        {Order: 424, New: NewStorageArrayFeedDataSource},
+        {Order: 445, New: NewNetworkDeviceOwnerRuleDataSource},
+        {Order: 471, New: NewPodmanHostDataSource},
+        {Order: 528, New: NewCloudResourceUserOwnerDataSource},
+        {Order: 547, New: NewRumApplicationOwnerRuleDataSource},
     }, nil)
 }

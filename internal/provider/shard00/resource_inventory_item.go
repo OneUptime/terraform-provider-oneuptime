@@ -47,7 +47,6 @@ type InventoryItemResourceModel struct {
     IsArchived types.Bool `tfsdk:"is_archived"`
     CustomFields JSONSubsetValue `tfsdk:"custom_fields"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -62,7 +61,6 @@ type InventoryItemResourceModel struct {
     ResourceType types.String `tfsdk:"resource_type"`
     ResourceId types.String `tfsdk:"resource_id"`
     FirstSeenAt RFC3339Value `tfsdk:"first_seen_at"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
     InventoryStatus types.String `tfsdk:"inventory_status"`
     SecurityPatchStatus types.String `tfsdk:"security_patch_status"`
     AgentPermissionsStatus types.String `tfsdk:"agent_permissions_status"`
@@ -157,11 +155,6 @@ func (r *InventoryItemResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -226,11 +219,6 @@ func (r *InventoryItemResource) schemaDefinition() schema.Schema {
             },
             "first_seen_at": schema.StringAttribute{
                 MarkdownDescription: "When this entity was first observed in telemetry.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "Most recent time this entity was observed in telemetry (bumped, throttled). Drives staleness pruning.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -424,7 +412,6 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
         "isArchived": true,
         "customFields": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -439,7 +426,6 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
         "resourceType": true,
         "resourceId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
@@ -681,17 +667,6 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1242,17 +1217,6 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["inventoryStatus"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1657,7 +1621,6 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
         "isArchived": true,
         "customFields": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1672,7 +1635,6 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
         "resourceType": true,
         "resourceId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
@@ -1915,17 +1877,6 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2476,17 +2427,6 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["inventoryStatus"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2952,7 +2892,6 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         "isArchived": true,
         "customFields": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2967,7 +2906,6 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         "resourceType": true,
         "resourceId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "inventoryStatus": true,
         "securityPatchStatus": true,
         "agentPermissionsStatus": true,
@@ -3204,17 +3142,6 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3765,17 +3692,6 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["inventoryStatus"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

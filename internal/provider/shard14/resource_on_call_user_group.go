@@ -48,7 +48,6 @@ type OnCallUserGroupResourceModel struct {
     Handle types.String `tfsdk:"handle"`
     OnCallDutyPolicySchedules types.Set `tfsdk:"on_call_duty_policy_schedules"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -57,7 +56,6 @@ type OnCallUserGroupResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     SyncState JSONSubsetValue `tfsdk:"sync_state"`
     SyncedAt RFC3339Value `tfsdk:"synced_at"`
-    NextSyncAt RFC3339Value `tfsdk:"next_sync_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -146,11 +144,6 @@ func (r *OnCallUserGroupResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -189,11 +182,6 @@ func (r *OnCallUserGroupResource) schemaDefinition() schema.Schema {
             },
             "synced_at": schema.StringAttribute{
                 MarkdownDescription: "When the group last matched who was on call.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_sync_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime looks at the group again, besides every hand-off: to undo changes made to it by hand, and to try again after the workspace refused a change.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -352,7 +340,6 @@ func (r *OnCallUserGroupResource) Create(ctx context.Context, req resource.Creat
         "handle": true,
         "onCallDutyPolicySchedules": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -361,7 +348,6 @@ func (r *OnCallUserGroupResource) Create(ctx context.Context, req resource.Creat
         "lastModifiedByUserId": true,
         "syncState": true,
         "syncedAt": true,
-        "nextSyncAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -669,17 +655,6 @@ func (r *OnCallUserGroupResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -966,17 +941,6 @@ func (r *OnCallUserGroupResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.SyncedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["nextSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSyncAt = NewRFC3339Value(val)
-        } else {
-            data.NextSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSyncAt"].(string); ok && val != "" {
-        data.NextSyncAt = NewRFC3339Value(val)
-    } else {
-        data.NextSyncAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1060,7 +1024,6 @@ func (r *OnCallUserGroupResource) Read(ctx context.Context, req resource.ReadReq
         "handle": true,
         "onCallDutyPolicySchedules": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1069,7 +1032,6 @@ func (r *OnCallUserGroupResource) Read(ctx context.Context, req resource.ReadReq
         "lastModifiedByUserId": true,
         "syncState": true,
         "syncedAt": true,
-        "nextSyncAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1378,17 +1340,6 @@ func (r *OnCallUserGroupResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1675,17 +1626,6 @@ func (r *OnCallUserGroupResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.SyncedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["nextSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSyncAt = NewRFC3339Value(val)
-        } else {
-            data.NextSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSyncAt"].(string); ok && val != "" {
-        data.NextSyncAt = NewRFC3339Value(val)
-    } else {
-        data.NextSyncAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1813,7 +1753,6 @@ func (r *OnCallUserGroupResource) Update(ctx context.Context, req resource.Updat
         "handle": true,
         "onCallDutyPolicySchedules": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1822,7 +1761,6 @@ func (r *OnCallUserGroupResource) Update(ctx context.Context, req resource.Updat
         "lastModifiedByUserId": true,
         "syncState": true,
         "syncedAt": true,
-        "nextSyncAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2125,17 +2063,6 @@ func (r *OnCallUserGroupResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2421,17 +2348,6 @@ func (r *OnCallUserGroupResource) Update(ctx context.Context, req resource.Updat
         data.SyncedAt = NewRFC3339Value(val)
     } else {
         data.SyncedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextSyncAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextSyncAt = NewRFC3339Value(val)
-        } else {
-            data.NextSyncAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextSyncAt"].(string); ok && val != "" {
-        data.NextSyncAt = NewRFC3339Value(val)
-    } else {
-        data.NextSyncAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

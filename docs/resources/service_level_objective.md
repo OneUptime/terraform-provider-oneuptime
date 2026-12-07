@@ -59,30 +59,21 @@ resource "oneuptime_service_level_objective" "example" {
 - `current_error_budget_policy_tier_entered_at` (String) When this Service Level Objective entered the error budget policy tier it is in. Empty while it is in no tier. Computed by the worker.
 - `current_error_budget_policy_tier_id` (String) ID of the error budget policy tier this Service Level Objective is in. Empty while its error budget is above every tier, or when it has no error budget policy. Computed by the worker.
 - `current_error_budget_policy_tier_name` (String) Name of the error budget policy tier this Service Level Objective is in. Empty while its error budget is above every tier, or when it has no error budget policy. Computed by the worker.
-- `current_sli_percentage` (Number) Current Service Level Indicator over the compliance window, as a percentage. Computed by the worker.
 - `deployments_allowed` (Boolean) False while this Service Level Objective is in a tier of its error budget policy that freezes deployments, and true otherwise, so a CI/CD pipeline can check it before it releases. Kept as it is while the SLO is not measured. Computed by the worker.
 - `deployments_frozen_at` (String) When deployments of this Service Level Objective were frozen: when it entered a tier of its error budget policy that freezes deployments, or the tier it is in started freezing them. Empty while deployments are allowed. Computed by the worker.
 - `error_budget_remaining_events` (Number) For request SLIs: how many more bad requests the target allows in the compliance window. Negative when the budget is exhausted. Computed by the worker.
-- `error_budget_remaining_percentage` (Number) Percentage of the error budget that remains. Can be negative when the budget is exhausted. Computed by the worker.
 - `error_budget_remaining_seconds` (Number) Seconds of error budget that remain. Can be negative when the budget is exhausted. Computed by the worker.
 - `error_budget_total_events` (Number) For request SLIs: how many bad requests the target allows in the compliance window. Computed by the worker.
 - `error_budget_total_seconds` (Number) Total seconds of error budget for the compliance window. Computed by the worker.
 - `first_accumulated_bucket_start_at` (String) For request SLIs: the start of the oldest 5-minute step whose good and total requests were counted, so the time this objective's numbers cover. Computed by the worker.
-- `good_event_count` (Number) For request SLIs: the requests in the compliance window that counted as good (did not fail, or were fast enough). Computed by the worker.
 - `id` (String) Unique identifier for the resource.
-- `last_accumulated_bucket_end_at` (String) For request SLIs: the end of the newest 5-minute step whose good and total requests were counted. Computed by the worker.
-- `last_evaluated_at` (String) The last time this Service Level Objective was evaluated. Computed by the worker.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `next_evaluation_at` (String) When this Service Level Objective is next due for evaluation. Computed by the worker.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `slo_status` (String) Current status of this Service Level Objective (Healthy, At Risk, Budget Exhausted, Misconfigured, Paused). Computed by the worker.
 - `slug` (String) Friendly globally unique name for your object.
 - `status_change_notification_sent_at` (String) The last time a status-change notification was sent to owners. Computed by the worker.
-- `total_event_count` (Number) For request SLIs: every request in the compliance window that this Service Level Objective measures. Computed by the worker.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

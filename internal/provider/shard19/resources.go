@@ -18,15 +18,15 @@ func init() {
         {Order: 218, New: NewKubernetesClusterLabelRuleResource},
         {Order: 236, New: NewVmwareHealthRuleOverrideResource},
         {Order: 253, New: NewSubscriberNotificationTemplateResource},
-        {Order: 321, New: NewProjectUserProfileResource},
-        {Order: 363, New: NewDockerSwarmClusterFeedResource},
-        {Order: 374, New: NewServiceAiNoteResource},
-        {Order: 434, New: NewVcenterResource},
-        {Order: 465, New: NewDatabaseTeamOwnerResource},
-        {Order: 490, New: NewVmwareHealthRuleOverrideLegacyResource},
-        {Order: 505, New: NewVcenterLegacyResource},
+        {Order: 323, New: NewProjectUserProfileResource},
+        {Order: 365, New: NewDockerSwarmClusterFeedResource},
+        {Order: 376, New: NewServiceAiNoteResource},
+        {Order: 436, New: NewVcenterResource},
+        {Order: 467, New: NewDatabaseTeamOwnerResource},
+        {Order: 492, New: NewVmwareHealthRuleOverrideLegacyResource},
+        {Order: 507, New: NewVcenterLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 236, Name: "vmware_health_rule_override", LegacyName: "v_mware_health_rule_override", New: NewVmwareHealthRuleOverrideResource, NewLegacy: NewVmwareHealthRuleOverrideLegacyResource},
-        {Order: 434, Name: "vcenter", LegacyName: "v_center", New: NewVcenterResource, NewLegacy: NewVcenterLegacyResource},
+        {Order: 436, Name: "vcenter", LegacyName: "v_center", New: NewVcenterResource, NewLegacy: NewVcenterLegacyResource},
     })
 }

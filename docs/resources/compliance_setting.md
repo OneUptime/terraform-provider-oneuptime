@@ -51,7 +51,6 @@ resource "oneuptime_compliance_setting" "example" {
 - `project_id` (String) ID of the project this compliance setting belongs to. The ID of a `oneuptime_project`.
 - `turned_off_at` (String) When the framework or requirement was last turned off for the resource, or the finding accepted. Empty while it applies.
 - `turned_off_by_user_id` (String) ID of the user who last turned the framework or requirement off for the resource, or accepted the finding. Empty while it applies, or when an API key turned it off. The ID of a `oneuptime_user` (see the data source).
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

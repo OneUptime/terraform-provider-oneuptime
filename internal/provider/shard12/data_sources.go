@@ -15,11 +15,11 @@ func init() {
         {Order: 212, New: NewIncidentEpisodeOnCallRuleDataSource},
         {Order: 222, New: NewScheduledMaintenanceMeasurementDataSource},
         {Order: 321, New: NewStatusPageSsoDataSource},
-        {Order: 363, New: NewIncomingCallPolicyTeamOwnerDataSource},
-        {Order: 395, New: NewSourceMapDataSource},
-        {Order: 405, New: NewDashboardSsoDataSource},
-        {Order: 499, New: NewHostUserOwnerDataSource},
-        {Order: 520, New: NewCloudCostSettingDataSource},
-        {Order: 522, New: NewCloudSavingsActionDataSource},
+        {Order: 365, New: NewIncomingCallPolicyTeamOwnerDataSource},
+        {Order: 397, New: NewSourceMapDataSource},
+        {Order: 407, New: NewDashboardSsoDataSource},
+        {Order: 501, New: NewHostUserOwnerDataSource},
+        {Order: 522, New: NewCloudCostSettingDataSource},
+        {Order: 524, New: NewCloudSavingsActionDataSource},
     }, nil)
 }

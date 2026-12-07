@@ -60,7 +60,6 @@ type NetworkDeviceDiscoveryScanResourceModel struct {
     IsRecurring types.Bool `tfsdk:"is_recurring"`
     RescanIntervalInMinutes types.Number `tfsdk:"rescan_interval_in_minutes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -70,11 +69,8 @@ type NetworkDeviceDiscoveryScanResourceModel struct {
     Status types.String `tfsdk:"status"`
     StatusMessage types.String `tfsdk:"status_message"`
     DiscoveredDevices JSONSubsetValue `tfsdk:"discovered_devices"`
-    ScannedHostCount types.Number `tfsdk:"scanned_host_count"`
-    RespondedHostCount types.Number `tfsdk:"responded_host_count"`
     StartedAt RFC3339Value `tfsdk:"started_at"`
     CompletedAt RFC3339Value `tfsdk:"completed_at"`
-    NextScanAt RFC3339Value `tfsdk:"next_scan_at"`
     AutoImportProcessedAt RFC3339Value `tfsdk:"auto_import_processed_at"`
     RunRequestedAt RFC3339Value `tfsdk:"run_requested_at"`
     RunRequestedByUserId types.String `tfsdk:"run_requested_by_user_id"`
@@ -268,11 +264,6 @@ func (r *NetworkDeviceDiscoveryScanResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -317,14 +308,6 @@ func (r *NetworkDeviceDiscoveryScanResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
-            "scanned_host_count": schema.NumberAttribute{
-                MarkdownDescription: "Total number of host addresses swept in the subnet. Managed by the scanning probe.",
-                Computed: true,
-            },
-            "responded_host_count": schema.NumberAttribute{
-                MarkdownDescription: "Number of hosts that answered the check this scan performed: SNMP responders on an SNMP scan, hosts that answered the ping sweep on an ICMP scan. Managed by the scanning probe.",
-                Computed: true,
-            },
             "started_at": schema.StringAttribute{
                 MarkdownDescription: "When the scanning probe started this scan. Managed by the scanning probe.",
                 CustomType: RFC3339Type{},
@@ -332,11 +315,6 @@ func (r *NetworkDeviceDiscoveryScanResource) schemaDefinition() schema.Schema {
             },
             "completed_at": schema.StringAttribute{
                 MarkdownDescription: "When the scanning probe completed (or failed) this scan. Managed by the scanning probe.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_scan_at": schema.StringAttribute{
-                MarkdownDescription: "When a recurring scan is next due to run. Managed by the server.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -557,7 +535,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req res
         "isRecurring": true,
         "rescanIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -567,11 +544,8 @@ func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req res
         "status": true,
         "statusMessage": true,
         "discoveredDevices": true,
-        "scannedHostCount": true,
-        "respondedHostCount": true,
         "startedAt": true,
         "completedAt": true,
-        "nextScanAt": true,
         "autoImportProcessedAt": true,
         "runRequestedAt": true,
         "runRequestedByUserId": true,
@@ -1172,17 +1146,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1546,8 +1509,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req res
     } else {
         data.DiscoveredDevices = NewJSONSubsetNull()
     }
-    data.ScannedHostCount = NumberFromAPI(data.ScannedHostCount, dataMap["scannedHostCount"])
-    data.RespondedHostCount = NumberFromAPI(data.RespondedHostCount, dataMap["respondedHostCount"])
     if obj, ok := dataMap["startedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StartedAt = NewRFC3339Value(val)
@@ -1569,17 +1530,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Create(ctx context.Context, req res
         data.CompletedAt = NewRFC3339Value(val)
     } else {
         data.CompletedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextScanAt"].(string); ok && val != "" {
-        data.NextScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextScanAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["autoImportProcessedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1744,7 +1694,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
         "isRecurring": true,
         "rescanIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1754,11 +1703,8 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
         "status": true,
         "statusMessage": true,
         "discoveredDevices": true,
-        "scannedHostCount": true,
-        "respondedHostCount": true,
         "startedAt": true,
         "completedAt": true,
-        "nextScanAt": true,
         "autoImportProcessedAt": true,
         "runRequestedAt": true,
         "runRequestedByUserId": true,
@@ -2360,17 +2306,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2734,8 +2669,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
     } else {
         data.DiscoveredDevices = NewJSONSubsetNull()
     }
-    data.ScannedHostCount = NumberFromAPI(data.ScannedHostCount, dataMap["scannedHostCount"])
-    data.RespondedHostCount = NumberFromAPI(data.RespondedHostCount, dataMap["respondedHostCount"])
     if obj, ok := dataMap["startedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StartedAt = NewRFC3339Value(val)
@@ -2757,17 +2690,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Read(ctx context.Context, req resou
         data.CompletedAt = NewRFC3339Value(val)
     } else {
         data.CompletedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextScanAt"].(string); ok && val != "" {
-        data.NextScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextScanAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["autoImportProcessedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3035,7 +2957,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
         "isRecurring": true,
         "rescanIntervalInMinutes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3045,11 +2966,8 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
         "status": true,
         "statusMessage": true,
         "discoveredDevices": true,
-        "scannedHostCount": true,
-        "respondedHostCount": true,
         "startedAt": true,
         "completedAt": true,
-        "nextScanAt": true,
         "autoImportProcessedAt": true,
         "runRequestedAt": true,
         "runRequestedByUserId": true,
@@ -3645,17 +3563,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4019,8 +3926,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
     } else {
         data.DiscoveredDevices = NewJSONSubsetNull()
     }
-    data.ScannedHostCount = NumberFromAPI(data.ScannedHostCount, dataMap["scannedHostCount"])
-    data.RespondedHostCount = NumberFromAPI(data.RespondedHostCount, dataMap["respondedHostCount"])
     if obj, ok := dataMap["startedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.StartedAt = NewRFC3339Value(val)
@@ -4042,17 +3947,6 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
         data.CompletedAt = NewRFC3339Value(val)
     } else {
         data.CompletedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextScanAt = NewRFC3339Value(val)
-        } else {
-            data.NextScanAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextScanAt"].(string); ok && val != "" {
-        data.NextScanAt = NewRFC3339Value(val)
-    } else {
-        data.NextScanAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["autoImportProcessedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

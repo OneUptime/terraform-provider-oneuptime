@@ -45,7 +45,6 @@ type BlocklistFeedResourceModel struct {
     Family types.String `tfsdk:"family"`
     AllowedSourceAddresses types.String `tfsdk:"allowed_source_addresses"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -56,12 +55,8 @@ type BlocklistFeedResourceModel struct {
     SecretMadeAt RFC3339Value `tfsdk:"secret_made_at"`
     PreviousSecretExpiresAt RFC3339Value `tfsdk:"previous_secret_expires_at"`
     RevokedAt RFC3339Value `tfsdk:"revoked_at"`
-    LastFetchedAt RFC3339Value `tfsdk:"last_fetched_at"`
-    LastFetchSourceIp types.String `tfsdk:"last_fetch_source_ip"`
-    LastFetchUserAgent types.String `tfsdk:"last_fetch_user_agent"`
     UsualFetchIntervalInSeconds types.Number `tfsdk:"usual_fetch_interval_in_seconds"`
     StoppedReadingToldAt RFC3339Value `tfsdk:"stopped_reading_told_at"`
-    ServedCount types.Number `tfsdk:"served_count"`
     ServedConfirmedAt RFC3339Value `tfsdk:"served_confirmed_at"`
     Secret types.String `tfsdk:"secret"`
 }
@@ -137,11 +132,6 @@ func (r *BlocklistFeedResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -192,19 +182,6 @@ func (r *BlocklistFeedResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "last_fetched_at": schema.StringAttribute{
-                MarkdownDescription: "When a firewall last fetched the feed.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_fetch_source_ip": schema.StringAttribute{
-                MarkdownDescription: "The address the feed was last fetched from.",
-                Computed: true,
-            },
-            "last_fetch_user_agent": schema.StringAttribute{
-                MarkdownDescription: "The user agent the feed was last fetched with: the firewall or tool that read it.",
-                Computed: true,
-            },
             "usual_fetch_interval_in_seconds": schema.NumberAttribute{
                 MarkdownDescription: "How often the firewall usually fetches the feed: the median gap between its latest fetches. Three times it without a fetch, and the firewall has stopped reading the feed.",
                 Computed: true,
@@ -212,10 +189,6 @@ func (r *BlocklistFeedResource) schemaDefinition() schema.Schema {
             "stopped_reading_told_at": schema.StringAttribute{
                 MarkdownDescription: "When the Project Owners were told the firewall stopped reading the feed. Cleared when it reads it again, so they are told once each time.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "served_count": schema.NumberAttribute{
-                MarkdownDescription: "How many addresses and ranges the last list a firewall fetched held.",
                 Computed: true,
             },
             "served_confirmed_at": schema.StringAttribute{
@@ -422,7 +395,6 @@ func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateR
         "family": true,
         "allowedSourceAddresses": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -433,12 +405,8 @@ func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateR
         "secretMadeAt": true,
         "previousSecretExpiresAt": true,
         "revokedAt": true,
-        "lastFetchedAt": true,
-        "lastFetchSourceIp": true,
-        "lastFetchUserAgent": true,
         "usualFetchIntervalInSeconds": true,
         "stoppedReadingToldAt": true,
-        "servedCount": true,
         "servedConfirmedAt": true,
         "_id": true,
     }
@@ -669,17 +637,6 @@ func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateR
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -989,105 +946,6 @@ func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.RevokedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastFetchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFetchedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFetchedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFetchedAt"].(string); ok && val != "" {
-        data.LastFetchedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFetchedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFetchSourceIp"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchSourceIp"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchSourceIp"].(string); ok {
-        data.LastFetchSourceIp = types.StringValue(val)
-    } else {
-        data.LastFetchSourceIp = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFetchUserAgent"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchUserAgent"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchUserAgent"].(string); ok {
-        data.LastFetchUserAgent = types.StringValue(val)
-    } else {
-        data.LastFetchUserAgent = types.StringNull()
-    }
     data.UsualFetchIntervalInSeconds = NumberFromAPI(data.UsualFetchIntervalInSeconds, dataMap["usualFetchIntervalInSeconds"])
     if obj, ok := dataMap["stoppedReadingToldAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1100,7 +958,6 @@ func (r *BlocklistFeedResource) Create(ctx context.Context, req resource.CreateR
     } else {
         data.StoppedReadingToldAt = NewRFC3339Null()
     }
-    data.ServedCount = NumberFromAPI(data.ServedCount, dataMap["servedCount"])
     if obj, ok := dataMap["servedConfirmedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ServedConfirmedAt = NewRFC3339Value(val)
@@ -1149,7 +1006,6 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
         "family": true,
         "allowedSourceAddresses": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1160,12 +1016,8 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
         "secretMadeAt": true,
         "previousSecretExpiresAt": true,
         "revokedAt": true,
-        "lastFetchedAt": true,
-        "lastFetchSourceIp": true,
-        "lastFetchUserAgent": true,
         "usualFetchIntervalInSeconds": true,
         "stoppedReadingToldAt": true,
-        "servedCount": true,
         "servedConfirmedAt": true,
         "_id": true,
     }
@@ -1398,17 +1250,6 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1717,105 +1558,6 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.RevokedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastFetchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFetchedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFetchedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFetchedAt"].(string); ok && val != "" {
-        data.LastFetchedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFetchedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFetchSourceIp"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchSourceIp"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchSourceIp"].(string); ok {
-        data.LastFetchSourceIp = types.StringValue(val)
-    } else {
-        data.LastFetchSourceIp = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFetchUserAgent"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchUserAgent"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchUserAgent"].(string); ok {
-        data.LastFetchUserAgent = types.StringValue(val)
-    } else {
-        data.LastFetchUserAgent = types.StringNull()
-    }
     data.UsualFetchIntervalInSeconds = NumberFromAPI(data.UsualFetchIntervalInSeconds, dataMap["usualFetchIntervalInSeconds"])
     if obj, ok := dataMap["stoppedReadingToldAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1828,7 +1570,6 @@ func (r *BlocklistFeedResource) Read(ctx context.Context, req resource.ReadReque
     } else {
         data.StoppedReadingToldAt = NewRFC3339Null()
     }
-    data.ServedCount = NumberFromAPI(data.ServedCount, dataMap["servedCount"])
     if obj, ok := dataMap["servedConfirmedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ServedConfirmedAt = NewRFC3339Value(val)
@@ -1932,7 +1673,6 @@ func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateR
         "family": true,
         "allowedSourceAddresses": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1943,12 +1683,8 @@ func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateR
         "secretMadeAt": true,
         "previousSecretExpiresAt": true,
         "revokedAt": true,
-        "lastFetchedAt": true,
-        "lastFetchSourceIp": true,
-        "lastFetchUserAgent": true,
         "usualFetchIntervalInSeconds": true,
         "stoppedReadingToldAt": true,
-        "servedCount": true,
         "servedConfirmedAt": true,
         "_id": true,
     }
@@ -2175,17 +1911,6 @@ func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2494,105 +2219,6 @@ func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.RevokedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastFetchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastFetchedAt = NewRFC3339Value(val)
-        } else {
-            data.LastFetchedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastFetchedAt"].(string); ok && val != "" {
-        data.LastFetchedAt = NewRFC3339Value(val)
-    } else {
-        data.LastFetchedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastFetchSourceIp"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchSourceIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchSourceIp = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchSourceIp"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchSourceIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchSourceIp = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchSourceIp"].(string); ok {
-        data.LastFetchSourceIp = types.StringValue(val)
-    } else {
-        data.LastFetchSourceIp = types.StringNull()
-    }
-    if obj, ok := dataMap["lastFetchUserAgent"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastFetchUserAgent = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastFetchUserAgent = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastFetchUserAgent"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastFetchUserAgent = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastFetchUserAgent = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastFetchUserAgent"].(string); ok {
-        data.LastFetchUserAgent = types.StringValue(val)
-    } else {
-        data.LastFetchUserAgent = types.StringNull()
-    }
     data.UsualFetchIntervalInSeconds = NumberFromAPI(data.UsualFetchIntervalInSeconds, dataMap["usualFetchIntervalInSeconds"])
     if obj, ok := dataMap["stoppedReadingToldAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2605,7 +2231,6 @@ func (r *BlocklistFeedResource) Update(ctx context.Context, req resource.UpdateR
     } else {
         data.StoppedReadingToldAt = NewRFC3339Null()
     }
-    data.ServedCount = NumberFromAPI(data.ServedCount, dataMap["servedCount"])
     if obj, ok := dataMap["servedConfirmedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ServedConfirmedAt = NewRFC3339Value(val)

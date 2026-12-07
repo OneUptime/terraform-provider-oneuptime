@@ -40,7 +40,6 @@ type DatabaseEndpointResourceModel struct {
     DatabaseServerId types.String `tfsdk:"database_server_id"`
     Endpoint types.String `tfsdk:"endpoint"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -49,7 +48,6 @@ type DatabaseEndpointResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     IsPrimary types.Bool `tfsdk:"is_primary"`
     Source types.String `tfsdk:"source"`
-    LastMatchedAt RFC3339Value `tfsdk:"last_matched_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -97,11 +95,6 @@ func (r *DatabaseEndpointResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -139,11 +132,6 @@ func (r *DatabaseEndpointResource) schemaDefinition() schema.Schema {
             },
             "source": schema.StringAttribute{
                 MarkdownDescription: "Who added this endpoint: auto (found in telemetry), workload (a Service name of the Kubernetes workload the database runs as) or user (added as an alias by a person).",
-                Computed: true,
-            },
-            "last_matched_at": schema.StringAttribute{
-                MarkdownDescription: "When telemetry or discovery last matched this endpoint to its database, refreshed at most once an hour. For a workload endpoint, when the workload last produced it.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -277,7 +265,6 @@ func (r *DatabaseEndpointResource) Create(ctx context.Context, req resource.Crea
         "databaseServerId": true,
         "endpoint": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -286,7 +273,6 @@ func (r *DatabaseEndpointResource) Create(ctx context.Context, req resource.Crea
         "lastModifiedByUserId": true,
         "isPrimary": true,
         "source": true,
-        "lastMatchedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -429,17 +415,6 @@ func (r *DatabaseEndpointResource) Create(ctx context.Context, req resource.Crea
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -719,17 +694,6 @@ func (r *DatabaseEndpointResource) Create(ctx context.Context, req resource.Crea
     } else {
         data.Source = types.StringNull()
     }
-    if obj, ok := dataMap["lastMatchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMatchedAt = NewRFC3339Value(val)
-        } else {
-            data.LastMatchedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMatchedAt"].(string); ok && val != "" {
-        data.LastMatchedAt = NewRFC3339Value(val)
-    } else {
-        data.LastMatchedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -806,7 +770,6 @@ func (r *DatabaseEndpointResource) Read(ctx context.Context, req resource.ReadRe
         "databaseServerId": true,
         "endpoint": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -815,7 +778,6 @@ func (r *DatabaseEndpointResource) Read(ctx context.Context, req resource.ReadRe
         "lastModifiedByUserId": true,
         "isPrimary": true,
         "source": true,
-        "lastMatchedAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -960,17 +922,6 @@ func (r *DatabaseEndpointResource) Read(ctx context.Context, req resource.ReadRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1248,17 +1199,6 @@ func (r *DatabaseEndpointResource) Read(ctx context.Context, req resource.ReadRe
         data.Source = types.StringValue(val)
     } else {
         data.Source = types.StringNull()
-    }
-    if obj, ok := dataMap["lastMatchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastMatchedAt = NewRFC3339Value(val)
-        } else {
-            data.LastMatchedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastMatchedAt"].(string); ok && val != "" {
-        data.LastMatchedAt = NewRFC3339Value(val)
-    } else {
-        data.LastMatchedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

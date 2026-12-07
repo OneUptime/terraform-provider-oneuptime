@@ -50,7 +50,6 @@ type AuditLogExportResourceModel struct {
     StartsAt RFC3339Value `tfsdk:"starts_at"`
     SchemaVersion types.Number `tfsdk:"schema_version"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -59,13 +58,7 @@ type AuditLogExportResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     CursorCreatedAt RFC3339Value `tfsdk:"cursor_created_at"`
     CursorEntryId types.String `tfsdk:"cursor_entry_id"`
-    ExportedEntryCount types.Number `tfsdk:"exported_entry_count"`
-    LastExportedAt RFC3339Value `tfsdk:"last_exported_at"`
-    LastAttemptAt RFC3339Value `tfsdk:"last_attempt_at"`
-    LastError types.String `tfsdk:"last_error"`
     FailingSince RFC3339Value `tfsdk:"failing_since"`
-    ConsecutiveFailureCount types.Number `tfsdk:"consecutive_failure_count"`
-    NextAttemptAt RFC3339Value `tfsdk:"next_attempt_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -164,11 +157,6 @@ func (r *AuditLogExportResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -209,35 +197,8 @@ func (r *AuditLogExportResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The ID of the last entry delivered, which orders the entries recorded in the same second.",
                 Computed: true,
             },
-            "exported_entry_count": schema.NumberAttribute{
-                MarkdownDescription: "How many entries have been delivered so far.",
-                Computed: true,
-            },
-            "last_exported_at": schema.StringAttribute{
-                MarkdownDescription: "When entries were last delivered.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_attempt_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last tried to deliver entries.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last delivery failed, with credentials redacted. Cleared by the next delivery that succeeds.",
-                Computed: true,
-            },
             "failing_since": schema.StringAttribute{
                 MarkdownDescription: "When deliveries started failing. Cleared by the next delivery that succeeds.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "consecutive_failure_count": schema.NumberAttribute{
-                MarkdownDescription: "How many deliveries in a row have failed. It sets how long the next retry waits.",
-                Computed: true,
-            },
-            "next_attempt_at": schema.StringAttribute{
-                MarkdownDescription: "While deliveries fail: when OneUptime tries again. Saving the export's settings tries again at once.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -399,7 +360,6 @@ func (r *AuditLogExportResource) Create(ctx context.Context, req resource.Create
         "startsAt": true,
         "schemaVersion": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -408,13 +368,7 @@ func (r *AuditLogExportResource) Create(ctx context.Context, req resource.Create
         "lastModifiedByUserId": true,
         "cursorCreatedAt": true,
         "cursorEntryId": true,
-        "exportedEntryCount": true,
-        "lastExportedAt": true,
-        "lastAttemptAt": true,
-        "lastError": true,
         "failingSince": true,
-        "consecutiveFailureCount": true,
-        "nextAttemptAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -616,17 +570,6 @@ func (r *AuditLogExportResource) Create(ctx context.Context, req resource.Create
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -914,73 +857,6 @@ func (r *AuditLogExportResource) Create(ctx context.Context, req resource.Create
     } else {
         data.CursorEntryId = types.StringNull()
     }
-    data.ExportedEntryCount = NumberFromAPI(data.ExportedEntryCount, dataMap["exportedEntryCount"])
-    if obj, ok := dataMap["lastExportedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastExportedAt = NewRFC3339Value(val)
-        } else {
-            data.LastExportedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastExportedAt"].(string); ok && val != "" {
-        data.LastExportedAt = NewRFC3339Value(val)
-    } else {
-        data.LastExportedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAttemptAt"].(string); ok && val != "" {
-        data.LastAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
-    }
     if obj, ok := dataMap["failingSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FailingSince = NewRFC3339Value(val)
@@ -991,18 +867,6 @@ func (r *AuditLogExportResource) Create(ctx context.Context, req resource.Create
         data.FailingSince = NewRFC3339Value(val)
     } else {
         data.FailingSince = NewRFC3339Null()
-    }
-    data.ConsecutiveFailureCount = NumberFromAPI(data.ConsecutiveFailureCount, dataMap["consecutiveFailureCount"])
-    if obj, ok := dataMap["nextAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.NextAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextAttemptAt"].(string); ok && val != "" {
-        data.NextAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.NextAttemptAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1089,7 +953,6 @@ func (r *AuditLogExportResource) Read(ctx context.Context, req resource.ReadRequ
         "startsAt": true,
         "schemaVersion": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1098,13 +961,7 @@ func (r *AuditLogExportResource) Read(ctx context.Context, req resource.ReadRequ
         "lastModifiedByUserId": true,
         "cursorCreatedAt": true,
         "cursorEntryId": true,
-        "exportedEntryCount": true,
-        "lastExportedAt": true,
-        "lastAttemptAt": true,
-        "lastError": true,
         "failingSince": true,
-        "consecutiveFailureCount": true,
-        "nextAttemptAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1308,17 +1165,6 @@ func (r *AuditLogExportResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1605,73 +1451,6 @@ func (r *AuditLogExportResource) Read(ctx context.Context, req resource.ReadRequ
     } else {
         data.CursorEntryId = types.StringNull()
     }
-    data.ExportedEntryCount = NumberFromAPI(data.ExportedEntryCount, dataMap["exportedEntryCount"])
-    if obj, ok := dataMap["lastExportedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastExportedAt = NewRFC3339Value(val)
-        } else {
-            data.LastExportedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastExportedAt"].(string); ok && val != "" {
-        data.LastExportedAt = NewRFC3339Value(val)
-    } else {
-        data.LastExportedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAttemptAt"].(string); ok && val != "" {
-        data.LastAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
-    }
     if obj, ok := dataMap["failingSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FailingSince = NewRFC3339Value(val)
@@ -1682,18 +1461,6 @@ func (r *AuditLogExportResource) Read(ctx context.Context, req resource.ReadRequ
         data.FailingSince = NewRFC3339Value(val)
     } else {
         data.FailingSince = NewRFC3339Null()
-    }
-    data.ConsecutiveFailureCount = NumberFromAPI(data.ConsecutiveFailureCount, dataMap["consecutiveFailureCount"])
-    if obj, ok := dataMap["nextAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.NextAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextAttemptAt"].(string); ok && val != "" {
-        data.NextAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.NextAttemptAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1847,7 +1614,6 @@ func (r *AuditLogExportResource) Update(ctx context.Context, req resource.Update
         "startsAt": true,
         "schemaVersion": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1856,13 +1622,7 @@ func (r *AuditLogExportResource) Update(ctx context.Context, req resource.Update
         "lastModifiedByUserId": true,
         "cursorCreatedAt": true,
         "cursorEntryId": true,
-        "exportedEntryCount": true,
-        "lastExportedAt": true,
-        "lastAttemptAt": true,
-        "lastError": true,
         "failingSince": true,
-        "consecutiveFailureCount": true,
-        "nextAttemptAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2060,17 +1820,6 @@ func (r *AuditLogExportResource) Update(ctx context.Context, req resource.Update
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2357,73 +2106,6 @@ func (r *AuditLogExportResource) Update(ctx context.Context, req resource.Update
     } else {
         data.CursorEntryId = types.StringNull()
     }
-    data.ExportedEntryCount = NumberFromAPI(data.ExportedEntryCount, dataMap["exportedEntryCount"])
-    if obj, ok := dataMap["lastExportedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastExportedAt = NewRFC3339Value(val)
-        } else {
-            data.LastExportedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastExportedAt"].(string); ok && val != "" {
-        data.LastExportedAt = NewRFC3339Value(val)
-    } else {
-        data.LastExportedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.LastAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastAttemptAt"].(string); ok && val != "" {
-        data.LastAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.LastAttemptAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastError"].(string); ok {
-        data.LastError = types.StringValue(val)
-    } else {
-        data.LastError = types.StringNull()
-    }
     if obj, ok := dataMap["failingSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FailingSince = NewRFC3339Value(val)
@@ -2434,18 +2116,6 @@ func (r *AuditLogExportResource) Update(ctx context.Context, req resource.Update
         data.FailingSince = NewRFC3339Value(val)
     } else {
         data.FailingSince = NewRFC3339Null()
-    }
-    data.ConsecutiveFailureCount = NumberFromAPI(data.ConsecutiveFailureCount, dataMap["consecutiveFailureCount"])
-    if obj, ok := dataMap["nextAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.NextAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextAttemptAt"].(string); ok && val != "" {
-        data.NextAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.NextAttemptAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

@@ -104,3 +104,4 @@ data "oneuptime_data_store" "by_id" {
 - `table_health_removed_at` (String) When the database was removed from Data Observability. Data Security keeps it, with its connection and what its scans found.
 - `table_health_skipped_tables` (String) The tables the database keeps refusing, skipped until their next try: what is not read of each, why, and when it is asked again. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.
+- `watched_tables` (String) The tables of a Microsoft Dataverse environment Data Observability watches beside its core business tables and its own custom tables: logical names, such as msdyn_workorder. A JSON value: read it with `jsondecode()`.

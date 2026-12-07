@@ -70,7 +70,6 @@ order = index(local.security_case_priorities, each.key) + 1
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this priority belongs to. The ID of a `oneuptime_project`.
 - `slug` (String) Friendly globally unique name for the priority.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

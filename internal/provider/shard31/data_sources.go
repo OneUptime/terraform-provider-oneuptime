@@ -23,8 +23,8 @@ func init() {
         {Order: 265, New: NewXcpNgPoolOwnerRuleDataSource},
         {Order: 296, New: NewScheduledEventPublicNoteDataSource},
         {Order: 327, New: NewScheduledMaintenanceTeamOwnerDataSource},
-        {Order: 434, New: NewScimLogDataSource},
-        {Order: 438, New: NewKubernetesClusterUserOwnerDataSource},
-        {Order: 487, New: NewCephClusterUserOwnerDataSource},
+        {Order: 436, New: NewScimLogDataSource},
+        {Order: 440, New: NewKubernetesClusterUserOwnerDataSource},
+        {Order: 489, New: NewCephClusterUserOwnerDataSource},
     }, nil)
 }

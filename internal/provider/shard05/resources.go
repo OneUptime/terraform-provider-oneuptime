@@ -15,12 +15,12 @@ func init() {
         {Order: 127, New: NewPostmortemVersionResource},
         {Order: 154, New: NewAlertOwnerRuleResource},
         {Order: 234, New: NewVcenterLabelRuleResource},
-        {Order: 314, New: NewOnCallScheduleOwnerRuleResource},
-        {Order: 342, New: NewInventoryItemRelationshipResource},
-        {Order: 425, New: NewCephClusterResource},
-        {Order: 429, New: NewStorageArrayTeamOwnerResource},
-        {Order: 476, New: NewRumApplicationUserOwnerResource},
-        {Order: 488, New: NewVcenterLabelRuleLegacyResource},
+        {Order: 316, New: NewOnCallScheduleOwnerRuleResource},
+        {Order: 344, New: NewInventoryItemRelationshipResource},
+        {Order: 427, New: NewCephClusterResource},
+        {Order: 431, New: NewStorageArrayTeamOwnerResource},
+        {Order: 478, New: NewRumApplicationUserOwnerResource},
+        {Order: 490, New: NewVcenterLabelRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 234, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleResource, NewLegacy: NewVcenterLabelRuleLegacyResource},
     })

@@ -55,14 +55,12 @@ type IotDeviceCredentialResourceModel struct {
     Name types.String `tfsdk:"name"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastConnectedAt RFC3339Value `tfsdk:"last_connected_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     SecretKey types.String `tfsdk:"secret_key"`
 }
@@ -141,11 +139,6 @@ func (r *IotDeviceCredentialResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -175,11 +168,6 @@ func (r *IotDeviceCredentialResource) schemaDefinition() schema.Schema {
             },
             "last_modified_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "last_connected_at": schema.StringAttribute{
-                MarkdownDescription: "When this credential last authenticated an MQTT connection.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -350,14 +338,12 @@ func (r *IotDeviceCredentialResource) Create(ctx context.Context, req resource.C
         "name": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastConnectedAt": true,
         "createdByUserId": true,
         "secretKey": true,
         "_id": true,
@@ -548,17 +534,6 @@ func (r *IotDeviceCredentialResource) Create(ctx context.Context, req resource.C
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -791,17 +766,6 @@ func (r *IotDeviceCredentialResource) Create(ctx context.Context, req resource.C
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastConnectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastConnectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastConnectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastConnectedAt"].(string); ok && val != "" {
-        data.LastConnectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastConnectedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -927,14 +891,12 @@ func (r *IotDeviceCredentialResource) Read(ctx context.Context, req resource.Rea
         "name": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastConnectedAt": true,
         "createdByUserId": true,
         "secretKey": true,
         "_id": true,
@@ -1127,17 +1089,6 @@ func (r *IotDeviceCredentialResource) Read(ctx context.Context, req resource.Rea
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1369,17 +1320,6 @@ func (r *IotDeviceCredentialResource) Read(ctx context.Context, req resource.Rea
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastConnectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastConnectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastConnectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastConnectedAt"].(string); ok && val != "" {
-        data.LastConnectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastConnectedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1552,14 +1492,12 @@ func (r *IotDeviceCredentialResource) Update(ctx context.Context, req resource.U
         "name": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastConnectedAt": true,
         "createdByUserId": true,
         "secretKey": true,
         "_id": true,
@@ -1746,17 +1684,6 @@ func (r *IotDeviceCredentialResource) Update(ctx context.Context, req resource.U
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1987,17 +1914,6 @@ func (r *IotDeviceCredentialResource) Update(ctx context.Context, req resource.U
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastConnectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastConnectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastConnectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastConnectedAt"].(string); ok && val != "" {
-        data.LastConnectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastConnectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

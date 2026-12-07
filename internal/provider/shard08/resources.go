@@ -22,15 +22,15 @@ func init() {
         {Order: 250, New: NewStatusPageAnnouncementResource},
         {Order: 266, New: NewWorkflowVariableResource},
         {Order: 278, New: NewRunnerTeamOwnerResource},
-        {Order: 335, New: NewTelemetryIngestionKeyResource},
-        {Order: 416, New: NewOpenstackCloudTeamOwnerResource},
-        {Order: 431, New: NewXcpNgPoolResource},
-        {Order: 464, New: NewDatabaseFeedResource},
-        {Order: 473, New: NewQueueOwnerRuleResource},
-        {Order: 484, New: NewOpenstackCloudLabelRuleLegacyResource},
-        {Order: 499, New: NewOpenstackCloudTeamOwnerLegacyResource},
+        {Order: 337, New: NewTelemetryIngestionKeyResource},
+        {Order: 418, New: NewOpenstackCloudTeamOwnerResource},
+        {Order: 433, New: NewXcpNgPoolResource},
+        {Order: 466, New: NewDatabaseFeedResource},
+        {Order: 475, New: NewQueueOwnerRuleResource},
+        {Order: 486, New: NewOpenstackCloudLabelRuleLegacyResource},
+        {Order: 501, New: NewOpenstackCloudTeamOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 223, Name: "openstack_cloud_label_rule", LegacyName: "open_stack_cloud_label_rule", New: NewOpenstackCloudLabelRuleResource, NewLegacy: NewOpenstackCloudLabelRuleLegacyResource},
-        {Order: 416, Name: "openstack_cloud_team_owner", LegacyName: "open_stack_cloud_team_owner", New: NewOpenstackCloudTeamOwnerResource, NewLegacy: NewOpenstackCloudTeamOwnerLegacyResource},
+        {Order: 418, Name: "openstack_cloud_team_owner", LegacyName: "open_stack_cloud_team_owner", New: NewOpenstackCloudTeamOwnerResource, NewLegacy: NewOpenstackCloudTeamOwnerLegacyResource},
     })
 }

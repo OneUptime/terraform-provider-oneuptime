@@ -74,6 +74,7 @@ type DataStoreDataSourceModel struct {
     ProbeConnectionVariable types.String `tfsdk:"probe_connection_variable"`
     ScanExclusions types.String `tfsdk:"scan_exclusions"`
     WatchedPaths types.String `tfsdk:"watched_paths"`
+    WatchedTables types.String `tfsdk:"watched_tables"`
     Purpose types.String `tfsdk:"purpose"`
     Retention types.String `tfsdk:"retention"`
     LegalBasis types.String `tfsdk:"legal_basis"`
@@ -332,6 +333,10 @@ func (d *DataStoreDataSource) Schema(ctx context.Context, req datasource.SchemaR
             "watched_paths": schema.StringAttribute{
                 MarkdownDescription: "The paths of a bucket Data Observability watches like tables, one per line.",
                 Optional: true,
+                Computed: true,
+            },
+            "watched_tables": schema.StringAttribute{
+                MarkdownDescription: "The tables of a Microsoft Dataverse environment Data Observability watches beside its core business tables and its own custom tables: logical names, such as msdyn_workorder. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "purpose": schema.StringAttribute{
@@ -761,6 +766,7 @@ func (d *DataStoreDataSource) Read(ctx context.Context, req datasource.ReadReque
         "probeConnectionVariable": true,
         "scanExclusions": true,
         "watchedPaths": true,
+        "watchedTables": true,
         "purpose": true,
         "retention": true,
         "legalBasis": true,
@@ -1803,6 +1809,30 @@ func (d *DataStoreDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.WatchedPaths = types.StringValue(val)
     } else {
         data.WatchedPaths = types.StringNull()
+    }
+    if obj, ok := item["watchedTables"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WatchedTables = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WatchedTables = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WatchedTables = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WatchedTables = types.StringValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = types.StringNull()
+        }
+    } else if arr, ok := item["watchedTables"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WatchedTables = types.StringValue(string(jsonBytes))
+        } else {
+            data.WatchedTables = types.StringNull()
+        }
+    } else if val, ok := item["watchedTables"].(string); ok {
+        data.WatchedTables = types.StringValue(val)
+    } else {
+        data.WatchedTables = types.StringNull()
     }
     if obj, ok := item["purpose"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

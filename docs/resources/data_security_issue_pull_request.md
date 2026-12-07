@@ -35,7 +35,6 @@ resource "oneuptime_data_security_issue_pull_request" "example" {
 - `deployed_at` (String) When the first recorded deploy that contains the pull request's merge commit ran. Written by OneUptime.
 - `deployed_commit_sha` (String) The commit that deploy ran: the merge commit or a later one. Written by OneUptime.
 - `deployed_version` (String) The version that deploy shipped, when it named one. Written by OneUptime.
-- `followed_at` (String) When OneUptime last read the pull request's state.
 - `id` (String) Unique identifier for the resource.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
@@ -43,16 +42,10 @@ resource "oneuptime_data_security_issue_pull_request" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `merge_commit_sha` (String) The commit the pull request merged as: what a deploy must contain to ship it. Written by OneUptime.
 - `merged_at` (String) When the pull request merged. Written by OneUptime.
-- `production_check` (String) What production is watched for once the pull request merges: TelemetryLeak (the service's new version no longer writes the data) or StoreConfiguration (the store's check passes once the change is applied). Written by OneUptime.
-- `production_status` (String) Whether the merged fix worked in production: AwaitingDeploy, Watching, Verified, Regressed or Unverifiable. Written by OneUptime, which follows it as it follows OneUptime AI's fixes.
-- `production_status_at` (String) When the production status last changed. Written by OneUptime.
-- `production_summary` (String) What the production check found, in a sentence: the deploy that shipped the fix and what it measured since. Written by OneUptime.
 - `project_id` (String) ID of the project this pull request belongs to. The ID of a `oneuptime_project`.
 - `pull_request_number` (Number) The pull request's number in its repository. Written by OneUptime.
-- `pull_request_state` (String) Whether the pull request is open, merged or closed, as OneUptime last read it from its host.
 - `repo_name` (String) Name of the repository. Written by OneUptime.
 - `repo_organization_name` (String) Organization, user or group that owns the repository. Written by OneUptime.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -19,11 +19,11 @@ func init() {
         {Order: 221, New: NewDockerSwarmClusterOwnerRuleResource},
         {Order: 289, New: NewScheduledMaintenanceTeamOwnerResource},
         {Order: 297, New: NewRecommendationDismissalResource},
-        {Order: 402, New: NewNetworkDeviceLinkRuleResource},
-        {Order: 407, New: NewDockerHostTeamOwnerResource},
-        {Order: 446, New: NewCloudAccountResource},
-        {Order: 448, New: NewCloudCostViewResource},
-        {Order: 462, New: NewDatabaseResource},
-        {Order: 470, New: NewQueueTeamOwnerResource},
+        {Order: 404, New: NewNetworkDeviceLinkRuleResource},
+        {Order: 409, New: NewDockerHostTeamOwnerResource},
+        {Order: 448, New: NewCloudAccountResource},
+        {Order: 450, New: NewCloudCostViewResource},
+        {Order: 464, New: NewDatabaseResource},
+        {Order: 472, New: NewQueueTeamOwnerResource},
     }, nil)
 }

@@ -48,7 +48,6 @@ type DataAssetResourceModel struct {
     Labels types.Set `tfsdk:"labels"`
     FreshnessColumn types.String `tfsdk:"freshness_column"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -62,17 +61,11 @@ type DataAssetResourceModel struct {
     RowCountChangeTolerancePercent types.Number `tfsdk:"row_count_change_tolerance_percent"`
     Columns JSONSubsetValue `tfsdk:"columns"`
     DbtNode JSONSubsetValue `tfsdk:"dbt_node"`
-    ColumnCount types.Number `tfsdk:"column_count"`
-    RowCount types.Number `tfsdk:"row_count"`
-    SizeInBytes types.Number `tfsdk:"size_in_bytes"`
     WriteCredits types.Number `tfsdk:"write_credits"`
     WriteBytesBilled types.Number `tfsdk:"write_bytes_billed"`
-    LastChangedAt RFC3339Value `tfsdk:"last_changed_at"`
-    LastReadAt RFC3339Value `tfsdk:"last_read_at"`
     UnreadSince RFC3339Value `tfsdk:"unread_since"`
     UpdateIntervalInSeconds types.Number `tfsdk:"update_interval_in_seconds"`
     LateAt RFC3339Value `tfsdk:"late_at"`
-    LastCollectedAt RFC3339Value `tfsdk:"last_collected_at"`
     FirstSeenAt RFC3339Value `tfsdk:"first_seen_at"`
     IsDropped types.Bool `tfsdk:"is_dropped"`
     DroppedAt RFC3339Value `tfsdk:"dropped_at"`
@@ -171,11 +164,6 @@ func (r *DataAssetResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -237,34 +225,12 @@ func (r *DataAssetResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
-            "column_count": schema.NumberAttribute{
-                MarkdownDescription: "How many columns the asset has.",
-                Computed: true,
-            },
-            "row_count": schema.NumberAttribute{
-                MarkdownDescription: "How many rows the asset holds, from the engine's own statistics at the last collection.",
-                Computed: true,
-            },
-            "size_in_bytes": schema.NumberAttribute{
-                MarkdownDescription: "How much space the asset and its indexes take.",
-                Computed: true,
-            },
             "write_credits": schema.NumberAttribute{
                 MarkdownDescription: "Snowflake credits the jobs that write the table spent in the last day, a job's shared among the tables it writes.",
                 Computed: true,
             },
             "write_bytes_billed": schema.NumberAttribute{
                 MarkdownDescription: "BigQuery bytes billed for the jobs that write the table in the last day, a job's shared among the tables it writes.",
-                Computed: true,
-            },
-            "last_changed_at": schema.StringAttribute{
-                MarkdownDescription: "When a row was last inserted, updated or deleted, as near as the engine tells.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_read_at": schema.StringAttribute{
-                MarkdownDescription: "When the table was last seen read, to the hour: by the engine's read counters, or by a service's database spans.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "unread_since": schema.StringAttribute{
@@ -278,11 +244,6 @@ func (r *DataAssetResource) schemaDefinition() schema.Schema {
             },
             "late_at": schema.StringAttribute{
                 MarkdownDescription: "When the table is late if it has not changed by then: twice its usual interval after its last change, and at least fifteen minutes past it. Empty for a view, or a table whose rhythm is not known yet.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_collected_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last read the asset's health.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -465,7 +426,6 @@ func (r *DataAssetResource) Create(ctx context.Context, req resource.CreateReque
         "labels": true,
         "freshnessColumn": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -479,17 +439,11 @@ func (r *DataAssetResource) Create(ctx context.Context, req resource.CreateReque
         "rowCountChangeTolerancePercent": true,
         "columns": true,
         "dbtNode": true,
-        "columnCount": true,
-        "rowCount": true,
-        "sizeInBytes": true,
         "writeCredits": true,
         "writeBytesBilled": true,
-        "lastChangedAt": true,
-        "lastReadAt": true,
         "unreadSince": true,
         "updateIntervalInSeconds": true,
         "lateAt": true,
-        "lastCollectedAt": true,
         "firstSeenAt": true,
         "isDropped": true,
         "droppedAt": true,
@@ -843,17 +797,6 @@ func (r *DataAssetResource) Create(ctx context.Context, req resource.CreateReque
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1351,33 +1294,8 @@ func (r *DataAssetResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.DbtNode = NewJSONSubsetNull()
     }
-    data.ColumnCount = NumberFromAPI(data.ColumnCount, dataMap["columnCount"])
-    data.RowCount = NumberFromAPI(data.RowCount, dataMap["rowCount"])
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
     data.WriteCredits = NumberFromAPI(data.WriteCredits, dataMap["writeCredits"])
     data.WriteBytesBilled = NumberFromAPI(data.WriteBytesBilled, dataMap["writeBytesBilled"])
-    if obj, ok := dataMap["lastChangedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastChangedAt = NewRFC3339Value(val)
-        } else {
-            data.LastChangedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastChangedAt"].(string); ok && val != "" {
-        data.LastChangedAt = NewRFC3339Value(val)
-    } else {
-        data.LastChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["unreadSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.UnreadSince = NewRFC3339Value(val)
@@ -1400,17 +1318,6 @@ func (r *DataAssetResource) Create(ctx context.Context, req resource.CreateReque
         data.LateAt = NewRFC3339Value(val)
     } else {
         data.LateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastCollectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCollectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCollectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCollectedAt"].(string); ok && val != "" {
-        data.LastCollectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCollectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["firstSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1527,7 +1434,6 @@ func (r *DataAssetResource) Read(ctx context.Context, req resource.ReadRequest, 
         "labels": true,
         "freshnessColumn": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1541,17 +1447,11 @@ func (r *DataAssetResource) Read(ctx context.Context, req resource.ReadRequest, 
         "rowCountChangeTolerancePercent": true,
         "columns": true,
         "dbtNode": true,
-        "columnCount": true,
-        "rowCount": true,
-        "sizeInBytes": true,
         "writeCredits": true,
         "writeBytesBilled": true,
-        "lastChangedAt": true,
-        "lastReadAt": true,
         "unreadSince": true,
         "updateIntervalInSeconds": true,
         "lateAt": true,
-        "lastCollectedAt": true,
         "firstSeenAt": true,
         "isDropped": true,
         "droppedAt": true,
@@ -1907,17 +1807,6 @@ func (r *DataAssetResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2414,33 +2303,8 @@ func (r *DataAssetResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.DbtNode = NewJSONSubsetNull()
     }
-    data.ColumnCount = NumberFromAPI(data.ColumnCount, dataMap["columnCount"])
-    data.RowCount = NumberFromAPI(data.RowCount, dataMap["rowCount"])
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
     data.WriteCredits = NumberFromAPI(data.WriteCredits, dataMap["writeCredits"])
     data.WriteBytesBilled = NumberFromAPI(data.WriteBytesBilled, dataMap["writeBytesBilled"])
-    if obj, ok := dataMap["lastChangedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastChangedAt = NewRFC3339Value(val)
-        } else {
-            data.LastChangedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastChangedAt"].(string); ok && val != "" {
-        data.LastChangedAt = NewRFC3339Value(val)
-    } else {
-        data.LastChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["unreadSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.UnreadSince = NewRFC3339Value(val)
@@ -2463,17 +2327,6 @@ func (r *DataAssetResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.LateAt = NewRFC3339Value(val)
     } else {
         data.LateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastCollectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCollectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCollectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCollectedAt"].(string); ok && val != "" {
-        data.LastCollectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCollectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["firstSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2644,7 +2497,6 @@ func (r *DataAssetResource) Update(ctx context.Context, req resource.UpdateReque
         "labels": true,
         "freshnessColumn": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2658,17 +2510,11 @@ func (r *DataAssetResource) Update(ctx context.Context, req resource.UpdateReque
         "rowCountChangeTolerancePercent": true,
         "columns": true,
         "dbtNode": true,
-        "columnCount": true,
-        "rowCount": true,
-        "sizeInBytes": true,
         "writeCredits": true,
         "writeBytesBilled": true,
-        "lastChangedAt": true,
-        "lastReadAt": true,
         "unreadSince": true,
         "updateIntervalInSeconds": true,
         "lateAt": true,
-        "lastCollectedAt": true,
         "firstSeenAt": true,
         "isDropped": true,
         "droppedAt": true,
@@ -3018,17 +2864,6 @@ func (r *DataAssetResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3525,33 +3360,8 @@ func (r *DataAssetResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.DbtNode = NewJSONSubsetNull()
     }
-    data.ColumnCount = NumberFromAPI(data.ColumnCount, dataMap["columnCount"])
-    data.RowCount = NumberFromAPI(data.RowCount, dataMap["rowCount"])
-    data.SizeInBytes = NumberFromAPI(data.SizeInBytes, dataMap["sizeInBytes"])
     data.WriteCredits = NumberFromAPI(data.WriteCredits, dataMap["writeCredits"])
     data.WriteBytesBilled = NumberFromAPI(data.WriteBytesBilled, dataMap["writeBytesBilled"])
-    if obj, ok := dataMap["lastChangedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastChangedAt = NewRFC3339Value(val)
-        } else {
-            data.LastChangedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastChangedAt"].(string); ok && val != "" {
-        data.LastChangedAt = NewRFC3339Value(val)
-    } else {
-        data.LastChangedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastReadAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastReadAt = NewRFC3339Value(val)
-        } else {
-            data.LastReadAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastReadAt"].(string); ok && val != "" {
-        data.LastReadAt = NewRFC3339Value(val)
-    } else {
-        data.LastReadAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["unreadSince"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.UnreadSince = NewRFC3339Value(val)
@@ -3574,17 +3384,6 @@ func (r *DataAssetResource) Update(ctx context.Context, req resource.UpdateReque
         data.LateAt = NewRFC3339Value(val)
     } else {
         data.LateAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastCollectedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastCollectedAt = NewRFC3339Value(val)
-        } else {
-            data.LastCollectedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastCollectedAt"].(string); ok && val != "" {
-        data.LastCollectedAt = NewRFC3339Value(val)
-    } else {
-        data.LastCollectedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["firstSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

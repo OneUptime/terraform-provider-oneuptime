@@ -35,9 +35,6 @@ resource "oneuptime_blocklist_feed" "example" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `id` (String) Unique identifier for the resource.
-- `last_fetch_source_ip` (String) The address the feed was last fetched from.
-- `last_fetch_user_agent` (String) The user agent the feed was last fetched with: the firewall or tool that read it.
-- `last_fetched_at` (String) When a firewall last fetched the feed.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
@@ -49,9 +46,7 @@ resource "oneuptime_blocklist_feed" "example" {
 - `secret_hint` (String) The last four characters of the feed's secret, shown in its place so a person can tell which secret a firewall holds. Never enough to use it.
 - `secret_made_at` (String) When the feed's current secret was made.
 - `served_confirmed_at` (String) When a firewall last fetched the feed and was found to hold its last list: the time its blocks were last confirmed there.
-- `served_count` (Number) How many addresses and ranges the last list a firewall fetched held.
 - `stopped_reading_told_at` (String) When the Project Owners were told the firewall stopped reading the feed. Cleared when it reads it again, so they are told once each time.
-- `updated_at` (String) Date and Time when the object was updated.
 - `usual_fetch_interval_in_seconds` (Number) How often the firewall usually fetches the feed: the median gap between its latest fetches. Three times it without a fetch, and the firewall has stopped reading the feed.
 
 ## Import

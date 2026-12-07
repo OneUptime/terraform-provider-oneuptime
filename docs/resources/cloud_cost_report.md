@@ -55,12 +55,8 @@ resource "oneuptime_cloud_cost_report" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_send_result` (String) What the last send did: who it reached, and who it left out and why. Written by OneUptime only. A JSON value: read it with `jsondecode()`.
-- `last_sent_at` (String) When the report last went out to anyone.
-- `next_send_at` (String) When the report goes out next.
 - `outside_recipients_set_by_user_id` (String) ID of the Cloud admin who last set the report's addresses and channels. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this report belongs to. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

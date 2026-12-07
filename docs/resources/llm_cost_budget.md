@@ -48,8 +48,6 @@ resource "oneuptime_llm_cost_budget" "example" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this LLM cost budget belongs to. The ID of a `oneuptime_project`.
-- `spend_last_evaluated_at` (String) The last time the worker evaluated this budget. Computed by the worker.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -45,7 +45,6 @@ type OnCallPolicyScheduleResourceModel struct {
     Description types.String `tfsdk:"description"`
     Timezone types.String `tfsdk:"timezone"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -55,10 +54,7 @@ type OnCallPolicyScheduleResourceModel struct {
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     CurrentUserIdOnRoster types.String `tfsdk:"current_user_id_on_roster"`
-    NextUserIdOnRoster types.String `tfsdk:"next_user_id_on_roster"`
     RosterHandoffAt RFC3339Value `tfsdk:"roster_handoff_at"`
-    RosterNextHandoffAt RFC3339Value `tfsdk:"roster_next_handoff_at"`
-    RosterNextStartAt RFC3339Value `tfsdk:"roster_next_start_at"`
     RosterStartAt RFC3339Value `tfsdk:"roster_start_at"`
     ShiftConfigVersion types.Number `tfsdk:"shift_config_version"`
 }
@@ -128,11 +124,6 @@ func (r *OnCallPolicyScheduleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -182,22 +173,8 @@ func (r *OnCallPolicyScheduleResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "User ID who is currently on roster. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
-            "next_user_id_on_roster": schema.StringAttribute{
-                MarkdownDescription: "Next ID who is currently on roster. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
             "roster_handoff_at": schema.StringAttribute{
                 MarkdownDescription: "When does the roster handoff occur for this schedule for the current user?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "roster_next_handoff_at": schema.StringAttribute{
-                MarkdownDescription: "When does the next roster handoff occur for this schedule for the next user?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "roster_next_start_at": schema.StringAttribute{
-                MarkdownDescription: "When does the next event start for this schedule for the next user?",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -356,7 +333,6 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         "description": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -366,10 +342,7 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         "slug": true,
         "createdByUserId": true,
         "currentUserIdOnRoster": true,
-        "nextUserIdOnRoster": true,
         "rosterHandoffAt": true,
-        "rosterNextHandoffAt": true,
-        "rosterNextStartAt": true,
         "rosterStartAt": true,
         "shiftConfigVersion": true,
         "_id": true,
@@ -589,17 +562,6 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -964,50 +926,6 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
     } else {
         data.CurrentUserIdOnRoster = types.StringNull()
     }
-    if obj, ok := dataMap["nextUserIdOnRoster"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if arr, ok := dataMap["nextUserIdOnRoster"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if val, ok := dataMap["nextUserIdOnRoster"].(string); ok {
-        data.NextUserIdOnRoster = types.StringValue(val)
-    } else {
-        data.NextUserIdOnRoster = types.StringNull()
-    }
     if obj, ok := dataMap["rosterHandoffAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.RosterHandoffAt = NewRFC3339Value(val)
@@ -1018,28 +936,6 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         data.RosterHandoffAt = NewRFC3339Value(val)
     } else {
         data.RosterHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextHandoffAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextHandoffAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextHandoffAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextHandoffAt"].(string); ok && val != "" {
-        data.RosterNextHandoffAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextStartAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextStartAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextStartAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextStartAt"].(string); ok && val != "" {
-        data.RosterNextStartAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextStartAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["rosterStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1096,7 +992,6 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
         "description": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1106,10 +1001,7 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
         "slug": true,
         "createdByUserId": true,
         "currentUserIdOnRoster": true,
-        "nextUserIdOnRoster": true,
         "rosterHandoffAt": true,
-        "rosterNextHandoffAt": true,
-        "rosterNextStartAt": true,
         "rosterStartAt": true,
         "shiftConfigVersion": true,
         "_id": true,
@@ -1331,17 +1223,6 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1705,50 +1586,6 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
     } else {
         data.CurrentUserIdOnRoster = types.StringNull()
     }
-    if obj, ok := dataMap["nextUserIdOnRoster"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if arr, ok := dataMap["nextUserIdOnRoster"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if val, ok := dataMap["nextUserIdOnRoster"].(string); ok {
-        data.NextUserIdOnRoster = types.StringValue(val)
-    } else {
-        data.NextUserIdOnRoster = types.StringNull()
-    }
     if obj, ok := dataMap["rosterHandoffAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.RosterHandoffAt = NewRFC3339Value(val)
@@ -1759,28 +1596,6 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
         data.RosterHandoffAt = NewRFC3339Value(val)
     } else {
         data.RosterHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextHandoffAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextHandoffAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextHandoffAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextHandoffAt"].(string); ok && val != "" {
-        data.RosterNextHandoffAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextStartAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextStartAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextStartAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextStartAt"].(string); ok && val != "" {
-        data.RosterNextStartAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextStartAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["rosterStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1894,7 +1709,6 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
         "description": true,
         "timezone": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1904,10 +1718,7 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
         "slug": true,
         "createdByUserId": true,
         "currentUserIdOnRoster": true,
-        "nextUserIdOnRoster": true,
         "rosterHandoffAt": true,
-        "rosterNextHandoffAt": true,
-        "rosterNextStartAt": true,
         "rosterStartAt": true,
         "shiftConfigVersion": true,
         "_id": true,
@@ -2123,17 +1934,6 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2497,50 +2297,6 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
     } else {
         data.CurrentUserIdOnRoster = types.StringNull()
     }
-    if obj, ok := dataMap["nextUserIdOnRoster"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.NextUserIdOnRoster = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-            } else {
-                data.NextUserIdOnRoster = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if arr, ok := dataMap["nextUserIdOnRoster"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.NextUserIdOnRoster = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextUserIdOnRoster = types.StringNull()
-        }
-    } else if val, ok := dataMap["nextUserIdOnRoster"].(string); ok {
-        data.NextUserIdOnRoster = types.StringValue(val)
-    } else {
-        data.NextUserIdOnRoster = types.StringNull()
-    }
     if obj, ok := dataMap["rosterHandoffAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.RosterHandoffAt = NewRFC3339Value(val)
@@ -2551,28 +2307,6 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
         data.RosterHandoffAt = NewRFC3339Value(val)
     } else {
         data.RosterHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextHandoffAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextHandoffAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextHandoffAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextHandoffAt"].(string); ok && val != "" {
-        data.RosterNextHandoffAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextHandoffAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["rosterNextStartAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.RosterNextStartAt = NewRFC3339Value(val)
-        } else {
-            data.RosterNextStartAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["rosterNextStartAt"].(string); ok && val != "" {
-        data.RosterNextStartAt = NewRFC3339Value(val)
-    } else {
-        data.RosterNextStartAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["rosterStartAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

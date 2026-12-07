@@ -17,8 +17,8 @@ func init() {
         {Order: 290, New: NewScheduledMaintenanceUserOwnerResource},
         {Order: 296, New: NewScheduledMaintenanceNoteTemplateResource},
         {Order: 301, New: NewMonitorGroupResourceResource},
-        {Order: 408, New: NewDockerHostUserOwnerResource},
-        {Order: 428, New: NewStorageArrayResource},
-        {Order: 471, New: NewQueueUserOwnerResource},
+        {Order: 410, New: NewDockerHostUserOwnerResource},
+        {Order: 430, New: NewStorageArrayResource},
+        {Order: 473, New: NewQueueUserOwnerResource},
     }, nil)
 }

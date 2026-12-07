@@ -43,17 +43,13 @@ type MonitorProbeResourceModel struct {
     MonitorId types.String `tfsdk:"monitor_id"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastPingAt RFC3339Value `tfsdk:"last_ping_at"`
-    NextPingAt RFC3339Value `tfsdk:"next_ping_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    LastMonitoringLog JSONSubsetValue `tfsdk:"last_monitoring_log"`
 }
 
 func (r *MonitorProbeResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -113,11 +109,6 @@ func (r *MonitorProbeResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -149,27 +140,12 @@ func (r *MonitorProbeResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
-            "last_ping_at": schema.StringAttribute{
-                MarkdownDescription: "When the probe last checked the monitor. Set by OneUptime.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "next_ping_at": schema.StringAttribute{
-                MarkdownDescription: "When the probe checks the monitor next. Set by OneUptime: right away for a new one, then on the monitor's interval.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "last_monitoring_log": schema.StringAttribute{
-                MarkdownDescription: "A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
             },
         },
     }
@@ -307,17 +283,13 @@ func (r *MonitorProbeResource) Create(ctx context.Context, req resource.CreateRe
         "monitorId": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastPingAt": true,
-        "nextPingAt": true,
         "createdByUserId": true,
-        "lastMonitoringLog": true,
         "_id": true,
     }
 
@@ -462,17 +434,6 @@ func (r *MonitorProbeResource) Create(ctx context.Context, req resource.CreateRe
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -705,28 +666,6 @@ func (r *MonitorProbeResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPingAt = NewRFC3339Value(val)
-        } else {
-            data.LastPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPingAt"].(string); ok && val != "" {
-        data.LastPingAt = NewRFC3339Value(val)
-    } else {
-        data.LastPingAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPingAt = NewRFC3339Value(val)
-        } else {
-            data.NextPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPingAt"].(string); ok && val != "" {
-        data.NextPingAt = NewRFC3339Value(val)
-    } else {
-        data.NextPingAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -771,50 +710,6 @@ func (r *MonitorProbeResource) Create(ctx context.Context, req resource.CreateRe
     } else {
         data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastMonitoringLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastMonitoringLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastMonitoringLog"].(string); ok {
-        data.LastMonitoringLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastMonitoringLog = NewJSONSubsetNull()
-    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -851,17 +746,13 @@ func (r *MonitorProbeResource) Read(ctx context.Context, req resource.ReadReques
         "monitorId": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastPingAt": true,
-        "nextPingAt": true,
         "createdByUserId": true,
-        "lastMonitoringLog": true,
         "_id": true,
     }
 
@@ -1008,17 +899,6 @@ func (r *MonitorProbeResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1250,28 +1130,6 @@ func (r *MonitorProbeResource) Read(ctx context.Context, req resource.ReadReques
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPingAt = NewRFC3339Value(val)
-        } else {
-            data.LastPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPingAt"].(string); ok && val != "" {
-        data.LastPingAt = NewRFC3339Value(val)
-    } else {
-        data.LastPingAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPingAt = NewRFC3339Value(val)
-        } else {
-            data.NextPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPingAt"].(string); ok && val != "" {
-        data.NextPingAt = NewRFC3339Value(val)
-    } else {
-        data.NextPingAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1315,50 +1173,6 @@ func (r *MonitorProbeResource) Read(ctx context.Context, req resource.ReadReques
         data.CreatedByUserId = types.StringValue(val)
     } else {
         data.CreatedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastMonitoringLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastMonitoringLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastMonitoringLog"].(string); ok {
-        data.LastMonitoringLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastMonitoringLog = NewJSONSubsetNull()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -1443,17 +1257,13 @@ func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRe
         "monitorId": true,
         "isEnabled": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastPingAt": true,
-        "nextPingAt": true,
         "createdByUserId": true,
-        "lastMonitoringLog": true,
         "_id": true,
     }
 
@@ -1594,17 +1404,6 @@ func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1836,28 +1635,6 @@ func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRe
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastPingAt = NewRFC3339Value(val)
-        } else {
-            data.LastPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastPingAt"].(string); ok && val != "" {
-        data.LastPingAt = NewRFC3339Value(val)
-    } else {
-        data.LastPingAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["nextPingAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextPingAt = NewRFC3339Value(val)
-        } else {
-            data.NextPingAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextPingAt"].(string); ok && val != "" {
-        data.NextPingAt = NewRFC3339Value(val)
-    } else {
-        data.NextPingAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1901,50 +1678,6 @@ func (r *MonitorProbeResource) Update(ctx context.Context, req resource.UpdateRe
         data.CreatedByUserId = types.StringValue(val)
     } else {
         data.CreatedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastMonitoringLog"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastMonitoringLog = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.LastMonitoringLog = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["lastMonitoringLog"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastMonitoringLog = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.LastMonitoringLog = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["lastMonitoringLog"].(string); ok {
-        data.LastMonitoringLog = NewJSONSubsetValue(val)
-    } else {
-        data.LastMonitoringLog = NewJSONSubsetNull()
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

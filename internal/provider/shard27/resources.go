@@ -21,12 +21,12 @@ func init() {
         {Order: 255, New: NewStatusPageFooterLinkResource},
         {Order: 273, New: NewRunbookRuleResource},
         {Order: 286, New: NewMonitorProbeResource},
-        {Order: 368, New: NewProxmoxClusterFeedResource},
-        {Order: 378, New: NewKubernetesClusterTeamOwnerResource},
-        {Order: 436, New: NewVcenterUserOwnerResource},
-        {Order: 455, New: NewOffHoursScheduleResource},
-        {Order: 507, New: NewVcenterUserOwnerLegacyResource},
+        {Order: 370, New: NewProxmoxClusterFeedResource},
+        {Order: 380, New: NewKubernetesClusterTeamOwnerResource},
+        {Order: 438, New: NewVcenterUserOwnerResource},
+        {Order: 457, New: NewOffHoursScheduleResource},
+        {Order: 509, New: NewVcenterUserOwnerLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 436, Name: "vcenter_user_owner", LegacyName: "v_center_user_owner", New: NewVcenterUserOwnerResource, NewLegacy: NewVcenterUserOwnerLegacyResource},
+        {Order: 438, Name: "vcenter_user_owner", LegacyName: "v_center_user_owner", New: NewVcenterUserOwnerResource, NewLegacy: NewVcenterUserOwnerLegacyResource},
     })
 }

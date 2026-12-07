@@ -59,7 +59,6 @@ type XcpNgPoolResourceModel struct {
     AiRemediationMode types.String `tfsdk:"ai_remediation_mode"`
     AiCommandAllowlist JSONSubsetValue `tfsdk:"ai_command_allowlist"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -69,19 +68,7 @@ type XcpNgPoolResourceModel struct {
     Slug types.String `tfsdk:"slug"`
     ReportedName types.String `tfsdk:"reported_name"`
     XenOrchestraName types.String `tfsdk:"xen_orchestra_name"`
-    OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
     AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
-    AgentLastSeenAt RFC3339Value `tfsdk:"agent_last_seen_at"`
-    HostCount types.Number `tfsdk:"host_count"`
-    RunningHostCount types.Number `tfsdk:"running_host_count"`
-    DisabledHostCount types.Number `tfsdk:"disabled_host_count"`
-    VmCount types.Number `tfsdk:"vm_count"`
-    RunningVmCount types.Number `tfsdk:"running_vm_count"`
-    StorageRepositoryCount types.Number `tfsdk:"storage_repository_count"`
-    VdiCount types.Number `tfsdk:"vdi_count"`
-    StorageCapacityBytes types.Number `tfsdk:"storage_capacity_bytes"`
-    StorageUsedBytes types.Number `tfsdk:"storage_used_bytes"`
     IsHaEnabled types.Bool `tfsdk:"is_ha_enabled"`
     HaHostFailuresToTolerate types.Number `tfsdk:"ha_host_failures_to_tolerate"`
     HaPlanExistsFor types.Number `tfsdk:"ha_plan_exists_for"`
@@ -89,14 +76,10 @@ type XcpNgPoolResourceModel struct {
     MasterHostExternalId types.String `tfsdk:"master_host_external_id"`
     EventsReadAt RFC3339Value `tfsdk:"events_read_at"`
     BackupsReadAt RFC3339Value `tfsdk:"backups_read_at"`
-    PatchesCheckedAt RFC3339Value `tfsdk:"patches_checked_at"`
-    EventReadStatus JSONSubsetValue `tfsdk:"event_read_status"`
     BackupJobs JSONSubsetValue `tfsdk:"backup_jobs"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
-    AiAccessLastVerifiedAt RFC3339Value `tfsdk:"ai_access_last_verified_at"`
-    AiAccessLastError types.String `tfsdk:"ai_access_last_error"`
     AiAccessConfiguredAt RFC3339Value `tfsdk:"ai_access_configured_at"`
     AiAgentResetAt RFC3339Value `tfsdk:"ai_agent_reset_at"`
 }
@@ -247,11 +230,6 @@ func (r *XcpNgPoolResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -298,58 +276,8 @@ func (r *XcpNgPoolResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "The Xen Orchestra this pool is read from, by the name the XCP-ng Agent was given (XO_NAME). One Xen Orchestra can report many pools.",
                 Computed: true,
             },
-            "otel_collector_status": schema.StringAttribute{
-                MarkdownDescription: "Whether the pool is being read: connected while Xen Orchestra reported it in the last 15 minutes, disconnected once it has not.",
-                Computed: true,
-            },
             "agent_version": schema.StringAttribute{
                 MarkdownDescription: "Version of the OneUptime XCP-ng Agent reporting this pool, as it reports itself in the oneuptime.agent.version resource attribute.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the pool was last read: when Xen Orchestra last reported its hosts, VMs, storage repositories or its connection.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "agent_last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When the OneUptime XCP-ng Agent last sent anything for this pool.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "host_count": schema.NumberAttribute{
-                MarkdownDescription: "How many hosts the pool has, as Xen Orchestra last reported them.",
-                Computed: true,
-            },
-            "running_host_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the pool's hosts Xen Orchestra last reported Running. Shown as 'Hosts X/Y running' beside hostCount.",
-                Computed: true,
-            },
-            "disabled_host_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the pool's hosts are disabled: in maintenance mode or being evacuated.",
-                Computed: true,
-            },
-            "vm_count": schema.NumberAttribute{
-                MarkdownDescription: "How many VMs the pool has, control domains (dom0) and templates left out.",
-                Computed: true,
-            },
-            "running_vm_count": schema.NumberAttribute{
-                MarkdownDescription: "How many of the pool's VMs are Running.",
-                Computed: true,
-            },
-            "storage_repository_count": schema.NumberAttribute{
-                MarkdownDescription: "How many storage repositories the pool has, shared and local.",
-                Computed: true,
-            },
-            "vdi_count": schema.NumberAttribute{
-                MarkdownDescription: "How many virtual disks (VDIs) the pool's storage repositories hold, snapshots left out.",
-                Computed: true,
-            },
-            "storage_capacity_bytes": schema.NumberAttribute{
-                MarkdownDescription: "The physical size of the pool's storage repositories that hold VM disks, added up (xcp_sr_physical_size_bytes; ISO libraries left out). Stored as bigint.",
-                Computed: true,
-            },
-            "storage_used_bytes": schema.NumberAttribute{
-                MarkdownDescription: "The space used on those storage repositories, added up (xcp_sr_physical_usage_bytes). Stored as bigint.",
                 Computed: true,
             },
             "is_ha_enabled": schema.BoolAttribute{
@@ -382,16 +310,6 @@ func (r *XcpNgPoolResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "patches_checked_at": schema.StringAttribute{
-                MarkdownDescription: "When a probe last asked Xen Orchestra which patches the pool's hosts miss, every six hours.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "event_read_status": schema.StringAttribute{
-                MarkdownDescription: "How the pool's alarms and backups are read (Xen Orchestra or XAPI) and what the last read could not read, in words. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
             "backup_jobs": schema.StringAttribute{
                 MarkdownDescription: "Each Xen Orchestra backup job that backs up this pool's VMs, with how often it runs and its last runs for this pool: succeeded, failed, skipped or interrupted, and the VMs that failed and why. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
@@ -411,15 +329,6 @@ func (r *XcpNgPoolResource) schemaDefinition() schema.Schema {
             },
             "archived_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
-            },
-            "ai_access_last_verified_at": schema.StringAttribute{
-                MarkdownDescription: "When a command from OneUptime AI last succeeded on this XCP-ng pool through its XCP-ng AI agent. Set by the server.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "ai_access_last_error": schema.StringAttribute{
-                MarkdownDescription: "The most recent failure OneUptime AI hit while running a command on this XCP-ng pool, kept until the next successful command. Set by the server.",
                 Computed: true,
             },
             "ai_access_configured_at": schema.StringAttribute{
@@ -597,7 +506,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -607,19 +515,7 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
         "slug": true,
         "reportedName": true,
         "xenOrchestraName": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "hostCount": true,
-        "runningHostCount": true,
-        "disabledHostCount": true,
-        "vmCount": true,
-        "runningVmCount": true,
-        "storageRepositoryCount": true,
-        "vdiCount": true,
-        "storageCapacityBytes": true,
-        "storageUsedBytes": true,
         "isHaEnabled": true,
         "haHostFailuresToTolerate": true,
         "haPlanExistsFor": true,
@@ -627,14 +523,10 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
         "masterHostExternalId": true,
         "eventsReadAt": true,
         "backupsReadAt": true,
-        "patchesCheckedAt": true,
-        "eventReadStatus": true,
         "backupJobs": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -1082,17 +974,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1456,50 +1337,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.XenOrchestraName = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1544,37 +1381,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.RunningHostCount = NumberFromAPI(data.RunningHostCount, dataMap["runningHostCount"])
-    data.DisabledHostCount = NumberFromAPI(data.DisabledHostCount, dataMap["disabledHostCount"])
-    data.VmCount = NumberFromAPI(data.VmCount, dataMap["vmCount"])
-    data.RunningVmCount = NumberFromAPI(data.RunningVmCount, dataMap["runningVmCount"])
-    data.StorageRepositoryCount = NumberFromAPI(data.StorageRepositoryCount, dataMap["storageRepositoryCount"])
-    data.VdiCount = NumberFromAPI(data.VdiCount, dataMap["vdiCount"])
-    data.StorageCapacityBytes = NumberFromAPI(data.StorageCapacityBytes, dataMap["storageCapacityBytes"])
-    data.StorageUsedBytes = NumberFromAPI(data.StorageUsedBytes, dataMap["storageUsedBytes"])
     if val, ok := dataMap["isHaEnabled"].(bool); ok {
         data.IsHaEnabled = types.BoolValue(val)
     } else {
@@ -1652,61 +1458,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
         data.BackupsReadAt = NewRFC3339Value(val)
     } else {
         data.BackupsReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["patchesCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.PatchesCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.PatchesCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["patchesCheckedAt"].(string); ok && val != "" {
-        data.PatchesCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.PatchesCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["eventReadStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["eventReadStatus"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["eventReadStatus"].(string); ok {
-        data.EventReadStatus = NewJSONSubsetValue(val)
-    } else {
-        data.EventReadStatus = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["backupJobs"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -1851,61 +1602,6 @@ func (r *XcpNgPoolResource) Create(ctx context.Context, req resource.CreateReque
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
-    }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.AiAccessConfiguredAt = NewRFC3339Value(val)
@@ -1981,7 +1677,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1991,19 +1686,7 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
         "slug": true,
         "reportedName": true,
         "xenOrchestraName": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "hostCount": true,
-        "runningHostCount": true,
-        "disabledHostCount": true,
-        "vmCount": true,
-        "runningVmCount": true,
-        "storageRepositoryCount": true,
-        "vdiCount": true,
-        "storageCapacityBytes": true,
-        "storageUsedBytes": true,
         "isHaEnabled": true,
         "haHostFailuresToTolerate": true,
         "haPlanExistsFor": true,
@@ -2011,14 +1694,10 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
         "masterHostExternalId": true,
         "eventsReadAt": true,
         "backupsReadAt": true,
-        "patchesCheckedAt": true,
-        "eventReadStatus": true,
         "backupJobs": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -2467,17 +2146,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2841,50 +2509,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.XenOrchestraName = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2929,37 +2553,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.RunningHostCount = NumberFromAPI(data.RunningHostCount, dataMap["runningHostCount"])
-    data.DisabledHostCount = NumberFromAPI(data.DisabledHostCount, dataMap["disabledHostCount"])
-    data.VmCount = NumberFromAPI(data.VmCount, dataMap["vmCount"])
-    data.RunningVmCount = NumberFromAPI(data.RunningVmCount, dataMap["runningVmCount"])
-    data.StorageRepositoryCount = NumberFromAPI(data.StorageRepositoryCount, dataMap["storageRepositoryCount"])
-    data.VdiCount = NumberFromAPI(data.VdiCount, dataMap["vdiCount"])
-    data.StorageCapacityBytes = NumberFromAPI(data.StorageCapacityBytes, dataMap["storageCapacityBytes"])
-    data.StorageUsedBytes = NumberFromAPI(data.StorageUsedBytes, dataMap["storageUsedBytes"])
     if val, ok := dataMap["isHaEnabled"].(bool); ok {
         data.IsHaEnabled = types.BoolValue(val)
     } else {
@@ -3037,61 +2630,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.BackupsReadAt = NewRFC3339Value(val)
     } else {
         data.BackupsReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["patchesCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.PatchesCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.PatchesCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["patchesCheckedAt"].(string); ok && val != "" {
-        data.PatchesCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.PatchesCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["eventReadStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["eventReadStatus"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["eventReadStatus"].(string); ok {
-        data.EventReadStatus = NewJSONSubsetValue(val)
-    } else {
-        data.EventReadStatus = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["backupJobs"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -3235,61 +2773,6 @@ func (r *XcpNgPoolResource) Read(ctx context.Context, req resource.ReadRequest, 
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -3461,7 +2944,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
         "aiRemediationMode": true,
         "aiCommandAllowlist": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3471,19 +2953,7 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
         "slug": true,
         "reportedName": true,
         "xenOrchestraName": true,
-        "otelCollectorStatus": true,
         "agentVersion": true,
-        "lastSeenAt": true,
-        "agentLastSeenAt": true,
-        "hostCount": true,
-        "runningHostCount": true,
-        "disabledHostCount": true,
-        "vmCount": true,
-        "runningVmCount": true,
-        "storageRepositoryCount": true,
-        "vdiCount": true,
-        "storageCapacityBytes": true,
-        "storageUsedBytes": true,
         "isHaEnabled": true,
         "haHostFailuresToTolerate": true,
         "haPlanExistsFor": true,
@@ -3491,14 +2961,10 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
         "masterHostExternalId": true,
         "eventsReadAt": true,
         "backupsReadAt": true,
-        "patchesCheckedAt": true,
-        "eventReadStatus": true,
         "backupJobs": true,
         "createdByUserId": true,
         "archivedAt": true,
         "archivedByUserId": true,
-        "aiAccessLastVerifiedAt": true,
-        "aiAccessLastError": true,
         "aiAccessConfiguredAt": true,
         "aiAgentResetAt": true,
         "_id": true,
@@ -3941,17 +3407,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4315,50 +3770,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.XenOrchestraName = types.StringNull()
     }
-    if obj, ok := dataMap["otelCollectorStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OtelCollectorStatus = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-            } else {
-                data.OtelCollectorStatus = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if arr, ok := dataMap["otelCollectorStatus"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OtelCollectorStatus = types.StringValue(string(jsonBytes))
-        } else {
-            data.OtelCollectorStatus = types.StringNull()
-        }
-    } else if val, ok := dataMap["otelCollectorStatus"].(string); ok {
-        data.OtelCollectorStatus = types.StringValue(val)
-    } else {
-        data.OtelCollectorStatus = types.StringNull()
-    }
     if obj, ok := dataMap["agentVersion"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4403,37 +3814,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
     } else {
         data.AgentVersion = types.StringNull()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["agentLastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AgentLastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.AgentLastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["agentLastSeenAt"].(string); ok && val != "" {
-        data.AgentLastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.AgentLastSeenAt = NewRFC3339Null()
-    }
-    data.HostCount = NumberFromAPI(data.HostCount, dataMap["hostCount"])
-    data.RunningHostCount = NumberFromAPI(data.RunningHostCount, dataMap["runningHostCount"])
-    data.DisabledHostCount = NumberFromAPI(data.DisabledHostCount, dataMap["disabledHostCount"])
-    data.VmCount = NumberFromAPI(data.VmCount, dataMap["vmCount"])
-    data.RunningVmCount = NumberFromAPI(data.RunningVmCount, dataMap["runningVmCount"])
-    data.StorageRepositoryCount = NumberFromAPI(data.StorageRepositoryCount, dataMap["storageRepositoryCount"])
-    data.VdiCount = NumberFromAPI(data.VdiCount, dataMap["vdiCount"])
-    data.StorageCapacityBytes = NumberFromAPI(data.StorageCapacityBytes, dataMap["storageCapacityBytes"])
-    data.StorageUsedBytes = NumberFromAPI(data.StorageUsedBytes, dataMap["storageUsedBytes"])
     if val, ok := dataMap["isHaEnabled"].(bool); ok {
         data.IsHaEnabled = types.BoolValue(val)
     } else {
@@ -4511,61 +3891,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
         data.BackupsReadAt = NewRFC3339Value(val)
     } else {
         data.BackupsReadAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["patchesCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.PatchesCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.PatchesCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["patchesCheckedAt"].(string); ok && val != "" {
-        data.PatchesCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.PatchesCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["eventReadStatus"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.EventReadStatus = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.EventReadStatus = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["eventReadStatus"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.EventReadStatus = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.EventReadStatus = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["eventReadStatus"].(string); ok {
-        data.EventReadStatus = NewJSONSubsetValue(val)
-    } else {
-        data.EventReadStatus = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["backupJobs"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
@@ -4709,61 +4034,6 @@ func (r *XcpNgPoolResource) Update(ctx context.Context, req resource.UpdateReque
         data.ArchivedByUserId = types.StringValue(val)
     } else {
         data.ArchivedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["aiAccessLastVerifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-        } else {
-            data.AiAccessLastVerifiedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["aiAccessLastVerifiedAt"].(string); ok && val != "" {
-        data.AiAccessLastVerifiedAt = NewRFC3339Value(val)
-    } else {
-        data.AiAccessLastVerifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["aiAccessLastError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AiAccessLastError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AiAccessLastError = types.StringValue(string(jsonBytes))
-            } else {
-                data.AiAccessLastError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["aiAccessLastError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AiAccessLastError = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiAccessLastError = types.StringNull()
-        }
-    } else if val, ok := dataMap["aiAccessLastError"].(string); ok {
-        data.AiAccessLastError = types.StringValue(val)
-    } else {
-        data.AiAccessLastError = types.StringNull()
     }
     if obj, ok := dataMap["aiAccessConfiguredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

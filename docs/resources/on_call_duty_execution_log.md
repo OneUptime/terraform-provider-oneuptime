@@ -68,7 +68,6 @@ resource "oneuptime_on_call_duty_execution_log" "example" {
 - `triggered_by_user_id` (String) User ID who triggered this on-call policy. The ID of a `oneuptime_user` (see the data source).
 - `triggered_by_workflow_id` (String) ID of the workflow whose step started this page, when a workflow did.
 - `triggered_by_workflow_name` (String) Name of the workflow whose step started this page, as it was then.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

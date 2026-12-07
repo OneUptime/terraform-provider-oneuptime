@@ -42,7 +42,6 @@ type NetworkEndpointResourceModel struct {
     SiteId types.String `tfsdk:"site_id"`
     Vendor types.String `tfsdk:"vendor"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -57,7 +56,6 @@ type NetworkEndpointResourceModel struct {
     AttachedPortName types.String `tfsdk:"attached_port_name"`
     VlanId types.Number `tfsdk:"vlan_id"`
     FirstSeenAt RFC3339Value `tfsdk:"first_seen_at"`
-    LastSeenAt RFC3339Value `tfsdk:"last_seen_at"`
     EditedAt RFC3339Value `tfsdk:"edited_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -129,11 +127,6 @@ func (r *NetworkEndpointResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -195,11 +188,6 @@ func (r *NetworkEndpointResource) schemaDefinition() schema.Schema {
             },
             "first_seen_at": schema.StringAttribute{
                 MarkdownDescription: "When this endpoint was first discovered on the network.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When this endpoint was last seen in an ARP or FDB walk, or in a network controller's client list. While a walk keeps seeing it unchanged, this is refreshed every 15 minutes, so it is accurate to within 15 minutes and one poll.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -358,7 +346,6 @@ func (r *NetworkEndpointResource) Create(ctx context.Context, req resource.Creat
         "siteId": true,
         "vendor": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -373,7 +360,6 @@ func (r *NetworkEndpointResource) Create(ctx context.Context, req resource.Creat
         "attachedPortName": true,
         "vlanId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "editedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -605,17 +591,6 @@ func (r *NetworkEndpointResource) Create(ctx context.Context, req resource.Creat
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1081,17 +1056,6 @@ func (r *NetworkEndpointResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.FirstSeenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["editedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.EditedAt = NewRFC3339Value(val)
@@ -1184,7 +1148,6 @@ func (r *NetworkEndpointResource) Read(ctx context.Context, req resource.ReadReq
         "siteId": true,
         "vendor": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1199,7 +1162,6 @@ func (r *NetworkEndpointResource) Read(ctx context.Context, req resource.ReadReq
         "attachedPortName": true,
         "vlanId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "editedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -1433,17 +1395,6 @@ func (r *NetworkEndpointResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1908,17 +1859,6 @@ func (r *NetworkEndpointResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.FirstSeenAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["editedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.EditedAt = NewRFC3339Value(val)
@@ -2061,7 +2001,6 @@ func (r *NetworkEndpointResource) Update(ctx context.Context, req resource.Updat
         "siteId": true,
         "vendor": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2076,7 +2015,6 @@ func (r *NetworkEndpointResource) Update(ctx context.Context, req resource.Updat
         "attachedPortName": true,
         "vlanId": true,
         "firstSeenAt": true,
-        "lastSeenAt": true,
         "editedAt": true,
         "createdByUserId": true,
         "_id": true,
@@ -2304,17 +2242,6 @@ func (r *NetworkEndpointResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2778,17 +2705,6 @@ func (r *NetworkEndpointResource) Update(ctx context.Context, req resource.Updat
         data.FirstSeenAt = NewRFC3339Value(val)
     } else {
         data.FirstSeenAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSeenAt = NewRFC3339Value(val)
-        } else {
-            data.LastSeenAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSeenAt"].(string); ok && val != "" {
-        data.LastSeenAt = NewRFC3339Value(val)
-    } else {
-        data.LastSeenAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["editedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {

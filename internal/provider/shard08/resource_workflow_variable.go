@@ -57,7 +57,6 @@ type WorkflowVariableResourceModel struct {
     OauthAdditionalParameters JSONSubsetValue `tfsdk:"oauth_additional_parameters"`
     OauthClientAuthenticationMethod types.String `tfsdk:"oauth_client_authentication_method"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -65,9 +64,6 @@ type WorkflowVariableResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     OauthAccessTokenExpiresAt RFC3339Value `tfsdk:"oauth_access_token_expires_at"`
-    OauthLastRefreshedAt RFC3339Value `tfsdk:"oauth_last_refreshed_at"`
-    OauthLastRefreshError types.String `tfsdk:"oauth_last_refresh_error"`
-    OauthLastRefreshErrorAt RFC3339Value `tfsdk:"oauth_last_refresh_error_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -224,11 +220,6 @@ func (r *WorkflowVariableResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -262,20 +253,6 @@ func (r *WorkflowVariableResource) schemaDefinition() schema.Schema {
             },
             "oauth_access_token_expires_at": schema.StringAttribute{
                 MarkdownDescription: "When the cached access token expires, as reported by the identity provider (expires_in) or by the token itself (the JWT exp claim). Empty when neither says.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "oauth_last_refreshed_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last fetched an access token for this variable. Cleared when the OAuth settings change.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "oauth_last_refresh_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last attempt to fetch an access token failed. Cleared by the next successful refresh.",
-                Computed: true,
-            },
-            "oauth_last_refresh_error_at": schema.StringAttribute{
-                MarkdownDescription: "When the last failed attempt to fetch an access token happened.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -463,7 +440,6 @@ func (r *WorkflowVariableResource) Create(ctx context.Context, req resource.Crea
         "oauthAdditionalParameters": true,
         "oauthClientAuthenticationMethod": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -471,9 +447,6 @@ func (r *WorkflowVariableResource) Create(ctx context.Context, req resource.Crea
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "oauthAccessTokenExpiresAt": true,
-        "oauthLastRefreshedAt": true,
-        "oauthLastRefreshError": true,
-        "oauthLastRefreshErrorAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -972,17 +945,6 @@ func (r *WorkflowVariableResource) Create(ctx context.Context, req resource.Crea
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1225,72 +1187,6 @@ func (r *WorkflowVariableResource) Create(ctx context.Context, req resource.Crea
     } else {
         data.OauthAccessTokenExpiresAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["oauthLastRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshedAt"].(string); ok && val != "" {
-        data.OauthLastRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["oauthLastRefreshError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["oauthLastRefreshError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshError"].(string); ok {
-        data.OauthLastRefreshError = types.StringValue(val)
-    } else {
-        data.OauthLastRefreshError = types.StringNull()
-    }
-    if obj, ok := dataMap["oauthLastRefreshErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshErrorAt"].(string); ok && val != "" {
-        data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshErrorAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1381,7 +1277,6 @@ func (r *WorkflowVariableResource) Read(ctx context.Context, req resource.ReadRe
         "oauthAdditionalParameters": true,
         "oauthClientAuthenticationMethod": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1389,9 +1284,6 @@ func (r *WorkflowVariableResource) Read(ctx context.Context, req resource.ReadRe
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "oauthAccessTokenExpiresAt": true,
-        "oauthLastRefreshedAt": true,
-        "oauthLastRefreshError": true,
-        "oauthLastRefreshErrorAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1891,17 +1783,6 @@ func (r *WorkflowVariableResource) Read(ctx context.Context, req resource.ReadRe
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2144,72 +2025,6 @@ func (r *WorkflowVariableResource) Read(ctx context.Context, req resource.ReadRe
     } else {
         data.OauthAccessTokenExpiresAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["oauthLastRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshedAt"].(string); ok && val != "" {
-        data.OauthLastRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["oauthLastRefreshError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["oauthLastRefreshError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshError"].(string); ok {
-        data.OauthLastRefreshError = types.StringValue(val)
-    } else {
-        data.OauthLastRefreshError = types.StringNull()
-    }
-    if obj, ok := dataMap["oauthLastRefreshErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshErrorAt"].(string); ok && val != "" {
-        data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshErrorAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2382,7 +2197,6 @@ func (r *WorkflowVariableResource) Update(ctx context.Context, req resource.Upda
         "oauthAdditionalParameters": true,
         "oauthClientAuthenticationMethod": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2390,9 +2204,6 @@ func (r *WorkflowVariableResource) Update(ctx context.Context, req resource.Upda
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "oauthAccessTokenExpiresAt": true,
-        "oauthLastRefreshedAt": true,
-        "oauthLastRefreshError": true,
-        "oauthLastRefreshErrorAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2886,17 +2697,6 @@ func (r *WorkflowVariableResource) Update(ctx context.Context, req resource.Upda
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3138,72 +2938,6 @@ func (r *WorkflowVariableResource) Update(ctx context.Context, req resource.Upda
         data.OauthAccessTokenExpiresAt = NewRFC3339Value(val)
     } else {
         data.OauthAccessTokenExpiresAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["oauthLastRefreshedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshedAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshedAt"].(string); ok && val != "" {
-        data.OauthLastRefreshedAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["oauthLastRefreshError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.OauthLastRefreshError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-            } else {
-                data.OauthLastRefreshError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["oauthLastRefreshError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.OauthLastRefreshError = types.StringValue(string(jsonBytes))
-        } else {
-            data.OauthLastRefreshError = types.StringNull()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshError"].(string); ok {
-        data.OauthLastRefreshError = types.StringValue(val)
-    } else {
-        data.OauthLastRefreshError = types.StringNull()
-    }
-    if obj, ok := dataMap["oauthLastRefreshErrorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-        } else {
-            data.OauthLastRefreshErrorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["oauthLastRefreshErrorAt"].(string); ok && val != "" {
-        data.OauthLastRefreshErrorAt = NewRFC3339Value(val)
-    } else {
-        data.OauthLastRefreshErrorAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

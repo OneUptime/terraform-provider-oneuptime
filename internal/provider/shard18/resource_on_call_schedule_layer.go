@@ -47,8 +47,8 @@ type OnCallScheduleLayerResourceModel struct {
     Rotation JSONSubsetValue `tfsdk:"rotation"`
     HandOffTime RFC3339Value `tfsdk:"hand_off_time"`
     RestrictionTimes JSONSubsetValue `tfsdk:"restriction_times"`
+    HolidayCalendarId types.String `tfsdk:"holiday_calendar_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -156,6 +156,15 @@ func (r *OnCallScheduleLayerResource) schemaDefinition() schema.Schema {
                     JSONEnvelopeValidator(),
                 },
             },
+            "holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "The ID of a holiday calendar whose holidays this layer is off on: on them nobody in the layer is on call, and the layers below it take over. The rotation goes on as it would have. Empty: the layer is on every day its restriction times say. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
                 CustomType: RFC3339Type{},
@@ -163,11 +172,6 @@ func (r *OnCallScheduleLayerResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -301,6 +305,9 @@ func (r *OnCallScheduleLayerResource) Create(ctx context.Context, req resource.C
     if parsedRestrictionTimes := r.parseJSONField(data.RestrictionTimes); parsedRestrictionTimes != nil {
         requestDataMap["restrictionTimes"] = parsedRestrictionTimes
     }
+    if !data.HolidayCalendarId.IsNull() && !data.HolidayCalendarId.IsUnknown() {
+        requestDataMap["holidayCalendarId"] = data.HolidayCalendarId.ValueString()
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/on-call-duty-schedule-layer", onCallScheduleLayerRequest)
@@ -362,8 +369,8 @@ func (r *OnCallScheduleLayerResource) Create(ctx context.Context, req resource.C
         "rotation": true,
         "handOffTime": true,
         "restrictionTimes": true,
+        "holidayCalendarId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -657,6 +664,50 @@ func (r *OnCallScheduleLayerResource) Create(ctx context.Context, req resource.C
     } else {
         data.RestrictionTimes = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["holidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["holidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["holidayCalendarId"].(string); ok {
+        data.HolidayCalendarId = types.StringValue(val)
+    } else {
+        data.HolidayCalendarId = types.StringNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -667,17 +718,6 @@ func (r *OnCallScheduleLayerResource) Create(ctx context.Context, req resource.C
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -996,8 +1036,8 @@ func (r *OnCallScheduleLayerResource) Read(ctx context.Context, req resource.Rea
         "rotation": true,
         "handOffTime": true,
         "restrictionTimes": true,
+        "holidayCalendarId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1292,6 +1332,50 @@ func (r *OnCallScheduleLayerResource) Read(ctx context.Context, req resource.Rea
     } else {
         data.RestrictionTimes = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["holidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["holidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["holidayCalendarId"].(string); ok {
+        data.HolidayCalendarId = types.StringValue(val)
+    } else {
+        data.HolidayCalendarId = types.StringNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1302,17 +1386,6 @@ func (r *OnCallScheduleLayerResource) Read(ctx context.Context, req resource.Rea
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1672,6 +1745,9 @@ func (r *OnCallScheduleLayerResource) Update(ctx context.Context, req resource.U
             requestDataMap["restrictionTimes"] = data.RestrictionTimes.ValueString()
         }
     }
+    if !data.HolidayCalendarId.IsUnknown() && !state.HolidayCalendarId.IsUnknown() && !data.HolidayCalendarId.Equal(state.HolidayCalendarId) {
+        requestDataMap["holidayCalendarId"] = data.HolidayCalendarId.ValueString()
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -1707,8 +1783,8 @@ func (r *OnCallScheduleLayerResource) Update(ctx context.Context, req resource.U
         "rotation": true,
         "handOffTime": true,
         "restrictionTimes": true,
+        "holidayCalendarId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1997,6 +2073,50 @@ func (r *OnCallScheduleLayerResource) Update(ctx context.Context, req resource.U
     } else {
         data.RestrictionTimes = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["holidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.HolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.HolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["holidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.HolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["holidayCalendarId"].(string); ok {
+        data.HolidayCalendarId = types.StringValue(val)
+    } else {
+        data.HolidayCalendarId = types.StringNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2007,17 +2127,6 @@ func (r *OnCallScheduleLayerResource) Update(ctx context.Context, req resource.U
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2368,6 +2477,9 @@ func (r *OnCallScheduleLayerResource) keepPlannedValues(data *OnCallScheduleLaye
     }
     if config.RestrictionTimes.IsNull() && !plan.RestrictionTimes.IsUnknown() {
         data.RestrictionTimes = plan.RestrictionTimes
+    }
+    if config.HolidayCalendarId.IsNull() && !plan.HolidayCalendarId.IsUnknown() {
+        data.HolidayCalendarId = plan.HolidayCalendarId
     }
 }
 

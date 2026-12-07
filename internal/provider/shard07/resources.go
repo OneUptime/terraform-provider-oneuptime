@@ -15,11 +15,12 @@ func init() {
         {Order: 159, New: NewAlertEpisodeOwnerRuleResource},
         {Order: 163, New: NewIncidentEpisodeMemberResource},
         {Order: 182, New: NewIncidentEpisodeOnCallRuleOwningTeamResource},
-        {Order: 322, New: NewServiceResource},
-        {Order: 324, New: NewServiceUserOwnerResource},
-        {Order: 352, New: NewDashboardPlaylistResource},
-        {Order: 371, New: NewHostFeedResource},
-        {Order: 475, New: NewRumApplicationTeamOwnerResource},
-        {Order: 477, New: NewRumApplicationLabelRuleResource},
+        {Order: 305, New: NewHolidayCalendarResource},
+        {Order: 324, New: NewServiceResource},
+        {Order: 326, New: NewServiceUserOwnerResource},
+        {Order: 354, New: NewDashboardPlaylistResource},
+        {Order: 373, New: NewHostFeedResource},
+        {Order: 477, New: NewRumApplicationTeamOwnerResource},
+        {Order: 479, New: NewRumApplicationLabelRuleResource},
     }, nil)
 }

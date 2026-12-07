@@ -15,10 +15,10 @@ func init() {
         {Order: 103, New: NewIncomingRequestSecretResource},
         {Order: 110, New: NewIncidentCustomFieldResource},
         {Order: 203, New: NewPublicNoteApprovalStepResource},
-        {Order: 354, New: NewWorkspaceNotificationRuleOwningTeamResource},
-        {Order: 372, New: NewCloudResourceFeedResource},
-        {Order: 376, New: NewOnCallTimeLogResource},
-        {Order: 443, New: NewServerlessFunctionUserOwnerResource},
-        {Order: 449, New: NewCloudCostGroupResource},
+        {Order: 356, New: NewWorkspaceNotificationRuleOwningTeamResource},
+        {Order: 374, New: NewCloudResourceFeedResource},
+        {Order: 378, New: NewOnCallTimeLogResource},
+        {Order: 445, New: NewServerlessFunctionUserOwnerResource},
+        {Order: 451, New: NewCloudCostGroupResource},
     }, nil)
 }

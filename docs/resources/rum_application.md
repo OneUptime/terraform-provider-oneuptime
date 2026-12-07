@@ -75,18 +75,11 @@ resource "oneuptime_rum_application" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `last_seen_at` (String) When telemetry was last received for this application.
-- `logs_last_received_at` (String) When log records last arrived from this application.
-- `metrics_last_received_at` (String) When metrics, such as Core Web Vitals, last arrived from this application.
-- `otel_collector_status` (String) connected while data has arrived in the last 15 minutes, disconnected once nothing has for 15 minutes (normal while nobody uses the app), and empty until the first data arrives. The Dashboard shows these as Receiving data, No recent traffic and Waiting for data.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `sdk_language` (String) Last-seen telemetry.sdk.language resource attribute (e.g. webjs, swift, android). Used to scope this application's client telemetry apart from a same-named backend service.
 - `session_replay_budget_exceeded_at` (String) When the session replay byte budget was last hit for this application. Non-null means recorders are currently being told to stop.
-- `session_replay_last_chunk_received_at` (String) When a session replay chunk was last accepted for this application.
 - `signal_arrivals_tracked_since` (String) Since when OneUptime has recorded when traces, logs and metrics last arrived from this application.
 - `slug` (String) Friendly globally unique name for your object.
-- `traces_last_received_at` (String) When page loads, requests or other spans last arrived from this application.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

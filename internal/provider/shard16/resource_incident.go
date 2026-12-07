@@ -92,7 +92,6 @@ type IncidentResourceModel struct {
     IsPrivate types.Bool `tfsdk:"is_private"`
     EnableReminders types.Bool `tfsdk:"enable_reminders"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -112,6 +111,7 @@ type IncidentResourceModel struct {
     CreatedIncidentTemplateId types.String `tfsdk:"created_incident_template_id"`
     SeriesFingerprint types.String `tfsdk:"series_fingerprint"`
     SeriesLabels JSONSubsetValue `tfsdk:"series_labels"`
+    RolledUpSeriesFingerprints JSONSubsetValue `tfsdk:"rolled_up_series_fingerprints"`
     MonitorSummary JSONSubsetValue `tfsdk:"monitor_summary"`
     EvaluationDetails JSONSubsetValue `tfsdk:"evaluation_details"`
     CreatedByProbeId types.String `tfsdk:"created_by_probe_id"`
@@ -122,8 +122,6 @@ type IncidentResourceModel struct {
     IncidentNumberWithPrefix types.String `tfsdk:"incident_number_with_prefix"`
     IsScopedToStatusPages types.Bool `tfsdk:"is_scoped_to_status_pages"`
     StatusPagesNotifiedOnCreation JSONSubsetValue `tfsdk:"status_pages_notified_on_creation"`
-    NextReminderNotificationAt RFC3339Value `tfsdk:"next_reminder_notification_at"`
-    ReminderNotificationSentCount types.Number `tfsdk:"reminder_notification_sent_count"`
     IncidentEpisodeId types.String `tfsdk:"incident_episode_id"`
 }
 
@@ -607,11 +605,6 @@ func (r *IncidentResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -704,6 +697,11 @@ func (r *IncidentResource) schemaDefinition() schema.Schema {
                 CustomType: JSONSubsetType{},
                 Computed: true,
             },
+            "rolled_up_series_fingerprints": schema.StringAttribute{
+                MarkdownDescription: "When this incident stands for many series of a grouped monitor - those an evaluation found breaching past the incidents it opens for a criteria at once - the fingerprints of those series. It resolves once none of them breaches. A JSON value: read it with `jsondecode()`.",
+                CustomType: JSONSubsetType{},
+                Computed: true,
+            },
             "monitor_summary": schema.StringAttribute{
                 MarkdownDescription: "The monitor summary captured at the moment this incident was created - the same card the monitor page shows, frozen so it survives the monitor log being aged out. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
@@ -752,15 +750,6 @@ func (r *IncidentResource) schemaDefinition() schema.Schema {
             "status_pages_notified_on_creation": schema.StringAttribute{
                 MarkdownDescription: "IDs of the status pages whose subscribers were sent the notification that this incident was created. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "next_reminder_notification_at": schema.StringAttribute{
-                MarkdownDescription: "When will the next reminder notification be sent to owners of this incident? This is set automatically based on the reminder rules configured for this project.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "reminder_notification_sent_count": schema.NumberAttribute{
-                MarkdownDescription: "How many reminder notifications have been sent to owners of this incident so far.",
                 Computed: true,
             },
             "incident_episode_id": schema.StringAttribute{
@@ -1090,7 +1079,6 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         "isPrivate": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1110,6 +1098,7 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         "createdIncidentTemplateId": true,
         "seriesFingerprint": true,
         "seriesLabels": true,
+        "rolledUpSeriesFingerprints": true,
         "monitorSummary": true,
         "evaluationDetails": true,
         "createdByProbeId": true,
@@ -1120,8 +1109,6 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
         "incidentNumberWithPrefix": true,
         "isScopedToStatusPages": true,
         "statusPagesNotifiedOnCreation": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "incidentEpisodeId": true,
         "_id": true,
     }
@@ -2547,17 +2534,6 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3287,6 +3263,50 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     } else {
         data.SeriesLabels = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["rolledUpSeriesFingerprints"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["rolledUpSeriesFingerprints"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["rolledUpSeriesFingerprints"].(string); ok {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+    } else {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["monitorSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3530,18 +3550,6 @@ func (r *IncidentResource) Create(ctx context.Context, req resource.CreateReques
     } else {
         data.StatusPagesNotifiedOnCreation = NewJSONSubsetNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if obj, ok := dataMap["incidentEpisodeId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3674,7 +3682,6 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         "isPrivate": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3694,6 +3701,7 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         "createdIncidentTemplateId": true,
         "seriesFingerprint": true,
         "seriesLabels": true,
+        "rolledUpSeriesFingerprints": true,
         "monitorSummary": true,
         "evaluationDetails": true,
         "createdByProbeId": true,
@@ -3704,8 +3712,6 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
         "incidentNumberWithPrefix": true,
         "isScopedToStatusPages": true,
         "statusPagesNotifiedOnCreation": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "incidentEpisodeId": true,
         "_id": true,
     }
@@ -5132,17 +5138,6 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5872,6 +5867,50 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
     } else {
         data.SeriesLabels = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["rolledUpSeriesFingerprints"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["rolledUpSeriesFingerprints"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["rolledUpSeriesFingerprints"].(string); ok {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+    } else {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["monitorSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6115,18 +6154,6 @@ func (r *IncidentResource) Read(ctx context.Context, req resource.ReadRequest, r
     } else {
         data.StatusPagesNotifiedOnCreation = NewJSONSubsetNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if obj, ok := dataMap["incidentEpisodeId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -6457,7 +6484,6 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         "isPrivate": true,
         "enableReminders": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -6477,6 +6503,7 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         "createdIncidentTemplateId": true,
         "seriesFingerprint": true,
         "seriesLabels": true,
+        "rolledUpSeriesFingerprints": true,
         "monitorSummary": true,
         "evaluationDetails": true,
         "createdByProbeId": true,
@@ -6487,8 +6514,6 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
         "incidentNumberWithPrefix": true,
         "isScopedToStatusPages": true,
         "statusPagesNotifiedOnCreation": true,
-        "nextReminderNotificationAt": true,
-        "reminderNotificationSentCount": true,
         "incidentEpisodeId": true,
         "_id": true,
     }
@@ -7909,17 +7934,6 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8649,6 +8663,50 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     } else {
         data.SeriesLabels = NewJSONSubsetNull()
     }
+    if obj, ok := dataMap["rolledUpSeriesFingerprints"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.RolledUpSeriesFingerprints = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["rolledUpSeriesFingerprints"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["rolledUpSeriesFingerprints"].(string); ok {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetValue(val)
+    } else {
+        data.RolledUpSeriesFingerprints = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["monitorSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8892,18 +8950,6 @@ func (r *IncidentResource) Update(ctx context.Context, req resource.UpdateReques
     } else {
         data.StatusPagesNotifiedOnCreation = NewJSONSubsetNull()
     }
-    if obj, ok := dataMap["nextReminderNotificationAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.NextReminderNotificationAt = NewRFC3339Value(val)
-        } else {
-            data.NextReminderNotificationAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["nextReminderNotificationAt"].(string); ok && val != "" {
-        data.NextReminderNotificationAt = NewRFC3339Value(val)
-    } else {
-        data.NextReminderNotificationAt = NewRFC3339Null()
-    }
-    data.ReminderNotificationSentCount = NumberFromAPI(data.ReminderNotificationSentCount, dataMap["reminderNotificationSentCount"])
     if obj, ok := dataMap["incidentEpisodeId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

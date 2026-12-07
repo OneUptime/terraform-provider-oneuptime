@@ -79,7 +79,6 @@ type MonitorResourceModel struct {
     MinimumProbeAgreement types.Number `tfsdk:"minimum_probe_agreement"`
     IncomingEmailCustomLocalPart types.String `tfsdk:"incoming_email_custom_local_part"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -96,26 +95,10 @@ type MonitorResourceModel struct {
     NetworkDeviceTieSource types.String `tfsdk:"network_device_tie_source"`
     NetworkAlertPolicyId types.String `tfsdk:"network_alert_policy_id"`
     IsOwnerNotifiedOfResourceCreation types.Bool `tfsdk:"is_owner_notified_of_resource_creation"`
-    IncomingRequestMonitorHeartbeatCheckedAt RFC3339Value `tfsdk:"incoming_request_monitor_heartbeat_checked_at"`
-    TelemetryMonitorNextMonitorAt RFC3339Value `tfsdk:"telemetry_monitor_next_monitor_at"`
-    TelemetryMonitorLastMonitorAt RFC3339Value `tfsdk:"telemetry_monitor_last_monitor_at"`
     FirstMeasuredAt RFC3339Value `tfsdk:"first_measured_at"`
-    DisableActiveMonitoringBecauseOfScheduledMaintenanceEvent types.Bool `tfsdk:"disable_active_monitoring_because_of_scheduled_maintenance_event"`
-    DisableActiveMonitoringBecauseOfManualIncident types.Bool `tfsdk:"disable_active_monitoring_because_of_manual_incident"`
-    ServerMonitorRequestReceivedAt RFC3339Value `tfsdk:"server_monitor_request_received_at"`
     ServerMonitorSecretKey types.String `tfsdk:"server_monitor_secret_key"`
     IncomingRequestSecretKey types.String `tfsdk:"incoming_request_secret_key"`
-    IncomingMonitorRequest JSONSubsetValue `tfsdk:"incoming_monitor_request"`
-    IncomingRequestWithSecretAt RFC3339Value `tfsdk:"incoming_request_with_secret_at"`
-    IncomingRequestWithoutSecretAt RFC3339Value `tfsdk:"incoming_request_without_secret_at"`
-    IncomingRequestWithoutSecretReason types.String `tfsdk:"incoming_request_without_secret_reason"`
     IncomingEmailSecretKey types.String `tfsdk:"incoming_email_secret_key"`
-    IncomingEmailMonitorLastEmailReceivedAt RFC3339Value `tfsdk:"incoming_email_monitor_last_email_received_at"`
-    IncomingEmailMonitorRequest JSONSubsetValue `tfsdk:"incoming_email_monitor_request"`
-    IncomingEmailMonitorHeartbeatCheckedAt RFC3339Value `tfsdk:"incoming_email_monitor_heartbeat_checked_at"`
-    ServerMonitorResponse JSONSubsetValue `tfsdk:"server_monitor_response"`
-    IsAllProbesDisconnectedFromThisMonitor types.Bool `tfsdk:"is_all_probes_disconnected_from_this_monitor"`
-    IsNoProbeEnabledOnThisMonitor types.Bool `tfsdk:"is_no_probe_enabled_on_this_monitor"`
 }
 
 func (r *MonitorResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -458,11 +441,6 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -541,36 +519,8 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Are owners notified of when this resource is created?",
                 Computed: true,
             },
-            "incoming_request_monitor_heartbeat_checked_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Incoming Request monitor only. When was the last time we checked the heartbeat?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "telemetry_monitor_next_monitor_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Telemetry Monitor only. When is the next time we should monitor?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "telemetry_monitor_last_monitor_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Telemetry Monitor only. When was the last time we monitored?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "first_measured_at": schema.StringAttribute{
                 MarkdownDescription: "When a check result, heartbeat, email, agent report or evaluation first reached this monitor. Empty while nothing has measured it yet: its status is then only the one every monitor is created in. A manual monitor, whose status a person sets, holds the time it was created.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "disable_active_monitoring_because_of_scheduled_maintenance_event": schema.BoolAttribute{
-                MarkdownDescription: "Disable Monitoring because of Ongoing Maintenance Event.",
-                Computed: true,
-            },
-            "disable_active_monitoring_because_of_manual_incident": schema.BoolAttribute{
-                MarkdownDescription: "True while an open incident declared by hand pauses this monitor's checks: one that lists it and pauses monitoring, on a monitor that does not keep monitoring during incidents. Set by OneUptime; it cannot be written.",
-                Computed: true,
-            },
-            "server_monitor_request_received_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Server Monitor only. When was the last time we received a request?",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -584,57 +534,10 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 Sensitive: true,
             },
-            "incoming_monitor_request": schema.StringAttribute{
-                MarkdownDescription: "The latest request this monitor received, as its logs keep it: secrets masked, and no headers or body when it keeps no request content. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "incoming_request_with_secret_at": schema.StringAttribute{
-                MarkdownDescription: "About when this Incoming Request monitor last received a request that sent one of its project's incoming request secrets, to the nearest five minutes. Empty until one does.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "incoming_request_without_secret_at": schema.StringAttribute{
-                MarkdownDescription: "About when this Incoming Request monitor last received a request without a valid incoming request secret, to the nearest five minutes - refused if its project requires one. Recorded only while the project has a secret.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "incoming_request_without_secret_reason": schema.StringAttribute{
-                MarkdownDescription: "Why the request in Last Request Without Secret At had no valid secret: it sent none, or one that is not one of the project's.",
-                Computed: true,
-            },
             "incoming_email_secret_key": schema.StringAttribute{
                 MarkdownDescription: "This field is for Incoming Email Monitor only. Secret Key used to generate unique email address.",
                 Computed: true,
                 Sensitive: true,
-            },
-            "incoming_email_monitor_last_email_received_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Incoming Email Monitor only. When was the last email received?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "incoming_email_monitor_request": schema.StringAttribute{
-                MarkdownDescription: "This field is for Incoming Email Monitor only. Last email data received. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "incoming_email_monitor_heartbeat_checked_at": schema.StringAttribute{
-                MarkdownDescription: "This field is for Incoming Email monitor only. When was the last time we checked the heartbeat?",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "server_monitor_response": schema.StringAttribute{
-                MarkdownDescription: "Server Monitor Response for Server Monitor. A JSON value: read it with `jsondecode()`.",
-                CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "is_all_probes_disconnected_from_this_monitor": schema.BoolAttribute{
-                MarkdownDescription: "All Probes Disconnected From This Monitor. Is this monitor not being monitored?",
-                Computed: true,
-            },
-            "is_no_probe_enabled_on_this_monitor": schema.BoolAttribute{
-                MarkdownDescription: "No Probe Enabled On This Monitor. Is this monitor not being monitored?",
-                Computed: true,
             },
         },
     }
@@ -901,7 +804,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -918,26 +820,10 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "incomingRequestMonitorHeartbeatCheckedAt": true,
-        "telemetryMonitorNextMonitorAt": true,
-        "telemetryMonitorLastMonitorAt": true,
         "firstMeasuredAt": true,
-        "disableActiveMonitoringBecauseOfScheduledMaintenanceEvent": true,
-        "disableActiveMonitoringBecauseOfManualIncident": true,
-        "serverMonitorRequestReceivedAt": true,
         "serverMonitorSecretKey": true,
         "incomingRequestSecretKey": true,
-        "incomingMonitorRequest": true,
-        "incomingRequestWithSecretAt": true,
-        "incomingRequestWithoutSecretAt": true,
-        "incomingRequestWithoutSecretReason": true,
         "incomingEmailSecretKey": true,
-        "incomingEmailMonitorLastEmailReceivedAt": true,
-        "incomingEmailMonitorRequest": true,
-        "incomingEmailMonitorHeartbeatCheckedAt": true,
-        "serverMonitorResponse": true,
-        "isAllProbesDisconnectedFromThisMonitor": true,
-        "isNoProbeEnabledOnThisMonitor": true,
         "_id": true,
     }
 
@@ -1982,17 +1868,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2590,39 +2465,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorNextMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorNextMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorLastMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorLastMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["firstMeasuredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstMeasuredAt = NewRFC3339Value(val)
@@ -2633,23 +2475,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         data.FirstMeasuredAt = NewRFC3339Value(val)
     } else {
         data.FirstMeasuredAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfScheduledMaintenanceEvent"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfScheduledMaintenanceEvent = types.BoolValue(val)
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfManualIncident"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfManualIncident = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["serverMonitorRequestReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["serverMonitorRequestReceivedAt"].(string); ok && val != "" {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["serverMonitorSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2739,116 +2564,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         data.IncomingRequestSecretKey = types.StringNull()
     }
-    if obj, ok := dataMap["incomingMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingMonitorRequest"].(string); ok {
-        data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingRequestWithSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretReason"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if arr, ok := dataMap["incomingRequestWithoutSecretReason"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretReason"].(string); ok {
-        data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-    } else {
-        data.IncomingRequestWithoutSecretReason = types.StringNull()
-    }
     if obj, ok := dataMap["incomingEmailSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2892,122 +2607,6 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         data.IncomingEmailSecretKey = types.StringValue(val)
     } else {
         data.IncomingEmailSecretKey = types.StringNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingEmailMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorRequest"].(string); ok {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["serverMonitorResponse"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["serverMonitorResponse"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["serverMonitorResponse"].(string); ok {
-        data.ServerMonitorResponse = NewJSONSubsetValue(val)
-    } else {
-        data.ServerMonitorResponse = NewJSONSubsetNull()
-    }
-    if val, ok := dataMap["isAllProbesDisconnectedFromThisMonitor"].(bool); ok {
-        data.IsAllProbesDisconnectedFromThisMonitor = types.BoolValue(val)
-    }
-    if val, ok := dataMap["isNoProbeEnabledOnThisMonitor"].(bool); ok {
-        data.IsNoProbeEnabledOnThisMonitor = types.BoolValue(val)
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -3083,7 +2682,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3100,26 +2698,10 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "incomingRequestMonitorHeartbeatCheckedAt": true,
-        "telemetryMonitorNextMonitorAt": true,
-        "telemetryMonitorLastMonitorAt": true,
         "firstMeasuredAt": true,
-        "disableActiveMonitoringBecauseOfScheduledMaintenanceEvent": true,
-        "disableActiveMonitoringBecauseOfManualIncident": true,
-        "serverMonitorRequestReceivedAt": true,
         "serverMonitorSecretKey": true,
         "incomingRequestSecretKey": true,
-        "incomingMonitorRequest": true,
-        "incomingRequestWithSecretAt": true,
-        "incomingRequestWithoutSecretAt": true,
-        "incomingRequestWithoutSecretReason": true,
         "incomingEmailSecretKey": true,
-        "incomingEmailMonitorLastEmailReceivedAt": true,
-        "incomingEmailMonitorRequest": true,
-        "incomingEmailMonitorHeartbeatCheckedAt": true,
-        "serverMonitorResponse": true,
-        "isAllProbesDisconnectedFromThisMonitor": true,
-        "isNoProbeEnabledOnThisMonitor": true,
         "_id": true,
     }
 
@@ -4165,17 +3747,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4773,39 +4344,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorNextMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorNextMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorLastMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorLastMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["firstMeasuredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstMeasuredAt = NewRFC3339Value(val)
@@ -4816,23 +4354,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         data.FirstMeasuredAt = NewRFC3339Value(val)
     } else {
         data.FirstMeasuredAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfScheduledMaintenanceEvent"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfScheduledMaintenanceEvent = types.BoolValue(val)
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfManualIncident"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfManualIncident = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["serverMonitorRequestReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["serverMonitorRequestReceivedAt"].(string); ok && val != "" {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["serverMonitorSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -4922,116 +4443,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         data.IncomingRequestSecretKey = types.StringNull()
     }
-    if obj, ok := dataMap["incomingMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingMonitorRequest"].(string); ok {
-        data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingRequestWithSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretReason"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if arr, ok := dataMap["incomingRequestWithoutSecretReason"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretReason"].(string); ok {
-        data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-    } else {
-        data.IncomingRequestWithoutSecretReason = types.StringNull()
-    }
     if obj, ok := dataMap["incomingEmailSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5075,122 +4486,6 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         data.IncomingEmailSecretKey = types.StringValue(val)
     } else {
         data.IncomingEmailSecretKey = types.StringNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingEmailMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorRequest"].(string); ok {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["serverMonitorResponse"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["serverMonitorResponse"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["serverMonitorResponse"].(string); ok {
-        data.ServerMonitorResponse = NewJSONSubsetValue(val)
-    } else {
-        data.ServerMonitorResponse = NewJSONSubsetNull()
-    }
-    if val, ok := dataMap["isAllProbesDisconnectedFromThisMonitor"].(bool); ok {
-        data.IsAllProbesDisconnectedFromThisMonitor = types.BoolValue(val)
-    }
-    if val, ok := dataMap["isNoProbeEnabledOnThisMonitor"].(bool); ok {
-        data.IsNoProbeEnabledOnThisMonitor = types.BoolValue(val)
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -5431,7 +4726,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "minimumProbeAgreement": true,
         "incomingEmailCustomLocalPart": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -5448,26 +4742,10 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "networkDeviceTieSource": true,
         "networkAlertPolicyId": true,
         "isOwnerNotifiedOfResourceCreation": true,
-        "incomingRequestMonitorHeartbeatCheckedAt": true,
-        "telemetryMonitorNextMonitorAt": true,
-        "telemetryMonitorLastMonitorAt": true,
         "firstMeasuredAt": true,
-        "disableActiveMonitoringBecauseOfScheduledMaintenanceEvent": true,
-        "disableActiveMonitoringBecauseOfManualIncident": true,
-        "serverMonitorRequestReceivedAt": true,
         "serverMonitorSecretKey": true,
         "incomingRequestSecretKey": true,
-        "incomingMonitorRequest": true,
-        "incomingRequestWithSecretAt": true,
-        "incomingRequestWithoutSecretAt": true,
-        "incomingRequestWithoutSecretReason": true,
         "incomingEmailSecretKey": true,
-        "incomingEmailMonitorLastEmailReceivedAt": true,
-        "incomingEmailMonitorRequest": true,
-        "incomingEmailMonitorHeartbeatCheckedAt": true,
-        "serverMonitorResponse": true,
-        "isAllProbesDisconnectedFromThisMonitor": true,
-        "isNoProbeEnabledOnThisMonitor": true,
         "_id": true,
     }
 
@@ -6507,17 +5785,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7115,39 +6382,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["isOwnerNotifiedOfResourceCreation"].(bool); ok {
         data.IsOwnerNotifiedOfResourceCreation = types.BoolValue(val)
     }
-    if obj, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorNextMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorNextMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorNextMonitorAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["telemetryMonitorLastMonitorAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-        } else {
-            data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["telemetryMonitorLastMonitorAt"].(string); ok && val != "" {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Value(val)
-    } else {
-        data.TelemetryMonitorLastMonitorAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["firstMeasuredAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.FirstMeasuredAt = NewRFC3339Value(val)
@@ -7158,23 +6392,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         data.FirstMeasuredAt = NewRFC3339Value(val)
     } else {
         data.FirstMeasuredAt = NewRFC3339Null()
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfScheduledMaintenanceEvent"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfScheduledMaintenanceEvent = types.BoolValue(val)
-    }
-    if val, ok := dataMap["disableActiveMonitoringBecauseOfManualIncident"].(bool); ok {
-        data.DisableActiveMonitoringBecauseOfManualIncident = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["serverMonitorRequestReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["serverMonitorRequestReceivedAt"].(string); ok && val != "" {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.ServerMonitorRequestReceivedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["serverMonitorSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -7264,116 +6481,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         data.IncomingRequestSecretKey = types.StringNull()
     }
-    if obj, ok := dataMap["incomingMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingMonitorRequest"].(string); ok {
-        data.IncomingMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingRequestWithSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretAt"].(string); ok && val != "" {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingRequestWithoutSecretAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingRequestWithoutSecretReason"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-            } else {
-                data.IncomingRequestWithoutSecretReason = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if arr, ok := dataMap["incomingRequestWithoutSecretReason"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingRequestWithoutSecretReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncomingRequestWithoutSecretReason = types.StringNull()
-        }
-    } else if val, ok := dataMap["incomingRequestWithoutSecretReason"].(string); ok {
-        data.IncomingRequestWithoutSecretReason = types.StringValue(val)
-    } else {
-        data.IncomingRequestWithoutSecretReason = types.StringNull()
-    }
     if obj, ok := dataMap["incomingEmailSecretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -7417,122 +6524,6 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         data.IncomingEmailSecretKey = types.StringValue(val)
     } else {
         data.IncomingEmailSecretKey = types.StringNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorLastEmailReceivedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorLastEmailReceivedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorRequest"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.IncomingEmailMonitorRequest = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["incomingEmailMonitorRequest"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorRequest"].(string); ok {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetValue(val)
-    } else {
-        data.IncomingEmailMonitorRequest = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["incomingEmailMonitorHeartbeatCheckedAt"].(string); ok && val != "" {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.IncomingEmailMonitorHeartbeatCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["serverMonitorResponse"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.ServerMonitorResponse = NewJSONSubsetValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-            } else {
-                data.ServerMonitorResponse = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if arr, ok := dataMap["serverMonitorResponse"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.ServerMonitorResponse = NewJSONSubsetValue(string(jsonBytes))
-        } else {
-            data.ServerMonitorResponse = NewJSONSubsetNull()
-        }
-    } else if val, ok := dataMap["serverMonitorResponse"].(string); ok {
-        data.ServerMonitorResponse = NewJSONSubsetValue(val)
-    } else {
-        data.ServerMonitorResponse = NewJSONSubsetNull()
-    }
-    if val, ok := dataMap["isAllProbesDisconnectedFromThisMonitor"].(bool); ok {
-        data.IsAllProbesDisconnectedFromThisMonitor = types.BoolValue(val)
-    }
-    if val, ok := dataMap["isNoProbeEnabledOnThisMonitor"].(bool); ok {
-        data.IsNoProbeEnabledOnThisMonitor = types.BoolValue(val)
     }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)

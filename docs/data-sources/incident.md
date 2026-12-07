@@ -104,6 +104,7 @@ data "oneuptime_incident" "by_id" {
 - `postmortem_posted_at` (String) Timestamp that will be shown alongside the published postmortem on the status page.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `proxmox_clusters` (Set of String) List of Proxmox clusters affected by this incident. IDs of `oneuptime_proxmox_cluster` resources.
+- `rolled_up_series_fingerprints` (String) When this incident stands for many series of a grouped monitor - those an evaluation found breaching past the incidents it opens for a criteria at once - the fingerprints of those series. It resolves once none of them breaches. A JSON value: read it with `jsondecode()`.
 - `series_labels` (String) Attribute key/value pairs that identify the affected series (e.g. {host.name: prod-db-01}) when this incident was created from a per-series metric breach. A JSON value: read it with `jsondecode()`.
 - `service_level_objectives` (Set of String) List of Service Level Objectives (SLOs) affected by this incident. IDs of `oneuptime_service_level_objective` resources.
 - `services` (Set of String) List of services affected by this incident. IDs of `oneuptime_service` resources.

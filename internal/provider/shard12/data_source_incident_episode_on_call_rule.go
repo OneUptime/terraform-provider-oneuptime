@@ -43,6 +43,7 @@ type IncidentEpisodeOnCallRuleDataSourceModel struct {
     WhenToPage types.String `tfsdk:"when_to_page"`
     WorkingHours types.String `tfsdk:"working_hours"`
     WorkingHoursTimezone types.String `tfsdk:"working_hours_timezone"`
+    WorkingHoursHolidayCalendarId types.String `tfsdk:"working_hours_holiday_calendar_id"`
     AiHoldTimeInMinutes types.Number `tfsdk:"ai_hold_time_in_minutes"`
     PageAs types.String `tfsdk:"page_as"`
     ProjectId types.String `tfsdk:"project_id"`
@@ -130,6 +131,12 @@ func (d *IncidentEpisodeOnCallRuleDataSource) Schema(ctx context.Context, req da
                 MarkdownDescription: "The IANA time zone the working hours of this rule are in: Europe/London. Written without the working hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.",
                 Optional: true,
                 Computed: true,
+            },
+            "working_hours_holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "When When to Page is Working Hours: the ID of a holiday calendar whose holidays are outside the working hours of this rule. A record that matches it on a holiday is paged about when the working hours after the holiday begin. Empty: every day of the working hours is a working day. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
             },
             "ai_hold_time_in_minutes": schema.NumberAttribute{
                 MarkdownDescription: "When When to Page is After OneUptime AI: how many minutes OneUptime AI may hold the page while it investigates and fixes (1 to 30). Empty: 10. If OneUptime AI has not resolved the record by then, the policies page as usual.",
@@ -258,6 +265,10 @@ func (d *IncidentEpisodeOnCallRuleDataSource) Read(ctx context.Context, req data
         filters["workingHoursTimezone"] = data.WorkingHoursTimezone.ValueString()
         filterNames = append(filterNames, "working_hours_timezone = "+fmt.Sprintf("%q", data.WorkingHoursTimezone.ValueString()))
     }
+    if !data.WorkingHoursHolidayCalendarId.IsNull() && !data.WorkingHoursHolidayCalendarId.IsUnknown() {
+        filters["workingHoursHolidayCalendarId"] = data.WorkingHoursHolidayCalendarId.ValueString()
+        filterNames = append(filterNames, "working_hours_holiday_calendar_id = "+fmt.Sprintf("%q", data.WorkingHoursHolidayCalendarId.ValueString()))
+    }
     if !data.AiHoldTimeInMinutes.IsNull() && !data.AiHoldTimeInMinutes.IsUnknown() {
         filters["aiHoldTimeInMinutes"] = LookupNumber(data.AiHoldTimeInMinutes)
         filterNames = append(filterNames, "ai_hold_time_in_minutes = "+data.AiHoldTimeInMinutes.ValueBigFloat().String())
@@ -320,6 +331,7 @@ func (d *IncidentEpisodeOnCallRuleDataSource) Read(ctx context.Context, req data
         "whenToPage": true,
         "workingHours": true,
         "workingHoursTimezone": true,
+        "workingHoursHolidayCalendarId": true,
         "aiHoldTimeInMinutes": true,
         "pageAs": true,
         "projectId": true,
@@ -728,6 +740,30 @@ func (d *IncidentEpisodeOnCallRuleDataSource) Read(ctx context.Context, req data
         data.WorkingHoursTimezone = types.StringValue(val)
     } else {
         data.WorkingHoursTimezone = types.StringNull()
+    }
+    if obj, ok := item["workingHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := item["workingHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WorkingHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkingHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := item["workingHoursHolidayCalendarId"].(string); ok {
+        data.WorkingHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.WorkingHoursHolidayCalendarId = types.StringNull()
     }
     data.AiHoldTimeInMinutes = NumberFromAPI(data.AiHoldTimeInMinutes, item["aiHoldTimeInMinutes"])
     if obj, ok := item["pageAs"].(map[string]interface{}); ok {

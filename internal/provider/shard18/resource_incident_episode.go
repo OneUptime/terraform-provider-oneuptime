@@ -60,7 +60,6 @@ type IncidentEpisodeResourceModel struct {
     ShouldStatusPageSubscribersBeNotifiedOnEpisodeCreated types.Bool `tfsdk:"should_status_page_subscribers_be_notified_on_episode_created"`
     IsPrivate types.Bool `tfsdk:"is_private"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -69,12 +68,10 @@ type IncidentEpisodeResourceModel struct {
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     EpisodeNumber types.Number `tfsdk:"episode_number"`
     EpisodeNumberWithPrefix types.String `tfsdk:"episode_number_with_prefix"`
-    LastIncidentAddedAt RFC3339Value `tfsdk:"last_incident_added_at"`
     ResolvedAt RFC3339Value `tfsdk:"resolved_at"`
     AllIncidentsResolvedAt RFC3339Value `tfsdk:"all_incidents_resolved_at"`
     FirstPagedAt RFC3339Value `tfsdk:"first_paged_at"`
     IsOnCallPolicyExecuted types.Bool `tfsdk:"is_on_call_policy_executed"`
-    IncidentCount types.Number `tfsdk:"incident_count"`
     TitleTemplate types.String `tfsdk:"title_template"`
     DescriptionTemplate types.String `tfsdk:"description_template"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
@@ -260,11 +257,6 @@ func (r *IncidentEpisodeResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -310,11 +302,6 @@ func (r *IncidentEpisodeResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "last_incident_added_at": schema.StringAttribute{
-                MarkdownDescription: "When the last incident was added to this episode.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "resolved_at": schema.StringAttribute{
                 MarkdownDescription: "When this episode was resolved.",
                 CustomType: RFC3339Type{},
@@ -332,10 +319,6 @@ func (r *IncidentEpisodeResource) schemaDefinition() schema.Schema {
             },
             "is_on_call_policy_executed": schema.BoolAttribute{
                 MarkdownDescription: "Whether the on-call policy has been executed for this episode.",
-                Computed: true,
-            },
-            "incident_count": schema.NumberAttribute{
-                MarkdownDescription: "Denormalized count of incidents in this episode.",
                 Computed: true,
             },
             "title_template": schema.StringAttribute{
@@ -610,7 +593,6 @@ func (r *IncidentEpisodeResource) Create(ctx context.Context, req resource.Creat
         "shouldStatusPageSubscribersBeNotifiedOnEpisodeCreated": true,
         "isPrivate": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -619,12 +601,10 @@ func (r *IncidentEpisodeResource) Create(ctx context.Context, req resource.Creat
         "lastModifiedByUserId": true,
         "episodeNumber": true,
         "episodeNumberWithPrefix": true,
-        "lastIncidentAddedAt": true,
         "resolvedAt": true,
         "allIncidentsResolvedAt": true,
         "firstPagedAt": true,
         "isOnCallPolicyExecuted": true,
-        "incidentCount": true,
         "titleTemplate": true,
         "descriptionTemplate": true,
         "createdByUserId": true,
@@ -1171,17 +1151,6 @@ func (r *IncidentEpisodeResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1458,17 +1427,6 @@ func (r *IncidentEpisodeResource) Create(ctx context.Context, req resource.Creat
     } else {
         data.EpisodeNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["lastIncidentAddedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentAddedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentAddedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentAddedAt"].(string); ok && val != "" {
-        data.LastIncidentAddedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentAddedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["resolvedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ResolvedAt = NewRFC3339Value(val)
@@ -1505,7 +1463,6 @@ func (r *IncidentEpisodeResource) Create(ctx context.Context, req resource.Creat
     if val, ok := dataMap["isOnCallPolicyExecuted"].(bool); ok {
         data.IsOnCallPolicyExecuted = types.BoolValue(val)
     }
-    data.IncidentCount = NumberFromAPI(data.IncidentCount, dataMap["incidentCount"])
     if obj, ok := dataMap["titleTemplate"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1918,7 +1875,6 @@ func (r *IncidentEpisodeResource) Read(ctx context.Context, req resource.ReadReq
         "shouldStatusPageSubscribersBeNotifiedOnEpisodeCreated": true,
         "isPrivate": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1927,12 +1883,10 @@ func (r *IncidentEpisodeResource) Read(ctx context.Context, req resource.ReadReq
         "lastModifiedByUserId": true,
         "episodeNumber": true,
         "episodeNumberWithPrefix": true,
-        "lastIncidentAddedAt": true,
         "resolvedAt": true,
         "allIncidentsResolvedAt": true,
         "firstPagedAt": true,
         "isOnCallPolicyExecuted": true,
-        "incidentCount": true,
         "titleTemplate": true,
         "descriptionTemplate": true,
         "createdByUserId": true,
@@ -2484,17 +2438,6 @@ func (r *IncidentEpisodeResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2771,17 +2714,6 @@ func (r *IncidentEpisodeResource) Read(ctx context.Context, req resource.ReadReq
     } else {
         data.EpisodeNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["lastIncidentAddedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentAddedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentAddedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentAddedAt"].(string); ok && val != "" {
-        data.LastIncidentAddedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentAddedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["resolvedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ResolvedAt = NewRFC3339Value(val)
@@ -2818,7 +2750,6 @@ func (r *IncidentEpisodeResource) Read(ctx context.Context, req resource.ReadReq
     if val, ok := dataMap["isOnCallPolicyExecuted"].(bool); ok {
         data.IsOnCallPolicyExecuted = types.BoolValue(val)
     }
-    data.IncidentCount = NumberFromAPI(data.IncidentCount, dataMap["incidentCount"])
     if obj, ok := dataMap["titleTemplate"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3324,7 +3255,6 @@ func (r *IncidentEpisodeResource) Update(ctx context.Context, req resource.Updat
         "shouldStatusPageSubscribersBeNotifiedOnEpisodeCreated": true,
         "isPrivate": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -3333,12 +3263,10 @@ func (r *IncidentEpisodeResource) Update(ctx context.Context, req resource.Updat
         "lastModifiedByUserId": true,
         "episodeNumber": true,
         "episodeNumberWithPrefix": true,
-        "lastIncidentAddedAt": true,
         "resolvedAt": true,
         "allIncidentsResolvedAt": true,
         "firstPagedAt": true,
         "isOnCallPolicyExecuted": true,
-        "incidentCount": true,
         "titleTemplate": true,
         "descriptionTemplate": true,
         "createdByUserId": true,
@@ -3880,17 +3808,6 @@ func (r *IncidentEpisodeResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -4167,17 +4084,6 @@ func (r *IncidentEpisodeResource) Update(ctx context.Context, req resource.Updat
     } else {
         data.EpisodeNumberWithPrefix = types.StringNull()
     }
-    if obj, ok := dataMap["lastIncidentAddedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastIncidentAddedAt = NewRFC3339Value(val)
-        } else {
-            data.LastIncidentAddedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastIncidentAddedAt"].(string); ok && val != "" {
-        data.LastIncidentAddedAt = NewRFC3339Value(val)
-    } else {
-        data.LastIncidentAddedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["resolvedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.ResolvedAt = NewRFC3339Value(val)
@@ -4214,7 +4120,6 @@ func (r *IncidentEpisodeResource) Update(ctx context.Context, req resource.Updat
     if val, ok := dataMap["isOnCallPolicyExecuted"].(bool); ok {
         data.IsOnCallPolicyExecuted = types.BoolValue(val)
     }
-    data.IncidentCount = NumberFromAPI(data.IncidentCount, dataMap["incidentCount"])
     if obj, ok := dataMap["titleTemplate"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {

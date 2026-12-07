@@ -61,7 +61,6 @@ type NetworkSiteResourceModel struct {
     ShouldAlertWhenUnhealthy types.Bool `tfsdk:"should_alert_when_unhealthy"`
     AlertSeverityId types.String `tfsdk:"alert_severity_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -72,7 +71,6 @@ type NetworkSiteResourceModel struct {
     MaterializedPath types.String `tfsdk:"materialized_path"`
     Depth types.Number `tfsdk:"depth"`
     CurrentMonitorStatusId types.String `tfsdk:"current_monitor_status_id"`
-    LastRollupAt RFC3339Value `tfsdk:"last_rollup_at"`
     CurrentActiveAlertId types.String `tfsdk:"current_active_alert_id"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -249,11 +247,6 @@ func (r *NetworkSiteResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -302,11 +295,6 @@ func (r *NetworkSiteResource) schemaDefinition() schema.Schema {
             },
             "current_monitor_status_id": schema.StringAttribute{
                 MarkdownDescription: "Whats the current rolled-up status ID of this site? Computed from the devices and child sites below it. The ID of a `oneuptime_monitor_status`.",
-                Computed: true,
-            },
-            "last_rollup_at": schema.StringAttribute{
-                MarkdownDescription: "When the health rollup for this site was last computed.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "current_active_alert_id": schema.StringAttribute{
@@ -508,7 +496,6 @@ func (r *NetworkSiteResource) Create(ctx context.Context, req resource.CreateReq
         "shouldAlertWhenUnhealthy": true,
         "alertSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -519,7 +506,6 @@ func (r *NetworkSiteResource) Create(ctx context.Context, req resource.CreateReq
         "materializedPath": true,
         "depth": true,
         "currentMonitorStatusId": true,
-        "lastRollupAt": true,
         "currentActiveAlertId": true,
         "createdByUserId": true,
         "_id": true,
@@ -1100,17 +1086,6 @@ func (r *NetworkSiteResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1475,17 +1450,6 @@ func (r *NetworkSiteResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
     }
-    if obj, ok := dataMap["lastRollupAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRollupAt = NewRFC3339Value(val)
-        } else {
-            data.LastRollupAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRollupAt"].(string); ok && val != "" {
-        data.LastRollupAt = NewRFC3339Value(val)
-    } else {
-        data.LastRollupAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["currentActiveAlertId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1623,7 +1587,6 @@ func (r *NetworkSiteResource) Read(ctx context.Context, req resource.ReadRequest
         "shouldAlertWhenUnhealthy": true,
         "alertSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1634,7 +1597,6 @@ func (r *NetworkSiteResource) Read(ctx context.Context, req resource.ReadRequest
         "materializedPath": true,
         "depth": true,
         "currentMonitorStatusId": true,
-        "lastRollupAt": true,
         "currentActiveAlertId": true,
         "createdByUserId": true,
         "_id": true,
@@ -2216,17 +2178,6 @@ func (r *NetworkSiteResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2591,17 +2542,6 @@ func (r *NetworkSiteResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
     }
-    if obj, ok := dataMap["lastRollupAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRollupAt = NewRFC3339Value(val)
-        } else {
-            data.LastRollupAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRollupAt"].(string); ok && val != "" {
-        data.LastRollupAt = NewRFC3339Value(val)
-    } else {
-        data.LastRollupAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["currentActiveAlertId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2828,7 +2768,6 @@ func (r *NetworkSiteResource) Update(ctx context.Context, req resource.UpdateReq
         "shouldAlertWhenUnhealthy": true,
         "alertSeverityId": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -2839,7 +2778,6 @@ func (r *NetworkSiteResource) Update(ctx context.Context, req resource.UpdateReq
         "materializedPath": true,
         "depth": true,
         "currentMonitorStatusId": true,
-        "lastRollupAt": true,
         "currentActiveAlertId": true,
         "createdByUserId": true,
         "_id": true,
@@ -3415,17 +3353,6 @@ func (r *NetworkSiteResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3789,17 +3716,6 @@ func (r *NetworkSiteResource) Update(ctx context.Context, req resource.UpdateReq
         data.CurrentMonitorStatusId = types.StringValue(val)
     } else {
         data.CurrentMonitorStatusId = types.StringNull()
-    }
-    if obj, ok := dataMap["lastRollupAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastRollupAt = NewRFC3339Value(val)
-        } else {
-            data.LastRollupAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastRollupAt"].(string); ok && val != "" {
-        data.LastRollupAt = NewRFC3339Value(val)
-    } else {
-        data.LastRollupAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["currentActiveAlertId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

@@ -14,9 +14,9 @@ func init() {
         {Order: 135, New: NewMonitorCustomFieldDataSource},
         {Order: 195, New: NewIncidentAlertDataSource},
         {Order: 286, New: NewStatusPageSubscriberDataSource},
-        {Order: 433, New: NewOnCallTimeLogDataSource},
-        {Order: 490, New: NewStorageArrayUserOwnerDataSource},
-        {Order: 504, New: NewServerlessFunctionUserOwnerDataSource},
-        {Order: 534, New: NewDatabaseLabelRuleDataSource},
+        {Order: 435, New: NewOnCallTimeLogDataSource},
+        {Order: 492, New: NewStorageArrayUserOwnerDataSource},
+        {Order: 506, New: NewServerlessFunctionUserOwnerDataSource},
+        {Order: 536, New: NewDatabaseLabelRuleDataSource},
     }, nil)
 }

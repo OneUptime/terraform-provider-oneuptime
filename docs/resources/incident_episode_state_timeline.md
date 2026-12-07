@@ -48,7 +48,6 @@ resource "oneuptime_incident_episode_state_timeline" "example" {
 - `state_change_log` (String) A JSON value: read it with `jsondecode()`.
 - `subscriber_notification_status` (String) Status of notification sent to subscribers about this state change.
 - `subscriber_notification_status_message` (String) Status message for subscriber notifications - includes success messages, failure reasons, or skip reasons.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

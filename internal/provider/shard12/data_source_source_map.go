@@ -41,6 +41,7 @@ type SourceMapDataSourceModel struct {
     ServiceVersion types.String `tfsdk:"service_version"`
     BundlePath types.String `tfsdk:"bundle_path"`
     Content types.String `tfsdk:"content"`
+    ContentHash types.String `tfsdk:"content_hash"`
     SizeInBytes types.Number `tfsdk:"size_in_bytes"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
@@ -51,7 +52,7 @@ func (d *SourceMapDataSource) Metadata(ctx context.Context, req datasource.Metad
 
 func (d *SourceMapDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Source maps uploaded for telemetry services. Used to resolve minified browser exception stack traces back to the original source code. Maps are matched to exceptions by service and release (the service.version OpenTelemetry resource attribute). Look up an existing source map by `id`, or by any of its other arguments (`bundle_path`, `content`, `created_by_actor_id`, ...): each one set must match, and exactly one source map may match them all.",
+        MarkdownDescription: "Source maps uploaded for telemetry services. Used to resolve minified browser exception stack traces back to the original source code. Maps are matched to exceptions by service and release (the service.version OpenTelemetry resource attribute). Look up an existing source map by `id`, or by any of its other arguments (`bundle_path`, `content`, `content_hash`, ...): each one set must match, and exactly one source map may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -118,7 +119,12 @@ func (d *SourceMapDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Computed: true,
             },
             "content": schema.StringAttribute{
-                MarkdownDescription: "The source map JSON (version 3) for this bundle.",
+                MarkdownDescription: "The source map JSON (version 3) for this bundle. Required on create.",
+                Optional: true,
+                Computed: true,
+            },
+            "content_hash": schema.StringAttribute{
+                MarkdownDescription: "SHA-256 of the source map JSON, in hex. Maps with the same JSON share one stored copy of it.",
                 Optional: true,
                 Computed: true,
             },
@@ -208,6 +214,10 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["content"] = data.Content.ValueString()
         filterNames = append(filterNames, "content = "+fmt.Sprintf("%q", data.Content.ValueString()))
     }
+    if !data.ContentHash.IsNull() && !data.ContentHash.IsUnknown() {
+        filters["contentHash"] = data.ContentHash.ValueString()
+        filterNames = append(filterNames, "content_hash = "+fmt.Sprintf("%q", data.ContentHash.ValueString()))
+    }
     if !data.SizeInBytes.IsNull() && !data.SizeInBytes.IsUnknown() {
         filters["sizeInBytes"] = LookupNumber(data.SizeInBytes)
         filterNames = append(filterNames, "size_in_bytes = "+data.SizeInBytes.ValueBigFloat().String())
@@ -246,6 +256,7 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         "serviceVersion": true,
         "bundlePath": true,
         "content": true,
+        "contentHash": true,
         "sizeInBytes": true,
         "createdByUserId": true,
         "_id": true,
@@ -644,6 +655,30 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.Content = types.StringValue(val)
     } else {
         data.Content = types.StringNull()
+    }
+    if obj, ok := item["contentHash"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ContentHash = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ContentHash = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ContentHash = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ContentHash = types.StringValue(string(jsonBytes))
+        } else {
+            data.ContentHash = types.StringNull()
+        }
+    } else if arr, ok := item["contentHash"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ContentHash = types.StringValue(string(jsonBytes))
+        } else {
+            data.ContentHash = types.StringNull()
+        }
+    } else if val, ok := item["contentHash"].(string); ok {
+        data.ContentHash = types.StringValue(val)
+    } else {
+        data.ContentHash = types.StringNull()
     }
     data.SizeInBytes = NumberFromAPI(data.SizeInBytes, item["sizeInBytes"])
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {

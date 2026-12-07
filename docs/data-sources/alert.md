@@ -86,6 +86,7 @@ data "oneuptime_alert" "by_id" {
 - `podman_resources` (Set of String) List of Podman resources (containers, images, networks, volumes) affected by this alert.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `proxmox_clusters` (Set of String) List of Proxmox clusters affected by this alert. IDs of `oneuptime_proxmox_cluster` resources.
+- `rolled_up_series_fingerprints` (String) When this alert stands for many series of a grouped monitor - those an evaluation found breaching past the alerts it opens for a criteria at once - the fingerprints of those series. It resolves once none of them breaches. A JSON value: read it with `jsondecode()`.
 - `series_labels` (String) Attribute key/value pairs that identify the affected series (e.g. {host.name: prod-db-01}) when this alert was created from a per-series metric breach. A JSON value: read it with `jsondecode()`.
 - `service_level_objectives` (Set of String) List of Service Level Objectives (SLOs) affected by this alert. IDs of `oneuptime_service_level_objective` resources.
 - `services` (Set of String) List of services affected by this alert. IDs of `oneuptime_service` resources.

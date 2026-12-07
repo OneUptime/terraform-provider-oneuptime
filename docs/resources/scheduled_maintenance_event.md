@@ -75,16 +75,12 @@ resource "oneuptime_scheduled_maintenance_event" "example" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `next_reminder_notification_at` (String) When will the next reminder notification be sent to owners of this maintenance event? This is set automatically based on the reminder rules configured for this project.
-- `next_subscriber_notification_before_the_event_at` (String) When will the next notification to subscribers be sent out?
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `reminder_notification_sent_count` (Number) How many reminder notifications have been sent to owners of this maintenance event so far.
 - `scheduled_maintenance_number` (Number) Scheduled Maintenance Number.
 - `scheduled_maintenance_number_with_prefix` (String) Scheduled maintenance number with prefix (e.g., 'SM-42' or '#42').
 - `slug` (String) Friendly globally unique name for your object.
 - `subscriber_notification_status_message` (String) Status message for subscriber notifications when event is scheduled - includes success messages, failure reasons, or skip reasons.
 - `subscriber_notification_status_on_event_scheduled` (String) Status of notification sent to subscribers when event was scheduled.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

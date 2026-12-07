@@ -45,7 +45,6 @@ type IncidentVideoCallResourceModel struct {
     Title types.String `tfsdk:"title"`
     JoinUrl types.String `tfsdk:"join_url"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -69,8 +68,6 @@ type IncidentVideoCallResourceModel struct {
     RootCauseSuggestionReviewedByUserId types.String `tfsdk:"root_cause_suggestion_reviewed_by_user_id"`
     TranscriptFetchStatus types.String `tfsdk:"transcript_fetch_status"`
     TranscriptFetchReason types.String `tfsdk:"transcript_fetch_reason"`
-    TranscriptFetchCheckedAt RFC3339Value `tfsdk:"transcript_fetch_checked_at"`
-    TranscriptFetchNextAttemptAt RFC3339Value `tfsdk:"transcript_fetch_next_attempt_at"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -149,11 +146,6 @@ func (r *IncidentVideoCallResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
@@ -257,16 +249,6 @@ func (r *IncidentVideoCallResource) schemaDefinition() schema.Schema {
             },
             "transcript_fetch_reason": schema.StringAttribute{
                 MarkdownDescription: "Why the provider had no transcript to give when OneUptime last asked: NotReady (still preparing it), NotTranscribed (nothing recorded or transcribed yet), NoMeeting, Expired, PermissionMissing, ConnectionProblem or NotSupported. Empty when the provider did not answer.",
-                Computed: true,
-            },
-            "transcript_fetch_checked_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last asked the provider for the call's transcript.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "transcript_fetch_next_attempt_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime next asks the provider for the call's transcript, while the Transcript Fetch Status is Waiting.",
-                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -420,7 +402,6 @@ func (r *IncidentVideoCallResource) Create(ctx context.Context, req resource.Cre
         "title": true,
         "joinUrl": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -444,8 +425,6 @@ func (r *IncidentVideoCallResource) Create(ctx context.Context, req resource.Cre
         "rootCauseSuggestionReviewedByUserId": true,
         "transcriptFetchStatus": true,
         "transcriptFetchReason": true,
-        "transcriptFetchCheckedAt": true,
-        "transcriptFetchNextAttemptAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -720,17 +699,6 @@ func (r *IncidentVideoCallResource) Create(ctx context.Context, req resource.Cre
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1612,28 +1580,6 @@ func (r *IncidentVideoCallResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.TranscriptFetchReason = types.StringNull()
     }
-    if obj, ok := dataMap["transcriptFetchCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TranscriptFetchCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.TranscriptFetchCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["transcriptFetchCheckedAt"].(string); ok && val != "" {
-        data.TranscriptFetchCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.TranscriptFetchCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["transcriptFetchNextAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TranscriptFetchNextAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.TranscriptFetchNextAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["transcriptFetchNextAttemptAt"].(string); ok && val != "" {
-        data.TranscriptFetchNextAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.TranscriptFetchNextAttemptAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1716,7 +1662,6 @@ func (r *IncidentVideoCallResource) Read(ctx context.Context, req resource.ReadR
         "title": true,
         "joinUrl": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1740,8 +1685,6 @@ func (r *IncidentVideoCallResource) Read(ctx context.Context, req resource.ReadR
         "rootCauseSuggestionReviewedByUserId": true,
         "transcriptFetchStatus": true,
         "transcriptFetchReason": true,
-        "transcriptFetchCheckedAt": true,
-        "transcriptFetchNextAttemptAt": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2018,17 +1961,6 @@ func (r *IncidentVideoCallResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2908,28 +2840,6 @@ func (r *IncidentVideoCallResource) Read(ctx context.Context, req resource.ReadR
         data.TranscriptFetchReason = types.StringValue(val)
     } else {
         data.TranscriptFetchReason = types.StringNull()
-    }
-    if obj, ok := dataMap["transcriptFetchCheckedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TranscriptFetchCheckedAt = NewRFC3339Value(val)
-        } else {
-            data.TranscriptFetchCheckedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["transcriptFetchCheckedAt"].(string); ok && val != "" {
-        data.TranscriptFetchCheckedAt = NewRFC3339Value(val)
-    } else {
-        data.TranscriptFetchCheckedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["transcriptFetchNextAttemptAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.TranscriptFetchNextAttemptAt = NewRFC3339Value(val)
-        } else {
-            data.TranscriptFetchNextAttemptAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["transcriptFetchNextAttemptAt"].(string); ok && val != "" {
-        data.TranscriptFetchNextAttemptAt = NewRFC3339Value(val)
-    } else {
-        data.TranscriptFetchNextAttemptAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

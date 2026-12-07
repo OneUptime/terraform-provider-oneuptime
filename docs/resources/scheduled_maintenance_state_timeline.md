@@ -46,7 +46,6 @@ resource "oneuptime_scheduled_maintenance_state_timeline" "example" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `subscriber_notification_status` (String) Status of notification sent to subscribers about this scheduled maintenance state change.
 - `subscriber_notification_status_message` (String) Status message for subscriber notifications - includes success messages, failure reasons, or skip reasons.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

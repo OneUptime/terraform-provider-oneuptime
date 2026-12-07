@@ -46,13 +46,13 @@ type LlmProviderResourceModel struct {
     LlmType types.String `tfsdk:"llm_type"`
     ApiKey types.String `tfsdk:"api_key"`
     ModelName types.String `tfsdk:"model_name"`
+    FastModelName types.String `tfsdk:"fast_model_name"`
     BaseUrl types.String `tfsdk:"base_url"`
     AdditionalParams JSONSubsetValue `tfsdk:"additional_params"`
     ProjectId types.String `tfsdk:"project_id"`
     IsDefault types.Bool `tfsdk:"is_default"`
     RequestTimeoutInSeconds types.Number `tfsdk:"request_timeout_in_seconds"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
@@ -63,6 +63,7 @@ type LlmProviderResourceModel struct {
     HasAdditionalParams types.Bool `tfsdk:"has_additional_params"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     CostPerMillionTokensInUsdCents types.Number `tfsdk:"cost_per_million_tokens_in_usd_cents"`
+    FastModelCostPerMillionTokensInUsdCents types.Number `tfsdk:"fast_model_cost_per_million_tokens_in_usd_cents"`
 }
 
 func (r *LlmProviderResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -115,6 +116,14 @@ func (r *LlmProviderResource) schemaDefinition() schema.Schema {
             },
             "model_name": schema.StringAttribute{
                 MarkdownDescription: "The model to use (e.g., gpt-5.1, claude-sonnet-5-5, llama3.1). For Azure OpenAI / Microsoft Foundry, the deployment's name. Optional: left empty, the provider's default model is used, and an OpenAI-compatible server is asked for the first model it lists.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "fast_model_name": schema.StringAttribute{
+                MarkdownDescription: "A smaller, cheaper model of the same provider for short calls, such as classifying an investigation or titling a conversation (e.g., gpt-5.1-mini, claude-haiku-5-5). Optional: left empty, those calls use the Model Name.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -175,11 +184,6 @@ func (r *LlmProviderResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -231,6 +235,10 @@ func (r *LlmProviderResource) schemaDefinition() schema.Schema {
             },
             "cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "Cost per million tokens in USD cents. Used for billing when using global LLM providers.",
+                Computed: true,
+            },
+            "fast_model_cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "Cost per million tokens of calls on the Fast Model Name, in USD cents. Used for billing on global providers. Empty: the Cost Per Million Tokens.",
                 Computed: true,
             },
         },
@@ -318,6 +326,9 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
     if !data.ModelName.IsNull() && !data.ModelName.IsUnknown() {
         requestDataMap["modelName"] = data.ModelName.ValueString()
     }
+    if !data.FastModelName.IsNull() && !data.FastModelName.IsUnknown() {
+        requestDataMap["fastModelName"] = data.FastModelName.ValueString()
+    }
     if !data.BaseUrl.IsNull() && !data.BaseUrl.IsUnknown() {
         requestDataMap["baseUrl"] = data.BaseUrl.ValueString()
     }
@@ -387,13 +398,13 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
         "llmType": true,
         "apiKey": true,
         "modelName": true,
+        "fastModelName": true,
         "baseUrl": true,
         "additionalParams": true,
         "projectId": true,
         "isDefault": true,
         "requestTimeoutInSeconds": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -404,6 +415,7 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
         "hasAdditionalParams": true,
         "createdByUserId": true,
         "costPerMillionTokensInUSDCents": true,
+        "fastModelCostPerMillionTokensInUSDCents": true,
         "_id": true,
     }
 
@@ -656,6 +668,50 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
     } else {
         data.ModelName = types.StringNull()
     }
+    if obj, ok := dataMap["fastModelName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.FastModelName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["fastModelName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if val, ok := dataMap["fastModelName"].(string); ok {
+        data.FastModelName = types.StringValue(val)
+    } else {
+        data.FastModelName = types.StringNull()
+    }
     if obj, ok := dataMap["baseUrl"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -769,17 +825,6 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1106,6 +1151,7 @@ func (r *LlmProviderResource) Create(ctx context.Context, req resource.CreateReq
         data.CreatedByUserId = types.StringNull()
     }
     data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, dataMap["costPerMillionTokensInUSDCents"])
+    data.FastModelCostPerMillionTokensInUsdCents = NumberFromAPI(data.FastModelCostPerMillionTokensInUsdCents, dataMap["fastModelCostPerMillionTokensInUSDCents"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -1144,13 +1190,13 @@ func (r *LlmProviderResource) Read(ctx context.Context, req resource.ReadRequest
         "llmType": true,
         "apiKey": true,
         "modelName": true,
+        "fastModelName": true,
         "baseUrl": true,
         "additionalParams": true,
         "projectId": true,
         "isDefault": true,
         "requestTimeoutInSeconds": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1161,6 +1207,7 @@ func (r *LlmProviderResource) Read(ctx context.Context, req resource.ReadRequest
         "hasAdditionalParams": true,
         "createdByUserId": true,
         "costPerMillionTokensInUSDCents": true,
+        "fastModelCostPerMillionTokensInUSDCents": true,
         "_id": true,
     }
 
@@ -1414,6 +1461,50 @@ func (r *LlmProviderResource) Read(ctx context.Context, req resource.ReadRequest
     } else {
         data.ModelName = types.StringNull()
     }
+    if obj, ok := dataMap["fastModelName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.FastModelName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["fastModelName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if val, ok := dataMap["fastModelName"].(string); ok {
+        data.FastModelName = types.StringValue(val)
+    } else {
+        data.FastModelName = types.StringNull()
+    }
     if obj, ok := dataMap["baseUrl"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1527,17 +1618,6 @@ func (r *LlmProviderResource) Read(ctx context.Context, req resource.ReadRequest
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1864,6 +1944,7 @@ func (r *LlmProviderResource) Read(ctx context.Context, req resource.ReadRequest
         data.CreatedByUserId = types.StringNull()
     }
     data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, dataMap["costPerMillionTokensInUSDCents"])
+    data.FastModelCostPerMillionTokensInUsdCents = NumberFromAPI(data.FastModelCostPerMillionTokensInUsdCents, dataMap["fastModelCostPerMillionTokensInUSDCents"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -1930,6 +2011,9 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
     if !data.ModelName.IsUnknown() && !state.ModelName.IsUnknown() && !data.ModelName.Equal(state.ModelName) {
         requestDataMap["modelName"] = data.ModelName.ValueString()
     }
+    if !data.FastModelName.IsUnknown() && !state.FastModelName.IsUnknown() && !data.FastModelName.Equal(state.FastModelName) {
+        requestDataMap["fastModelName"] = data.FastModelName.ValueString()
+    }
     if !data.BaseUrl.IsUnknown() && !state.BaseUrl.IsUnknown() && !data.BaseUrl.Equal(state.BaseUrl) {
         requestDataMap["baseUrl"] = data.BaseUrl.ValueString()
     }
@@ -1978,13 +2062,13 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
         "llmType": true,
         "apiKey": true,
         "modelName": true,
+        "fastModelName": true,
         "baseUrl": true,
         "additionalParams": true,
         "projectId": true,
         "isDefault": true,
         "requestTimeoutInSeconds": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
@@ -1995,6 +2079,7 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
         "hasAdditionalParams": true,
         "createdByUserId": true,
         "costPerMillionTokensInUSDCents": true,
+        "fastModelCostPerMillionTokensInUSDCents": true,
         "_id": true,
     }
 
@@ -2242,6 +2327,50 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
     } else {
         data.ModelName = types.StringNull()
     }
+    if obj, ok := dataMap["fastModelName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.FastModelName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.FastModelName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.FastModelName = types.StringValue(string(jsonBytes))
+            } else {
+                data.FastModelName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["fastModelName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.FastModelName = types.StringValue(string(jsonBytes))
+        } else {
+            data.FastModelName = types.StringNull()
+        }
+    } else if val, ok := dataMap["fastModelName"].(string); ok {
+        data.FastModelName = types.StringValue(val)
+    } else {
+        data.FastModelName = types.StringNull()
+    }
     if obj, ok := dataMap["baseUrl"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2355,17 +2484,6 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2692,6 +2810,7 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
         data.CreatedByUserId = types.StringNull()
     }
     data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, dataMap["costPerMillionTokensInUSDCents"])
+    data.FastModelCostPerMillionTokensInUsdCents = NumberFromAPI(data.FastModelCostPerMillionTokensInUsdCents, dataMap["fastModelCostPerMillionTokensInUSDCents"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -2763,6 +2882,9 @@ func (r *LlmProviderResource) keepPlannedValues(data *LlmProviderResourceModel, 
     }
     if config.ModelName.IsNull() && !plan.ModelName.IsUnknown() {
         data.ModelName = plan.ModelName
+    }
+    if config.FastModelName.IsNull() && !plan.FastModelName.IsUnknown() {
+        data.FastModelName = plan.FastModelName
     }
     if config.BaseUrl.IsNull() && !plan.BaseUrl.IsUnknown() {
         data.BaseUrl = plan.BaseUrl

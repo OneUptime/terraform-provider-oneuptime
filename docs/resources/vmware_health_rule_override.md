@@ -54,7 +54,6 @@ resource "oneuptime_vmware_health_rule_override" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this override belongs to. The ID of a `oneuptime_project`.
 - `resource_name` (String) The cluster's, host's or VM's name when the override was made.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

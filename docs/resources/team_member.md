@@ -59,7 +59,6 @@ OneUptime keeps addresses in lower case, and finds a person by theirs in any cas
 - `invitation_accepted_at` (String) When the person accepted their invitation.
 - `invitee_email` (String) The address the person was invited at, shown in place of their account's own until they accept.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

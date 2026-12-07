@@ -55,7 +55,6 @@ resource "oneuptime_incoming_call_policy" "example" {
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `routing_phone_number` (String) The phone number for incoming calls to this policy.
 - `slug` (String) Friendly globally unique name for your object.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

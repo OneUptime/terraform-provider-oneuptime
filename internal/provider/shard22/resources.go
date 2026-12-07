@@ -18,11 +18,11 @@ func init() {
         {Order: 181, New: NewIncidentEpisodeOnCallRuleResource},
         {Order: 239, New: NewWorkflowOwnerRuleResource},
         {Order: 295, New: NewScheduledMaintenanceTemplateUserOwnerResource},
-        {Order: 312, New: NewOnCallPolicyOwnerRuleResource},
-        {Order: 373, New: NewServiceFeedResource},
-        {Order: 387, New: NewOidCollectionTemplateResource},
-        {Order: 420, New: NewDockerSwarmClusterUserOwnerResource},
-        {Order: 450, New: NewCloudCostLineItemResource},
-        {Order: 479, New: NewSavedProductAnalyticsViewResource},
+        {Order: 314, New: NewOnCallPolicyOwnerRuleResource},
+        {Order: 375, New: NewServiceFeedResource},
+        {Order: 389, New: NewOidCollectionTemplateResource},
+        {Order: 422, New: NewDockerSwarmClusterUserOwnerResource},
+        {Order: 452, New: NewCloudCostLineItemResource},
+        {Order: 481, New: NewSavedProductAnalyticsViewResource},
     }, nil)
 }

@@ -65,7 +65,6 @@ sort_order = index(local.trace_scrub_rules, each.key) + 1
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of the project this trace scrub rule belongs to. The ID of a `oneuptime_project`.
 - `proof` (String) Written by OneUptime: how this rule was proven to hide what Data Security found, on the very spans it was found in - the records read, the values that held the data and the share of other values it changed. It counts only while the rule is unchanged. A JSON value: read it with `jsondecode()`.
-- `updated_at` (String) Date and Time when the object was updated.
 
 ## Import
 

@@ -48,19 +48,13 @@ type BiToolResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     AlertOnFailedRefreshes types.Bool `tfsdk:"alert_on_failed_refreshes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    UpdatedAt RFC3339Value `tfsdk:"updated_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    LastSyncedAt RFC3339Value `tfsdk:"last_synced_at"`
-    LastSyncError types.String `tfsdk:"last_sync_error"`
-    DashboardCount types.Number `tfsdk:"dashboard_count"`
-    MatchedTableCount types.Number `tfsdk:"matched_table_count"`
     LineageSummary JSONSubsetValue `tfsdk:"lineage_summary"`
-    LastSyncWarning types.String `tfsdk:"last_sync_warning"`
     UsageReadFrom RFC3339Value `tfsdk:"usage_read_from"`
     UsageReadUntil RFC3339Value `tfsdk:"usage_read_until"`
     RefreshMonitorId types.String `tfsdk:"refresh_monitor_id"`
@@ -148,11 +142,6 @@ func (r *BiToolResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
             "created_by_actor_type": schema.StringAttribute{
                 MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
@@ -184,30 +173,9 @@ func (r *BiToolResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
                 Computed: true,
             },
-            "last_synced_at": schema.StringAttribute{
-                MarkdownDescription: "When its dashboards were last read.",
-                CustomType: RFC3339Type{},
-                Computed: true,
-            },
-            "last_sync_error": schema.StringAttribute{
-                MarkdownDescription: "Why the last read failed; empty when it did not.",
-                Computed: true,
-            },
-            "dashboard_count": schema.NumberAttribute{
-                MarkdownDescription: "How many dashboards the last read found.",
-                Computed: true,
-            },
-            "matched_table_count": schema.NumberAttribute{
-                MarkdownDescription: "How many watched tables the last read found behind its dashboards.",
-                Computed: true,
-            },
             "lineage_summary": schema.StringAttribute{
                 MarkdownDescription: "Why the last read's dashboards are, or are not, tied to watched tables: the tables they read and how many matched, the data sources behind them and whether OneUptime watches each, and what keeps the rest from matching, such as a Power BI tenant setting that is off. A JSON value: read it with `jsondecode()`.",
                 CustomType: JSONSubsetType{},
-                Computed: true,
-            },
-            "last_sync_warning": schema.StringAttribute{
-                MarkdownDescription: "What the last read could not read while it read the dashboards - views or refreshes - and why; empty when it read everything.",
                 Computed: true,
             },
             "usage_read_from": schema.StringAttribute{
@@ -383,19 +351,13 @@ func (r *BiToolResource) Create(ctx context.Context, req resource.CreateRequest,
         "isEnabled": true,
         "alertOnFailedRefreshes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncedAt": true,
-        "lastSyncError": true,
-        "dashboardCount": true,
-        "matchedTableCount": true,
         "lineageSummary": true,
-        "lastSyncWarning": true,
         "usageReadFrom": true,
         "usageReadUntil": true,
         "refreshMonitorId": true,
@@ -592,17 +554,6 @@ func (r *BiToolResource) Create(ctx context.Context, req resource.CreateRequest,
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -835,63 +786,6 @@ func (r *BiToolResource) Create(ctx context.Context, req resource.CreateRequest,
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncedAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncedAt"].(string); ok && val != "" {
-        data.LastSyncedAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.DashboardCount = NumberFromAPI(data.DashboardCount, dataMap["dashboardCount"])
-    data.MatchedTableCount = NumberFromAPI(data.MatchedTableCount, dataMap["matchedTableCount"])
     if obj, ok := dataMap["lineageSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -935,50 +829,6 @@ func (r *BiToolResource) Create(ctx context.Context, req resource.CreateRequest,
         data.LineageSummary = NewJSONSubsetValue(val)
     } else {
         data.LineageSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSyncWarning"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncWarning"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncWarning"].(string); ok {
-        data.LastSyncWarning = types.StringValue(val)
-    } else {
-        data.LastSyncWarning = types.StringNull()
     }
     if obj, ok := dataMap["usageReadFrom"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1172,19 +1022,13 @@ func (r *BiToolResource) Read(ctx context.Context, req resource.ReadRequest, res
         "isEnabled": true,
         "alertOnFailedRefreshes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncedAt": true,
-        "lastSyncError": true,
-        "dashboardCount": true,
-        "matchedTableCount": true,
         "lineageSummary": true,
-        "lastSyncWarning": true,
         "usageReadFrom": true,
         "usageReadUntil": true,
         "refreshMonitorId": true,
@@ -1383,17 +1227,6 @@ func (r *BiToolResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.CreatedAt = NewRFC3339Null()
     }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
-    }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1625,63 +1458,6 @@ func (r *BiToolResource) Read(ctx context.Context, req resource.ReadRequest, res
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncedAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncedAt"].(string); ok && val != "" {
-        data.LastSyncedAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.DashboardCount = NumberFromAPI(data.DashboardCount, dataMap["dashboardCount"])
-    data.MatchedTableCount = NumberFromAPI(data.MatchedTableCount, dataMap["matchedTableCount"])
     if obj, ok := dataMap["lineageSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1725,50 +1501,6 @@ func (r *BiToolResource) Read(ctx context.Context, req resource.ReadRequest, res
         data.LineageSummary = NewJSONSubsetValue(val)
     } else {
         data.LineageSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSyncWarning"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncWarning"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncWarning"].(string); ok {
-        data.LastSyncWarning = types.StringValue(val)
-    } else {
-        data.LastSyncWarning = types.StringNull()
     }
     if obj, ok := dataMap["usageReadFrom"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -2018,19 +1750,13 @@ func (r *BiToolResource) Update(ctx context.Context, req resource.UpdateRequest,
         "isEnabled": true,
         "alertOnFailedRefreshes": true,
         "createdAt": true,
-        "updatedAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
         "lastModifiedAt": true,
         "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
-        "lastSyncedAt": true,
-        "lastSyncError": true,
-        "dashboardCount": true,
-        "matchedTableCount": true,
         "lineageSummary": true,
-        "lastSyncWarning": true,
         "usageReadFrom": true,
         "usageReadUntil": true,
         "refreshMonitorId": true,
@@ -2222,17 +1948,6 @@ func (r *BiToolResource) Update(ctx context.Context, req resource.UpdateRequest,
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.UpdatedAt = NewRFC3339Value(val)
-        } else {
-            data.UpdatedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["updatedAt"].(string); ok && val != "" {
-        data.UpdatedAt = NewRFC3339Value(val)
-    } else {
-        data.UpdatedAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2465,63 +2180,6 @@ func (r *BiToolResource) Update(ctx context.Context, req resource.UpdateRequest,
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := dataMap["lastSyncedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.LastSyncedAt = NewRFC3339Value(val)
-        } else {
-            data.LastSyncedAt = NewRFC3339Null()
-        }
-    } else if val, ok := dataMap["lastSyncedAt"].(string); ok && val != "" {
-        data.LastSyncedAt = NewRFC3339Value(val)
-    } else {
-        data.LastSyncedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastSyncError"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncError = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncError = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncError = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncError = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncError"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncError = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncError = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncError"].(string); ok {
-        data.LastSyncError = types.StringValue(val)
-    } else {
-        data.LastSyncError = types.StringNull()
-    }
-    data.DashboardCount = NumberFromAPI(data.DashboardCount, dataMap["dashboardCount"])
-    data.MatchedTableCount = NumberFromAPI(data.MatchedTableCount, dataMap["matchedTableCount"])
     if obj, ok := dataMap["lineageSummary"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2565,50 +2223,6 @@ func (r *BiToolResource) Update(ctx context.Context, req resource.UpdateRequest,
         data.LineageSummary = NewJSONSubsetValue(val)
     } else {
         data.LineageSummary = NewJSONSubsetNull()
-    }
-    if obj, ok := dataMap["lastSyncWarning"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastSyncWarning = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastSyncWarning = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastSyncWarning = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastSyncWarning"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastSyncWarning = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSyncWarning = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastSyncWarning"].(string); ok {
-        data.LastSyncWarning = types.StringValue(val)
-    } else {
-        data.LastSyncWarning = types.StringNull()
     }
     if obj, ok := dataMap["usageReadFrom"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
