@@ -52,6 +52,9 @@ type CallAndSmsConfigResourceModel struct {
     TwilioSmsPhoneNumbers types.String `tfsdk:"twilio_sms_phone_numbers"`
     TwilioCallVoice types.String `tfsdk:"twilio_call_voice"`
     IsProjectDefault types.Bool `tfsdk:"is_project_default"`
+    ProviderType types.String `tfsdk:"provider_type"`
+    ProviderConfig JSONSubsetValue `tfsdk:"provider_config"`
+    ProviderSecrets types.String `tfsdk:"provider_secrets"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
@@ -180,6 +183,36 @@ func (r *CallAndSmsConfigResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
                 },
+            },
+            "provider_type": schema.StringAttribute{
+                MarkdownDescription: "The SMS or voice call provider used by this configuration (for example Twilio, Telnyx, Vonage, AWS End User Messaging, SMPP, HTTP Template, or SIP Voice Gateway).",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("Twilio"),
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Twilio", "Gateway", "HTTP Template", "SMPP", "SNPP", "AWS End User Messaging", "Amazon SNS", "Telnyx", "Vonage", "Plivo", "Azure Communication Services", "Sinch", "SIP Voice Gateway"),
+                },
+            },
+            "provider_config": schema.StringAttribute{
+                MarkdownDescription: "Non-secret settings for the selected SMS or voice provider (such as region, host, port, endpoint URL, sender ID, or HTTP template). A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "provider_secrets": schema.StringAttribute{
+                MarkdownDescription: "Write-only encrypted JSON credentials for the selected SMS or voice provider (such as API keys, passwords, or private keys). Never returned by API reads.",
+                Optional: true,
+                Sensitive: true,
             },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
@@ -342,6 +375,15 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
     if !data.IsProjectDefault.IsNull() && !data.IsProjectDefault.IsUnknown() {
         requestDataMap["isProjectDefault"] = data.IsProjectDefault.ValueBool()
     }
+    if !data.ProviderType.IsNull() && !data.ProviderType.IsUnknown() {
+        requestDataMap["providerType"] = data.ProviderType.ValueString()
+    }
+    if parsedProviderConfig := r.parseJSONField(data.ProviderConfig); parsedProviderConfig != nil {
+        requestDataMap["providerConfig"] = parsedProviderConfig
+    }
+    if !data.ProviderSecrets.IsNull() && !data.ProviderSecrets.IsUnknown() {
+        requestDataMap["providerSecrets"] = data.ProviderSecrets.ValueString()
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/call-sms-config", callAndSmsConfigRequest)
@@ -405,6 +447,8 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
         "twilioSmsPhoneNumbers": true,
         "twilioCallVoice": true,
         "isProjectDefault": true,
+        "providerType": true,
+        "providerConfig": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -825,6 +869,94 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["providerType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["providerType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := dataMap["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := dataMap["providerConfig"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["providerConfig"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["providerConfig"].(string); ok {
+        data.ProviderConfig = NewJSONSubsetValue(val)
+    } else {
+        data.ProviderConfig = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1176,6 +1308,8 @@ func (r *CallAndSmsConfigResource) Create(ctx context.Context, req resource.Crea
     tflog.Trace(ctx, "created a resource")
 
 
+    // Nothing a create made was imported (see importsettle.go).
+    resp.Diagnostics.Append(ForgetImportedFromServer(ctx, resp.Private)...)
     // Save data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -1203,6 +1337,8 @@ func (r *CallAndSmsConfigResource) Read(ctx context.Context, req resource.ReadRe
         "twilioSmsPhoneNumbers": true,
         "twilioCallVoice": true,
         "isProjectDefault": true,
+        "providerType": true,
+        "providerConfig": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1624,6 +1760,94 @@ func (r *CallAndSmsConfigResource) Read(ctx context.Context, req resource.ReadRe
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["providerType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["providerType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := dataMap["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := dataMap["providerConfig"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["providerConfig"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["providerConfig"].(string); ok {
+        data.ProviderConfig = NewJSONSubsetValue(val)
+    } else {
+        data.ProviderConfig = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1992,6 +2216,11 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
     // Use the ID from the current state
     data.Id = state.Id
 
+    // The attributes this update writes from the configuration (see importsettle.go).
+    writtenFromConfig := map[string]bool{
+        "provider_config": !data.ProviderConfig.Equal(state.ProviderConfig),
+    }
+
     // What the configuration sets, and what Terraform planned (see keepPlannedValues).
     var config CallAndSmsConfigResourceModel
     resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
@@ -2036,6 +2265,20 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
     if !data.IsProjectDefault.IsUnknown() && !state.IsProjectDefault.IsUnknown() && !data.IsProjectDefault.Equal(state.IsProjectDefault) {
         requestDataMap["isProjectDefault"] = data.IsProjectDefault.ValueBool()
     }
+    if !data.ProviderType.IsUnknown() && !state.ProviderType.IsUnknown() && !data.ProviderType.Equal(state.ProviderType) {
+        requestDataMap["providerType"] = data.ProviderType.ValueString()
+    }
+    if !data.ProviderConfig.IsUnknown() && !state.ProviderConfig.IsUnknown() && !data.ProviderConfig.Equal(state.ProviderConfig) {
+        var providerconfigData interface{}
+        if err := json.Unmarshal([]byte(data.ProviderConfig.ValueString()), &providerconfigData); err == nil {
+            requestDataMap["providerConfig"] = providerconfigData
+        } else {
+            requestDataMap["providerConfig"] = data.ProviderConfig.ValueString()
+        }
+    }
+    if !data.ProviderSecrets.IsUnknown() && !state.ProviderSecrets.IsUnknown() && !data.ProviderSecrets.Equal(state.ProviderSecrets) {
+        requestDataMap["providerSecrets"] = data.ProviderSecrets.ValueString()
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -2073,6 +2316,8 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
         "twilioSmsPhoneNumbers": true,
         "twilioCallVoice": true,
         "isProjectDefault": true,
+        "providerType": true,
+        "providerConfig": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -2488,6 +2733,94 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
     if val, ok := dataMap["isProjectDefault"].(bool); ok {
         data.IsProjectDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["providerType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderType = types.StringValue(string(jsonBytes))
+            } else {
+                data.ProviderType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["providerType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := dataMap["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := dataMap["providerConfig"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ProviderConfig = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ProviderConfig = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["providerConfig"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ProviderConfig = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["providerConfig"].(string); ok {
+        data.ProviderConfig = NewJSONSubsetValue(val)
+    } else {
+        data.ProviderConfig = NewJSONSubsetNull()
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2834,6 +3167,9 @@ func (r *CallAndSmsConfigResource) Update(ctx context.Context, req resource.Upda
     // Unconfigured attributes keep their planned value; see keepPlannedValues.
     r.keepPlannedValues(&data, &plan, &config)
 
+    // What this update wrote is what the configuration says now (see importsettle.go).
+    resp.Diagnostics.Append(KeepImportedFromServer(ctx, resp.Private, writtenFromConfig)...)
+
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -2870,6 +3206,9 @@ func (r *CallAndSmsConfigResource) Delete(ctx context.Context, req resource.Dele
 
 func (r *CallAndSmsConfigResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+    // These hold the record as OneUptime keeps it, keys it fills in itself
+    // included, until an update writes them (see importsettle.go).
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"provider_config"})...)
 }
 
 
@@ -2907,6 +3246,12 @@ func (r *CallAndSmsConfigResource) keepPlannedValues(data *CallAndSmsConfigResou
     }
     if config.IsProjectDefault.IsNull() && !plan.IsProjectDefault.IsUnknown() {
         data.IsProjectDefault = plan.IsProjectDefault
+    }
+    if config.ProviderType.IsNull() && !plan.ProviderType.IsUnknown() {
+        data.ProviderType = plan.ProviderType
+    }
+    if config.ProviderConfig.IsNull() && !plan.ProviderConfig.IsUnknown() {
+        data.ProviderConfig = plan.ProviderConfig
     }
 }
 

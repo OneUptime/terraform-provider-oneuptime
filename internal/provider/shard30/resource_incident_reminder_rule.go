@@ -53,6 +53,8 @@ type IncidentReminderRuleResourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     ReminderIntervalInMinutes types.Number `tfsdk:"reminder_interval_in_minutes"`
     StopRemindersOnState types.String `tfsdk:"stop_reminders_on_state"`
+    ReminderTarget types.String `tfsdk:"reminder_target"`
+    ReminderMessage types.String `tfsdk:"reminder_message"`
     IncidentSeverities types.Set `tfsdk:"incident_severities"`
     Labels types.Set `tfsdk:"labels"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
@@ -153,6 +155,26 @@ func (r *IncidentReminderRuleResource) schemaDefinition() schema.Schema {
                 },
                 Validators: []validator.String{
                     stringvalidator.OneOf("Acknowledged", "Resolved"),
+                },
+            },
+            "reminder_target": schema.StringAttribute{
+                MarkdownDescription: "Who receives each reminder while the incident is open: incident owners and workspace channels (default), workspace channels only (Slack, Microsoft Teams and Mattermost without emailing, texting or calling owners), or incident owners only.",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("OwnersAndWorkspaceChannels"),
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("OwnersAndWorkspaceChannels", "WorkspaceChannelsOnly", "OwnersOnly"),
+                },
+            },
+            "reminder_message": schema.StringAttribute{
+                MarkdownDescription: "Optional message included in each reminder posted to workspace channels, such as asking teams to join the incident bridge and share their latest update.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
                 },
             },
             "incident_severities": schema.SetAttribute{
@@ -317,6 +339,12 @@ func (r *IncidentReminderRuleResource) Create(ctx context.Context, req resource.
     if !data.StopRemindersOnState.IsNull() && !data.StopRemindersOnState.IsUnknown() {
         requestDataMap["stopRemindersOnState"] = data.StopRemindersOnState.ValueString()
     }
+    if !data.ReminderTarget.IsNull() && !data.ReminderTarget.IsUnknown() {
+        requestDataMap["reminderTarget"] = data.ReminderTarget.ValueString()
+    }
+    if !data.ReminderMessage.IsNull() && !data.ReminderMessage.IsUnknown() {
+        requestDataMap["reminderMessage"] = data.ReminderMessage.ValueString()
+    }
     if !data.IncidentSeverities.IsNull() && !data.IncidentSeverities.IsUnknown() {
         requestDataMap["incidentSeverities"] = r.convertTerraformSetToInterface(data.IncidentSeverities)
     }
@@ -383,6 +411,8 @@ func (r *IncidentReminderRuleResource) Create(ctx context.Context, req resource.
         "isEnabled": true,
         "reminderIntervalInMinutes": true,
         "stopRemindersOnState": true,
+        "reminderTarget": true,
+        "reminderMessage": true,
         "incidentSeverities": true,
         "labels": true,
         "createdAt": true,
@@ -617,6 +647,94 @@ func (r *IncidentReminderRuleResource) Create(ctx context.Context, req resource.
         data.StopRemindersOnState = types.StringValue(val)
     } else {
         data.StopRemindersOnState = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderTarget"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderTarget"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderTarget"].(string); ok {
+        data.ReminderTarget = types.StringValue(val)
+    } else {
+        data.ReminderTarget = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderMessage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderMessage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderMessage"].(string); ok {
+        data.ReminderMessage = types.StringValue(val)
+    } else {
+        data.ReminderMessage = types.StringNull()
     }
     if val, ok := dataMap["incidentSeverities"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -1053,6 +1171,8 @@ func (r *IncidentReminderRuleResource) Read(ctx context.Context, req resource.Re
         "isEnabled": true,
         "reminderIntervalInMinutes": true,
         "stopRemindersOnState": true,
+        "reminderTarget": true,
+        "reminderMessage": true,
         "incidentSeverities": true,
         "labels": true,
         "createdAt": true,
@@ -1288,6 +1408,94 @@ func (r *IncidentReminderRuleResource) Read(ctx context.Context, req resource.Re
         data.StopRemindersOnState = types.StringValue(val)
     } else {
         data.StopRemindersOnState = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderTarget"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderTarget"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderTarget"].(string); ok {
+        data.ReminderTarget = types.StringValue(val)
+    } else {
+        data.ReminderTarget = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderMessage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderMessage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderMessage"].(string); ok {
+        data.ReminderMessage = types.StringValue(val)
+    } else {
+        data.ReminderMessage = types.StringNull()
     }
     if val, ok := dataMap["incidentSeverities"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -1760,6 +1968,12 @@ func (r *IncidentReminderRuleResource) Update(ctx context.Context, req resource.
     if !data.StopRemindersOnState.IsUnknown() && !state.StopRemindersOnState.IsUnknown() && !data.StopRemindersOnState.Equal(state.StopRemindersOnState) {
         requestDataMap["stopRemindersOnState"] = data.StopRemindersOnState.ValueString()
     }
+    if !data.ReminderTarget.IsUnknown() && !state.ReminderTarget.IsUnknown() && !data.ReminderTarget.Equal(state.ReminderTarget) {
+        requestDataMap["reminderTarget"] = data.ReminderTarget.ValueString()
+    }
+    if !data.ReminderMessage.IsUnknown() && !state.ReminderMessage.IsUnknown() && !data.ReminderMessage.Equal(state.ReminderMessage) {
+        requestDataMap["reminderMessage"] = data.ReminderMessage.ValueString()
+    }
     if !data.IncidentSeverities.IsUnknown() && !state.IncidentSeverities.IsUnknown() && !data.IncidentSeverities.Equal(state.IncidentSeverities) {
         requestDataMap["incidentSeverities"] = r.convertTerraformSetToInterface(data.IncidentSeverities)
     }
@@ -1800,6 +2014,8 @@ func (r *IncidentReminderRuleResource) Update(ctx context.Context, req resource.
         "isEnabled": true,
         "reminderIntervalInMinutes": true,
         "stopRemindersOnState": true,
+        "reminderTarget": true,
+        "reminderMessage": true,
         "incidentSeverities": true,
         "labels": true,
         "createdAt": true,
@@ -2029,6 +2245,94 @@ func (r *IncidentReminderRuleResource) Update(ctx context.Context, req resource.
         data.StopRemindersOnState = types.StringValue(val)
     } else {
         data.StopRemindersOnState = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderTarget"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderTarget = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderTarget"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderTarget"].(string); ok {
+        data.ReminderTarget = types.StringValue(val)
+    } else {
+        data.ReminderTarget = types.StringNull()
+    }
+    if obj, ok := dataMap["reminderMessage"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ReminderMessage = types.StringValue(string(jsonBytes))
+            } else {
+                data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if arr, ok := dataMap["reminderMessage"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if val, ok := dataMap["reminderMessage"].(string); ok {
+        data.ReminderMessage = types.StringValue(val)
+    } else {
+        data.ReminderMessage = types.StringNull()
     }
     if val, ok := dataMap["incidentSeverities"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -2501,6 +2805,12 @@ func (r *IncidentReminderRuleResource) keepPlannedValues(data *IncidentReminderR
     }
     if config.StopRemindersOnState.IsNull() && !plan.StopRemindersOnState.IsUnknown() {
         data.StopRemindersOnState = plan.StopRemindersOnState
+    }
+    if config.ReminderTarget.IsNull() && !plan.ReminderTarget.IsUnknown() {
+        data.ReminderTarget = plan.ReminderTarget
+    }
+    if config.ReminderMessage.IsNull() && !plan.ReminderMessage.IsUnknown() {
+        data.ReminderMessage = plan.ReminderMessage
     }
     if config.IncidentSeverities.IsNull() && !plan.IncidentSeverities.IsUnknown() {
         data.IncidentSeverities = plan.IncidentSeverities

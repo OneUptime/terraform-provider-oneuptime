@@ -47,6 +47,7 @@ type DashboardDomainDataSourceModel struct {
     IsSslProvisioned types.Bool `tfsdk:"is_ssl_provisioned"`
     CustomCertificate types.String `tfsdk:"custom_certificate"`
     IsCustomCertificate types.Bool `tfsdk:"is_custom_certificate"`
+    CustomCertificateExpiresAt types.String `tfsdk:"custom_certificate_expires_at"`
     CertificateReissueRequestedAt types.String `tfsdk:"certificate_reissue_requested_at"`
 }
 
@@ -157,6 +158,10 @@ func (d *DashboardDomainDataSource) Schema(ctx context.Context, req datasource.S
             "is_custom_certificate": schema.BoolAttribute{
                 MarkdownDescription: "When on, the domain is served with your own certificate (custom_certificate and its key) instead of one OneUptime gets from Let's Encrypt.",
                 Optional: true,
+                Computed: true,
+            },
+            "custom_certificate_expires_at": schema.StringAttribute{
+                MarkdownDescription: "When the certificate uploaded for this domain expires. OneUptime reads it from the certificate whenever one is saved.",
                 Computed: true,
             },
             "certificate_reissue_requested_at": schema.StringAttribute{
@@ -298,6 +303,7 @@ func (d *DashboardDomainDataSource) Read(ctx context.Context, req datasource.Rea
         "isSslProvisioned": true,
         "customCertificate": true,
         "isCustomCertificate": true,
+        "customCertificateExpiresAt": true,
         "certificateReissueRequestedAt": true,
         "_id": true,
     }
@@ -763,6 +769,30 @@ func (d *DashboardDomainDataSource) Read(ctx context.Context, req datasource.Rea
         data.IsCustomCertificate = types.BoolValue(val)
     } else {
         data.IsCustomCertificate = types.BoolNull()
+    }
+    if obj, ok := item["customCertificateExpiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomCertificateExpiresAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CustomCertificateExpiresAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CustomCertificateExpiresAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CustomCertificateExpiresAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomCertificateExpiresAt = types.StringNull()
+        }
+    } else if arr, ok := item["customCertificateExpiresAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CustomCertificateExpiresAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomCertificateExpiresAt = types.StringNull()
+        }
+    } else if val, ok := item["customCertificateExpiresAt"].(string); ok {
+        data.CustomCertificateExpiresAt = types.StringValue(val)
+    } else {
+        data.CustomCertificateExpiresAt = types.StringNull()
     }
     if obj, ok := item["certificateReissueRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

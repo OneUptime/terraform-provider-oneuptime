@@ -38,6 +38,7 @@ data "oneuptime_form_submission" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `scheduled_maintenance_id` (String) ID of the maintenance event this submission created. Empty for a form that creates incidents or alerts, and once that event is deleted. The ID of a `oneuptime_scheduled_maintenance_event`.
+- `status_page_id` (String) ID of the status page this submission was made through, when submitted from a status page. The ID of a `oneuptime_status_page`.
 - `submitter_name` (String) The name the submitter gave, as they typed it. Empty when the form does not ask for it, or lets people leave it out and they did.
 - `target_type` (String) What the submission created: Incident, Alert, or ScheduledMaintenance (a maintenance event).
 - `title` (String) The title the incident, alert or maintenance event was created with, as the submission made it. Empty for submissions made before it was kept.

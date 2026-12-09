@@ -44,6 +44,7 @@ type TelegramLogDataSourceModel struct {
     TelegramMessageId types.String `tfsdk:"telegram_message_id"`
     Status types.String `tfsdk:"status"`
     TelegramCostInUsdCents types.Number `tfsdk:"telegram_cost_in_usd_cents"`
+    Attempts types.Number `tfsdk:"attempts"`
     IncidentId types.String `tfsdk:"incident_id"`
     UserId types.String `tfsdk:"user_id"`
     AlertId types.String `tfsdk:"alert_id"`
@@ -63,7 +64,7 @@ func (d *TelegramLogDataSource) Metadata(ctx context.Context, req datasource.Met
 
 func (d *TelegramLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all the Telegram messages sent out to all users and subscribers for this project. Look up an existing telegram log by `id`, or by any of its other arguments (`alert_id`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one telegram log may match them all.",
+        MarkdownDescription: "Logs of all the Telegram messages sent out to all users and subscribers for this project. Look up an existing telegram log by `id`, or by any of its other arguments (`alert_id`, `attempts`, `created_by_actor_id`, ...): each one set must match, and exactly one telegram log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -145,6 +146,11 @@ func (d *TelegramLogDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "telegram_cost_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "Telegram Message Cost in USD Cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this message was sent to Telegram. One that never reached Telegram - its address did not resolve, or its connection was refused - is sent again, at most twice.",
                 Optional: true,
                 Computed: true,
             },
@@ -301,6 +307,10 @@ func (d *TelegramLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["telegramCostInUSDCents"] = LookupNumber(data.TelegramCostInUsdCents)
         filterNames = append(filterNames, "telegram_cost_in_usd_cents = "+data.TelegramCostInUsdCents.ValueBigFloat().String())
     }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
+    }
     if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
         filters["incidentId"] = data.IncidentId.ValueString()
         filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
@@ -378,6 +388,7 @@ func (d *TelegramLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         "telegramMessageId": true,
         "status": true,
         "telegramCostInUSDCents": true,
+        "attempts": true,
         "incidentId": true,
         "userId": true,
         "alertId": true,
@@ -835,6 +846,7 @@ func (d *TelegramLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.Status = types.StringNull()
     }
     data.TelegramCostInUsdCents = NumberFromAPI(data.TelegramCostInUsdCents, item["telegramCostInUSDCents"])
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["incidentId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.IncidentId = types.StringValue(val)

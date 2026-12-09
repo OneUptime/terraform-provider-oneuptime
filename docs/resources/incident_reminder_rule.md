@@ -49,6 +49,8 @@ order = index(local.incident_reminder_rules, each.key) + 1
 - `is_enabled` (Boolean) Whether this reminder rule is enabled. Defaults to `true`.
 - `labels` (Set of String) Only apply this reminder rule to incidents with these labels. Leave empty to match incidents with any labels. IDs of `oneuptime_label` resources.
 - `order` (Number) Where this rule sits in the list. Rules are evaluated from the top of the list down, lowest number first, and the first one that matches wins. A new rule is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
+- `reminder_message` (String) Optional message included in each reminder posted to workspace channels, such as asking teams to join the incident bridge and share their latest update.
+- `reminder_target` (String) Who receives each reminder while the incident is open: incident owners and workspace channels (default), workspace channels only (Slack, Microsoft Teams and Mattermost without emailing, texting or calling owners), or incident owners only. Allowed values: `OwnersAndWorkspaceChannels`, `WorkspaceChannelsOnly`, `OwnersOnly`. Defaults to `OwnersAndWorkspaceChannels`.
 - `stop_reminders_on_state` (String) Stop sending reminders once the incident reaches this state. Select Acknowledged to stop reminders when the incident is acknowledged, or Resolved to keep reminding until the incident is resolved. Allowed values: `Acknowledged`, `Resolved`. Defaults to `Resolved`.
 
 ### Read-Only

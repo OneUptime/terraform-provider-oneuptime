@@ -16,8 +16,8 @@ func init() {
         {Order: 147, New: NewAlertEpisodeTeamOwnerResource},
         {Order: 153, New: NewAlertIncidentRuleResource},
         {Order: 208, New: NewStatusPageMonitorRuleResource},
-        {Order: 216, New: NewPodmanHostLabelRuleResource},
-        {Order: 461, New: NewCloudResourceUserOwnerResource},
-        {Order: 470, New: NewDatabaseOwnerRuleResource},
+        {Order: 217, New: NewPodmanHostLabelRuleResource},
+        {Order: 462, New: NewCloudResourceUserOwnerResource},
+        {Order: 471, New: NewDatabaseOwnerRuleResource},
     }, nil)
 }

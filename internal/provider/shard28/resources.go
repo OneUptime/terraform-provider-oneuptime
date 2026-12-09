@@ -10,12 +10,12 @@ import (
 func init() {
     RegisterResources("shard28", []OrderedResource{
         {Order: 176, New: NewIncidentOwnerRuleOwningTeamResource},
-        {Order: 224, New: NewDockerSwarmClusterLabelRuleResource},
-        {Order: 293, New: NewScheduledMaintenanceTemplateResource},
-        {Order: 304, New: NewOnCallScheduleLayerUserResource},
-        {Order: 309, New: NewScheduledMaintenanceExternalCalendarResource},
-        {Order: 416, New: NewDockerSwarmClusterResource},
-        {Order: 417, New: NewProxmoxClusterTeamOwnerResource},
-        {Order: 447, New: NewServerlessFunctionOwnerRuleResource},
+        {Order: 225, New: NewDockerSwarmClusterLabelRuleResource},
+        {Order: 294, New: NewScheduledMaintenanceTemplateResource},
+        {Order: 305, New: NewOnCallScheduleLayerUserResource},
+        {Order: 310, New: NewScheduledMaintenanceExternalCalendarResource},
+        {Order: 417, New: NewDockerSwarmClusterResource},
+        {Order: 418, New: NewProxmoxClusterTeamOwnerResource},
+        {Order: 448, New: NewServerlessFunctionOwnerRuleResource},
     }, nil)
 }

@@ -29,9 +29,11 @@ data "oneuptime_call_log" "by_id" {
 ### Optional
 
 - `alert_id` (String) ID of Alert associated with this Call (if any). The ID of a `oneuptime_alert`.
+- `attempts` (Number) How many times this call was sent to Twilio. One that never reached Twilio - its address did not resolve, or its connection was refused - is sent again, at most twice.
 - `call_cost_in_usd_cents` (Number) Call Cost in USD Cents.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
+- `error_code` (String) Error code returned by the voice call provider when the call could not be placed or completed.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `incident_id` (String) ID of Incident associated with this Call (if any). The ID of a `oneuptime_incident`.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
@@ -41,6 +43,8 @@ data "oneuptime_call_log" "by_id" {
 - `on_call_duty_policy_escalation_rule_id` (String) ID of On-Call Policy Escalation Rule associated with this Call (if any). The ID of a `oneuptime_escalation_rule`.
 - `on_call_duty_policy_id` (String) ID of On-Call Policy associated with this Call (if any). The ID of a `oneuptime_on_call_policy`.
 - `on_call_duty_policy_schedule_id` (String) ID of On-Call Schedule associated with this Call (if any). The ID of a `oneuptime_on_call_policy_schedule`.
+- `provider_call_id` (String) Unique call identifier returned by the voice provider for outcome tracking.
+- `provider_type` (String) Voice call provider that placed this call.
 - `scheduled_maintenance_id` (String) ID of Scheduled Maintenance associated with this Call (if any). The ID of a `oneuptime_scheduled_maintenance_event`.
 - `status` (String) Status of the Call sent.
 - `status_message` (String) Status Message (if any).

@@ -125,6 +125,7 @@ type ProjectDataSourceModel struct {
     EnableAutomaticPostmortemDraft types.Bool `tfsdk:"enable_automatic_postmortem_draft"`
     AcknowledgeLinkedAlertsWhenIncidentAcknowledged types.Bool `tfsdk:"acknowledge_linked_alerts_when_incident_acknowledged"`
     ResolveLinkedAlertsWhenIncidentResolved types.Bool `tfsdk:"resolve_linked_alerts_when_incident_resolved"`
+    ResolveIncidentWhenAllLinkedAlertsResolved types.Bool `tfsdk:"resolve_incident_when_all_linked_alerts_resolved"`
     LimitIncidentsToOneEpisode types.Bool `tfsdk:"limit_incidents_to_one_episode"`
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
@@ -139,10 +140,15 @@ type ProjectDataSourceModel struct {
     DefaultTableColumns types.String `tfsdk:"default_table_columns"`
     EnableAiInsights types.Bool `tfsdk:"enable_ai_insights"`
     EnableInsightFixTasks types.Bool `tfsdk:"enable_insight_fix_tasks"`
+    EnableProfileInsights types.Bool `tfsdk:"enable_profile_insights"`
     EnableAutomaticProfileRemediation types.Bool `tfsdk:"enable_automatic_profile_remediation"`
+    EnableTraceInsights types.Bool `tfsdk:"enable_trace_insights"`
     EnableAutomaticTraceRemediation types.Bool `tfsdk:"enable_automatic_trace_remediation"`
+    EnableExceptionInsights types.Bool `tfsdk:"enable_exception_insights"`
     EnableAutomaticExceptionRemediation types.Bool `tfsdk:"enable_automatic_exception_remediation"`
+    EnableMetricInsights types.Bool `tfsdk:"enable_metric_insights"`
     EnableAutomaticMetricRemediation types.Bool `tfsdk:"enable_automatic_metric_remediation"`
+    EnableLogInsights types.Bool `tfsdk:"enable_log_insights"`
     EnableAutomaticLogRemediation types.Bool `tfsdk:"enable_automatic_log_remediation"`
     AutoArchiveNonActionableExceptions types.Bool `tfsdk:"auto_archive_non_actionable_exceptions"`
     AlertInvestigationMinimumSeverityId types.String `tfsdk:"alert_investigation_minimum_severity_id"`
@@ -702,6 +708,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "resolve_incident_when_all_linked_alerts_resolved": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, an open incident with linked alerts is resolved automatically once every alert linked to it is resolved. Off by default, because resolving an incident can also update status pages and notify subscribers.",
+                Optional: true,
+                Computed: true,
+            },
             "limit_incidents_to_one_episode": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, an incident can be in only one incident episode: adding an incident that is already in an episode to another one is refused, by hand, through the API, workflows and grouping rules alike. Remove it from its episode first to move it. Incidents that are already in several episodes stay in them. Off by default.",
                 Optional: true,
@@ -766,32 +777,57 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Computed: true,
             },
             "enable_insight_fix_tasks": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, insights whose deterministic evidence points at code (new or spiking exceptions with a resolvable repository, trace-latency regressions with span-tree findings) automatically queue an AI agent task that opens a pull request with a proposed fix, ready for review. Honors any open-PR cap set on the repository. Pull requests are always human-reviewed — nothing merges automatically. On for new projects created in OneUptime; projects that existed before keep their setting.",
+                MarkdownDescription: "When enabled, insights whose deterministic evidence points at code (new or spiking exceptions with a resolvable repository, trace-latency regressions with span-tree findings) automatically queue an AI agent task that opens a pull request with a proposed fix, ready for review. Honors any open-PR cap set on the repository. Pull requests are always human-reviewed — nothing merges automatically. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_profile_insights": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, OneUptime reads each service's profiles once an hour for functions of its own code that take a large or growing share of its time and files each as an insight in Profiles → AI → Insights. Read-only — never changes code or opens pull requests. When AI is enabled, OneUptime AI also looks into each finding as your Profile AI rules say. On by default.",
                 Optional: true,
                 Computed: true,
             },
             "enable_automatic_profile_remediation": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, OneUptime reads each service's profiles once an hour for functions of its own code that take a large or growing share of its time and files each as an insight, and OneUptime AI looks into it and opens a pull request that makes it faster, in a repository connected through the GitHub App. Pull requests are never merged automatically, and honor the repository's open pull request cap. Profile AI rules, when there are any, choose which services' slow code is worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. On for new projects created in OneUptime; projects that existed before keep it off. Requires AI to be enabled.",
+                MarkdownDescription: "When enabled alongside Enable Profile Insights, OneUptime AI opens pull requests to make slow functions found in your profiles faster, in a repository connected in Code. Pull requests are never merged automatically, and honor the repository's open pull request cap. Profile AI rules, when there are any, choose which services' slow code is worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on. Requires AI to be enabled.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_trace_insights": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, OneUptime reads each service's traces once an hour for operations that are slow, operations that fail, and operations or services whose traces cannot say why, and files each as an insight in Traces → AI → Insights. Read-only — never changes code or opens pull requests. When AI is enabled, OneUptime AI also looks into each finding as your Trace AI rules say. On by default.",
                 Optional: true,
                 Computed: true,
             },
             "enable_automatic_trace_remediation": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, OneUptime reads each service's traces once an hour for operations that are slow (their slowest requests repeat a pattern that costs them real time, such as the same database query run many times), operations that fail, and operations or services whose traces cannot say why, and files each as an insight; OneUptime AI looks into it and opens a pull request that fixes the code or adds the tracing it lacks, in a repository connected in Code. A failing operation's pull request opens on its own only once the investigation finds the code at fault. Pull requests are never merged automatically, and honor the repository's open pull request cap. Trace AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. On for new projects created in OneUptime; projects that existed before keep it off. Requires AI to be enabled.",
+                MarkdownDescription: "When enabled alongside Enable Trace Insights, OneUptime AI opens pull requests that fix slow or failing operations or add missing tracing, in a repository connected in Code. A failing operation's pull request opens on its own only once the investigation finds the code at fault. Pull requests are never merged automatically, and honor the repository's open pull request cap. Trace AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on. Requires AI to be enabled.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_exception_insights": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, OneUptime looks every 15 minutes for new exceptions, exceptions that suddenly happen far more often than usual, and services whose exceptions carry no stack trace, and files each as an insight in Exceptions → AI → Insights. Read-only — never changes code or opens pull requests. When AI is enabled, OneUptime AI also looks into each finding as your Exception AI rules say. While this is off, new and spiking exceptions are left to AI Insights' own settings. On by default.",
                 Optional: true,
                 Computed: true,
             },
             "enable_automatic_exception_remediation": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, OneUptime looks every 15 minutes for new exceptions, exceptions that suddenly happen far more often than usual, and services whose exceptions carry no stack trace, and files each as an insight; OneUptime AI looks into it and opens a pull request in a repository connected in Code: one that fixes the code when the investigation finds the code at fault, one that improves how the code handles an expected error such as invalid input, or one that makes the service record stack traces. An exception's pull request opens only for an exception raised in your own code. Pull requests are never merged automatically, and honor the repository's open pull request cap. Exception AI rules, when there are any, choose which services' exceptions are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. While this is off, new and spiking exceptions are handled by AI Insights' own settings. On for new projects created in OneUptime; projects that existed before keep it off. Requires AI to be enabled.",
+                MarkdownDescription: "When enabled alongside Enable Exception Insights, OneUptime AI opens pull requests in a repository connected in Code: one that fixes the code when the investigation finds the code at fault, one that improves how the code handles an expected error such as invalid input, or one that makes the service record stack traces. An exception's pull request opens only for an exception raised in your own code. Pull requests are never merged automatically, and honor the repository's open pull request cap. Exception AI rules, when there are any, choose which services' exceptions are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on. Requires AI to be enabled.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_metric_insights": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, OneUptime reads each hour's metrics for attributes that take too many values (and metric names with IDs in them), for histograms whose buckets do not fit their values, and for busy services that send traces but no metrics for their requests, and files each as an insight in Metrics → AI → Insights. Read-only — never changes code or opens pull requests. When AI is enabled, OneUptime AI also looks into each finding as your Metric AI rules say. On by default.",
                 Optional: true,
                 Computed: true,
             },
             "enable_automatic_metric_remediation": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, OneUptime reads each hour's metrics for attributes that take too many values (such as user IDs or full URLs) and metric names with IDs in them, for histograms whose buckets do not fit the values they record, and for busy services that send traces but no metrics, and files each as an insight; OneUptime AI looks into it and opens a pull request that improves the metric or adds the missing metrics, in a repository connected in Code. Pull requests are never merged automatically, and honor the repository's open pull request cap. Metric AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. On for new projects created in OneUptime; projects that existed before keep it off. Requires AI to be enabled.",
+                MarkdownDescription: "When enabled alongside Enable Metric Insights, OneUptime AI opens pull requests that improve metrics or add missing ones, in a repository connected in Code. Pull requests are never merged automatically, and honor the repository's open pull request cap. Metric AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on. Requires AI to be enabled.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_log_insights": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, OneUptime reads each service's logs once an hour for repeated errors (without an exception), requests that fail without writing a log line, logs that carry no trace context, and noisy lines that flood them, and files each as an insight in Logs → AI → Insights. Read-only — never changes code or opens pull requests. When AI is enabled, OneUptime AI also looks into each finding as your Log AI rules say. On by default.",
                 Optional: true,
                 Computed: true,
             },
             "enable_automatic_log_remediation": schema.BoolAttribute{
-                MarkdownDescription: "When enabled, OneUptime reads each service's logs once an hour for an error message it logs again and again (one without an exception: errors with an exception are fixed from Exceptions), for requests that fail without writing a log line, for logs that carry no trace context, and for one message that makes up a large share of its logs, and files each as an insight; OneUptime AI looks into it and opens a pull request that fixes the code behind the error, adds the logging that is missing or logs the noisy message less, in a repository connected in Code. An error log's pull request opens on its own only once the investigation finds the code at fault. Pull requests never copy log lines, are never merged automatically, and honor the repository's open pull request cap. Log AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. On for new projects created in OneUptime; projects that existed before keep it off. Requires AI to be enabled.",
+                MarkdownDescription: "When enabled alongside Enable Log Insights, OneUptime AI opens pull requests that fix the code behind repeated error logs, add missing logging, or turn down noisy log lines, in a repository connected in Code. An error log's pull request opens on its own only once the investigation finds the code at fault. Pull requests never copy log lines, are never merged automatically, and honor the repository's open pull request cap. Log AI rules, when there are any, choose which services' problems are worked on, whether a person approves the pull request first, and which repositories and LLM provider are used. Off by default for new projects so opening pull requests stays opt-in; projects that already turned it on keep it on. Requires AI to be enabled.",
                 Optional: true,
                 Computed: true,
             },
@@ -1502,6 +1538,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["resolveLinkedAlertsWhenIncidentResolved"] = data.ResolveLinkedAlertsWhenIncidentResolved.ValueBool()
         filterNames = append(filterNames, "resolve_linked_alerts_when_incident_resolved = "+fmt.Sprintf("%t", data.ResolveLinkedAlertsWhenIncidentResolved.ValueBool()))
     }
+    if !data.ResolveIncidentWhenAllLinkedAlertsResolved.IsNull() && !data.ResolveIncidentWhenAllLinkedAlertsResolved.IsUnknown() {
+        filters["resolveIncidentWhenAllLinkedAlertsResolved"] = data.ResolveIncidentWhenAllLinkedAlertsResolved.ValueBool()
+        filterNames = append(filterNames, "resolve_incident_when_all_linked_alerts_resolved = "+fmt.Sprintf("%t", data.ResolveIncidentWhenAllLinkedAlertsResolved.ValueBool()))
+    }
     if !data.LimitIncidentsToOneEpisode.IsNull() && !data.LimitIncidentsToOneEpisode.IsUnknown() {
         filters["limitIncidentsToOneEpisode"] = data.LimitIncidentsToOneEpisode.ValueBool()
         filterNames = append(filterNames, "limit_incidents_to_one_episode = "+fmt.Sprintf("%t", data.LimitIncidentsToOneEpisode.ValueBool()))
@@ -1550,21 +1590,41 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["enableInsightFixTasks"] = data.EnableInsightFixTasks.ValueBool()
         filterNames = append(filterNames, "enable_insight_fix_tasks = "+fmt.Sprintf("%t", data.EnableInsightFixTasks.ValueBool()))
     }
+    if !data.EnableProfileInsights.IsNull() && !data.EnableProfileInsights.IsUnknown() {
+        filters["enableProfileInsights"] = data.EnableProfileInsights.ValueBool()
+        filterNames = append(filterNames, "enable_profile_insights = "+fmt.Sprintf("%t", data.EnableProfileInsights.ValueBool()))
+    }
     if !data.EnableAutomaticProfileRemediation.IsNull() && !data.EnableAutomaticProfileRemediation.IsUnknown() {
         filters["enableAutomaticProfileRemediation"] = data.EnableAutomaticProfileRemediation.ValueBool()
         filterNames = append(filterNames, "enable_automatic_profile_remediation = "+fmt.Sprintf("%t", data.EnableAutomaticProfileRemediation.ValueBool()))
+    }
+    if !data.EnableTraceInsights.IsNull() && !data.EnableTraceInsights.IsUnknown() {
+        filters["enableTraceInsights"] = data.EnableTraceInsights.ValueBool()
+        filterNames = append(filterNames, "enable_trace_insights = "+fmt.Sprintf("%t", data.EnableTraceInsights.ValueBool()))
     }
     if !data.EnableAutomaticTraceRemediation.IsNull() && !data.EnableAutomaticTraceRemediation.IsUnknown() {
         filters["enableAutomaticTraceRemediation"] = data.EnableAutomaticTraceRemediation.ValueBool()
         filterNames = append(filterNames, "enable_automatic_trace_remediation = "+fmt.Sprintf("%t", data.EnableAutomaticTraceRemediation.ValueBool()))
     }
+    if !data.EnableExceptionInsights.IsNull() && !data.EnableExceptionInsights.IsUnknown() {
+        filters["enableExceptionInsights"] = data.EnableExceptionInsights.ValueBool()
+        filterNames = append(filterNames, "enable_exception_insights = "+fmt.Sprintf("%t", data.EnableExceptionInsights.ValueBool()))
+    }
     if !data.EnableAutomaticExceptionRemediation.IsNull() && !data.EnableAutomaticExceptionRemediation.IsUnknown() {
         filters["enableAutomaticExceptionRemediation"] = data.EnableAutomaticExceptionRemediation.ValueBool()
         filterNames = append(filterNames, "enable_automatic_exception_remediation = "+fmt.Sprintf("%t", data.EnableAutomaticExceptionRemediation.ValueBool()))
     }
+    if !data.EnableMetricInsights.IsNull() && !data.EnableMetricInsights.IsUnknown() {
+        filters["enableMetricInsights"] = data.EnableMetricInsights.ValueBool()
+        filterNames = append(filterNames, "enable_metric_insights = "+fmt.Sprintf("%t", data.EnableMetricInsights.ValueBool()))
+    }
     if !data.EnableAutomaticMetricRemediation.IsNull() && !data.EnableAutomaticMetricRemediation.IsUnknown() {
         filters["enableAutomaticMetricRemediation"] = data.EnableAutomaticMetricRemediation.ValueBool()
         filterNames = append(filterNames, "enable_automatic_metric_remediation = "+fmt.Sprintf("%t", data.EnableAutomaticMetricRemediation.ValueBool()))
+    }
+    if !data.EnableLogInsights.IsNull() && !data.EnableLogInsights.IsUnknown() {
+        filters["enableLogInsights"] = data.EnableLogInsights.ValueBool()
+        filterNames = append(filterNames, "enable_log_insights = "+fmt.Sprintf("%t", data.EnableLogInsights.ValueBool()))
     }
     if !data.EnableAutomaticLogRemediation.IsNull() && !data.EnableAutomaticLogRemediation.IsUnknown() {
         filters["enableAutomaticLogRemediation"] = data.EnableAutomaticLogRemediation.ValueBool()
@@ -1916,6 +1976,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "enableAutomaticPostmortemDraft": true,
         "acknowledgeLinkedAlertsWhenIncidentAcknowledged": true,
         "resolveLinkedAlertsWhenIncidentResolved": true,
+        "resolveIncidentWhenAllLinkedAlertsResolved": true,
         "limitIncidentsToOneEpisode": true,
         "limitAlertsToOneEpisode": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
@@ -1930,10 +1991,15 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "defaultTableColumns": true,
         "enableAiInsights": true,
         "enableInsightFixTasks": true,
+        "enableProfileInsights": true,
         "enableAutomaticProfileRemediation": true,
+        "enableTraceInsights": true,
         "enableAutomaticTraceRemediation": true,
+        "enableExceptionInsights": true,
         "enableAutomaticExceptionRemediation": true,
+        "enableMetricInsights": true,
         "enableAutomaticMetricRemediation": true,
+        "enableLogInsights": true,
         "enableAutomaticLogRemediation": true,
         "autoArchiveNonActionableExceptions": true,
         "alertInvestigationMinimumSeverityId": true,
@@ -3307,6 +3373,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.ResolveLinkedAlertsWhenIncidentResolved = types.BoolNull()
     }
+    if val, ok := item["resolveIncidentWhenAllLinkedAlertsResolved"].(bool); ok {
+        data.ResolveIncidentWhenAllLinkedAlertsResolved = types.BoolValue(val)
+    } else {
+        data.ResolveIncidentWhenAllLinkedAlertsResolved = types.BoolNull()
+    }
     if val, ok := item["limitIncidentsToOneEpisode"].(bool); ok {
         data.LimitIncidentsToOneEpisode = types.BoolValue(val)
     } else {
@@ -3422,25 +3493,50 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.EnableInsightFixTasks = types.BoolNull()
     }
+    if val, ok := item["enableProfileInsights"].(bool); ok {
+        data.EnableProfileInsights = types.BoolValue(val)
+    } else {
+        data.EnableProfileInsights = types.BoolNull()
+    }
     if val, ok := item["enableAutomaticProfileRemediation"].(bool); ok {
         data.EnableAutomaticProfileRemediation = types.BoolValue(val)
     } else {
         data.EnableAutomaticProfileRemediation = types.BoolNull()
+    }
+    if val, ok := item["enableTraceInsights"].(bool); ok {
+        data.EnableTraceInsights = types.BoolValue(val)
+    } else {
+        data.EnableTraceInsights = types.BoolNull()
     }
     if val, ok := item["enableAutomaticTraceRemediation"].(bool); ok {
         data.EnableAutomaticTraceRemediation = types.BoolValue(val)
     } else {
         data.EnableAutomaticTraceRemediation = types.BoolNull()
     }
+    if val, ok := item["enableExceptionInsights"].(bool); ok {
+        data.EnableExceptionInsights = types.BoolValue(val)
+    } else {
+        data.EnableExceptionInsights = types.BoolNull()
+    }
     if val, ok := item["enableAutomaticExceptionRemediation"].(bool); ok {
         data.EnableAutomaticExceptionRemediation = types.BoolValue(val)
     } else {
         data.EnableAutomaticExceptionRemediation = types.BoolNull()
     }
+    if val, ok := item["enableMetricInsights"].(bool); ok {
+        data.EnableMetricInsights = types.BoolValue(val)
+    } else {
+        data.EnableMetricInsights = types.BoolNull()
+    }
     if val, ok := item["enableAutomaticMetricRemediation"].(bool); ok {
         data.EnableAutomaticMetricRemediation = types.BoolValue(val)
     } else {
         data.EnableAutomaticMetricRemediation = types.BoolNull()
+    }
+    if val, ok := item["enableLogInsights"].(bool); ok {
+        data.EnableLogInsights = types.BoolValue(val)
+    } else {
+        data.EnableLogInsights = types.BoolNull()
     }
     if val, ok := item["enableAutomaticLogRemediation"].(bool); ok {
         data.EnableAutomaticLogRemediation = types.BoolValue(val)

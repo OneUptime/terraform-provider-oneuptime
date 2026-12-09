@@ -46,6 +46,7 @@ type FormSubmissionDataSourceModel struct {
     IncidentId types.String `tfsdk:"incident_id"`
     ScheduledMaintenanceId types.String `tfsdk:"scheduled_maintenance_id"`
     AlertId types.String `tfsdk:"alert_id"`
+    StatusPageId types.String `tfsdk:"status_page_id"`
 }
 
 func (d *FormSubmissionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -151,6 +152,12 @@ func (d *FormSubmissionDataSource) Schema(ctx context.Context, req datasource.Sc
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_alert"),
             },
+            "status_page_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the status page this submission was made through, when submitted from a status page. The ID of a `oneuptime_status_page`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_status_page"),
+            },
         },
     }
 }
@@ -238,6 +245,10 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         filters["alertId"] = data.AlertId.ValueString()
         filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
     }
+    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
+        filters["statusPageId"] = data.StatusPageId.ValueString()
+        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -273,6 +284,7 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         "incidentId": true,
         "scheduledMaintenanceId": true,
         "alertId": true,
+        "statusPageId": true,
         "_id": true,
     }
 
@@ -789,6 +801,30 @@ func (d *FormSubmissionDataSource) Read(ctx context.Context, req datasource.Read
         data.AlertId = types.StringValue(val)
     } else {
         data.AlertId = types.StringNull()
+    }
+    if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusPageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusPageId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusPageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageId = types.StringNull()
+        }
+    } else if arr, ok := item["statusPageId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusPageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageId = types.StringNull()
+        }
+    } else if val, ok := item["statusPageId"].(string); ok {
+        data.StatusPageId = types.StringValue(val)
+    } else {
+        data.StatusPageId = types.StringNull()
     }
 
     // Write logs using the tflog package

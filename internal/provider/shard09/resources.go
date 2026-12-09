@@ -18,14 +18,14 @@ func init() {
         {Order: 172, New: NewIncidentGroupingRuleResource},
         {Order: 202, New: NewScheduledMaintenanceReminderRuleResource},
         {Order: 204, New: NewMonitorOwnerRuleResource},
-        {Order: 231, New: NewXcpNgPoolOwnerRuleResource},
-        {Order: 270, New: NewRunbookExecutionResource},
-        {Order: 274, New: NewAiRuleResource},
-        {Order: 325, New: NewServiceTeamOwnerResource},
-        {Order: 335, New: NewLlmProviderResource},
-        {Order: 468, New: NewDatabaseUserOwnerResource},
-        {Order: 493, New: NewAiRuleLegacyResource},
+        {Order: 232, New: NewXcpNgPoolOwnerRuleResource},
+        {Order: 271, New: NewRunbookExecutionResource},
+        {Order: 275, New: NewAiRuleResource},
+        {Order: 326, New: NewServiceTeamOwnerResource},
+        {Order: 336, New: NewLlmProviderResource},
+        {Order: 469, New: NewDatabaseUserOwnerResource},
+        {Order: 494, New: NewAiRuleLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 274, Name: "ai_rule", LegacyName: "auto_remediation_rule", New: NewAiRuleResource, NewLegacy: NewAiRuleLegacyResource},
+        {Order: 275, Name: "ai_rule", LegacyName: "auto_remediation_rule", New: NewAiRuleResource, NewLegacy: NewAiRuleLegacyResource},
     })
 }

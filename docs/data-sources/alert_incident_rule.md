@@ -35,6 +35,15 @@ data "oneuptime_alert_incident_rule" "by_id" {
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `declare_after_in_minutes` (Number) How long a matching alert must stay unresolved before the incident is declared, in whole minutes from when the alert was created. 0 declares it as soon as the alert is created. An alert resolved before the wait is up never becomes an incident.
 - `description` (String) Description of this alert incident rule.
+- `enable_grouping_time_window` (Boolean) When enabled, a matching alert joins an open incident only if it arrives within the grouping time window of the last alert linked to that incident. When off, matching alerts keep joining while the incident is open.
+- `group_alerts_into_existing_incident` (Boolean) When enabled, matching alerts are linked to an open incident already declared by this rule with the same grouping key instead of declaring a new incident for every alert.
+- `group_by_affected_resource` (Boolean) When grouping into an existing incident, group alerts that affect the same resources (such as a network device, host, cluster or service) into the same incident, even across different monitors.
+- `group_by_alert_labels` (Boolean) When grouping into an existing incident, keep alerts with different sets of alert labels in separate incidents.
+- `group_by_alert_title` (Boolean) When grouping into an existing incident, group alerts with the same title (ignoring case and numbers) into the same incident.
+- `group_by_monitor` (Boolean) When grouping into an existing incident, keep alerts from different monitors in separate incidents.
+- `group_by_monitor_labels` (Boolean) When grouping into an existing incident, keep alerts from monitors with different sets of labels in separate incidents.
+- `group_by_severity` (Boolean) When grouping into an existing incident, keep alerts with different severities in separate incidents.
+- `grouping_time_window_minutes` (Number) How many minutes after the last alert linked to an open incident a new matching alert still joins it instead of declaring a new incident.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `incident_severity_id` (String) ID of the severity of the incidents this rule declares. Empty gives each incident the severity that corresponds to its alert's. The ID of a `oneuptime_incident_severity`.
 - `is_enabled` (Boolean) Whether this rule is enabled.

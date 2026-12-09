@@ -56,6 +56,15 @@ type AlertIncidentRuleDataSourceModel struct {
     IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
     DeclareAfterInMinutes types.Number `tfsdk:"declare_after_in_minutes"`
     ShowIncidentOnStatusPage types.Bool `tfsdk:"show_incident_on_status_page"`
+    GroupAlertsIntoExistingIncident types.Bool `tfsdk:"group_alerts_into_existing_incident"`
+    GroupByMonitor types.Bool `tfsdk:"group_by_monitor"`
+    GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
+    GroupBySeverity types.Bool `tfsdk:"group_by_severity"`
+    GroupByAlertTitle types.Bool `tfsdk:"group_by_alert_title"`
+    GroupByAlertLabels types.Bool `tfsdk:"group_by_alert_labels"`
+    GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
+    EnableGroupingTimeWindow types.Bool `tfsdk:"enable_grouping_time_window"`
+    GroupingTimeWindowMinutes types.Number `tfsdk:"grouping_time_window_minutes"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -199,6 +208,51 @@ func (d *AlertIncidentRuleDataSource) Schema(ctx context.Context, req datasource
                 Optional: true,
                 Computed: true,
             },
+            "group_alerts_into_existing_incident": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, matching alerts are linked to an open incident already declared by this rule with the same grouping key instead of declaring a new incident for every alert.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_monitor": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts from different monitors in separate incidents.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_affected_resource": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, group alerts that affect the same resources (such as a network device, host, cluster or service) into the same incident, even across different monitors.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_severity": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts with different severities in separate incidents.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_alert_title": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, group alerts with the same title (ignoring case and numbers) into the same incident.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_alert_labels": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts with different sets of alert labels in separate incidents.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_monitor_labels": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts from monitors with different sets of labels in separate incidents.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_grouping_time_window": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, a matching alert joins an open incident only if it arrives within the grouping time window of the last alert linked to that incident. When off, matching alerts keep joining while the incident is open.",
+                Optional: true,
+                Computed: true,
+            },
+            "grouping_time_window_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes after the last alert linked to an open incident a new matching alert still joins it instead of declaring a new incident.",
+                Optional: true,
+                Computed: true,
+            },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
@@ -308,6 +362,42 @@ func (d *AlertIncidentRuleDataSource) Read(ctx context.Context, req datasource.R
         filters["showIncidentOnStatusPage"] = data.ShowIncidentOnStatusPage.ValueBool()
         filterNames = append(filterNames, "show_incident_on_status_page = "+fmt.Sprintf("%t", data.ShowIncidentOnStatusPage.ValueBool()))
     }
+    if !data.GroupAlertsIntoExistingIncident.IsNull() && !data.GroupAlertsIntoExistingIncident.IsUnknown() {
+        filters["groupAlertsIntoExistingIncident"] = data.GroupAlertsIntoExistingIncident.ValueBool()
+        filterNames = append(filterNames, "group_alerts_into_existing_incident = "+fmt.Sprintf("%t", data.GroupAlertsIntoExistingIncident.ValueBool()))
+    }
+    if !data.GroupByMonitor.IsNull() && !data.GroupByMonitor.IsUnknown() {
+        filters["groupByMonitor"] = data.GroupByMonitor.ValueBool()
+        filterNames = append(filterNames, "group_by_monitor = "+fmt.Sprintf("%t", data.GroupByMonitor.ValueBool()))
+    }
+    if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
+        filters["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+        filterNames = append(filterNames, "group_by_affected_resource = "+fmt.Sprintf("%t", data.GroupByAffectedResource.ValueBool()))
+    }
+    if !data.GroupBySeverity.IsNull() && !data.GroupBySeverity.IsUnknown() {
+        filters["groupBySeverity"] = data.GroupBySeverity.ValueBool()
+        filterNames = append(filterNames, "group_by_severity = "+fmt.Sprintf("%t", data.GroupBySeverity.ValueBool()))
+    }
+    if !data.GroupByAlertTitle.IsNull() && !data.GroupByAlertTitle.IsUnknown() {
+        filters["groupByAlertTitle"] = data.GroupByAlertTitle.ValueBool()
+        filterNames = append(filterNames, "group_by_alert_title = "+fmt.Sprintf("%t", data.GroupByAlertTitle.ValueBool()))
+    }
+    if !data.GroupByAlertLabels.IsNull() && !data.GroupByAlertLabels.IsUnknown() {
+        filters["groupByAlertLabels"] = data.GroupByAlertLabels.ValueBool()
+        filterNames = append(filterNames, "group_by_alert_labels = "+fmt.Sprintf("%t", data.GroupByAlertLabels.ValueBool()))
+    }
+    if !data.GroupByMonitorLabels.IsNull() && !data.GroupByMonitorLabels.IsUnknown() {
+        filters["groupByMonitorLabels"] = data.GroupByMonitorLabels.ValueBool()
+        filterNames = append(filterNames, "group_by_monitor_labels = "+fmt.Sprintf("%t", data.GroupByMonitorLabels.ValueBool()))
+    }
+    if !data.EnableGroupingTimeWindow.IsNull() && !data.EnableGroupingTimeWindow.IsUnknown() {
+        filters["enableGroupingTimeWindow"] = data.EnableGroupingTimeWindow.ValueBool()
+        filterNames = append(filterNames, "enable_grouping_time_window = "+fmt.Sprintf("%t", data.EnableGroupingTimeWindow.ValueBool()))
+    }
+    if !data.GroupingTimeWindowMinutes.IsNull() && !data.GroupingTimeWindowMinutes.IsUnknown() {
+        filters["groupingTimeWindowMinutes"] = LookupNumber(data.GroupingTimeWindowMinutes)
+        filterNames = append(filterNames, "grouping_time_window_minutes = "+data.GroupingTimeWindowMinutes.ValueBigFloat().String())
+    }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
         filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
@@ -355,6 +445,15 @@ func (d *AlertIncidentRuleDataSource) Read(ctx context.Context, req datasource.R
         "incidentSeverityId": true,
         "declareAfterInMinutes": true,
         "showIncidentOnStatusPage": true,
+        "groupAlertsIntoExistingIncident": true,
+        "groupByMonitor": true,
+        "groupByAffectedResource": true,
+        "groupBySeverity": true,
+        "groupByAlertTitle": true,
+        "groupByAlertLabels": true,
+        "groupByMonitorLabels": true,
+        "enableGroupingTimeWindow": true,
+        "groupingTimeWindowMinutes": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -981,6 +1080,47 @@ func (d *AlertIncidentRuleDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.ShowIncidentOnStatusPage = types.BoolNull()
     }
+    if val, ok := item["groupAlertsIntoExistingIncident"].(bool); ok {
+        data.GroupAlertsIntoExistingIncident = types.BoolValue(val)
+    } else {
+        data.GroupAlertsIntoExistingIncident = types.BoolNull()
+    }
+    if val, ok := item["groupByMonitor"].(bool); ok {
+        data.GroupByMonitor = types.BoolValue(val)
+    } else {
+        data.GroupByMonitor = types.BoolNull()
+    }
+    if val, ok := item["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
+    } else {
+        data.GroupByAffectedResource = types.BoolNull()
+    }
+    if val, ok := item["groupBySeverity"].(bool); ok {
+        data.GroupBySeverity = types.BoolValue(val)
+    } else {
+        data.GroupBySeverity = types.BoolNull()
+    }
+    if val, ok := item["groupByAlertTitle"].(bool); ok {
+        data.GroupByAlertTitle = types.BoolValue(val)
+    } else {
+        data.GroupByAlertTitle = types.BoolNull()
+    }
+    if val, ok := item["groupByAlertLabels"].(bool); ok {
+        data.GroupByAlertLabels = types.BoolValue(val)
+    } else {
+        data.GroupByAlertLabels = types.BoolNull()
+    }
+    if val, ok := item["groupByMonitorLabels"].(bool); ok {
+        data.GroupByMonitorLabels = types.BoolValue(val)
+    } else {
+        data.GroupByMonitorLabels = types.BoolNull()
+    }
+    if val, ok := item["enableGroupingTimeWindow"].(bool); ok {
+        data.EnableGroupingTimeWindow = types.BoolValue(val)
+    } else {
+        data.EnableGroupingTimeWindow = types.BoolNull()
+    }
+    data.GroupingTimeWindowMinutes = NumberFromAPI(data.GroupingTimeWindowMinutes, item["groupingTimeWindowMinutes"])
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedByUserId = types.StringValue(val)

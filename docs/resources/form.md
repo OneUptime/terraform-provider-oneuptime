@@ -26,6 +26,7 @@ resource "oneuptime_form" "example" {
 
 ### Optional
 
+- `allow_signed_in_visitors_to_see_all_requests` (Boolean) Whether visitors signed in to this form, or to a private status page showing it, can view and reply to all requests submitted to this form rather than only the ones they follow. Defaults to `false`.
 - `description` (String) Shown at the top of the form's public page, above the questions: what the form is for and what happens after it is sent. Markdown.
 - `enable_follow_ups` (Boolean) Whether the people who submit the form can follow what they sent: they are emailed a private link to it, can read its state and write to your team there, and can add others; your team replies from the record's page. Defaults to `true`.
 - `favicon_file_id` (String) ID of the file the form's public page shows as the browser tab's icon: upload the image to /api/file first. Leave it empty to show the OneUptime favicon. The ID of a `oneuptime_file`.

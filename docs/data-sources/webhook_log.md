@@ -29,6 +29,7 @@ data "oneuptime_webhook_log" "by_id" {
 ### Optional
 
 - `alert_id` (String) ID of Alert associated with this request (if any). The ID of a `oneuptime_alert`.
+- `attempts` (Number) How many times this webhook was sent to the webhook's address. One that never reached the webhook's address - its address did not resolve, or its connection was refused - is sent again, at most twice.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.

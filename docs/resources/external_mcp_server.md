@@ -38,6 +38,7 @@ resource "oneuptime_external_mcp_server" "example" {
 - `oauth_client_secret` (String, Sensitive) For OAuthClientCredentials: the OAuth client secret. Encrypted at rest and never returned by the API.
 - `oauth_scope` (String) For OAuthClientCredentials: the scope to ask for, such as api://<application-id>/.default. Leave empty when the token URL needs none.
 - `oauth_token_url` (String) For OAuthClientCredentials: the OAuth token endpoint, such as https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token.
+- `tool_call_timeout_in_seconds` (Number) How long to wait for one tool call on this server, in seconds (1 to 3600). Leave empty for the server default.
 
 ### Read-Only
 

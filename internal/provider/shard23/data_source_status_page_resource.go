@@ -42,6 +42,7 @@ type StatusPageResourceDataSourceModel struct {
     MonitorGroupId types.String `tfsdk:"monitor_group_id"`
     StatusPageGroupId types.String `tfsdk:"status_page_group_id"`
     StatusPageMonitorRuleId types.String `tfsdk:"status_page_monitor_rule_id"`
+    StatusPageMonitorGroupRuleId types.String `tfsdk:"status_page_monitor_group_rule_id"`
     DisplayName types.String `tfsdk:"display_name"`
     DisplayDescription types.String `tfsdk:"display_description"`
     DisplayTooltip types.String `tfsdk:"display_tooltip"`
@@ -140,6 +141,12 @@ func (d *StatusPageResourceDataSource) Schema(ctx context.Context, req datasourc
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_status_page_monitor_rule"),
+            },
+            "status_page_monitor_group_rule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the monitor group rule that added this resource, if it was added by a rule instead of by hand. The ID of a `oneuptime_status_page_monitor_group_rule`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_status_page_monitor_group_rule"),
             },
             "display_name": schema.StringAttribute{
                 MarkdownDescription: "Display name of the monitor on the Status Page.",
@@ -276,6 +283,10 @@ func (d *StatusPageResourceDataSource) Read(ctx context.Context, req datasource.
         filters["statusPageMonitorRuleId"] = data.StatusPageMonitorRuleId.ValueString()
         filterNames = append(filterNames, "status_page_monitor_rule_id = "+fmt.Sprintf("%q", data.StatusPageMonitorRuleId.ValueString()))
     }
+    if !data.StatusPageMonitorGroupRuleId.IsNull() && !data.StatusPageMonitorGroupRuleId.IsUnknown() {
+        filters["statusPageMonitorGroupRuleId"] = data.StatusPageMonitorGroupRuleId.ValueString()
+        filterNames = append(filterNames, "status_page_monitor_group_rule_id = "+fmt.Sprintf("%q", data.StatusPageMonitorGroupRuleId.ValueString()))
+    }
     if !data.DisplayName.IsNull() && !data.DisplayName.IsUnknown() {
         filters["displayName"] = data.DisplayName.ValueString()
         filterNames = append(filterNames, "display_name = "+fmt.Sprintf("%q", data.DisplayName.ValueString()))
@@ -351,6 +362,7 @@ func (d *StatusPageResourceDataSource) Read(ctx context.Context, req datasource.
         "monitorGroupId": true,
         "statusPageGroupId": true,
         "statusPageMonitorRuleId": true,
+        "statusPageMonitorGroupRuleId": true,
         "displayName": true,
         "displayDescription": true,
         "displayTooltip": true,
@@ -782,6 +794,30 @@ func (d *StatusPageResourceDataSource) Read(ctx context.Context, req datasource.
         data.StatusPageMonitorRuleId = types.StringValue(val)
     } else {
         data.StatusPageMonitorRuleId = types.StringNull()
+    }
+    if obj, ok := item["statusPageMonitorGroupRuleId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if arr, ok := item["statusPageMonitorGroupRuleId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if val, ok := item["statusPageMonitorGroupRuleId"].(string); ok {
+        data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+    } else {
+        data.StatusPageMonitorGroupRuleId = types.StringNull()
     }
     if obj, ok := item["displayName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

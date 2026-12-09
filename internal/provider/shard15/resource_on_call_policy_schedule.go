@@ -15,10 +15,12 @@ import (
     "encoding/json"
     "net/url"
     "strings"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
     "github.com/hashicorp/terraform-plugin-framework/attr"
     "sort"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 )
 
@@ -44,6 +46,7 @@ type OnCallPolicyScheduleResourceModel struct {
     Labels types.Set `tfsdk:"labels"`
     Description types.String `tfsdk:"description"`
     Timezone types.String `tfsdk:"timezone"`
+    CoversOnlyActiveHours types.Bool `tfsdk:"covers_only_active_hours"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
@@ -56,6 +59,7 @@ type OnCallPolicyScheduleResourceModel struct {
     CurrentUserIdOnRoster types.String `tfsdk:"current_user_id_on_roster"`
     RosterHandoffAt RFC3339Value `tfsdk:"roster_handoff_at"`
     RosterStartAt RFC3339Value `tfsdk:"roster_start_at"`
+    RosterOffHoursUntil RFC3339Value `tfsdk:"roster_off_hours_until"`
     ShiftConfigVersion types.Number `tfsdk:"shift_config_version"`
 }
 
@@ -114,6 +118,15 @@ func (r *OnCallPolicyScheduleResource) schemaDefinition() schema.Schema {
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "covers_only_active_hours": schema.BoolAttribute{
+                MarkdownDescription: "Whether somebody is meant to be on call only during the active hours of the schedule's layers. Outside them are off hours: not coverage gaps, and a page that finds nobody on call then waits until on-call hours begin. Off by default: the schedule covers around the clock.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
                 },
             },
             "created_at": schema.StringAttribute{
@@ -180,6 +193,11 @@ func (r *OnCallPolicyScheduleResource) schemaDefinition() schema.Schema {
             },
             "roster_start_at": schema.StringAttribute{
                 MarkdownDescription: "When does the current event start for this schedule for the current user?",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
+            "roster_off_hours_until": schema.StringAttribute{
+                MarkdownDescription: "While nobody is on call because the schedule is outside its on-call hours: when those hours begin. Empty when somebody is on call, when the schedule covers around the clock, and when nobody is on call inside its on-call hours.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
@@ -275,6 +293,9 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
     if !data.Timezone.IsNull() && !data.Timezone.IsUnknown() {
         requestDataMap["timezone"] = data.Timezone.ValueString()
     }
+    if !data.CoversOnlyActiveHours.IsNull() && !data.CoversOnlyActiveHours.IsUnknown() {
+        requestDataMap["coversOnlyActiveHours"] = data.CoversOnlyActiveHours.ValueBool()
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/on-call-duty-policy-schedule", onCallPolicyScheduleRequest)
@@ -332,6 +353,7 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         "labels": true,
         "description": true,
         "timezone": true,
+        "coversOnlyActiveHours": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -344,6 +366,7 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         "currentUserIdOnRoster": true,
         "rosterHandoffAt": true,
         "rosterStartAt": true,
+        "rosterOffHoursUntil": true,
         "shiftConfigVersion": true,
         "_id": true,
     }
@@ -551,6 +574,9 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
         data.Timezone = types.StringValue(val)
     } else {
         data.Timezone = types.StringNull()
+    }
+    if val, ok := dataMap["coversOnlyActiveHours"].(bool); ok {
+        data.CoversOnlyActiveHours = types.BoolValue(val)
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -948,6 +974,17 @@ func (r *OnCallPolicyScheduleResource) Create(ctx context.Context, req resource.
     } else {
         data.RosterStartAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["rosterOffHoursUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.RosterOffHoursUntil = NewRFC3339Value(val)
+        } else {
+            data.RosterOffHoursUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["rosterOffHoursUntil"].(string); ok && val != "" {
+        data.RosterOffHoursUntil = NewRFC3339Value(val)
+    } else {
+        data.RosterOffHoursUntil = NewRFC3339Null()
+    }
     data.ShiftConfigVersion = NumberFromAPI(data.ShiftConfigVersion, dataMap["shiftConfigVersion"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -991,6 +1028,7 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
         "labels": true,
         "description": true,
         "timezone": true,
+        "coversOnlyActiveHours": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1003,6 +1041,7 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
         "currentUserIdOnRoster": true,
         "rosterHandoffAt": true,
         "rosterStartAt": true,
+        "rosterOffHoursUntil": true,
         "shiftConfigVersion": true,
         "_id": true,
     }
@@ -1212,6 +1251,9 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
     } else {
         data.Timezone = types.StringNull()
     }
+    if val, ok := dataMap["coversOnlyActiveHours"].(bool); ok {
+        data.CoversOnlyActiveHours = types.BoolValue(val)
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1608,6 +1650,17 @@ func (r *OnCallPolicyScheduleResource) Read(ctx context.Context, req resource.Re
     } else {
         data.RosterStartAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["rosterOffHoursUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.RosterOffHoursUntil = NewRFC3339Value(val)
+        } else {
+            data.RosterOffHoursUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["rosterOffHoursUntil"].(string); ok && val != "" {
+        data.RosterOffHoursUntil = NewRFC3339Value(val)
+    } else {
+        data.RosterOffHoursUntil = NewRFC3339Null()
+    }
     data.ShiftConfigVersion = NumberFromAPI(data.ShiftConfigVersion, dataMap["shiftConfigVersion"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -1676,6 +1729,9 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
     if !data.Timezone.IsUnknown() && !state.Timezone.IsUnknown() && !data.Timezone.Equal(state.Timezone) {
         requestDataMap["timezone"] = data.Timezone.ValueString()
     }
+    if !data.CoversOnlyActiveHours.IsUnknown() && !state.CoversOnlyActiveHours.IsUnknown() && !data.CoversOnlyActiveHours.Equal(state.CoversOnlyActiveHours) {
+        requestDataMap["coversOnlyActiveHours"] = data.CoversOnlyActiveHours.ValueBool()
+    }
     listChanges.AddTo(onCallPolicyScheduleRequest)
 
     // Only call the API when there are changed fields to send. An empty
@@ -1708,6 +1764,7 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
         "labels": true,
         "description": true,
         "timezone": true,
+        "coversOnlyActiveHours": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1720,6 +1777,7 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
         "currentUserIdOnRoster": true,
         "rosterHandoffAt": true,
         "rosterStartAt": true,
+        "rosterOffHoursUntil": true,
         "shiftConfigVersion": true,
         "_id": true,
     }
@@ -1923,6 +1981,9 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
     } else {
         data.Timezone = types.StringNull()
     }
+    if val, ok := dataMap["coversOnlyActiveHours"].(bool); ok {
+        data.CoversOnlyActiveHours = types.BoolValue(val)
+    }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2319,6 +2380,17 @@ func (r *OnCallPolicyScheduleResource) Update(ctx context.Context, req resource.
     } else {
         data.RosterStartAt = NewRFC3339Null()
     }
+    if obj, ok := dataMap["rosterOffHoursUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.RosterOffHoursUntil = NewRFC3339Value(val)
+        } else {
+            data.RosterOffHoursUntil = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["rosterOffHoursUntil"].(string); ok && val != "" {
+        data.RosterOffHoursUntil = NewRFC3339Value(val)
+    } else {
+        data.RosterOffHoursUntil = NewRFC3339Null()
+    }
     data.ShiftConfigVersion = NumberFromAPI(data.ShiftConfigVersion, dataMap["shiftConfigVersion"])
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
@@ -2399,6 +2471,9 @@ func (r *OnCallPolicyScheduleResource) keepPlannedValues(data *OnCallPolicySched
     }
     if config.Timezone.IsNull() && !plan.Timezone.IsUnknown() {
         data.Timezone = plan.Timezone
+    }
+    if config.CoversOnlyActiveHours.IsNull() && !plan.CoversOnlyActiveHours.IsUnknown() {
+        data.CoversOnlyActiveHours = plan.CoversOnlyActiveHours
     }
 }
 

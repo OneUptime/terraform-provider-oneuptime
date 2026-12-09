@@ -59,6 +59,7 @@ type SmtpConfigDataSourceModel struct {
     AmazonSesRoleArn types.String `tfsdk:"amazon_ses_role_arn"`
     MailgunDomain types.String `tfsdk:"mailgun_domain"`
     MailgunRegion types.String `tfsdk:"mailgun_region"`
+    SendingHealth types.String `tfsdk:"sending_health"`
 }
 
 func (d *SmtpConfigDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -225,6 +226,10 @@ func (d *SmtpConfigDataSource) Schema(ctx context.Context, req datasource.Schema
             "mailgun_region": schema.StringAttribute{
                 MarkdownDescription: "The region the Mailgun domain was created in: US or EU. US when not set.",
                 Optional: true,
+                Computed: true,
+            },
+            "sending_health": schema.StringAttribute{
+                MarkdownDescription: "How the email sent through this config went: when one last went out, since when they have been failing and what the mail server or provider said. Written by OneUptime, and started again when the config's server, sign-in or sender are saved. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
         },
@@ -418,6 +423,7 @@ func (d *SmtpConfigDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "amazonSesRoleArn": true,
         "mailgunDomain": true,
         "mailgunRegion": true,
+        "sendingHealth": true,
         "_id": true,
     }
 
@@ -1204,6 +1210,30 @@ func (d *SmtpConfigDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.MailgunRegion = types.StringValue(val)
     } else {
         data.MailgunRegion = types.StringNull()
+    }
+    if obj, ok := item["sendingHealth"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SendingHealth = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SendingHealth = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SendingHealth = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SendingHealth = types.StringValue(string(jsonBytes))
+        } else {
+            data.SendingHealth = types.StringNull()
+        }
+    } else if arr, ok := item["sendingHealth"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SendingHealth = types.StringValue(string(jsonBytes))
+        } else {
+            data.SendingHealth = types.StringNull()
+        }
+    } else if val, ok := item["sendingHealth"].(string); ok {
+        data.SendingHealth = types.StringValue(val)
+    } else {
+        data.SendingHealth = types.StringNull()
     }
 
     // Write logs using the tflog package

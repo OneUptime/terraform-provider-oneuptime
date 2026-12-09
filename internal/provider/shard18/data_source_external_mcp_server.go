@@ -47,6 +47,7 @@ type ExternalMcpServerDataSourceModel struct {
     OauthScope types.String `tfsdk:"oauth_scope"`
     OauthAudience types.String `tfsdk:"oauth_audience"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
+    ToolCallTimeoutInSeconds types.Number `tfsdk:"tool_call_timeout_in_seconds"`
     Transport types.String `tfsdk:"transport"`
     ServerName types.String `tfsdk:"server_name"`
     ServerVersion types.String `tfsdk:"server_version"`
@@ -161,6 +162,11 @@ func (d *ExternalMcpServerDataSource) Schema(ctx context.Context, req datasource
             },
             "is_enabled": schema.BoolAttribute{
                 MarkdownDescription: "Whether OneUptime AI may use this server. A server that is off is never used, whatever a rule names.",
+                Optional: true,
+                Computed: true,
+            },
+            "tool_call_timeout_in_seconds": schema.NumberAttribute{
+                MarkdownDescription: "How long to wait for one tool call on this server, in seconds (1 to 3600). Leave empty for the server default.",
                 Optional: true,
                 Computed: true,
             },
@@ -306,6 +312,10 @@ func (d *ExternalMcpServerDataSource) Read(ctx context.Context, req datasource.R
         filters["isEnabled"] = data.IsEnabled.ValueBool()
         filterNames = append(filterNames, "is_enabled = "+fmt.Sprintf("%t", data.IsEnabled.ValueBool()))
     }
+    if !data.ToolCallTimeoutInSeconds.IsNull() && !data.ToolCallTimeoutInSeconds.IsUnknown() {
+        filters["toolCallTimeoutInSeconds"] = LookupNumber(data.ToolCallTimeoutInSeconds)
+        filterNames = append(filterNames, "tool_call_timeout_in_seconds = "+data.ToolCallTimeoutInSeconds.ValueBigFloat().String())
+    }
     if !data.Transport.IsNull() && !data.Transport.IsUnknown() {
         filters["transport"] = data.Transport.ValueString()
         filterNames = append(filterNames, "transport = "+fmt.Sprintf("%q", data.Transport.ValueString()))
@@ -366,6 +376,7 @@ func (d *ExternalMcpServerDataSource) Read(ctx context.Context, req datasource.R
         "oauthScope": true,
         "oauthAudience": true,
         "isEnabled": true,
+        "toolCallTimeoutInSeconds": true,
         "transport": true,
         "serverName": true,
         "serverVersion": true,
@@ -897,6 +908,7 @@ func (d *ExternalMcpServerDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.IsEnabled = types.BoolNull()
     }
+    data.ToolCallTimeoutInSeconds = NumberFromAPI(data.ToolCallTimeoutInSeconds, item["toolCallTimeoutInSeconds"])
     if obj, ok := item["transport"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Transport = types.StringValue(val)

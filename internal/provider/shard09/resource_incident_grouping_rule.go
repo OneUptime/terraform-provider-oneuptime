@@ -65,6 +65,7 @@ type IncidentGroupingRuleResourceModel struct {
     GroupByIncidentLabels types.Bool `tfsdk:"group_by_incident_labels"`
     GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
     GroupByConnectedServices types.Bool `tfsdk:"group_by_connected_services"`
+    GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
     EnableTimeWindow types.Bool `tfsdk:"enable_time_window"`
     TimeWindowMinutes types.Number `tfsdk:"time_window_minutes"`
     EnableMinimumIncidentCount types.Bool `tfsdk:"enable_minimum_incident_count"`
@@ -302,6 +303,15 @@ func (r *IncidentGroupingRuleResource) schemaDefinition() schema.Schema {
             },
             "group_by_connected_services": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, incidents on services that call each other on the Service Map are grouped into the same episode, and incidents on unconnected services into separate ones. Incidents on no service are grouped by monitor.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_affected_resource": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, incidents affecting the same resources (such as a network device, host, cluster or service) are grouped into the same episode, even when raised by different monitors. Incidents with no affected resources are grouped by monitor.",
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(false),
@@ -735,6 +745,9 @@ func (r *IncidentGroupingRuleResource) Create(ctx context.Context, req resource.
     if !data.GroupByConnectedServices.IsNull() && !data.GroupByConnectedServices.IsUnknown() {
         requestDataMap["groupByConnectedServices"] = data.GroupByConnectedServices.ValueBool()
     }
+    if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
+        requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
     if !data.EnableTimeWindow.IsNull() && !data.EnableTimeWindow.IsUnknown() {
         requestDataMap["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
     }
@@ -887,6 +900,7 @@ func (r *IncidentGroupingRuleResource) Create(ctx context.Context, req resource.
         "groupByIncidentLabels": true,
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
+        "groupByAffectedResource": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumIncidentCount": true,
@@ -1462,6 +1476,9 @@ func (r *IncidentGroupingRuleResource) Create(ctx context.Context, req resource.
     }
     if val, ok := dataMap["groupByConnectedServices"].(bool); ok {
         data.GroupByConnectedServices = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -2297,6 +2314,7 @@ func (r *IncidentGroupingRuleResource) Read(ctx context.Context, req resource.Re
         "groupByIncidentLabels": true,
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
+        "groupByAffectedResource": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumIncidentCount": true,
@@ -2879,6 +2897,9 @@ func (r *IncidentGroupingRuleResource) Read(ctx context.Context, req resource.Re
     }
     if val, ok := dataMap["groupByConnectedServices"].(bool); ok {
         data.GroupByConnectedServices = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -3792,6 +3813,9 @@ func (r *IncidentGroupingRuleResource) Update(ctx context.Context, req resource.
     if !data.GroupByConnectedServices.IsUnknown() && !state.GroupByConnectedServices.IsUnknown() && !data.GroupByConnectedServices.Equal(state.GroupByConnectedServices) {
         requestDataMap["groupByConnectedServices"] = data.GroupByConnectedServices.ValueBool()
     }
+    if !data.GroupByAffectedResource.IsUnknown() && !state.GroupByAffectedResource.IsUnknown() && !data.GroupByAffectedResource.Equal(state.GroupByAffectedResource) {
+        requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
     if !data.EnableTimeWindow.IsUnknown() && !state.EnableTimeWindow.IsUnknown() && !data.EnableTimeWindow.Equal(state.EnableTimeWindow) {
         requestDataMap["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
     }
@@ -3915,6 +3939,7 @@ func (r *IncidentGroupingRuleResource) Update(ctx context.Context, req resource.
         "groupByIncidentLabels": true,
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
+        "groupByAffectedResource": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumIncidentCount": true,
@@ -4485,6 +4510,9 @@ func (r *IncidentGroupingRuleResource) Update(ctx context.Context, req resource.
     }
     if val, ok := dataMap["groupByConnectedServices"].(bool); ok {
         data.GroupByConnectedServices = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -5385,6 +5413,9 @@ func (r *IncidentGroupingRuleResource) keepPlannedValues(data *IncidentGroupingR
     }
     if config.GroupByConnectedServices.IsNull() && !plan.GroupByConnectedServices.IsUnknown() {
         data.GroupByConnectedServices = plan.GroupByConnectedServices
+    }
+    if config.GroupByAffectedResource.IsNull() && !plan.GroupByAffectedResource.IsUnknown() {
+        data.GroupByAffectedResource = plan.GroupByAffectedResource
     }
     if config.EnableTimeWindow.IsNull() && !plan.EnableTimeWindow.IsUnknown() {
         data.EnableTimeWindow = plan.EnableTimeWindow

@@ -53,6 +53,7 @@ type WhatsappLogDataSourceModel struct {
     WhatsAppMessageId types.String `tfsdk:"whats_app_message_id"`
     Status types.String `tfsdk:"status"`
     WhatsAppCostInUsdCents types.Number `tfsdk:"whats_app_cost_in_usd_cents"`
+    Attempts types.Number `tfsdk:"attempts"`
     IncidentId types.String `tfsdk:"incident_id"`
     UserId types.String `tfsdk:"user_id"`
     AlertId types.String `tfsdk:"alert_id"`
@@ -77,7 +78,7 @@ func (d *WhatsappLogDataSource) Metadata(ctx context.Context, req datasource.Met
 
 func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all the WhatsApp messages sent out to all users and subscribers for this project. Look up an existing whatsapp log by `id`, or by any of its other arguments (`alert_id`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one whatsapp log may match them all.",
+        MarkdownDescription: "Logs of all the WhatsApp messages sent out to all users and subscribers for this project. Look up an existing whatsapp log by `id`, or by any of its other arguments (`alert_id`, `attempts`, `created_by_actor_id`, ...): each one set must match, and exactly one whatsapp log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -157,6 +158,11 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
             },
             "whats_app_cost_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "WhatsApp Message Cost in USD Cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this message was sent to WhatsApp. One that never reached WhatsApp - its address did not resolve, or its connection was refused - is sent again, at most twice.",
                 Optional: true,
                 Computed: true,
             },
@@ -314,6 +320,10 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["whatsAppCostInUSDCents"] = LookupNumber(data.WhatsAppCostInUsdCents)
         filterNames = append(filterNames, "whats_app_cost_in_usd_cents = "+data.WhatsAppCostInUsdCents.ValueBigFloat().String())
     }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
+    }
     if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
         filters["incidentId"] = data.IncidentId.ValueString()
         filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
@@ -395,6 +405,7 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         "whatsAppMessageId": true,
         "status": true,
         "whatsAppCostInUSDCents": true,
+        "attempts": true,
         "incidentId": true,
         "userId": true,
         "alertId": true,
@@ -853,6 +864,7 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.Status = types.StringNull()
     }
     data.WhatsAppCostInUsdCents = NumberFromAPI(data.WhatsAppCostInUsdCents, item["whatsAppCostInUSDCents"])
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["incidentId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.IncidentId = types.StringValue(val)

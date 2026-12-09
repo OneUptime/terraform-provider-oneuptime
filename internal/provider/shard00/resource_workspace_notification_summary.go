@@ -106,7 +106,7 @@ func (r *WorkspaceNotificationSummaryResource) schemaDefinition() schema.Schema 
                 MarkdownDescription: "Type of Workspace - Slack, Microsoft Teams, etc.",
                 Required: true,
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost"),
+                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost", "Matrix"),
                 },
             },
             "summary_type": schema.StringAttribute{

@@ -13,10 +13,10 @@ func init() {
         {Order: 104, New: NewLlmCostBudgetDataSource},
         {Order: 135, New: NewMonitorCustomFieldDataSource},
         {Order: 195, New: NewIncidentAlertDataSource},
-        {Order: 286, New: NewStatusPageSubscriberDataSource},
-        {Order: 435, New: NewOnCallTimeLogDataSource},
-        {Order: 492, New: NewStorageArrayUserOwnerDataSource},
-        {Order: 506, New: NewServerlessFunctionUserOwnerDataSource},
-        {Order: 536, New: NewDatabaseLabelRuleDataSource},
+        {Order: 287, New: NewStatusPageSubscriberDataSource},
+        {Order: 436, New: NewOnCallTimeLogDataSource},
+        {Order: 493, New: NewStorageArrayUserOwnerDataSource},
+        {Order: 507, New: NewServerlessFunctionUserOwnerDataSource},
+        {Order: 537, New: NewDatabaseLabelRuleDataSource},
     }, nil)
 }

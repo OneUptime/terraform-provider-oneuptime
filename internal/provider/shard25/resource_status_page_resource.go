@@ -64,6 +64,7 @@ type StatusPageResourceResourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     StatusPageMonitorRuleId types.String `tfsdk:"status_page_monitor_rule_id"`
+    StatusPageMonitorGroupRuleId types.String `tfsdk:"status_page_monitor_group_rule_id"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -253,6 +254,10 @@ func (r *StatusPageResourceResource) schemaDefinition() schema.Schema {
             },
             "status_page_monitor_rule_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the rule that added this resource, if it was added by a rule instead of by hand. The ID of a `oneuptime_status_page_monitor_rule`.",
+                Computed: true,
+            },
+            "status_page_monitor_group_rule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the monitor group rule that added this resource, if it was added by a rule instead of by hand. The ID of a `oneuptime_status_page_monitor_group_rule`.",
                 Computed: true,
             },
             "created_by_user_id": schema.StringAttribute{
@@ -449,6 +454,7 @@ func (r *StatusPageResourceResource) Create(ctx context.Context, req resource.Cr
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "statusPageMonitorRuleId": true,
+        "statusPageMonitorGroupRuleId": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -1229,6 +1235,50 @@ func (r *StatusPageResourceResource) Create(ctx context.Context, req resource.Cr
     } else {
         data.StatusPageMonitorRuleId = types.StringNull()
     }
+    if obj, ok := dataMap["statusPageMonitorGroupRuleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusPageMonitorGroupRuleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusPageMonitorGroupRuleId"].(string); ok {
+        data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+    } else {
+        data.StatusPageMonitorGroupRuleId = types.StringNull()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1327,6 +1377,7 @@ func (r *StatusPageResourceResource) Read(ctx context.Context, req resource.Read
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "statusPageMonitorRuleId": true,
+        "statusPageMonitorGroupRuleId": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -2108,6 +2159,50 @@ func (r *StatusPageResourceResource) Read(ctx context.Context, req resource.Read
     } else {
         data.StatusPageMonitorRuleId = types.StringNull()
     }
+    if obj, ok := dataMap["statusPageMonitorGroupRuleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusPageMonitorGroupRuleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusPageMonitorGroupRuleId"].(string); ok {
+        data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+    } else {
+        data.StatusPageMonitorGroupRuleId = types.StringNull()
+    }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2286,6 +2381,7 @@ func (r *StatusPageResourceResource) Update(ctx context.Context, req resource.Up
         "lastModifiedByActorId": true,
         "lastModifiedByUserId": true,
         "statusPageMonitorRuleId": true,
+        "statusPageMonitorGroupRuleId": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -3060,6 +3156,50 @@ func (r *StatusPageResourceResource) Update(ctx context.Context, req resource.Up
         data.StatusPageMonitorRuleId = types.StringValue(val)
     } else {
         data.StatusPageMonitorRuleId = types.StringNull()
+    }
+    if obj, ok := dataMap["statusPageMonitorGroupRuleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.StatusPageMonitorGroupRuleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["statusPageMonitorGroupRuleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.StatusPageMonitorGroupRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageMonitorGroupRuleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["statusPageMonitorGroupRuleId"].(string); ok {
+        data.StatusPageMonitorGroupRuleId = types.StringValue(val)
+    } else {
+        data.StatusPageMonitorGroupRuleId = types.StringNull()
     }
     if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)

@@ -51,6 +51,9 @@ type CallAndSmsConfigDataSourceModel struct {
     IsProjectDefault types.Bool `tfsdk:"is_project_default"`
     IsProjectDefaultForSms types.Bool `tfsdk:"is_project_default_for_sms"`
     IsProjectDefaultForCalls types.Bool `tfsdk:"is_project_default_for_calls"`
+    ProviderType types.String `tfsdk:"provider_type"`
+    ProviderConfig types.String `tfsdk:"provider_config"`
+    SendingHealth types.String `tfsdk:"sending_health"`
 }
 
 func (d *CallAndSmsConfigDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -179,6 +182,19 @@ func (d *CallAndSmsConfigDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
+            "provider_type": schema.StringAttribute{
+                MarkdownDescription: "The SMS or voice call provider used by this configuration (for example Twilio, Telnyx, Vonage, AWS End User Messaging, SMPP, HTTP Template, or SIP Voice Gateway).",
+                Optional: true,
+                Computed: true,
+            },
+            "provider_config": schema.StringAttribute{
+                MarkdownDescription: "Non-secret settings for the selected SMS or voice provider (such as region, host, port, endpoint URL, sender ID, or HTTP template). A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "sending_health": schema.StringAttribute{
+                MarkdownDescription: "How the SMS and calls sent through this Twilio config went: when one last went out, since when they have been failing and what Twilio said. Written by OneUptime, and started again when the account, the auth token, the phone numbers or what the config is used for are saved. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
         },
     }
 }
@@ -286,6 +302,10 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         filters["isProjectDefaultForCalls"] = data.IsProjectDefaultForCalls.ValueBool()
         filterNames = append(filterNames, "is_project_default_for_calls = "+fmt.Sprintf("%t", data.IsProjectDefaultForCalls.ValueBool()))
     }
+    if !data.ProviderType.IsNull() && !data.ProviderType.IsUnknown() {
+        filters["providerType"] = data.ProviderType.ValueString()
+        filterNames = append(filterNames, "provider_type = "+fmt.Sprintf("%q", data.ProviderType.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -326,6 +346,9 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         "isProjectDefault": true,
         "isProjectDefaultForSms": true,
         "isProjectDefaultForCalls": true,
+        "providerType": true,
+        "providerConfig": true,
+        "sendingHealth": true,
         "_id": true,
     }
 
@@ -905,6 +928,78 @@ func (d *CallAndSmsConfigDataSource) Read(ctx context.Context, req datasource.Re
         data.IsProjectDefaultForCalls = types.BoolValue(val)
     } else {
         data.IsProjectDefaultForCalls = types.BoolNull()
+    }
+    if obj, ok := item["providerType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := item["providerType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := item["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := item["providerConfig"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderConfig = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderConfig = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderConfig = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderConfig = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = types.StringNull()
+        }
+    } else if arr, ok := item["providerConfig"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderConfig = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderConfig = types.StringNull()
+        }
+    } else if val, ok := item["providerConfig"].(string); ok {
+        data.ProviderConfig = types.StringValue(val)
+    } else {
+        data.ProviderConfig = types.StringNull()
+    }
+    if obj, ok := item["sendingHealth"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SendingHealth = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SendingHealth = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SendingHealth = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SendingHealth = types.StringValue(string(jsonBytes))
+        } else {
+            data.SendingHealth = types.StringNull()
+        }
+    } else if arr, ok := item["sendingHealth"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SendingHealth = types.StringValue(string(jsonBytes))
+        } else {
+            data.SendingHealth = types.StringNull()
+        }
+    } else if val, ok := item["sendingHealth"].(string); ok {
+        data.SendingHealth = types.StringValue(val)
+    } else {
+        data.SendingHealth = types.StringNull()
     }
 
     // Write logs using the tflog package

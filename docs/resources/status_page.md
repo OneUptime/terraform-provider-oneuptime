@@ -56,6 +56,7 @@ resource "oneuptime_status_page" "example" {
 - `enabled_languages` (String) Languages offered in the footer language switcher. Leave empty to offer all supported languages. A JSON value: write it with `jsonencode()`.
 - `favicon_file_id` (String) Status Page Favicon File ID. The ID of a `oneuptime_file`.
 - `footer_html` (String) Status Page Custom HTML Footer. Served only from a verified custom domain.
+- `forms` (Set of String) Forms shown on this status page so visitors can submit requests and follow up on them. IDs of `oneuptime_form` resources.
 - `group_incidents_by_episode` (Boolean) When on, an episode shows on the status page as one card that lists its incidents and the resources they affect, instead of a card for each of its incidents. Defaults to `true`.
 - `header_html` (String) Status Page Custom HTML Header. Served only from a verified custom domain.
 - `hide_powered_by_one_uptime_branding` (Boolean) Hide Powered By OneUptime Branding? Defaults to `false`.

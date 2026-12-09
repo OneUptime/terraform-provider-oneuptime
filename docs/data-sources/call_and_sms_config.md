@@ -40,6 +40,7 @@ data "oneuptime_call_and_sms_config" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Permissions - Create: [Project Owner, Project Admin, Create Call and SMS], Read: [Project Owner, Project Admin, Project Member, Viewer, Settings Admin, Settings Member, Settings Viewer, Read Call and SMS], Update: [Project Owner, Project Admin, Edit Call and SMS]
+- `provider_type` (String) The SMS or voice call provider used by this configuration (for example Twilio, Telnyx, Vonage, AWS End User Messaging, SMPP, HTTP Template, or SIP Voice Gateway).
 - `slug` (String) Friendly globally unique name for your object.
 - `twilio_account_sid` (String) Account SID for your Twilio Account.
 - `twilio_call_voice` (String) The voice calls through this config speak with: a neural Amazon Polly or Google voice, which Twilio charges for. Leave it empty for the voice the Twilio account uses by default (Twilio's free Basic voice unless you changed it in the Twilio Console).
@@ -52,6 +53,8 @@ data "oneuptime_call_and_sms_config" "by_id" {
 - `created_at` (String) Date and Time when the object was created.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
+- `provider_config` (String) Non-secret settings for the selected SMS or voice provider (such as region, host, port, endpoint URL, sender ID, or HTTP template). A JSON value: read it with `jsondecode()`.
+- `sending_health` (String) How the SMS and calls sent through this Twilio config went: when one last went out, since when they have been failing and what Twilio said. Written by OneUptime, and started again when the account, the auth token, the phone numbers or what the config is used for are saved. A JSON value: read it with `jsondecode()`.
 - `twilio_auth_token` (String, Sensitive) Auth Token for your Twilio Account.
 - `twilio_primary_phone_number` (String) Primary Phone Number for your Twilio account.
 - `updated_at` (String) Date and Time when the object was updated.

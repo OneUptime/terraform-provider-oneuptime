@@ -17,11 +17,11 @@ func init() {
         {Order: 173, New: NewAlertNoteTemplateDataSource},
         {Order: 177, New: NewAlertEpisodeUserOwnerDataSource},
         {Order: 217, New: NewIncidentSlaRuleDataSource},
-        {Order: 314, New: NewExternalMcpServerDataSource},
-        {Order: 460, New: NewNetworkEndpointDataSource},
-        {Order: 500, New: NewHostTeamOwnerDataSource},
-        {Order: 517, New: NewTagCoverageDayDataSource},
-        {Order: 529, New: NewCloudResourceLabelRuleDataSource},
-        {Order: 542, New: NewQueueOwnerRuleDataSource},
+        {Order: 315, New: NewExternalMcpServerDataSource},
+        {Order: 461, New: NewNetworkEndpointDataSource},
+        {Order: 501, New: NewHostTeamOwnerDataSource},
+        {Order: 518, New: NewTagCoverageDayDataSource},
+        {Order: 530, New: NewCloudResourceLabelRuleDataSource},
+        {Order: 543, New: NewQueueOwnerRuleDataSource},
     }, nil)
 }

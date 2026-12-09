@@ -42,7 +42,11 @@ type CallLogDataSourceModel struct {
     CallData types.String `tfsdk:"call_data"`
     StatusMessage types.String `tfsdk:"status_message"`
     Status types.String `tfsdk:"status"`
+    ErrorCode types.String `tfsdk:"error_code"`
+    ProviderType types.String `tfsdk:"provider_type"`
+    ProviderCallId types.String `tfsdk:"provider_call_id"`
     CallCostInUsdCents types.Number `tfsdk:"call_cost_in_usd_cents"`
+    Attempts types.Number `tfsdk:"attempts"`
     IncidentId types.String `tfsdk:"incident_id"`
     UserId types.String `tfsdk:"user_id"`
     AlertId types.String `tfsdk:"alert_id"`
@@ -63,7 +67,7 @@ func (d *CallLogDataSource) Metadata(ctx context.Context, req datasource.Metadat
 
 func (d *CallLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all the Call sent out to all users and subscribers for this project. Look up an existing call log by `id`, or by any of its other arguments (`alert_id`, `call_cost_in_usd_cents`, `created_by_actor_id`, ...): each one set must match, and exactly one call log may match them all.",
+        MarkdownDescription: "Logs of all the Call sent out to all users and subscribers for this project. Look up an existing call log by `id`, or by any of its other arguments (`alert_id`, `attempts`, `call_cost_in_usd_cents`, ...): each one set must match, and exactly one call log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -135,8 +139,28 @@ func (d *CallLogDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "error_code": schema.StringAttribute{
+                MarkdownDescription: "Error code returned by the voice call provider when the call could not be placed or completed.",
+                Optional: true,
+                Computed: true,
+            },
+            "provider_type": schema.StringAttribute{
+                MarkdownDescription: "Voice call provider that placed this call.",
+                Optional: true,
+                Computed: true,
+            },
+            "provider_call_id": schema.StringAttribute{
+                MarkdownDescription: "Unique call identifier returned by the voice provider for outcome tracking.",
+                Optional: true,
+                Computed: true,
+            },
             "call_cost_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "Call Cost in USD Cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this call was sent to Twilio. One that never reached Twilio - its address did not resolve, or its connection was refused - is sent again, at most twice.",
                 Optional: true,
                 Computed: true,
             },
@@ -279,9 +303,25 @@ func (d *CallLogDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["status"] = data.Status.ValueString()
         filterNames = append(filterNames, "status = "+fmt.Sprintf("%q", data.Status.ValueString()))
     }
+    if !data.ErrorCode.IsNull() && !data.ErrorCode.IsUnknown() {
+        filters["errorCode"] = data.ErrorCode.ValueString()
+        filterNames = append(filterNames, "error_code = "+fmt.Sprintf("%q", data.ErrorCode.ValueString()))
+    }
+    if !data.ProviderType.IsNull() && !data.ProviderType.IsUnknown() {
+        filters["providerType"] = data.ProviderType.ValueString()
+        filterNames = append(filterNames, "provider_type = "+fmt.Sprintf("%q", data.ProviderType.ValueString()))
+    }
+    if !data.ProviderCallId.IsNull() && !data.ProviderCallId.IsUnknown() {
+        filters["providerCallId"] = data.ProviderCallId.ValueString()
+        filterNames = append(filterNames, "provider_call_id = "+fmt.Sprintf("%q", data.ProviderCallId.ValueString()))
+    }
     if !data.CallCostInUsdCents.IsNull() && !data.CallCostInUsdCents.IsUnknown() {
         filters["callCostInUSDCents"] = LookupNumber(data.CallCostInUsdCents)
         filterNames = append(filterNames, "call_cost_in_usd_cents = "+data.CallCostInUsdCents.ValueBigFloat().String())
+    }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
     }
     if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
         filters["incidentId"] = data.IncidentId.ValueString()
@@ -362,7 +402,11 @@ func (d *CallLogDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "callData": true,
         "statusMessage": true,
         "status": true,
+        "errorCode": true,
+        "providerType": true,
+        "providerCallId": true,
         "callCostInUSDCents": true,
+        "attempts": true,
         "incidentId": true,
         "userId": true,
         "alertId": true,
@@ -796,7 +840,80 @@ func (d *CallLogDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.Status = types.StringNull()
     }
+    if obj, ok := item["errorCode"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ErrorCode = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ErrorCode = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ErrorCode = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ErrorCode = types.StringValue(string(jsonBytes))
+        } else {
+            data.ErrorCode = types.StringNull()
+        }
+    } else if arr, ok := item["errorCode"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ErrorCode = types.StringValue(string(jsonBytes))
+        } else {
+            data.ErrorCode = types.StringNull()
+        }
+    } else if val, ok := item["errorCode"].(string); ok {
+        data.ErrorCode = types.StringValue(val)
+    } else {
+        data.ErrorCode = types.StringNull()
+    }
+    if obj, ok := item["providerType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := item["providerType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := item["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := item["providerCallId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderCallId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderCallId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderCallId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderCallId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderCallId = types.StringNull()
+        }
+    } else if arr, ok := item["providerCallId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderCallId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderCallId = types.StringNull()
+        }
+    } else if val, ok := item["providerCallId"].(string); ok {
+        data.ProviderCallId = types.StringValue(val)
+    } else {
+        data.ProviderCallId = types.StringNull()
+    }
     data.CallCostInUsdCents = NumberFromAPI(data.CallCostInUsdCents, item["callCostInUSDCents"])
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["incidentId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.IncidentId = types.StringValue(val)

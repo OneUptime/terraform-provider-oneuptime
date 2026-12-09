@@ -15,10 +15,10 @@ func init() {
         {Order: 106, New: NewMonitorTemplateResource},
         {Order: 152, New: NewAlertOnCallRuleOwningTeamResource},
         {Order: 180, New: NewScheduledMaintenanceLabelRuleResource},
-        {Order: 214, New: NewDockerHostLabelRuleResource},
-        {Order: 251, New: NewStatusPageAnnouncementTemplateResource},
-        {Order: 268, New: NewWorkflowUserOwnerResource},
-        {Order: 395, New: NewPacketCaptureResource},
-        {Order: 474, New: NewQueueLabelRuleResource},
+        {Order: 215, New: NewDockerHostLabelRuleResource},
+        {Order: 252, New: NewStatusPageAnnouncementTemplateResource},
+        {Order: 269, New: NewWorkflowUserOwnerResource},
+        {Order: 396, New: NewPacketCaptureResource},
+        {Order: 475, New: NewQueueLabelRuleResource},
     }, nil)
 }

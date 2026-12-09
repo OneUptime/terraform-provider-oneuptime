@@ -48,6 +48,15 @@ order = index(local.alert_incident_rules, each.key) + 1
 - `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
 - `declare_after_in_minutes` (Number) How long a matching alert must stay unresolved before the incident is declared, in whole minutes from when the alert was created. 0 declares it as soon as the alert is created. An alert resolved before the wait is up never becomes an incident. Defaults to `0`.
 - `description` (String) Description of this alert incident rule.
+- `enable_grouping_time_window` (Boolean) When enabled, a matching alert joins an open incident only if it arrives within the grouping time window of the last alert linked to that incident. When off, matching alerts keep joining while the incident is open. Defaults to `true`.
+- `group_alerts_into_existing_incident` (Boolean) When enabled, matching alerts are linked to an open incident already declared by this rule with the same grouping key instead of declaring a new incident for every alert. Defaults to `false`.
+- `group_by_affected_resource` (Boolean) When grouping into an existing incident, group alerts that affect the same resources (such as a network device, host, cluster or service) into the same incident, even across different monitors. Defaults to `false`.
+- `group_by_alert_labels` (Boolean) When grouping into an existing incident, keep alerts with different sets of alert labels in separate incidents. Defaults to `false`.
+- `group_by_alert_title` (Boolean) When grouping into an existing incident, group alerts with the same title (ignoring case and numbers) into the same incident. Defaults to `false`.
+- `group_by_monitor` (Boolean) When grouping into an existing incident, keep alerts from different monitors in separate incidents. Defaults to `false`.
+- `group_by_monitor_labels` (Boolean) When grouping into an existing incident, keep alerts from monitors with different sets of labels in separate incidents. Defaults to `false`.
+- `group_by_severity` (Boolean) When grouping into an existing incident, keep alerts with different severities in separate incidents. Defaults to `false`.
+- `grouping_time_window_minutes` (Number) How many minutes after the last alert linked to an open incident a new matching alert still joins it instead of declaring a new incident. Defaults to `60`.
 - `incident_severity_id` (String) ID of the severity of the incidents this rule declares. Empty gives each incident the severity that corresponds to its alert's. The ID of a `oneuptime_incident_severity`.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `monitor_description_pattern` (String) Regular expression pattern to match monitor descriptions. Leave empty to match any monitor description.

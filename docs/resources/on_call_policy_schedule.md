@@ -26,6 +26,7 @@ resource "oneuptime_on_call_policy_schedule" "example" {
 
 ### Optional
 
+- `covers_only_active_hours` (Boolean) Whether somebody is meant to be on call only during the active hours of the schedule's layers. Outside them are off hours: not coverage gaps, and a page that finds nobody on call then waits until on-call hours begin. Off by default: the schedule covers around the clock. Defaults to `false`.
 - `description` (String) Friendly description that will help you remember.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
 - `timezone` (String) IANA timezone this schedule's restriction and hand-off wall-clock times are interpreted in. When empty, times are interpreted in the server's local timezone (legacy behavior).
@@ -44,6 +45,7 @@ resource "oneuptime_on_call_policy_schedule" "example" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `roster_handoff_at` (String) When does the roster handoff occur for this schedule for the current user?
+- `roster_off_hours_until` (String) While nobody is on call because the schedule is outside its on-call hours: when those hours begin. Empty when somebody is on call, when the schedule covers around the clock, and when nobody is on call inside its on-call hours.
 - `roster_start_at` (String) When does the current event start for this schedule for the current user?
 - `shift_config_version` (Number) Incremented whenever the schedule's layers, members, overrides or policy attachments change. Used as the calendar feed SEQUENCE.
 - `slug` (String) Friendly globally unique name for your object.

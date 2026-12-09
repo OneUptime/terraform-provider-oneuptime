@@ -60,6 +60,7 @@ type AlertGroupingRuleDataSourceModel struct {
     GroupByAlertLabels types.Bool `tfsdk:"group_by_alert_labels"`
     GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
     GroupByConnectedServices types.Bool `tfsdk:"group_by_connected_services"`
+    GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
     EnableTimeWindow types.Bool `tfsdk:"enable_time_window"`
     TimeWindowMinutes types.Number `tfsdk:"time_window_minutes"`
     EnableMinimumAlertCount types.Bool `tfsdk:"enable_minimum_alert_count"`
@@ -238,6 +239,11 @@ func (d *AlertGroupingRuleDataSource) Schema(ctx context.Context, req datasource
             },
             "group_by_connected_services": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, alerts on services that call each other on the Service Map are grouped into the same episode, and alerts on unconnected services into separate ones. Alerts on no service are grouped by monitor.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_affected_resource": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, alerts affecting the same resources (such as a network device, host, cluster or service) are grouped into the same episode, even when raised by different monitors. Alerts with no affected resources are grouped by monitor.",
                 Optional: true,
                 Computed: true,
             },
@@ -464,6 +470,10 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         filters["groupByConnectedServices"] = data.GroupByConnectedServices.ValueBool()
         filterNames = append(filterNames, "group_by_connected_services = "+fmt.Sprintf("%t", data.GroupByConnectedServices.ValueBool()))
     }
+    if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
+        filters["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+        filterNames = append(filterNames, "group_by_affected_resource = "+fmt.Sprintf("%t", data.GroupByAffectedResource.ValueBool()))
+    }
     if !data.EnableTimeWindow.IsNull() && !data.EnableTimeWindow.IsUnknown() {
         filters["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
         filterNames = append(filterNames, "enable_time_window = "+fmt.Sprintf("%t", data.EnableTimeWindow.ValueBool()))
@@ -579,6 +589,7 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         "groupByAlertLabels": true,
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
+        "groupByAffectedResource": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumAlertCount": true,
@@ -1247,6 +1258,11 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         data.GroupByConnectedServices = types.BoolValue(val)
     } else {
         data.GroupByConnectedServices = types.BoolNull()
+    }
+    if val, ok := item["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
+    } else {
+        data.GroupByAffectedResource = types.BoolNull()
     }
     if val, ok := item["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)

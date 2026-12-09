@@ -48,6 +48,7 @@ data "oneuptime_external_mcp_server" "by_id" {
 - `protocol_version` (String) The MCP protocol version the server agreed on when OneUptime last connected.
 - `server_name` (String) What the server called itself when OneUptime last connected.
 - `server_version` (String) The version the server gave when OneUptime last connected, if any.
+- `tool_call_timeout_in_seconds` (Number) How long to wait for one tool call on this server, in seconds (1 to 3600). Leave empty for the server default.
 - `transport` (String) How the server talks, as OneUptime found out when it last connected: StreamableHttp or Sse.
 - `url` (String) The server's MCP address, such as https://mcp.example.com/mcp. Streamable HTTP and SSE servers both work: OneUptime finds out which when it connects. Never put a token in it: use Authentication.
 

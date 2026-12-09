@@ -47,6 +47,8 @@ type IncidentReminderRuleDataSourceModel struct {
     IsEnabled types.Bool `tfsdk:"is_enabled"`
     ReminderIntervalInMinutes types.Number `tfsdk:"reminder_interval_in_minutes"`
     StopRemindersOnState types.String `tfsdk:"stop_reminders_on_state"`
+    ReminderTarget types.String `tfsdk:"reminder_target"`
+    ReminderMessage types.String `tfsdk:"reminder_message"`
     IncidentSeverities types.Set `tfsdk:"incident_severities"`
     Labels types.Set `tfsdk:"labels"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
@@ -143,6 +145,16 @@ func (d *IncidentReminderRuleDataSource) Schema(ctx context.Context, req datasou
             },
             "stop_reminders_on_state": schema.StringAttribute{
                 MarkdownDescription: "Stop sending reminders once the incident reaches this state. Select Acknowledged to stop reminders when the incident is acknowledged, or Resolved to keep reminding until the incident is resolved.",
+                Optional: true,
+                Computed: true,
+            },
+            "reminder_target": schema.StringAttribute{
+                MarkdownDescription: "Who receives each reminder while the incident is open: incident owners and workspace channels (default), workspace channels only (Slack, Microsoft Teams and Mattermost without emailing, texting or calling owners), or incident owners only.",
+                Optional: true,
+                Computed: true,
+            },
+            "reminder_message": schema.StringAttribute{
+                MarkdownDescription: "Optional message included in each reminder posted to workspace channels, such as asking teams to join the incident bridge and share their latest update.",
                 Optional: true,
                 Computed: true,
             },
@@ -245,6 +257,14 @@ func (d *IncidentReminderRuleDataSource) Read(ctx context.Context, req datasourc
         filters["stopRemindersOnState"] = data.StopRemindersOnState.ValueString()
         filterNames = append(filterNames, "stop_reminders_on_state = "+fmt.Sprintf("%q", data.StopRemindersOnState.ValueString()))
     }
+    if !data.ReminderTarget.IsNull() && !data.ReminderTarget.IsUnknown() {
+        filters["reminderTarget"] = data.ReminderTarget.ValueString()
+        filterNames = append(filterNames, "reminder_target = "+fmt.Sprintf("%q", data.ReminderTarget.ValueString()))
+    }
+    if !data.ReminderMessage.IsNull() && !data.ReminderMessage.IsUnknown() {
+        filters["reminderMessage"] = data.ReminderMessage.ValueString()
+        filterNames = append(filterNames, "reminder_message = "+fmt.Sprintf("%q", data.ReminderMessage.ValueString()))
+    }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
         filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
@@ -283,6 +303,8 @@ func (d *IncidentReminderRuleDataSource) Read(ctx context.Context, req datasourc
         "isEnabled": true,
         "reminderIntervalInMinutes": true,
         "stopRemindersOnState": true,
+        "reminderTarget": true,
+        "reminderMessage": true,
         "incidentSeverities": true,
         "labels": true,
         "createdByUserId": true,
@@ -713,6 +735,54 @@ func (d *IncidentReminderRuleDataSource) Read(ctx context.Context, req datasourc
         data.StopRemindersOnState = types.StringValue(val)
     } else {
         data.StopRemindersOnState = types.StringNull()
+    }
+    if obj, ok := item["reminderTarget"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ReminderTarget = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ReminderTarget = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if arr, ok := item["reminderTarget"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ReminderTarget = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderTarget = types.StringNull()
+        }
+    } else if val, ok := item["reminderTarget"].(string); ok {
+        data.ReminderTarget = types.StringValue(val)
+    } else {
+        data.ReminderTarget = types.StringNull()
+    }
+    if obj, ok := item["reminderMessage"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ReminderMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ReminderMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if arr, ok := item["reminderMessage"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ReminderMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReminderMessage = types.StringNull()
+        }
+    } else if val, ok := item["reminderMessage"].(string); ok {
+        data.ReminderMessage = types.StringValue(val)
+    } else {
+        data.ReminderMessage = types.StringNull()
     }
     if val, ok := item["incidentSeverities"].([]interface{}); ok {
         var setItems []attr.Value

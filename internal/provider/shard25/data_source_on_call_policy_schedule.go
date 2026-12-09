@@ -43,6 +43,7 @@ type OnCallPolicyScheduleDataSourceModel struct {
     Labels types.Set `tfsdk:"labels"`
     Description types.String `tfsdk:"description"`
     Timezone types.String `tfsdk:"timezone"`
+    CoversOnlyActiveHours types.Bool `tfsdk:"covers_only_active_hours"`
     Slug types.String `tfsdk:"slug"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     CurrentUserIdOnRoster types.String `tfsdk:"current_user_id_on_roster"`
@@ -51,6 +52,7 @@ type OnCallPolicyScheduleDataSourceModel struct {
     RosterNextHandoffAt types.String `tfsdk:"roster_next_handoff_at"`
     RosterNextStartAt types.String `tfsdk:"roster_next_start_at"`
     RosterStartAt types.String `tfsdk:"roster_start_at"`
+    RosterOffHoursUntil types.String `tfsdk:"roster_off_hours_until"`
     ShiftConfigVersion types.Number `tfsdk:"shift_config_version"`
 }
 
@@ -60,7 +62,7 @@ func (d *OnCallPolicyScheduleDataSource) Metadata(ctx context.Context, req datas
 
 func (d *OnCallPolicyScheduleDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Who is on call at any moment: people take turns in layers, and each one hands over to the next. Look up an existing on call policy schedule by `id`, or by any of its other arguments (`name`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one on call policy schedule may match them all.",
+        MarkdownDescription: "Who is on call at any moment: people take turns in layers, and each one hands over to the next. Look up an existing on call policy schedule by `id`, or by any of its other arguments (`name`, `covers_only_active_hours`, `created_by_actor_id`, ...): each one set must match, and exactly one on call policy schedule may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -130,6 +132,11 @@ func (d *OnCallPolicyScheduleDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
+            "covers_only_active_hours": schema.BoolAttribute{
+                MarkdownDescription: "Whether somebody is meant to be on call only during the active hours of the schedule's layers. Outside them are off hours: not coverage gaps, and a page that finds nobody on call then waits until on-call hours begin. Off by default: the schedule covers around the clock.",
+                Optional: true,
+                Computed: true,
+            },
             "slug": schema.StringAttribute{
                 MarkdownDescription: "Friendly globally unique name for your object.",
                 Optional: true,
@@ -167,6 +174,10 @@ func (d *OnCallPolicyScheduleDataSource) Schema(ctx context.Context, req datasou
             },
             "roster_start_at": schema.StringAttribute{
                 MarkdownDescription: "When does the current event start for this schedule for the current user?",
+                Computed: true,
+            },
+            "roster_off_hours_until": schema.StringAttribute{
+                MarkdownDescription: "While nobody is on call because the schedule is outside its on-call hours: when those hours begin. Empty when somebody is on call, when the schedule covers around the clock, and when nobody is on call inside its on-call hours.",
                 Computed: true,
             },
             "shift_config_version": schema.NumberAttribute{
@@ -245,6 +256,10 @@ func (d *OnCallPolicyScheduleDataSource) Read(ctx context.Context, req datasourc
         filters["timezone"] = data.Timezone.ValueString()
         filterNames = append(filterNames, "timezone = "+fmt.Sprintf("%q", data.Timezone.ValueString()))
     }
+    if !data.CoversOnlyActiveHours.IsNull() && !data.CoversOnlyActiveHours.IsUnknown() {
+        filters["coversOnlyActiveHours"] = data.CoversOnlyActiveHours.ValueBool()
+        filterNames = append(filterNames, "covers_only_active_hours = "+fmt.Sprintf("%t", data.CoversOnlyActiveHours.ValueBool()))
+    }
     if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
         filters["slug"] = data.Slug.ValueString()
         filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
@@ -295,6 +310,7 @@ func (d *OnCallPolicyScheduleDataSource) Read(ctx context.Context, req datasourc
         "labels": true,
         "description": true,
         "timezone": true,
+        "coversOnlyActiveHours": true,
         "slug": true,
         "createdByUserId": true,
         "currentUserIdOnRoster": true,
@@ -303,6 +319,7 @@ func (d *OnCallPolicyScheduleDataSource) Read(ctx context.Context, req datasourc
         "rosterNextHandoffAt": true,
         "rosterNextStartAt": true,
         "rosterStartAt": true,
+        "rosterOffHoursUntil": true,
         "shiftConfigVersion": true,
         "_id": true,
     }
@@ -701,6 +718,11 @@ func (d *OnCallPolicyScheduleDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.Timezone = types.StringNull()
     }
+    if val, ok := item["coversOnlyActiveHours"].(bool); ok {
+        data.CoversOnlyActiveHours = types.BoolValue(val)
+    } else {
+        data.CoversOnlyActiveHours = types.BoolNull()
+    }
     if obj, ok := item["slug"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Slug = types.StringValue(val)
@@ -892,6 +914,30 @@ func (d *OnCallPolicyScheduleDataSource) Read(ctx context.Context, req datasourc
         data.RosterStartAt = types.StringValue(val)
     } else {
         data.RosterStartAt = types.StringNull()
+    }
+    if obj, ok := item["rosterOffHoursUntil"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RosterOffHoursUntil = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RosterOffHoursUntil = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RosterOffHoursUntil = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RosterOffHoursUntil = types.StringValue(string(jsonBytes))
+        } else {
+            data.RosterOffHoursUntil = types.StringNull()
+        }
+    } else if arr, ok := item["rosterOffHoursUntil"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RosterOffHoursUntil = types.StringValue(string(jsonBytes))
+        } else {
+            data.RosterOffHoursUntil = types.StringNull()
+        }
+    } else if val, ok := item["rosterOffHoursUntil"].(string); ok {
+        data.RosterOffHoursUntil = types.StringValue(val)
+    } else {
+        data.RosterOffHoursUntil = types.StringNull()
     }
     data.ShiftConfigVersion = NumberFromAPI(data.ShiftConfigVersion, item["shiftConfigVersion"])
 

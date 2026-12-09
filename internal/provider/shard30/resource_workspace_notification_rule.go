@@ -117,7 +117,7 @@ func (r *WorkspaceNotificationRuleResource) schemaDefinition() schema.Schema {
                 MarkdownDescription: "Type of Workspace - slack, microsoft teams etc.",
                 Required: true,
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost"),
+                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost", "Matrix"),
                 },
             },
             "created_at": schema.StringAttribute{

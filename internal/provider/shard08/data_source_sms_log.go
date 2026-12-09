@@ -43,7 +43,10 @@ type SmsLogDataSourceModel struct {
     StatusMessage types.String `tfsdk:"status_message"`
     Status types.String `tfsdk:"status"`
     ErrorCode types.String `tfsdk:"error_code"`
+    ProviderType types.String `tfsdk:"provider_type"`
+    ProviderMessageId types.String `tfsdk:"provider_message_id"`
     SmsCostInUsdCents types.Number `tfsdk:"sms_cost_in_usd_cents"`
+    Attempts types.Number `tfsdk:"attempts"`
     IncidentId types.String `tfsdk:"incident_id"`
     UserId types.String `tfsdk:"user_id"`
     AlertId types.String `tfsdk:"alert_id"`
@@ -64,7 +67,7 @@ func (d *SmsLogDataSource) Metadata(ctx context.Context, req datasource.Metadata
 
 func (d *SmsLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all the SMS sent out to all users and subscribers for this project. Look up an existing sms log by `id`, or by any of its other arguments (`alert_id`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one sms log may match them all.",
+        MarkdownDescription: "Logs of all the SMS sent out to all users and subscribers for this project. Look up an existing sms log by `id`, or by any of its other arguments (`alert_id`, `attempts`, `created_by_actor_id`, ...): each one set must match, and exactly one sms log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -142,8 +145,23 @@ func (d *SmsLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
+            "provider_type": schema.StringAttribute{
+                MarkdownDescription: "SMS provider that sent this message.",
+                Optional: true,
+                Computed: true,
+            },
+            "provider_message_id": schema.StringAttribute{
+                MarkdownDescription: "Unique message identifier returned by the SMS provider for delivery tracking.",
+                Optional: true,
+                Computed: true,
+            },
             "sms_cost_in_usd_cents": schema.NumberAttribute{
                 MarkdownDescription: "SMS Cost in USD Cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this SMS was sent to Twilio. One that never reached Twilio - its address did not resolve, or its connection was refused - is sent again, at most twice.",
                 Optional: true,
                 Computed: true,
             },
@@ -294,9 +312,21 @@ func (d *SmsLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["errorCode"] = data.ErrorCode.ValueString()
         filterNames = append(filterNames, "error_code = "+fmt.Sprintf("%q", data.ErrorCode.ValueString()))
     }
+    if !data.ProviderType.IsNull() && !data.ProviderType.IsUnknown() {
+        filters["providerType"] = data.ProviderType.ValueString()
+        filterNames = append(filterNames, "provider_type = "+fmt.Sprintf("%q", data.ProviderType.ValueString()))
+    }
+    if !data.ProviderMessageId.IsNull() && !data.ProviderMessageId.IsUnknown() {
+        filters["providerMessageId"] = data.ProviderMessageId.ValueString()
+        filterNames = append(filterNames, "provider_message_id = "+fmt.Sprintf("%q", data.ProviderMessageId.ValueString()))
+    }
     if !data.SmsCostInUsdCents.IsNull() && !data.SmsCostInUsdCents.IsUnknown() {
         filters["smsCostInUSDCents"] = LookupNumber(data.SmsCostInUsdCents)
         filterNames = append(filterNames, "sms_cost_in_usd_cents = "+data.SmsCostInUsdCents.ValueBigFloat().String())
+    }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
     }
     if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
         filters["incidentId"] = data.IncidentId.ValueString()
@@ -378,7 +408,10 @@ func (d *SmsLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "statusMessage": true,
         "status": true,
         "errorCode": true,
+        "providerType": true,
+        "providerMessageId": true,
         "smsCostInUSDCents": true,
+        "attempts": true,
         "incidentId": true,
         "userId": true,
         "alertId": true,
@@ -836,7 +869,56 @@ func (d *SmsLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.ErrorCode = types.StringNull()
     }
+    if obj, ok := item["providerType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if arr, ok := item["providerType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderType = types.StringNull()
+        }
+    } else if val, ok := item["providerType"].(string); ok {
+        data.ProviderType = types.StringValue(val)
+    } else {
+        data.ProviderType = types.StringNull()
+    }
+    if obj, ok := item["providerMessageId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderMessageId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderMessageId = types.StringNull()
+        }
+    } else if arr, ok := item["providerMessageId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderMessageId = types.StringNull()
+        }
+    } else if val, ok := item["providerMessageId"].(string); ok {
+        data.ProviderMessageId = types.StringValue(val)
+    } else {
+        data.ProviderMessageId = types.StringNull()
+    }
     data.SmsCostInUsdCents = NumberFromAPI(data.SmsCostInUsdCents, item["smsCostInUSDCents"])
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["incidentId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.IncidentId = types.StringValue(val)

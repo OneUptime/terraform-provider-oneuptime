@@ -14,14 +14,14 @@ func init() {
         {Order: 114, New: NewIncidentTemplateResource},
         {Order: 127, New: NewPostmortemVersionResource},
         {Order: 154, New: NewAlertOwnerRuleResource},
-        {Order: 234, New: NewVcenterLabelRuleResource},
-        {Order: 316, New: NewOnCallScheduleOwnerRuleResource},
-        {Order: 344, New: NewInventoryItemRelationshipResource},
-        {Order: 427, New: NewCephClusterResource},
-        {Order: 431, New: NewStorageArrayTeamOwnerResource},
-        {Order: 478, New: NewRumApplicationUserOwnerResource},
-        {Order: 490, New: NewVcenterLabelRuleLegacyResource},
+        {Order: 235, New: NewVcenterLabelRuleResource},
+        {Order: 317, New: NewOnCallScheduleOwnerRuleResource},
+        {Order: 345, New: NewInventoryItemRelationshipResource},
+        {Order: 428, New: NewCephClusterResource},
+        {Order: 432, New: NewStorageArrayTeamOwnerResource},
+        {Order: 479, New: NewRumApplicationUserOwnerResource},
+        {Order: 491, New: NewVcenterLabelRuleLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 234, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleResource, NewLegacy: NewVcenterLabelRuleLegacyResource},
+        {Order: 235, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleResource, NewLegacy: NewVcenterLabelRuleLegacyResource},
     })
 }

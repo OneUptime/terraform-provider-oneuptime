@@ -14,11 +14,11 @@ func init() {
         {Order: 54, New: NewDataFlowDataSource},
         {Order: 102, New: NewLogScrubRuleDataSource},
         {Order: 134, New: NewMonitorStatusDataSource},
-        {Order: 304, New: NewWorkflowUserOwnerDataSource},
-        {Order: 313, New: NewPostmortemRuleDataSource},
-        {Order: 426, New: NewPodmanHostFeedDataSource},
-        {Order: 509, New: NewCloudAccountDataSource},
-        {Order: 513, New: NewCloudCostViewDataSource},
-        {Order: 539, New: NewQueueTeamOwnerDataSource},
+        {Order: 305, New: NewWorkflowUserOwnerDataSource},
+        {Order: 314, New: NewPostmortemRuleDataSource},
+        {Order: 427, New: NewPodmanHostFeedDataSource},
+        {Order: 510, New: NewCloudAccountDataSource},
+        {Order: 514, New: NewCloudCostViewDataSource},
+        {Order: 540, New: NewQueueTeamOwnerDataSource},
     }, nil)
 }

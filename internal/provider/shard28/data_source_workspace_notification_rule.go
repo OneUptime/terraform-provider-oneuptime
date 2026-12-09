@@ -42,6 +42,8 @@ type WorkspaceNotificationRuleDataSourceModel struct {
     NotificationRule types.String `tfsdk:"notification_rule"`
     EventType types.String `tfsdk:"event_type"`
     WorkspaceType types.String `tfsdk:"workspace_type"`
+    BrokenSince types.String `tfsdk:"broken_since"`
+    BrokenReason types.String `tfsdk:"broken_reason"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
@@ -51,7 +53,7 @@ func (d *WorkspaceNotificationRuleDataSource) Metadata(ctx context.Context, req 
 
 func (d *WorkspaceNotificationRuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Notification Rule for Third Party Workspaces Look up an existing workspace notification rule by `id`, or by any of its other arguments (`name`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one workspace notification rule may match them all.",
+        MarkdownDescription: "Notification Rule for Third Party Workspaces Look up an existing workspace notification rule by `id`, or by any of its other arguments (`name`, `broken_reason`, `created_by_actor_id`, ...): each one set must match, and exactly one workspace notification rule may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -122,6 +124,15 @@ func (d *WorkspaceNotificationRuleDataSource) Schema(ctx context.Context, req da
             },
             "workspace_type": schema.StringAttribute{
                 MarkdownDescription: "Type of Workspace - slack, microsoft teams etc.",
+                Optional: true,
+                Computed: true,
+            },
+            "broken_since": schema.StringAttribute{
+                MarkdownDescription: "Since when a channel this rule posts in has refused its posts, for example because it was archived or deleted. Empty while the rule's posts go out. Written by OneUptime; the rule's next post that goes out clears it.",
+                Computed: true,
+            },
+            "broken_reason": schema.StringAttribute{
+                MarkdownDescription: "The channel that refused this rule's posts and what the workspace answered, in its own words, for example #incidents: is_archived. Empty while the rule's posts go out.",
                 Optional: true,
                 Computed: true,
             },
@@ -206,6 +217,10 @@ func (d *WorkspaceNotificationRuleDataSource) Read(ctx context.Context, req data
         filters["workspaceType"] = data.WorkspaceType.ValueString()
         filterNames = append(filterNames, "workspace_type = "+fmt.Sprintf("%q", data.WorkspaceType.ValueString()))
     }
+    if !data.BrokenReason.IsNull() && !data.BrokenReason.IsUnknown() {
+        filters["brokenReason"] = data.BrokenReason.ValueString()
+        filterNames = append(filterNames, "broken_reason = "+fmt.Sprintf("%q", data.BrokenReason.ValueString()))
+    }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
         filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
@@ -241,6 +256,8 @@ func (d *WorkspaceNotificationRuleDataSource) Read(ctx context.Context, req data
         "notificationRule": true,
         "eventType": true,
         "workspaceType": true,
+        "brokenSince": true,
+        "brokenReason": true,
         "createdByUserId": true,
         "_id": true,
     }
@@ -662,6 +679,54 @@ func (d *WorkspaceNotificationRuleDataSource) Read(ctx context.Context, req data
         data.WorkspaceType = types.StringValue(val)
     } else {
         data.WorkspaceType = types.StringNull()
+    }
+    if obj, ok := item["brokenSince"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.BrokenSince = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.BrokenSince = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.BrokenSince = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.BrokenSince = types.StringValue(string(jsonBytes))
+        } else {
+            data.BrokenSince = types.StringNull()
+        }
+    } else if arr, ok := item["brokenSince"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.BrokenSince = types.StringValue(string(jsonBytes))
+        } else {
+            data.BrokenSince = types.StringNull()
+        }
+    } else if val, ok := item["brokenSince"].(string); ok {
+        data.BrokenSince = types.StringValue(val)
+    } else {
+        data.BrokenSince = types.StringNull()
+    }
+    if obj, ok := item["brokenReason"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.BrokenReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.BrokenReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.BrokenReason = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.BrokenReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.BrokenReason = types.StringNull()
+        }
+    } else if arr, ok := item["brokenReason"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.BrokenReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.BrokenReason = types.StringNull()
+        }
+    } else if val, ok := item["brokenReason"].(string); ok {
+        data.BrokenReason = types.StringValue(val)
+    } else {
+        data.BrokenReason = types.StringNull()
     }
     if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

@@ -55,5 +55,6 @@ data "oneuptime_runner" "by_id" {
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_alive` (String) Most recent heartbeat from this agent.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
+- `marked_offline_at` (String) While the Runner is offline, when OneUptime last found it silent. Empty while it is online.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `updated_at` (String) Date and Time when the object was updated.

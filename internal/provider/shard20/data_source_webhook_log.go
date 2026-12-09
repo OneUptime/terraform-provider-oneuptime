@@ -40,6 +40,7 @@ type WebhookLogDataSourceModel struct {
     WebhookUrl types.String `tfsdk:"webhook_url"`
     RequestBody types.String `tfsdk:"request_body"`
     ResponseStatusCode types.Number `tfsdk:"response_status_code"`
+    Attempts types.Number `tfsdk:"attempts"`
     ResponseBody types.String `tfsdk:"response_body"`
     StatusMessage types.String `tfsdk:"status_message"`
     Status types.String `tfsdk:"status"`
@@ -62,7 +63,7 @@ func (d *WebhookLogDataSource) Metadata(ctx context.Context, req datasource.Meta
 
 func (d *WebhookLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all the outbound Webhook requests sent for this project. Look up an existing webhook log by `id`, or by any of its other arguments (`alert_id`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one webhook log may match them all.",
+        MarkdownDescription: "Logs of all the outbound Webhook requests sent for this project. Look up an existing webhook log by `id`, or by any of its other arguments (`alert_id`, `attempts`, `created_by_actor_id`, ...): each one set must match, and exactly one webhook log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -124,6 +125,11 @@ func (d *WebhookLogDataSource) Schema(ctx context.Context, req datasource.Schema
             },
             "response_status_code": schema.NumberAttribute{
                 MarkdownDescription: "HTTP status code returned by the webhook endpoint.",
+                Optional: true,
+                Computed: true,
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this webhook was sent to the webhook's address. One that never reached the webhook's address - its address did not resolve, or its connection was refused - is sent again, at most twice.",
                 Optional: true,
                 Computed: true,
             },
@@ -279,6 +285,10 @@ func (d *WebhookLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
         filters["responseStatusCode"] = LookupNumber(data.ResponseStatusCode)
         filterNames = append(filterNames, "response_status_code = "+data.ResponseStatusCode.ValueBigFloat().String())
     }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
+    }
     if !data.ResponseBody.IsNull() && !data.ResponseBody.IsUnknown() {
         filters["responseBody"] = data.ResponseBody.ValueString()
         filterNames = append(filterNames, "response_body = "+fmt.Sprintf("%q", data.ResponseBody.ValueString()))
@@ -364,6 +374,7 @@ func (d *WebhookLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "webhookUrl": true,
         "requestBody": true,
         "responseStatusCode": true,
+        "attempts": true,
         "responseBody": true,
         "statusMessage": true,
         "status": true,
@@ -728,6 +739,7 @@ func (d *WebhookLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.RequestBody = types.StringNull()
     }
     data.ResponseStatusCode = NumberFromAPI(data.ResponseStatusCode, item["responseStatusCode"])
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["responseBody"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ResponseBody = types.StringValue(val)

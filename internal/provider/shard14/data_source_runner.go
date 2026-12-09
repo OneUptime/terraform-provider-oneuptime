@@ -46,6 +46,7 @@ type RunnerDataSourceModel struct {
     AgentVersion types.String `tfsdk:"agent_version"`
     LastAlive types.String `tfsdk:"last_alive"`
     ConnectionStatus types.String `tfsdk:"connection_status"`
+    MarkedOfflineAt types.String `tfsdk:"marked_offline_at"`
     CanRunRunbooks types.Bool `tfsdk:"can_run_runbooks"`
     CanRunAiCommands types.Bool `tfsdk:"can_run_ai_commands"`
     TakesCodeFixes types.Bool `tfsdk:"takes_code_fixes"`
@@ -144,6 +145,10 @@ func (d *RunnerDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
             "connection_status": schema.StringAttribute{
                 MarkdownDescription: "Connected if the agent has heartbeated recently.",
                 Optional: true,
+                Computed: true,
+            },
+            "marked_offline_at": schema.StringAttribute{
+                MarkdownDescription: "While the Runner is offline, when OneUptime last found it silent. Empty while it is online.",
                 Computed: true,
             },
             "can_run_runbooks": schema.BoolAttribute{
@@ -327,6 +332,7 @@ func (d *RunnerDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         "agentVersion": true,
         "lastAlive": true,
         "connectionStatus": true,
+        "markedOfflineAt": true,
         "canRunRunbooks": true,
         "canRunAiCommands": true,
         "takesCodeFixes": true,
@@ -804,6 +810,30 @@ func (d *RunnerDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.ConnectionStatus = types.StringValue(val)
     } else {
         data.ConnectionStatus = types.StringNull()
+    }
+    if obj, ok := item["markedOfflineAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MarkedOfflineAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MarkedOfflineAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MarkedOfflineAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MarkedOfflineAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.MarkedOfflineAt = types.StringNull()
+        }
+    } else if arr, ok := item["markedOfflineAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MarkedOfflineAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.MarkedOfflineAt = types.StringNull()
+        }
+    } else if val, ok := item["markedOfflineAt"].(string); ok {
+        data.MarkedOfflineAt = types.StringValue(val)
+    } else {
+        data.MarkedOfflineAt = types.StringNull()
     }
     if val, ok := item["canRunRunbooks"].(bool); ok {
         data.CanRunRunbooks = types.BoolValue(val)

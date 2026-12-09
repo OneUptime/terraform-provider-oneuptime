@@ -47,6 +47,7 @@ type FormDataSourceModel struct {
     TargetSettings types.String `tfsdk:"target_settings"`
     SuccessMessage types.String `tfsdk:"success_message"`
     EnableFollowUps types.Bool `tfsdk:"enable_follow_ups"`
+    AllowSignedInVisitorsToSeeAllRequests types.Bool `tfsdk:"allow_signed_in_visitors_to_see_all_requests"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
     RequireSignIn types.Bool `tfsdk:"require_sign_in"`
     RequireSsoForLogin types.Bool `tfsdk:"require_sso_for_login"`
@@ -62,7 +63,7 @@ func (d *FormDataSource) Metadata(ctx context.Context, req datasource.MetadataRe
 
 func (d *FormDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Forms anyone with the link can fill in, without a OneUptime account. Each submission creates an incident, an alert or a maintenance event in this project. Look up an existing form by `id`, or by any of its other arguments (`name`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one form may match them all.",
+        MarkdownDescription: "Forms anyone with the link can fill in, without a OneUptime account. Each submission creates an incident, an alert or a maintenance event in this project. Look up an existing form by `id`, or by any of its other arguments (`name`, `allow_signed_in_visitors_to_see_all_requests`, `created_by_actor_id`, ...): each one set must match, and exactly one form may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -156,6 +157,11 @@ func (d *FormDataSource) Schema(ctx context.Context, req datasource.SchemaReques
             },
             "enable_follow_ups": schema.BoolAttribute{
                 MarkdownDescription: "Whether the people who submit the form can follow what they sent: they are emailed a private link to it, can read its state and write to your team there, and can add others; your team replies from the record's page.",
+                Optional: true,
+                Computed: true,
+            },
+            "allow_signed_in_visitors_to_see_all_requests": schema.BoolAttribute{
+                MarkdownDescription: "Whether visitors signed in to this form, or to a private status page showing it, can view and reply to all requests submitted to this form rather than only the ones they follow.",
                 Optional: true,
                 Computed: true,
             },
@@ -284,6 +290,10 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         filters["enableFollowUps"] = data.EnableFollowUps.ValueBool()
         filterNames = append(filterNames, "enable_follow_ups = "+fmt.Sprintf("%t", data.EnableFollowUps.ValueBool()))
     }
+    if !data.AllowSignedInVisitorsToSeeAllRequests.IsNull() && !data.AllowSignedInVisitorsToSeeAllRequests.IsUnknown() {
+        filters["allowSignedInVisitorsToSeeAllRequests"] = data.AllowSignedInVisitorsToSeeAllRequests.ValueBool()
+        filterNames = append(filterNames, "allow_signed_in_visitors_to_see_all_requests = "+fmt.Sprintf("%t", data.AllowSignedInVisitorsToSeeAllRequests.ValueBool()))
+    }
     if !data.IpWhitelist.IsNull() && !data.IpWhitelist.IsUnknown() {
         filters["ipWhitelist"] = data.IpWhitelist.ValueString()
         filterNames = append(filterNames, "ip_whitelist = "+fmt.Sprintf("%q", data.IpWhitelist.ValueString()))
@@ -348,6 +358,7 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         "targetSettings": true,
         "successMessage": true,
         "enableFollowUps": true,
+        "allowSignedInVisitorsToSeeAllRequests": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -857,6 +868,11 @@ func (d *FormDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         data.EnableFollowUps = types.BoolValue(val)
     } else {
         data.EnableFollowUps = types.BoolNull()
+    }
+    if val, ok := item["allowSignedInVisitorsToSeeAllRequests"].(bool); ok {
+        data.AllowSignedInVisitorsToSeeAllRequests = types.BoolValue(val)
+    } else {
+        data.AllowSignedInVisitorsToSeeAllRequests = types.BoolNull()
     }
     if obj, ok := item["ipWhitelist"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

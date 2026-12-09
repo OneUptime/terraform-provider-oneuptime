@@ -40,6 +40,8 @@ data "oneuptime_incident_reminder_rule" "by_id" {
 - `name` (String) Name of this reminder rule.
 - `order` (Number) Where this rule sits in the list. Rules are evaluated from the top of the list down, lowest number first, and the first one that matches wins. A new rule is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them.
 - `reminder_interval_in_minutes` (Number) How often (in minutes) to remind incident owners while the incident is still open. For example, set to 30 to remind owners every 30 minutes.
+- `reminder_message` (String) Optional message included in each reminder posted to workspace channels, such as asking teams to join the incident bridge and share their latest update.
+- `reminder_target` (String) Who receives each reminder while the incident is open: incident owners and workspace channels (default), workspace channels only (Slack, Microsoft Teams and Mattermost without emailing, texting or calling owners), or incident owners only.
 - `stop_reminders_on_state` (String) Stop sending reminders once the incident reaches this state. Select Acknowledged to stop reminders when the incident is acknowledged, or Resolved to keep reminding until the incident is resolved.
 
 ### Read-Only

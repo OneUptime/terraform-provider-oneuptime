@@ -29,6 +29,7 @@ data "oneuptime_sms_log" "by_id" {
 ### Optional
 
 - `alert_id` (String) ID of Alert associated with this SMS (if any). The ID of a `oneuptime_alert`.
+- `attempts` (Number) How many times this SMS was sent to Twilio. One that never reached Twilio - its address did not resolve, or its connection was refused - is sent again, at most twice.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `error_code` (String) Error code returned by the SMS provider (e.g. Twilio error code 30007 for carrier filtering) when the message could not be delivered.
@@ -41,6 +42,8 @@ data "oneuptime_sms_log" "by_id" {
 - `on_call_duty_policy_escalation_rule_id` (String) ID of On-Call Policy Escalation Rule associated with this SMS (if any). The ID of a `oneuptime_escalation_rule`.
 - `on_call_duty_policy_id` (String) ID of On-Call Policy associated with this SMS (if any). The ID of a `oneuptime_on_call_policy`.
 - `on_call_duty_policy_schedule_id` (String) ID of On-Call Schedule associated with this SMS (if any). The ID of a `oneuptime_on_call_policy_schedule`.
+- `provider_message_id` (String) Unique message identifier returned by the SMS provider for delivery tracking.
+- `provider_type` (String) SMS provider that sent this message.
 - `scheduled_maintenance_id` (String) ID of Scheduled Maintenance associated with this SMS (if any). The ID of a `oneuptime_scheduled_maintenance_event`.
 - `sms_cost_in_usd_cents` (Number) SMS Cost in USD Cents.
 - `sms_text` (String) Text content of the message.

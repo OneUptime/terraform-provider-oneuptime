@@ -20,11 +20,11 @@ func init() {
         {Order: 202, New: NewIncidentEpisodePublicNoteDataSource},
         {Order: 205, New: NewIncidentOnCallRuleOwningTeamDataSource},
         {Order: 211, New: NewScheduledMaintenanceLabelRuleDataSource},
-        {Order: 265, New: NewXcpNgPoolOwnerRuleDataSource},
-        {Order: 296, New: NewScheduledEventPublicNoteDataSource},
-        {Order: 327, New: NewScheduledMaintenanceTeamOwnerDataSource},
-        {Order: 436, New: NewScimLogDataSource},
-        {Order: 440, New: NewKubernetesClusterUserOwnerDataSource},
-        {Order: 489, New: NewCephClusterUserOwnerDataSource},
+        {Order: 266, New: NewXcpNgPoolOwnerRuleDataSource},
+        {Order: 297, New: NewScheduledEventPublicNoteDataSource},
+        {Order: 328, New: NewScheduledMaintenanceTeamOwnerDataSource},
+        {Order: 437, New: NewScimLogDataSource},
+        {Order: 441, New: NewKubernetesClusterUserOwnerDataSource},
+        {Order: 490, New: NewCephClusterUserOwnerDataSource},
     }, nil)
 }

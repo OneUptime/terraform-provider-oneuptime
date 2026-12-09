@@ -52,6 +52,8 @@ type RunbookExecutionDataSourceModel struct {
     CompletedAt types.String `tfsdk:"completed_at"`
     FailureReason types.String `tfsdk:"failure_reason"`
     StuckAfter types.String `tfsdk:"stuck_after"`
+    RequeueCount types.Number `tfsdk:"requeue_count"`
+    LastRequeuedAt types.String `tfsdk:"last_requeued_at"`
 }
 
 func (d *RunbookExecutionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -184,6 +186,15 @@ func (d *RunbookExecutionDataSource) Schema(ctx context.Context, req datasource.
                 MarkdownDescription: "When this execution, while running, is failed as stuck unless it moves on: the time limit of the step it is running, and a grace period. Worked out by OneUptime as the execution runs; empty while it waits on a person, and no longer used once it has ended.",
                 Computed: true,
             },
+            "requeue_count": schema.NumberAttribute{
+                MarkdownDescription: "How many times OneUptime queued this execution again because its job in the queue was lost before a worker took it, for example when Valkey restarted. Written by OneUptime alone.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_requeued_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime last queued this execution again because its job in the queue was lost before a worker took it. Empty when it never was.",
+                Computed: true,
+            },
         },
     }
 }
@@ -279,6 +290,10 @@ func (d *RunbookExecutionDataSource) Read(ctx context.Context, req datasource.Re
         filters["failureReason"] = data.FailureReason.ValueString()
         filterNames = append(filterNames, "failure_reason = "+fmt.Sprintf("%q", data.FailureReason.ValueString()))
     }
+    if !data.RequeueCount.IsNull() && !data.RequeueCount.IsUnknown() {
+        filters["requeueCount"] = LookupNumber(data.RequeueCount)
+        filterNames = append(filterNames, "requeue_count = "+data.RequeueCount.ValueBigFloat().String())
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -320,6 +335,8 @@ func (d *RunbookExecutionDataSource) Read(ctx context.Context, req datasource.Re
         "completedAt": true,
         "failureReason": true,
         "stuckAfter": true,
+        "requeueCount": true,
+        "lastRequeuedAt": true,
         "_id": true,
     }
 
@@ -980,6 +997,31 @@ func (d *RunbookExecutionDataSource) Read(ctx context.Context, req datasource.Re
         data.StuckAfter = types.StringValue(val)
     } else {
         data.StuckAfter = types.StringNull()
+    }
+    data.RequeueCount = NumberFromAPI(data.RequeueCount, item["requeueCount"])
+    if obj, ok := item["lastRequeuedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastRequeuedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastRequeuedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastRequeuedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastRequeuedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastRequeuedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastRequeuedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastRequeuedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastRequeuedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastRequeuedAt"].(string); ok {
+        data.LastRequeuedAt = types.StringValue(val)
+    } else {
+        data.LastRequeuedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

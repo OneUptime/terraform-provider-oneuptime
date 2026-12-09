@@ -43,6 +43,7 @@ type EmailLogDataSourceModel struct {
     TemplateType types.String `tfsdk:"template_type"`
     StatusMessage types.String `tfsdk:"status_message"`
     Status types.String `tfsdk:"status"`
+    ProviderMessageId types.String `tfsdk:"provider_message_id"`
     ProjectSmtpConfigId types.String `tfsdk:"project_smtp_config_id"`
     IncidentId types.String `tfsdk:"incident_id"`
     UserId types.String `tfsdk:"user_id"`
@@ -54,6 +55,7 @@ type EmailLogDataSourceModel struct {
     OnCallDutyPolicyId types.String `tfsdk:"on_call_duty_policy_id"`
     OnCallDutyPolicyEscalationRuleId types.String `tfsdk:"on_call_duty_policy_escalation_rule_id"`
     OnCallDutyPolicyScheduleId types.String `tfsdk:"on_call_duty_policy_schedule_id"`
+    UserOnCallLogTimelineId types.String `tfsdk:"user_on_call_log_timeline_id"`
     TeamId types.String `tfsdk:"team_id"`
 }
 
@@ -141,6 +143,11 @@ func (d *EmailLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
             },
+            "provider_message_id": schema.StringAttribute{
+                MarkdownDescription: "The ID the mail service gave the email when it took it.",
+                Optional: true,
+                Computed: true,
+            },
             "project_smtp_config_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your Project Smtp Config in which this object belongs. The ID of a `oneuptime_smtp_config`.",
                 Optional: true,
@@ -206,6 +213,12 @@ func (d *EmailLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_on_call_policy_schedule"),
+            },
+            "user_on_call_log_timeline_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the on-call notification timeline entry this email was sent for (if any). The ID of a `oneuptime_user_on_call_log_timeline` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user_on_call_log_timeline"),
             },
             "team_id": schema.StringAttribute{
                 MarkdownDescription: "ID of Team associated with this email (if any). The ID of a `oneuptime_team`.",
@@ -288,6 +301,10 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["status"] = data.Status.ValueString()
         filterNames = append(filterNames, "status = "+fmt.Sprintf("%q", data.Status.ValueString()))
     }
+    if !data.ProviderMessageId.IsNull() && !data.ProviderMessageId.IsUnknown() {
+        filters["providerMessageId"] = data.ProviderMessageId.ValueString()
+        filterNames = append(filterNames, "provider_message_id = "+fmt.Sprintf("%q", data.ProviderMessageId.ValueString()))
+    }
     if !data.ProjectSmtpConfigId.IsNull() && !data.ProjectSmtpConfigId.IsUnknown() {
         filters["projectSmtpConfigId"] = data.ProjectSmtpConfigId.ValueString()
         filterNames = append(filterNames, "project_smtp_config_id = "+fmt.Sprintf("%q", data.ProjectSmtpConfigId.ValueString()))
@@ -332,6 +349,10 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["onCallDutyPolicyScheduleId"] = data.OnCallDutyPolicyScheduleId.ValueString()
         filterNames = append(filterNames, "on_call_duty_policy_schedule_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyScheduleId.ValueString()))
     }
+    if !data.UserOnCallLogTimelineId.IsNull() && !data.UserOnCallLogTimelineId.IsUnknown() {
+        filters["userOnCallLogTimelineId"] = data.UserOnCallLogTimelineId.ValueString()
+        filterNames = append(filterNames, "user_on_call_log_timeline_id = "+fmt.Sprintf("%q", data.UserOnCallLogTimelineId.ValueString()))
+    }
     if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
         filters["teamId"] = data.TeamId.ValueString()
         filterNames = append(filterNames, "team_id = "+fmt.Sprintf("%q", data.TeamId.ValueString()))
@@ -368,6 +389,7 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         "templateType": true,
         "statusMessage": true,
         "status": true,
+        "providerMessageId": true,
         "projectSmtpConfigId": true,
         "incidentId": true,
         "userId": true,
@@ -379,6 +401,7 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         "onCallDutyPolicyId": true,
         "onCallDutyPolicyEscalationRuleId": true,
         "onCallDutyPolicyScheduleId": true,
+        "userOnCallLogTimelineId": true,
         "teamId": true,
         "_id": true,
     }
@@ -825,6 +848,30 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.Status = types.StringNull()
     }
+    if obj, ok := item["providerMessageId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderMessageId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderMessageId = types.StringNull()
+        }
+    } else if arr, ok := item["providerMessageId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderMessageId = types.StringNull()
+        }
+    } else if val, ok := item["providerMessageId"].(string); ok {
+        data.ProviderMessageId = types.StringValue(val)
+    } else {
+        data.ProviderMessageId = types.StringNull()
+    }
     if obj, ok := item["projectSmtpConfigId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ProjectSmtpConfigId = types.StringValue(val)
@@ -1088,6 +1135,30 @@ func (d *EmailLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.OnCallDutyPolicyScheduleId = types.StringValue(val)
     } else {
         data.OnCallDutyPolicyScheduleId = types.StringNull()
+    }
+    if obj, ok := item["userOnCallLogTimelineId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserOnCallLogTimelineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserOnCallLogTimelineId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserOnCallLogTimelineId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserOnCallLogTimelineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserOnCallLogTimelineId = types.StringNull()
+        }
+    } else if arr, ok := item["userOnCallLogTimelineId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserOnCallLogTimelineId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserOnCallLogTimelineId = types.StringNull()
+        }
+    } else if val, ok := item["userOnCallLogTimelineId"].(string); ok {
+        data.UserOnCallLogTimelineId = types.StringValue(val)
+    } else {
+        data.UserOnCallLogTimelineId = types.StringNull()
     }
     if obj, ok := item["teamId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

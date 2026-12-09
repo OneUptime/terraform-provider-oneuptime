@@ -93,7 +93,7 @@ func (r *OnCallUserGroupResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: []validator.String{
-                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost"),
+                    stringvalidator.OneOf("Slack", "MicrosoftTeams", "Mattermost", "Matrix"),
                 },
             },
             "workspace_group_id": schema.StringAttribute{

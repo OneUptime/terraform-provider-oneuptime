@@ -28,6 +28,7 @@ data "oneuptime_on_call_policy_schedule" "by_id" {
 
 ### Optional
 
+- `covers_only_active_hours` (Boolean) Whether somebody is meant to be on call only during the active hours of the schedule's layers. Outside them are off hours: not coverage gaps, and a page that finds nobody on call then waits until on-call hours begin. Off by default: the schedule covers around the clock.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
@@ -52,5 +53,6 @@ data "oneuptime_on_call_policy_schedule" "by_id" {
 - `roster_handoff_at` (String) When does the roster handoff occur for this schedule for the current user?
 - `roster_next_handoff_at` (String) When does the next roster handoff occur for this schedule for the next user?
 - `roster_next_start_at` (String) When does the next event start for this schedule for the next user?
+- `roster_off_hours_until` (String) While nobody is on call because the schedule is outside its on-call hours: when those hours begin. Empty when somebody is on call, when the schedule covers around the clock, and when nobody is on call inside its on-call hours.
 - `roster_start_at` (String) When does the current event start for this schedule for the current user?
 - `updated_at` (String) Date and Time when the object was updated.

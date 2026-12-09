@@ -51,6 +51,7 @@ type FormResourceModel struct {
     TargetSettings JSONSubsetValue `tfsdk:"target_settings"`
     SuccessMessage types.String `tfsdk:"success_message"`
     EnableFollowUps types.Bool `tfsdk:"enable_follow_ups"`
+    AllowSignedInVisitorsToSeeAllRequests types.Bool `tfsdk:"allow_signed_in_visitors_to_see_all_requests"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
     RequireSignIn types.Bool `tfsdk:"require_sign_in"`
     RequireSsoForLogin types.Bool `tfsdk:"require_sso_for_login"`
@@ -180,6 +181,15 @@ func (r *FormResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "allow_signed_in_visitors_to_see_all_requests": schema.BoolAttribute{
+                MarkdownDescription: "Whether visitors signed in to this form, or to a private status page showing it, can view and reply to all requests submitted to this form rather than only the ones they follow.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
                 },
@@ -383,6 +393,9 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
     if !data.EnableFollowUps.IsNull() && !data.EnableFollowUps.IsUnknown() {
         requestDataMap["enableFollowUps"] = data.EnableFollowUps.ValueBool()
     }
+    if !data.AllowSignedInVisitorsToSeeAllRequests.IsNull() && !data.AllowSignedInVisitorsToSeeAllRequests.IsUnknown() {
+        requestDataMap["allowSignedInVisitorsToSeeAllRequests"] = data.AllowSignedInVisitorsToSeeAllRequests.ValueBool()
+    }
     if !data.IpWhitelist.IsNull() && !data.IpWhitelist.IsUnknown() {
         requestDataMap["ipWhitelist"] = data.IpWhitelist.ValueString()
     }
@@ -463,6 +476,7 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
         "targetSettings": true,
         "successMessage": true,
         "enableFollowUps": true,
+        "allowSignedInVisitorsToSeeAllRequests": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -834,6 +848,9 @@ func (r *FormResource) Create(ctx context.Context, req resource.CreateRequest, r
     }
     if val, ok := dataMap["enableFollowUps"].(bool); ok {
         data.EnableFollowUps = types.BoolValue(val)
+    }
+    if val, ok := dataMap["allowSignedInVisitorsToSeeAllRequests"].(bool); ok {
+        data.AllowSignedInVisitorsToSeeAllRequests = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1390,6 +1407,7 @@ func (r *FormResource) Read(ctx context.Context, req resource.ReadRequest, resp 
         "targetSettings": true,
         "successMessage": true,
         "enableFollowUps": true,
+        "allowSignedInVisitorsToSeeAllRequests": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -1762,6 +1780,9 @@ func (r *FormResource) Read(ctx context.Context, req resource.ReadRequest, resp 
     }
     if val, ok := dataMap["enableFollowUps"].(bool); ok {
         data.EnableFollowUps = types.BoolValue(val)
+    }
+    if val, ok := dataMap["allowSignedInVisitorsToSeeAllRequests"].(bool); ok {
+        data.AllowSignedInVisitorsToSeeAllRequests = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2370,6 +2391,9 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
     if !data.EnableFollowUps.IsUnknown() && !state.EnableFollowUps.IsUnknown() && !data.EnableFollowUps.Equal(state.EnableFollowUps) {
         requestDataMap["enableFollowUps"] = data.EnableFollowUps.ValueBool()
     }
+    if !data.AllowSignedInVisitorsToSeeAllRequests.IsUnknown() && !state.AllowSignedInVisitorsToSeeAllRequests.IsUnknown() && !data.AllowSignedInVisitorsToSeeAllRequests.Equal(state.AllowSignedInVisitorsToSeeAllRequests) {
+        requestDataMap["allowSignedInVisitorsToSeeAllRequests"] = data.AllowSignedInVisitorsToSeeAllRequests.ValueBool()
+    }
     if !data.IpWhitelist.IsUnknown() && !state.IpWhitelist.IsUnknown() && !data.IpWhitelist.Equal(state.IpWhitelist) {
         requestDataMap["ipWhitelist"] = data.IpWhitelist.ValueString()
     }
@@ -2424,6 +2448,7 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
         "targetSettings": true,
         "successMessage": true,
         "enableFollowUps": true,
+        "allowSignedInVisitorsToSeeAllRequests": true,
         "ipWhitelist": true,
         "requireSignIn": true,
         "requireSsoForLogin": true,
@@ -2790,6 +2815,9 @@ func (r *FormResource) Update(ctx context.Context, req resource.UpdateRequest, r
     }
     if val, ok := dataMap["enableFollowUps"].(bool); ok {
         data.EnableFollowUps = types.BoolValue(val)
+    }
+    if val, ok := dataMap["allowSignedInVisitorsToSeeAllRequests"].(bool); ok {
+        data.AllowSignedInVisitorsToSeeAllRequests = types.BoolValue(val)
     }
     if obj, ok := dataMap["ipWhitelist"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -3389,6 +3417,9 @@ func (r *FormResource) keepPlannedValues(data *FormResourceModel, plan *FormReso
     }
     if config.EnableFollowUps.IsNull() && !plan.EnableFollowUps.IsUnknown() {
         data.EnableFollowUps = plan.EnableFollowUps
+    }
+    if config.AllowSignedInVisitorsToSeeAllRequests.IsNull() && !plan.AllowSignedInVisitorsToSeeAllRequests.IsUnknown() {
+        data.AllowSignedInVisitorsToSeeAllRequests = plan.AllowSignedInVisitorsToSeeAllRequests
     }
     if config.IpWhitelist.IsNull() && !plan.IpWhitelist.IsUnknown() {
         data.IpWhitelist = plan.IpWhitelist

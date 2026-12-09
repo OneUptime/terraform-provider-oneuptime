@@ -113,6 +113,7 @@ data "oneuptime_status_page" "by_id" {
 - `downtime_monitor_statuses` (Set of String) List of monitors statuses that are considered as "down" for this status page. IDs of `oneuptime_monitor_status` resources.
 - `embedded_overall_status_token` (String, Sensitive) Security token required to access the embedded overall status badge. This token must be provided in the URL.
 - `enabled_languages` (String) Languages offered in the footer language switcher. Leave empty to offer all supported languages. A JSON value: read it with `jsondecode()`.
+- `forms` (Set of String) Forms shown on this status page so visitors can submit requests and follow up on them. IDs of `oneuptime_form` resources.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `master_password` (String, Sensitive) Password required to unlock a private status page. This value is stored as a secure hash.

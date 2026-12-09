@@ -41,6 +41,7 @@ data "oneuptime_email_log" "by_id" {
 - `on_call_duty_policy_id` (String) ID of On-Call Policy associated with this email (if any). The ID of a `oneuptime_on_call_policy`.
 - `on_call_duty_policy_schedule_id` (String) ID of On-Call Schedule associated with this email (if any). The ID of a `oneuptime_on_call_policy_schedule`.
 - `project_smtp_config_id` (String) ID of your Project Smtp Config in which this object belongs. The ID of a `oneuptime_smtp_config`.
+- `provider_message_id` (String) The ID the mail service gave the email when it took it.
 - `scheduled_maintenance_id` (String) ID of Scheduled Maintenance associated with this email (if any). The ID of a `oneuptime_scheduled_maintenance_event`.
 - `status` (String) Status of the email sent.
 - `status_message` (String) Status Message (if any).
@@ -50,6 +51,7 @@ data "oneuptime_email_log" "by_id" {
 - `team_id` (String) ID of Team associated with this email (if any). The ID of a `oneuptime_team`.
 - `template_type` (String) Which of OneUptime's emails it was.
 - `user_id` (String) ID of User who initiated this email (if any). The ID of a `oneuptime_user` (see the data source).
+- `user_on_call_log_timeline_id` (String) ID of the on-call notification timeline entry this email was sent for (if any). The ID of a `oneuptime_user_on_call_log_timeline` (see the data source).
 
 ### Read-Only
 

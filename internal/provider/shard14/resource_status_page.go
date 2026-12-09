@@ -96,6 +96,7 @@ type StatusPageResourceModel struct {
     Theme types.String `tfsdk:"theme"`
     VisualTheme types.String `tfsdk:"visual_theme"`
     DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
+    Forms types.Set `tfsdk:"forms"`
     SubscriberTimezones JSONSubsetValue `tfsdk:"subscriber_timezones"`
     IsReportEnabled types.Bool `tfsdk:"is_report_enabled"`
     ReportStartDateTime RFC3339Value `tfsdk:"report_start_date_time"`
@@ -604,6 +605,16 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                     setplanmodifier.UseStateForUnknown(),
                 },
                 Validators: RecordIDSetValidators("oneuptime_monitor_status"),
+            },
+            "forms": schema.SetAttribute{
+                MarkdownDescription: "Forms shown on this status page so visitors can submit requests and follow up on them. IDs of `oneuptime_form` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_form"),
             },
             "subscriber_timezones": schema.StringAttribute{
                 MarkdownDescription: "Timezones of subscribers to this status page. A JSON value: write it with `jsonencode()`.",
@@ -1148,6 +1159,9 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if !data.DowntimeMonitorStatuses.IsNull() && !data.DowntimeMonitorStatuses.IsUnknown() {
         requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
     }
+    if !data.Forms.IsNull() && !data.Forms.IsUnknown() {
+        requestDataMap["forms"] = r.convertTerraformSetToInterface(data.Forms)
+    }
     if parsedSubscriberTimezones := r.parseJSONField(data.SubscriberTimezones); parsedSubscriberTimezones != nil {
         requestDataMap["subscriberTimezones"] = parsedSubscriberTimezones
     }
@@ -1328,6 +1342,7 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "theme": true,
         "visualTheme": true,
         "downtimeMonitorStatuses": true,
+        "forms": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -2590,6 +2605,38 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         // For sets, always use empty set instead of null to match default values
         data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["forms"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.Forms = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.Forms = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -3557,6 +3604,7 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "theme": true,
         "visualTheme": true,
         "downtimeMonitorStatuses": true,
+        "forms": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -4820,6 +4868,38 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         // For sets, always use empty set instead of null to match default values
         data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["forms"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.Forms = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.Forms = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -5918,6 +5998,9 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if !data.DowntimeMonitorStatuses.IsUnknown() && !state.DowntimeMonitorStatuses.IsUnknown() && !data.DowntimeMonitorStatuses.Equal(state.DowntimeMonitorStatuses) {
         requestDataMap["downtimeMonitorStatuses"] = r.convertTerraformSetToInterface(data.DowntimeMonitorStatuses)
     }
+    if !data.Forms.IsUnknown() && !state.Forms.IsUnknown() && !data.Forms.Equal(state.Forms) {
+        requestDataMap["forms"] = r.convertTerraformSetToInterface(data.Forms)
+    }
     if !data.SubscriberTimezones.IsUnknown() && !state.SubscriberTimezones.IsUnknown() && !data.SubscriberTimezones.Equal(state.SubscriberTimezones) {
         var subscribertimezonesData interface{}
         if err := json.Unmarshal([]byte(data.SubscriberTimezones.ValueString()), &subscribertimezonesData); err == nil {
@@ -6088,6 +6171,7 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "theme": true,
         "visualTheme": true,
         "downtimeMonitorStatuses": true,
+        "forms": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -7345,6 +7429,38 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         // For sets, always use empty set instead of null to match default values
         data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["forms"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.Forms = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.Forms = types.SetValueMust(types.StringType, []attr.Value{})
+    }
     if obj, ok := dataMap["subscriberTimezones"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -8443,6 +8559,9 @@ func (r *StatusPageResource) keepPlannedValues(data *StatusPageResourceModel, pl
     }
     if config.DowntimeMonitorStatuses.IsNull() && !plan.DowntimeMonitorStatuses.IsUnknown() {
         data.DowntimeMonitorStatuses = plan.DowntimeMonitorStatuses
+    }
+    if config.Forms.IsNull() && !plan.Forms.IsUnknown() {
+        data.Forms = plan.Forms
     }
     if config.SubscriberTimezones.IsNull() && !plan.SubscriberTimezones.IsUnknown() {
         data.SubscriberTimezones = plan.SubscriberTimezones

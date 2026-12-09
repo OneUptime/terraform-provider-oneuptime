@@ -61,6 +61,15 @@ type AlertIncidentRuleResourceModel struct {
     IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
     DeclareAfterInMinutes types.Number `tfsdk:"declare_after_in_minutes"`
     ShowIncidentOnStatusPage types.Bool `tfsdk:"show_incident_on_status_page"`
+    GroupAlertsIntoExistingIncident types.Bool `tfsdk:"group_alerts_into_existing_incident"`
+    GroupByMonitor types.Bool `tfsdk:"group_by_monitor"`
+    GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
+    GroupBySeverity types.Bool `tfsdk:"group_by_severity"`
+    GroupByAlertTitle types.Bool `tfsdk:"group_by_alert_title"`
+    GroupByAlertLabels types.Bool `tfsdk:"group_by_alert_labels"`
+    GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
+    EnableGroupingTimeWindow types.Bool `tfsdk:"enable_grouping_time_window"`
+    GroupingTimeWindowMinutes types.Number `tfsdk:"grouping_time_window_minutes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
@@ -242,6 +251,88 @@ func (r *AlertIncidentRuleResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "group_alerts_into_existing_incident": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, matching alerts are linked to an open incident already declared by this rule with the same grouping key instead of declaring a new incident for every alert.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_monitor": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts from different monitors in separate incidents.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_affected_resource": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, group alerts that affect the same resources (such as a network device, host, cluster or service) into the same incident, even across different monitors.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_severity": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts with different severities in separate incidents.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_alert_title": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, group alerts with the same title (ignoring case and numbers) into the same incident.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_alert_labels": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts with different sets of alert labels in separate incidents.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_monitor_labels": schema.BoolAttribute{
+                MarkdownDescription: "When grouping into an existing incident, keep alerts from monitors with different sets of labels in separate incidents.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "enable_grouping_time_window": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, a matching alert joins an open incident only if it arrives within the grouping time window of the last alert linked to that incident. When off, matching alerts keep joining while the incident is open.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "grouping_time_window_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes after the last alert linked to an open incident a new matching alert still joins it instead of declaring a new incident.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(60)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
                 CustomType: RFC3339Type{},
@@ -411,6 +502,33 @@ func (r *AlertIncidentRuleResource) Create(ctx context.Context, req resource.Cre
     if !data.ShowIncidentOnStatusPage.IsNull() && !data.ShowIncidentOnStatusPage.IsUnknown() {
         requestDataMap["showIncidentOnStatusPage"] = data.ShowIncidentOnStatusPage.ValueBool()
     }
+    if !data.GroupAlertsIntoExistingIncident.IsNull() && !data.GroupAlertsIntoExistingIncident.IsUnknown() {
+        requestDataMap["groupAlertsIntoExistingIncident"] = data.GroupAlertsIntoExistingIncident.ValueBool()
+    }
+    if !data.GroupByMonitor.IsNull() && !data.GroupByMonitor.IsUnknown() {
+        requestDataMap["groupByMonitor"] = data.GroupByMonitor.ValueBool()
+    }
+    if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
+        requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
+    if !data.GroupBySeverity.IsNull() && !data.GroupBySeverity.IsUnknown() {
+        requestDataMap["groupBySeverity"] = data.GroupBySeverity.ValueBool()
+    }
+    if !data.GroupByAlertTitle.IsNull() && !data.GroupByAlertTitle.IsUnknown() {
+        requestDataMap["groupByAlertTitle"] = data.GroupByAlertTitle.ValueBool()
+    }
+    if !data.GroupByAlertLabels.IsNull() && !data.GroupByAlertLabels.IsUnknown() {
+        requestDataMap["groupByAlertLabels"] = data.GroupByAlertLabels.ValueBool()
+    }
+    if !data.GroupByMonitorLabels.IsNull() && !data.GroupByMonitorLabels.IsUnknown() {
+        requestDataMap["groupByMonitorLabels"] = data.GroupByMonitorLabels.ValueBool()
+    }
+    if !data.EnableGroupingTimeWindow.IsNull() && !data.EnableGroupingTimeWindow.IsUnknown() {
+        requestDataMap["enableGroupingTimeWindow"] = data.EnableGroupingTimeWindow.ValueBool()
+    }
+    if !data.GroupingTimeWindowMinutes.IsNull() && !data.GroupingTimeWindowMinutes.IsUnknown() {
+        requestDataMap["groupingTimeWindowMinutes"] = r.bigFloatToFloat64(data.GroupingTimeWindowMinutes.ValueBigFloat())
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/alert-incident-rule", alertIncidentRuleRequest)
@@ -480,6 +598,15 @@ func (r *AlertIncidentRuleResource) Create(ctx context.Context, req resource.Cre
         "incidentSeverityId": true,
         "declareAfterInMinutes": true,
         "showIncidentOnStatusPage": true,
+        "groupAlertsIntoExistingIncident": true,
+        "groupByMonitor": true,
+        "groupByAffectedResource": true,
+        "groupBySeverity": true,
+        "groupByAlertTitle": true,
+        "groupByAlertLabels": true,
+        "groupByMonitorLabels": true,
+        "enableGroupingTimeWindow": true,
+        "groupingTimeWindowMinutes": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1020,6 +1147,31 @@ func (r *AlertIncidentRuleResource) Create(ctx context.Context, req resource.Cre
     if val, ok := dataMap["showIncidentOnStatusPage"].(bool); ok {
         data.ShowIncidentOnStatusPage = types.BoolValue(val)
     }
+    if val, ok := dataMap["groupAlertsIntoExistingIncident"].(bool); ok {
+        data.GroupAlertsIntoExistingIncident = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitor"].(bool); ok {
+        data.GroupByMonitor = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeverity"].(bool); ok {
+        data.GroupBySeverity = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertTitle"].(bool); ok {
+        data.GroupByAlertTitle = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertLabels"].(bool); ok {
+        data.GroupByAlertLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitorLabels"].(bool); ok {
+        data.GroupByMonitorLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["enableGroupingTimeWindow"].(bool); ok {
+        data.EnableGroupingTimeWindow = types.BoolValue(val)
+    }
+    data.GroupingTimeWindowMinutes = NumberFromAPI(data.GroupingTimeWindowMinutes, dataMap["groupingTimeWindowMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1400,6 +1552,15 @@ func (r *AlertIncidentRuleResource) Read(ctx context.Context, req resource.ReadR
         "incidentSeverityId": true,
         "declareAfterInMinutes": true,
         "showIncidentOnStatusPage": true,
+        "groupAlertsIntoExistingIncident": true,
+        "groupByMonitor": true,
+        "groupByAffectedResource": true,
+        "groupBySeverity": true,
+        "groupByAlertTitle": true,
+        "groupByAlertLabels": true,
+        "groupByMonitorLabels": true,
+        "enableGroupingTimeWindow": true,
+        "groupingTimeWindowMinutes": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1941,6 +2102,31 @@ func (r *AlertIncidentRuleResource) Read(ctx context.Context, req resource.ReadR
     if val, ok := dataMap["showIncidentOnStatusPage"].(bool); ok {
         data.ShowIncidentOnStatusPage = types.BoolValue(val)
     }
+    if val, ok := dataMap["groupAlertsIntoExistingIncident"].(bool); ok {
+        data.GroupAlertsIntoExistingIncident = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitor"].(bool); ok {
+        data.GroupByMonitor = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeverity"].(bool); ok {
+        data.GroupBySeverity = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertTitle"].(bool); ok {
+        data.GroupByAlertTitle = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertLabels"].(bool); ok {
+        data.GroupByAlertLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitorLabels"].(bool); ok {
+        data.GroupByMonitorLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["enableGroupingTimeWindow"].(bool); ok {
+        data.EnableGroupingTimeWindow = types.BoolValue(val)
+    }
+    data.GroupingTimeWindowMinutes = NumberFromAPI(data.GroupingTimeWindowMinutes, dataMap["groupingTimeWindowMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2375,6 +2561,33 @@ func (r *AlertIncidentRuleResource) Update(ctx context.Context, req resource.Upd
     if !data.ShowIncidentOnStatusPage.IsUnknown() && !state.ShowIncidentOnStatusPage.IsUnknown() && !data.ShowIncidentOnStatusPage.Equal(state.ShowIncidentOnStatusPage) {
         requestDataMap["showIncidentOnStatusPage"] = data.ShowIncidentOnStatusPage.ValueBool()
     }
+    if !data.GroupAlertsIntoExistingIncident.IsUnknown() && !state.GroupAlertsIntoExistingIncident.IsUnknown() && !data.GroupAlertsIntoExistingIncident.Equal(state.GroupAlertsIntoExistingIncident) {
+        requestDataMap["groupAlertsIntoExistingIncident"] = data.GroupAlertsIntoExistingIncident.ValueBool()
+    }
+    if !data.GroupByMonitor.IsUnknown() && !state.GroupByMonitor.IsUnknown() && !data.GroupByMonitor.Equal(state.GroupByMonitor) {
+        requestDataMap["groupByMonitor"] = data.GroupByMonitor.ValueBool()
+    }
+    if !data.GroupByAffectedResource.IsUnknown() && !state.GroupByAffectedResource.IsUnknown() && !data.GroupByAffectedResource.Equal(state.GroupByAffectedResource) {
+        requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
+    if !data.GroupBySeverity.IsUnknown() && !state.GroupBySeverity.IsUnknown() && !data.GroupBySeverity.Equal(state.GroupBySeverity) {
+        requestDataMap["groupBySeverity"] = data.GroupBySeverity.ValueBool()
+    }
+    if !data.GroupByAlertTitle.IsUnknown() && !state.GroupByAlertTitle.IsUnknown() && !data.GroupByAlertTitle.Equal(state.GroupByAlertTitle) {
+        requestDataMap["groupByAlertTitle"] = data.GroupByAlertTitle.ValueBool()
+    }
+    if !data.GroupByAlertLabels.IsUnknown() && !state.GroupByAlertLabels.IsUnknown() && !data.GroupByAlertLabels.Equal(state.GroupByAlertLabels) {
+        requestDataMap["groupByAlertLabels"] = data.GroupByAlertLabels.ValueBool()
+    }
+    if !data.GroupByMonitorLabels.IsUnknown() && !state.GroupByMonitorLabels.IsUnknown() && !data.GroupByMonitorLabels.Equal(state.GroupByMonitorLabels) {
+        requestDataMap["groupByMonitorLabels"] = data.GroupByMonitorLabels.ValueBool()
+    }
+    if !data.EnableGroupingTimeWindow.IsUnknown() && !state.EnableGroupingTimeWindow.IsUnknown() && !data.EnableGroupingTimeWindow.Equal(state.EnableGroupingTimeWindow) {
+        requestDataMap["enableGroupingTimeWindow"] = data.EnableGroupingTimeWindow.ValueBool()
+    }
+    if !data.GroupingTimeWindowMinutes.IsUnknown() && !state.GroupingTimeWindowMinutes.IsUnknown() && !data.GroupingTimeWindowMinutes.Equal(state.GroupingTimeWindowMinutes) {
+        requestDataMap["groupingTimeWindowMinutes"] = r.bigFloatToFloat64(data.GroupingTimeWindowMinutes.ValueBigFloat())
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -2418,6 +2631,15 @@ func (r *AlertIncidentRuleResource) Update(ctx context.Context, req resource.Upd
         "incidentSeverityId": true,
         "declareAfterInMinutes": true,
         "showIncidentOnStatusPage": true,
+        "groupAlertsIntoExistingIncident": true,
+        "groupByMonitor": true,
+        "groupByAffectedResource": true,
+        "groupBySeverity": true,
+        "groupByAlertTitle": true,
+        "groupByAlertLabels": true,
+        "groupByMonitorLabels": true,
+        "enableGroupingTimeWindow": true,
+        "groupingTimeWindowMinutes": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -2953,6 +3175,31 @@ func (r *AlertIncidentRuleResource) Update(ctx context.Context, req resource.Upd
     if val, ok := dataMap["showIncidentOnStatusPage"].(bool); ok {
         data.ShowIncidentOnStatusPage = types.BoolValue(val)
     }
+    if val, ok := dataMap["groupAlertsIntoExistingIncident"].(bool); ok {
+        data.GroupAlertsIntoExistingIncident = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitor"].(bool); ok {
+        data.GroupByMonitor = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
+        data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeverity"].(bool); ok {
+        data.GroupBySeverity = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertTitle"].(bool); ok {
+        data.GroupByAlertTitle = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByAlertLabels"].(bool); ok {
+        data.GroupByAlertLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupByMonitorLabels"].(bool); ok {
+        data.GroupByMonitorLabels = types.BoolValue(val)
+    }
+    if val, ok := dataMap["enableGroupingTimeWindow"].(bool); ok {
+        data.EnableGroupingTimeWindow = types.BoolValue(val)
+    }
+    data.GroupingTimeWindowMinutes = NumberFromAPI(data.GroupingTimeWindowMinutes, dataMap["groupingTimeWindowMinutes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -3390,6 +3637,33 @@ func (r *AlertIncidentRuleResource) keepPlannedValues(data *AlertIncidentRuleRes
     }
     if config.ShowIncidentOnStatusPage.IsNull() && !plan.ShowIncidentOnStatusPage.IsUnknown() {
         data.ShowIncidentOnStatusPage = plan.ShowIncidentOnStatusPage
+    }
+    if config.GroupAlertsIntoExistingIncident.IsNull() && !plan.GroupAlertsIntoExistingIncident.IsUnknown() {
+        data.GroupAlertsIntoExistingIncident = plan.GroupAlertsIntoExistingIncident
+    }
+    if config.GroupByMonitor.IsNull() && !plan.GroupByMonitor.IsUnknown() {
+        data.GroupByMonitor = plan.GroupByMonitor
+    }
+    if config.GroupByAffectedResource.IsNull() && !plan.GroupByAffectedResource.IsUnknown() {
+        data.GroupByAffectedResource = plan.GroupByAffectedResource
+    }
+    if config.GroupBySeverity.IsNull() && !plan.GroupBySeverity.IsUnknown() {
+        data.GroupBySeverity = plan.GroupBySeverity
+    }
+    if config.GroupByAlertTitle.IsNull() && !plan.GroupByAlertTitle.IsUnknown() {
+        data.GroupByAlertTitle = plan.GroupByAlertTitle
+    }
+    if config.GroupByAlertLabels.IsNull() && !plan.GroupByAlertLabels.IsUnknown() {
+        data.GroupByAlertLabels = plan.GroupByAlertLabels
+    }
+    if config.GroupByMonitorLabels.IsNull() && !plan.GroupByMonitorLabels.IsUnknown() {
+        data.GroupByMonitorLabels = plan.GroupByMonitorLabels
+    }
+    if config.EnableGroupingTimeWindow.IsNull() && !plan.EnableGroupingTimeWindow.IsUnknown() {
+        data.EnableGroupingTimeWindow = plan.EnableGroupingTimeWindow
+    }
+    if config.GroupingTimeWindowMinutes.IsNull() && !plan.GroupingTimeWindowMinutes.IsUnknown() {
+        data.GroupingTimeWindowMinutes = plan.GroupingTimeWindowMinutes
     }
 }
 

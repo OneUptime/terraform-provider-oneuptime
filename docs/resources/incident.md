@@ -76,6 +76,8 @@ resource "oneuptime_incident" "example" {
 
 ### Read-Only
 
+- `alert_incident_grouping_key` (String) Grouping key computed by the alert incident rule when this incident was declared, used to attach subsequent related alerts to this open incident. Read-only.
+- `alert_incident_rule_id` (String) ID of the alert incident rule that automatically declared this incident, if any. Read-only. The ID of a `oneuptime_alert_incident_rule`.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.

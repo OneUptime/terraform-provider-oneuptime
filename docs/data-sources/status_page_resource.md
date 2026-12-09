@@ -48,6 +48,7 @@ data "oneuptime_status_page_resource" "by_id" {
 - `show_uptime_percent` (Boolean) Show uptime percent of this monitor for the last 90 days.
 - `status_page_group_id` (String) Does this monitor belong to a status page group? The ID of a `oneuptime_status_page_group`.
 - `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_monitor_group_rule_id` (String) ID of the monitor group rule that added this resource, if it was added by a rule instead of by hand. The ID of a `oneuptime_status_page_monitor_group_rule`.
 - `status_page_monitor_rule_id` (String) ID of the rule that added this resource, if it was added by a rule instead of by hand. The ID of a `oneuptime_status_page_monitor_rule`.
 - `uptime_percent_precision` (String) Precision of uptime percent of this monitor for the last 90 days.
 

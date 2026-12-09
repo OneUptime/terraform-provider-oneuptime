@@ -20,6 +20,7 @@ import (
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/numberplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/schema/validator"
     "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 )
@@ -54,6 +55,7 @@ type ExternalMcpServerResourceModel struct {
     OauthScope types.String `tfsdk:"oauth_scope"`
     OauthAudience types.String `tfsdk:"oauth_audience"`
     IsEnabled types.Bool `tfsdk:"is_enabled"`
+    ToolCallTimeoutInSeconds types.Number `tfsdk:"tool_call_timeout_in_seconds"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
@@ -185,6 +187,15 @@ func (r *ExternalMcpServerResource) schemaDefinition() schema.Schema {
                 Default: booldefault.StaticBool(true),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "tool_call_timeout_in_seconds": schema.NumberAttribute{
+                MarkdownDescription: "How long to wait for one tool call on this server, in seconds (1 to 3600). Leave empty for the server default.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
                 },
             },
             "created_at": schema.StringAttribute{
@@ -364,6 +375,9 @@ func (r *ExternalMcpServerResource) Create(ctx context.Context, req resource.Cre
     if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
+    if !data.ToolCallTimeoutInSeconds.IsNull() && !data.ToolCallTimeoutInSeconds.IsUnknown() {
+        requestDataMap["toolCallTimeoutInSeconds"] = r.bigFloatToFloat64(data.ToolCallTimeoutInSeconds.ValueBigFloat())
+    }
 
     // Make API call
     httpResp, err := r.client.Post(ctx, "/external-mcp-server", externalMcpServerRequest)
@@ -426,6 +440,7 @@ func (r *ExternalMcpServerResource) Create(ctx context.Context, req resource.Cre
         "oauthScope": true,
         "oauthAudience": true,
         "isEnabled": true,
+        "toolCallTimeoutInSeconds": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -838,6 +853,7 @@ func (r *ExternalMcpServerResource) Create(ctx context.Context, req resource.Cre
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
     }
+    data.ToolCallTimeoutInSeconds = NumberFromAPI(data.ToolCallTimeoutInSeconds, dataMap["toolCallTimeoutInSeconds"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1431,6 +1447,7 @@ func (r *ExternalMcpServerResource) Read(ctx context.Context, req resource.ReadR
         "oauthScope": true,
         "oauthAudience": true,
         "isEnabled": true,
+        "toolCallTimeoutInSeconds": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -1844,6 +1861,7 @@ func (r *ExternalMcpServerResource) Read(ctx context.Context, req resource.ReadR
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
     }
+    data.ToolCallTimeoutInSeconds = NumberFromAPI(data.ToolCallTimeoutInSeconds, dataMap["toolCallTimeoutInSeconds"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2486,6 +2504,9 @@ func (r *ExternalMcpServerResource) Update(ctx context.Context, req resource.Upd
     if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
+    if !data.ToolCallTimeoutInSeconds.IsUnknown() && !state.ToolCallTimeoutInSeconds.IsUnknown() && !data.ToolCallTimeoutInSeconds.Equal(state.ToolCallTimeoutInSeconds) {
+        requestDataMap["toolCallTimeoutInSeconds"] = r.bigFloatToFloat64(data.ToolCallTimeoutInSeconds.ValueBigFloat())
+    }
 
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
@@ -2522,6 +2543,7 @@ func (r *ExternalMcpServerResource) Update(ctx context.Context, req resource.Upd
         "oauthScope": true,
         "oauthAudience": true,
         "isEnabled": true,
+        "toolCallTimeoutInSeconds": true,
         "createdAt": true,
         "createdByActorType": true,
         "createdByActorId": true,
@@ -2929,6 +2951,7 @@ func (r *ExternalMcpServerResource) Update(ctx context.Context, req resource.Upd
     if val, ok := dataMap["isEnabled"].(bool); ok {
         data.IsEnabled = types.BoolValue(val)
     }
+    data.ToolCallTimeoutInSeconds = NumberFromAPI(data.ToolCallTimeoutInSeconds, dataMap["toolCallTimeoutInSeconds"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -3562,6 +3585,9 @@ func (r *ExternalMcpServerResource) keepPlannedValues(data *ExternalMcpServerRes
     }
     if config.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
         data.IsEnabled = plan.IsEnabled
+    }
+    if config.ToolCallTimeoutInSeconds.IsNull() && !plan.ToolCallTimeoutInSeconds.IsUnknown() {
+        data.ToolCallTimeoutInSeconds = plan.ToolCallTimeoutInSeconds
     }
 }
 

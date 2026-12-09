@@ -93,6 +93,7 @@ type StatusPageDataSourceModel struct {
     Theme types.String `tfsdk:"theme"`
     VisualTheme types.String `tfsdk:"visual_theme"`
     DowntimeMonitorStatuses types.Set `tfsdk:"downtime_monitor_statuses"`
+    Forms types.Set `tfsdk:"forms"`
     SubscriberTimezones types.String `tfsdk:"subscriber_timezones"`
     IsReportEnabled types.Bool `tfsdk:"is_report_enabled"`
     ReportStartDateTime types.String `tfsdk:"report_start_date_time"`
@@ -450,6 +451,11 @@ func (d *StatusPageDataSource) Schema(ctx context.Context, req datasource.Schema
             },
             "downtime_monitor_statuses": schema.SetAttribute{
                 MarkdownDescription: "List of monitors statuses that are considered as \"down\" for this status page. IDs of `oneuptime_monitor_status` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "forms": schema.SetAttribute{
+                MarkdownDescription: "Forms shown on this status page so visitors can submit requests and follow up on them. IDs of `oneuptime_form` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
@@ -998,6 +1004,7 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "theme": true,
         "visualTheme": true,
         "downtimeMonitorStatuses": true,
+        "forms": true,
         "subscriberTimezones": true,
         "isReportEnabled": true,
         "reportStartDateTime": true,
@@ -2149,6 +2156,30 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.DowntimeMonitorStatuses = types.SetValueMust(types.StringType, setItems)
     } else {
         data.DowntimeMonitorStatuses = types.SetNull(types.StringType)
+    }
+    if val, ok := item["forms"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.Forms = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.Forms = types.SetNull(types.StringType)
     }
     if obj, ok := item["subscriberTimezones"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

@@ -49,6 +49,7 @@ data "oneuptime_dashboard_domain" "by_id" {
 
 - `certificate_reissue_requested_at` (String) When a reissue of the SSL certificate for this domain was last requested. Used to rate limit how often a certificate can be reissued.
 - `created_at` (String) Date and Time when the object was created.
+- `custom_certificate_expires_at` (String) When the certificate uploaded for this domain expires. OneUptime reads it from the certificate whenever one is saved.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `updated_at` (String) Date and Time when the object was updated.

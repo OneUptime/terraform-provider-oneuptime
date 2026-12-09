@@ -113,6 +113,10 @@ type IncidentDataSourceModel struct {
     NextReminderNotificationAt types.String `tfsdk:"next_reminder_notification_at"`
     ReminderNotificationSentCount types.Number `tfsdk:"reminder_notification_sent_count"`
     IncidentEpisodeId types.String `tfsdk:"incident_episode_id"`
+    LinkedAlertCount types.Number `tfsdk:"linked_alert_count"`
+    AlertIncidentRuleId types.String `tfsdk:"alert_incident_rule_id"`
+    AlertIncidentGroupingKey types.String `tfsdk:"alert_incident_grouping_key"`
+    LastAlertLinkedAt types.String `tfsdk:"last_alert_linked_at"`
 }
 
 func (d *IncidentDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -121,7 +125,7 @@ func (d *IncidentDataSource) Metadata(ctx context.Context, req datasource.Metada
 
 func (d *IncidentDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Manage incidents for your project Look up an existing incident by `id`, or by any of its other arguments (`change_monitor_status_to_id`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one incident may match them all.",
+        MarkdownDescription: "Manage incidents for your project Look up an existing incident by `id`, or by any of its other arguments (`alert_incident_grouping_key`, `alert_incident_rule_id`, `change_monitor_status_to_id`, ...): each one set must match, and exactly one incident may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -534,6 +538,26 @@ func (d *IncidentDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_incident_episode"),
             },
+            "linked_alert_count": schema.NumberAttribute{
+                MarkdownDescription: "Number of alerts currently linked to this incident.",
+                Optional: true,
+                Computed: true,
+            },
+            "alert_incident_rule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the alert incident rule that automatically declared this incident, if any. Read-only. The ID of a `oneuptime_alert_incident_rule`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_alert_incident_rule"),
+            },
+            "alert_incident_grouping_key": schema.StringAttribute{
+                MarkdownDescription: "Grouping key computed by the alert incident rule when this incident was declared, used to attach subsequent related alerts to this open incident. Read-only.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_alert_linked_at": schema.StringAttribute{
+                MarkdownDescription: "When an alert was most recently linked to this incident. Used for grouping time windows on alert incident rules. Read-only.",
+                Computed: true,
+            },
         },
     }
 }
@@ -729,6 +753,18 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["incidentEpisodeId"] = data.IncidentEpisodeId.ValueString()
         filterNames = append(filterNames, "incident_episode_id = "+fmt.Sprintf("%q", data.IncidentEpisodeId.ValueString()))
     }
+    if !data.LinkedAlertCount.IsNull() && !data.LinkedAlertCount.IsUnknown() {
+        filters["linkedAlertCount"] = LookupNumber(data.LinkedAlertCount)
+        filterNames = append(filterNames, "linked_alert_count = "+data.LinkedAlertCount.ValueBigFloat().String())
+    }
+    if !data.AlertIncidentRuleId.IsNull() && !data.AlertIncidentRuleId.IsUnknown() {
+        filters["alertIncidentRuleId"] = data.AlertIncidentRuleId.ValueString()
+        filterNames = append(filterNames, "alert_incident_rule_id = "+fmt.Sprintf("%q", data.AlertIncidentRuleId.ValueString()))
+    }
+    if !data.AlertIncidentGroupingKey.IsNull() && !data.AlertIncidentGroupingKey.IsUnknown() {
+        filters["alertIncidentGroupingKey"] = data.AlertIncidentGroupingKey.ValueString()
+        filterNames = append(filterNames, "alert_incident_grouping_key = "+fmt.Sprintf("%q", data.AlertIncidentGroupingKey.ValueString()))
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -829,6 +865,10 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         "nextReminderNotificationAt": true,
         "reminderNotificationSentCount": true,
         "incidentEpisodeId": true,
+        "linkedAlertCount": true,
+        "alertIncidentRuleId": true,
+        "alertIncidentGroupingKey": true,
+        "lastAlertLinkedAt": true,
         "_id": true,
     }
 
@@ -2650,6 +2690,79 @@ func (d *IncidentDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.IncidentEpisodeId = types.StringValue(val)
     } else {
         data.IncidentEpisodeId = types.StringNull()
+    }
+    data.LinkedAlertCount = NumberFromAPI(data.LinkedAlertCount, item["linkedAlertCount"])
+    if obj, ok := item["alertIncidentRuleId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertIncidentRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertIncidentRuleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertIncidentRuleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertIncidentRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertIncidentRuleId = types.StringNull()
+        }
+    } else if arr, ok := item["alertIncidentRuleId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertIncidentRuleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertIncidentRuleId = types.StringNull()
+        }
+    } else if val, ok := item["alertIncidentRuleId"].(string); ok {
+        data.AlertIncidentRuleId = types.StringValue(val)
+    } else {
+        data.AlertIncidentRuleId = types.StringNull()
+    }
+    if obj, ok := item["alertIncidentGroupingKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertIncidentGroupingKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertIncidentGroupingKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertIncidentGroupingKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertIncidentGroupingKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertIncidentGroupingKey = types.StringNull()
+        }
+    } else if arr, ok := item["alertIncidentGroupingKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertIncidentGroupingKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertIncidentGroupingKey = types.StringNull()
+        }
+    } else if val, ok := item["alertIncidentGroupingKey"].(string); ok {
+        data.AlertIncidentGroupingKey = types.StringValue(val)
+    } else {
+        data.AlertIncidentGroupingKey = types.StringNull()
+    }
+    if obj, ok := item["lastAlertLinkedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastAlertLinkedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastAlertLinkedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastAlertLinkedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastAlertLinkedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastAlertLinkedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastAlertLinkedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastAlertLinkedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastAlertLinkedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastAlertLinkedAt"].(string); ok {
+        data.LastAlertLinkedAt = types.StringValue(val)
+    } else {
+        data.LastAlertLinkedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

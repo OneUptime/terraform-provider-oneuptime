@@ -57,6 +57,7 @@ type FormDomainResourceModel struct {
     IsCnameVerified types.Bool `tfsdk:"is_cname_verified"`
     IsSslOrdered types.Bool `tfsdk:"is_ssl_ordered"`
     IsSslProvisioned types.Bool `tfsdk:"is_ssl_provisioned"`
+    CustomCertificateExpiresAt RFC3339Value `tfsdk:"custom_certificate_expires_at"`
     CertificateReissueRequestedAt RFC3339Value `tfsdk:"certificate_reissue_requested_at"`
 }
 
@@ -194,6 +195,11 @@ func (r *FormDomainResource) schemaDefinition() schema.Schema {
             },
             "is_ssl_provisioned": schema.BoolAttribute{
                 MarkdownDescription: "Whether the domain serves its free SSL certificate yet.",
+                Computed: true,
+            },
+            "custom_certificate_expires_at": schema.StringAttribute{
+                MarkdownDescription: "When the certificate uploaded for this domain expires. OneUptime reads it from the certificate whenever one is saved.",
+                CustomType: RFC3339Type{},
                 Computed: true,
             },
             "certificate_reissue_requested_at": schema.StringAttribute{
@@ -359,6 +365,7 @@ func (r *FormDomainResource) Create(ctx context.Context, req resource.CreateRequ
         "isCnameVerified": true,
         "isSslOrdered": true,
         "isSslProvisioned": true,
+        "customCertificateExpiresAt": true,
         "certificateReissueRequestedAt": true,
         "_id": true,
     }
@@ -921,6 +928,17 @@ func (r *FormDomainResource) Create(ctx context.Context, req resource.CreateRequ
     if val, ok := dataMap["isSslProvisioned"].(bool); ok {
         data.IsSslProvisioned = types.BoolValue(val)
     }
+    if obj, ok := dataMap["customCertificateExpiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.CustomCertificateExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["customCertificateExpiresAt"].(string); ok && val != "" {
+        data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.CustomCertificateExpiresAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["certificateReissueRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CertificateReissueRequestedAt = NewRFC3339Value(val)
@@ -981,6 +999,7 @@ func (r *FormDomainResource) Read(ctx context.Context, req resource.ReadRequest,
         "isCnameVerified": true,
         "isSslOrdered": true,
         "isSslProvisioned": true,
+        "customCertificateExpiresAt": true,
         "certificateReissueRequestedAt": true,
         "_id": true,
     }
@@ -1544,6 +1563,17 @@ func (r *FormDomainResource) Read(ctx context.Context, req resource.ReadRequest,
     if val, ok := dataMap["isSslProvisioned"].(bool); ok {
         data.IsSslProvisioned = types.BoolValue(val)
     }
+    if obj, ok := dataMap["customCertificateExpiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.CustomCertificateExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["customCertificateExpiresAt"].(string); ok && val != "" {
+        data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.CustomCertificateExpiresAt = NewRFC3339Null()
+    }
     if obj, ok := dataMap["certificateReissueRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CertificateReissueRequestedAt = NewRFC3339Value(val)
@@ -1654,6 +1684,7 @@ func (r *FormDomainResource) Update(ctx context.Context, req resource.UpdateRequ
         "isCnameVerified": true,
         "isSslOrdered": true,
         "isSslProvisioned": true,
+        "customCertificateExpiresAt": true,
         "certificateReissueRequestedAt": true,
         "_id": true,
     }
@@ -2210,6 +2241,17 @@ func (r *FormDomainResource) Update(ctx context.Context, req resource.UpdateRequ
     }
     if val, ok := dataMap["isSslProvisioned"].(bool); ok {
         data.IsSslProvisioned = types.BoolValue(val)
+    }
+    if obj, ok := dataMap["customCertificateExpiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.CustomCertificateExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["customCertificateExpiresAt"].(string); ok && val != "" {
+        data.CustomCertificateExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.CustomCertificateExpiresAt = NewRFC3339Null()
     }
     if obj, ok := dataMap["certificateReissueRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
