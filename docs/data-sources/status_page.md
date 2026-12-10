@@ -93,6 +93,7 @@ data "oneuptime_status_page" "by_id" {
 - `show_incident_labels_on_status_page` (Boolean) Show Incident Labels on Status Page?
 - `show_incidents_on_status_page` (Boolean) Show Incidents on Status Page?
 - `show_overall_uptime_percent_on_status_page` (Boolean) Show Overall Uptime Percent on Status Page?
+- `show_related_incidents_on_episodes` (Boolean) When on, an episode lists its individual incidents under Related incidents on its card, detail page, and RSS feed. Turn off to show only affected resources.
 - `show_scheduled_event_history_in_days` (Number) How many days of scheduled event history should be shown on the status page (in days)?
 - `show_scheduled_event_labels_on_status_page` (Boolean) Show Maintenance Event Labels on Status Page?
 - `show_scheduled_maintenance_events_on_status_page` (Boolean) Show Maintenance Events on Status Page?

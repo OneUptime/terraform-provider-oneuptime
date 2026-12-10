@@ -115,6 +115,7 @@ type StatusPageResourceModel struct {
     ShowEpisodeHistoryInDays types.Number `tfsdk:"show_episode_history_in_days"`
     ShowEpisodeLabelsOnStatusPage types.Bool `tfsdk:"show_episode_labels_on_status_page"`
     GroupIncidentsByEpisode types.Bool `tfsdk:"group_incidents_by_episode"`
+    ShowRelatedIncidentsOnEpisodes types.Bool `tfsdk:"show_related_incidents_on_episodes"`
     ShowScheduledMaintenanceEventsOnStatusPage types.Bool `tfsdk:"show_scheduled_maintenance_events_on_status_page"`
     ShowSubscriberPageOnStatusPage types.Bool `tfsdk:"show_subscriber_page_on_status_page"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
@@ -794,6 +795,15 @@ func (r *StatusPageResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "show_related_incidents_on_episodes": schema.BoolAttribute{
+                MarkdownDescription: "When on, an episode lists its individual incidents under Related incidents on its card, detail page, and RSS feed. Turn off to show only affected resources.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
             "show_scheduled_maintenance_events_on_status_page": schema.BoolAttribute{
                 MarkdownDescription: "Show Maintenance Events on Status Page?",
                 Optional: true,
@@ -1216,6 +1226,9 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if !data.GroupIncidentsByEpisode.IsNull() && !data.GroupIncidentsByEpisode.IsUnknown() {
         requestDataMap["groupIncidentsByEpisode"] = data.GroupIncidentsByEpisode.ValueBool()
     }
+    if !data.ShowRelatedIncidentsOnEpisodes.IsNull() && !data.ShowRelatedIncidentsOnEpisodes.IsUnknown() {
+        requestDataMap["showRelatedIncidentsOnEpisodes"] = data.ShowRelatedIncidentsOnEpisodes.ValueBool()
+    }
     if !data.ShowScheduledMaintenanceEventsOnStatusPage.IsNull() && !data.ShowScheduledMaintenanceEventsOnStatusPage.IsUnknown() {
         requestDataMap["showScheduledMaintenanceEventsOnStatusPage"] = data.ShowScheduledMaintenanceEventsOnStatusPage.ValueBool()
     }
@@ -1361,6 +1374,7 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
         "showEpisodeHistoryInDays": true,
         "showEpisodeLabelsOnStatusPage": true,
         "groupIncidentsByEpisode": true,
+        "showRelatedIncidentsOnEpisodes": true,
         "showScheduledMaintenanceEventsOnStatusPage": true,
         "showSubscriberPageOnStatusPage": true,
         "ipWhitelist": true,
@@ -2941,6 +2955,9 @@ func (r *StatusPageResource) Create(ctx context.Context, req resource.CreateRequ
     if val, ok := dataMap["groupIncidentsByEpisode"].(bool); ok {
         data.GroupIncidentsByEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["showRelatedIncidentsOnEpisodes"].(bool); ok {
+        data.ShowRelatedIncidentsOnEpisodes = types.BoolValue(val)
+    }
     if val, ok := dataMap["showScheduledMaintenanceEventsOnStatusPage"].(bool); ok {
         data.ShowScheduledMaintenanceEventsOnStatusPage = types.BoolValue(val)
     }
@@ -3623,6 +3640,7 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
         "showEpisodeHistoryInDays": true,
         "showEpisodeLabelsOnStatusPage": true,
         "groupIncidentsByEpisode": true,
+        "showRelatedIncidentsOnEpisodes": true,
         "showScheduledMaintenanceEventsOnStatusPage": true,
         "showSubscriberPageOnStatusPage": true,
         "ipWhitelist": true,
@@ -5204,6 +5222,9 @@ func (r *StatusPageResource) Read(ctx context.Context, req resource.ReadRequest,
     if val, ok := dataMap["groupIncidentsByEpisode"].(bool); ok {
         data.GroupIncidentsByEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["showRelatedIncidentsOnEpisodes"].(bool); ok {
+        data.ShowRelatedIncidentsOnEpisodes = types.BoolValue(val)
+    }
     if val, ok := dataMap["showScheduledMaintenanceEventsOnStatusPage"].(bool); ok {
         data.ShowScheduledMaintenanceEventsOnStatusPage = types.BoolValue(val)
     }
@@ -6065,6 +6086,9 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if !data.GroupIncidentsByEpisode.IsUnknown() && !state.GroupIncidentsByEpisode.IsUnknown() && !data.GroupIncidentsByEpisode.Equal(state.GroupIncidentsByEpisode) {
         requestDataMap["groupIncidentsByEpisode"] = data.GroupIncidentsByEpisode.ValueBool()
     }
+    if !data.ShowRelatedIncidentsOnEpisodes.IsUnknown() && !state.ShowRelatedIncidentsOnEpisodes.IsUnknown() && !data.ShowRelatedIncidentsOnEpisodes.Equal(state.ShowRelatedIncidentsOnEpisodes) {
+        requestDataMap["showRelatedIncidentsOnEpisodes"] = data.ShowRelatedIncidentsOnEpisodes.ValueBool()
+    }
     if !data.ShowScheduledMaintenanceEventsOnStatusPage.IsUnknown() && !state.ShowScheduledMaintenanceEventsOnStatusPage.IsUnknown() && !data.ShowScheduledMaintenanceEventsOnStatusPage.Equal(state.ShowScheduledMaintenanceEventsOnStatusPage) {
         requestDataMap["showScheduledMaintenanceEventsOnStatusPage"] = data.ShowScheduledMaintenanceEventsOnStatusPage.ValueBool()
     }
@@ -6190,6 +6214,7 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
         "showEpisodeHistoryInDays": true,
         "showEpisodeLabelsOnStatusPage": true,
         "groupIncidentsByEpisode": true,
+        "showRelatedIncidentsOnEpisodes": true,
         "showScheduledMaintenanceEventsOnStatusPage": true,
         "showSubscriberPageOnStatusPage": true,
         "ipWhitelist": true,
@@ -7765,6 +7790,9 @@ func (r *StatusPageResource) Update(ctx context.Context, req resource.UpdateRequ
     if val, ok := dataMap["groupIncidentsByEpisode"].(bool); ok {
         data.GroupIncidentsByEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["showRelatedIncidentsOnEpisodes"].(bool); ok {
+        data.ShowRelatedIncidentsOnEpisodes = types.BoolValue(val)
+    }
     if val, ok := dataMap["showScheduledMaintenanceEventsOnStatusPage"].(bool); ok {
         data.ShowScheduledMaintenanceEventsOnStatusPage = types.BoolValue(val)
     }
@@ -8616,6 +8644,9 @@ func (r *StatusPageResource) keepPlannedValues(data *StatusPageResourceModel, pl
     }
     if config.GroupIncidentsByEpisode.IsNull() && !plan.GroupIncidentsByEpisode.IsUnknown() {
         data.GroupIncidentsByEpisode = plan.GroupIncidentsByEpisode
+    }
+    if config.ShowRelatedIncidentsOnEpisodes.IsNull() && !plan.ShowRelatedIncidentsOnEpisodes.IsUnknown() {
+        data.ShowRelatedIncidentsOnEpisodes = plan.ShowRelatedIncidentsOnEpisodes
     }
     if config.ShowScheduledMaintenanceEventsOnStatusPage.IsNull() && !plan.ShowScheduledMaintenanceEventsOnStatusPage.IsUnknown() {
         data.ShowScheduledMaintenanceEventsOnStatusPage = plan.ShowScheduledMaintenanceEventsOnStatusPage

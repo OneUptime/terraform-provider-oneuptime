@@ -113,6 +113,7 @@ type StatusPageDataSourceModel struct {
     ShowEpisodeHistoryInDays types.Number `tfsdk:"show_episode_history_in_days"`
     ShowEpisodeLabelsOnStatusPage types.Bool `tfsdk:"show_episode_labels_on_status_page"`
     GroupIncidentsByEpisode types.Bool `tfsdk:"group_incidents_by_episode"`
+    ShowRelatedIncidentsOnEpisodes types.Bool `tfsdk:"show_related_incidents_on_episodes"`
     ShowScheduledMaintenanceEventsOnStatusPage types.Bool `tfsdk:"show_scheduled_maintenance_events_on_status_page"`
     ShowSubscriberPageOnStatusPage types.Bool `tfsdk:"show_subscriber_page_on_status_page"`
     IpWhitelist types.String `tfsdk:"ip_whitelist"`
@@ -550,6 +551,11 @@ func (d *StatusPageDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
+            "show_related_incidents_on_episodes": schema.BoolAttribute{
+                MarkdownDescription: "When on, an episode lists its individual incidents under Related incidents on its card, detail page, and RSS feed. Turn off to show only affected resources.",
+                Optional: true,
+                Computed: true,
+            },
             "show_scheduled_maintenance_events_on_status_page": schema.BoolAttribute{
                 MarkdownDescription: "Show Maintenance Events on Status Page?",
                 Optional: true,
@@ -900,6 +906,10 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         filters["groupIncidentsByEpisode"] = data.GroupIncidentsByEpisode.ValueBool()
         filterNames = append(filterNames, "group_incidents_by_episode = "+fmt.Sprintf("%t", data.GroupIncidentsByEpisode.ValueBool()))
     }
+    if !data.ShowRelatedIncidentsOnEpisodes.IsNull() && !data.ShowRelatedIncidentsOnEpisodes.IsUnknown() {
+        filters["showRelatedIncidentsOnEpisodes"] = data.ShowRelatedIncidentsOnEpisodes.ValueBool()
+        filterNames = append(filterNames, "show_related_incidents_on_episodes = "+fmt.Sprintf("%t", data.ShowRelatedIncidentsOnEpisodes.ValueBool()))
+    }
     if !data.ShowScheduledMaintenanceEventsOnStatusPage.IsNull() && !data.ShowScheduledMaintenanceEventsOnStatusPage.IsUnknown() {
         filters["showScheduledMaintenanceEventsOnStatusPage"] = data.ShowScheduledMaintenanceEventsOnStatusPage.ValueBool()
         filterNames = append(filterNames, "show_scheduled_maintenance_events_on_status_page = "+fmt.Sprintf("%t", data.ShowScheduledMaintenanceEventsOnStatusPage.ValueBool()))
@@ -1024,6 +1034,7 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "showEpisodeHistoryInDays": true,
         "showEpisodeLabelsOnStatusPage": true,
         "groupIncidentsByEpisode": true,
+        "showRelatedIncidentsOnEpisodes": true,
         "showScheduledMaintenanceEventsOnStatusPage": true,
         "showSubscriberPageOnStatusPage": true,
         "ipWhitelist": true,
@@ -2419,6 +2430,11 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.GroupIncidentsByEpisode = types.BoolValue(val)
     } else {
         data.GroupIncidentsByEpisode = types.BoolNull()
+    }
+    if val, ok := item["showRelatedIncidentsOnEpisodes"].(bool); ok {
+        data.ShowRelatedIncidentsOnEpisodes = types.BoolValue(val)
+    } else {
+        data.ShowRelatedIncidentsOnEpisodes = types.BoolNull()
     }
     if val, ok := item["showScheduledMaintenanceEventsOnStatusPage"].(bool); ok {
         data.ShowScheduledMaintenanceEventsOnStatusPage = types.BoolValue(val)
