@@ -23,8 +23,8 @@ func init() {
         {Order: 395, New: NewTeamOrLabelBudgetDataSource},
         {Order: 469, New: NewAddressNameDataSource},
         {Order: 475, New: NewProxmoxClusterDataSource},
-        {Order: 503, New: NewCollectorConfigDataSource},
-        {Order: 528, New: NewCloudResourceTeamOwnerDataSource},
-        {Order: 534, New: NewDatabaseFeedDataSource},
+        {Order: 504, New: NewCollectorConfigDataSource},
+        {Order: 529, New: NewCloudResourceTeamOwnerDataSource},
+        {Order: 535, New: NewDatabaseFeedDataSource},
     }, nil)
 }

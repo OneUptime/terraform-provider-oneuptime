@@ -26,6 +26,6 @@ func init() {
         {Order: 394, New: NewNetworkDeviceDiscoveryScanResource},
         {Order: 402, New: NewNetworkSiteStatusEventResource},
         {Order: 412, New: NewPodmanHostResource},
-        {Order: 457, New: NewCloudCostSettingResource},
+        {Order: 458, New: NewCloudCostSettingResource},
     }, nil)
 }

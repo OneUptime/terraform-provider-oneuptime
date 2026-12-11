@@ -19,7 +19,7 @@ func init() {
         {Order: 425, New: NewStorageArrayFeedDataSource},
         {Order: 446, New: NewNetworkDeviceOwnerRuleDataSource},
         {Order: 472, New: NewPodmanHostDataSource},
-        {Order: 529, New: NewCloudResourceUserOwnerDataSource},
-        {Order: 548, New: NewRumApplicationOwnerRuleDataSource},
+        {Order: 530, New: NewCloudResourceUserOwnerDataSource},
+        {Order: 549, New: NewRumApplicationOwnerRuleDataSource},
     }, nil)
 }

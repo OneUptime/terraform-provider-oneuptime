@@ -16,6 +16,6 @@ func init() {
         {Order: 310, New: NewScheduledMaintenanceExternalCalendarResource},
         {Order: 417, New: NewDockerSwarmClusterResource},
         {Order: 418, New: NewProxmoxClusterTeamOwnerResource},
-        {Order: 448, New: NewServerlessFunctionOwnerRuleResource},
+        {Order: 449, New: NewServerlessFunctionOwnerRuleResource},
     }, nil)
 }

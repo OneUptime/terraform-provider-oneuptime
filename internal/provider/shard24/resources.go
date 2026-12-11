@@ -22,9 +22,9 @@ func init() {
         {Order: 389, New: NewNetworkDeviceAutoImportRuleResource},
         {Order: 401, New: NewNetworkEndpointResource},
         {Order: 409, New: NewAddressNameResource},
-        {Order: 441, New: NewHostTeamOwnerResource},
-        {Order: 443, New: NewCollectorConfigResource},
-        {Order: 456, New: NewCloudCostReportResource},
-        {Order: 460, New: NewCloudResourceResource},
+        {Order: 442, New: NewHostTeamOwnerResource},
+        {Order: 444, New: NewCollectorConfigResource},
+        {Order: 457, New: NewCloudCostReportResource},
+        {Order: 461, New: NewCloudResourceResource},
     }, nil)
 }

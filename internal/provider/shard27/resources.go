@@ -24,8 +24,8 @@ func init() {
         {Order: 371, New: NewProxmoxClusterFeedResource},
         {Order: 381, New: NewKubernetesClusterTeamOwnerResource},
         {Order: 439, New: NewVcenterUserOwnerResource},
-        {Order: 458, New: NewOffHoursScheduleResource},
-        {Order: 510, New: NewVcenterUserOwnerLegacyResource},
+        {Order: 459, New: NewOffHoursScheduleResource},
+        {Order: 511, New: NewVcenterUserOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 439, Name: "vcenter_user_owner", LegacyName: "v_center_user_owner", New: NewVcenterUserOwnerResource, NewLegacy: NewVcenterUserOwnerLegacyResource},
     })

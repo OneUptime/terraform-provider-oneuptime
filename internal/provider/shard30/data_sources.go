@@ -28,8 +28,8 @@ func init() {
         {Order: 424, New: NewCephClusterFeedDataSource},
         {Order: 451, New: NewNetworkAlertPolicyDataSource},
         {Order: 456, New: NewNetworkInterfaceDataSource},
-        {Order: 566, New: NewEscalationRuleUserLegacyDataSource},
-        {Order: 580, New: NewDsymFileLegacyDataSource},
+        {Order: 567, New: NewEscalationRuleUserLegacyDataSource},
+        {Order: 581, New: NewDsymFileLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 122, Name: "escalation_rule_user", LegacyName: "users_on_call_duty_escalation_rule", New: NewEscalationRuleUserDataSource, NewLegacy: NewEscalationRuleUserLegacyDataSource},
         {Order: 399, Name: "dsym_file", LegacyName: "d_sym", New: NewDsymFileDataSource, NewLegacy: NewDsymFileLegacyDataSource},

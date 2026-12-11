@@ -18,7 +18,7 @@ func init() {
         {Order: 357, New: NewWorkspaceNotificationRuleOwningTeamResource},
         {Order: 375, New: NewCloudResourceFeedResource},
         {Order: 379, New: NewOnCallTimeLogResource},
-        {Order: 446, New: NewServerlessFunctionUserOwnerResource},
-        {Order: 452, New: NewCloudCostGroupResource},
+        {Order: 447, New: NewServerlessFunctionUserOwnerResource},
+        {Order: 453, New: NewCloudCostGroupResource},
     }, nil)
 }

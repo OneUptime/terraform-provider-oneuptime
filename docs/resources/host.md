@@ -30,14 +30,24 @@ resource "oneuptime_host" "example" {
 
 - `ai_command_allowlist` (String) Optional JSON array of command patterns that Automatic mode may run on this host without approval even though they are riskier changes. Each pattern is one command line for this host's agent (systemctl, journalctl and the other host programs it may run) and is compared with the command word by word: * stands for exactly one word (a name, an id), never for extra words or flags, and every flag the command uses must be written out in the pattern. At most 50 patterns of at most 500 characters each; a pattern that is not one valid write command for this host is refused. Destructive commands (Denied tier) never run regardless, and a command that always needs a human still asks. Adding a pattern needs Project Owner, Project Admin or Edit AI Rule; anyone who may edit the host can remove patterns or clear the list. A JSON value: write it with `jsonencode()`.
 - `ai_remediation_mode` (String) Disabled: AI never proposes or runs a change on this host. RequireApproval: AI composes a command plan and a human approves it with one click before anything runs. Automatic: safe changes (SafeWrite) run without a human; a riskier change is proposed for approval unless the host's allowlist names its exact shape. BypassApproval: every change the policy allows — safe AND riskier — runs on its own, except what always needs a human. In EVERY mode: Denied commands never run, commands the policy marks requiresHuman always ask, and the agent itself refuses every write unless it was started with ONEUPTIME_AI_ALLOW_WRITES=true (and then only on the targets ONEUPTIME_AI_WRITE_TARGETS allows, never its protected targets). Anyone who may edit the host can lower the mode; raising it needs Project Owner, Project Admin or Edit AI Rule. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Allowed values: `Disabled`, `RequireApproval`, `Automatic`, `BypassApproval`. Defaults to `Disabled`.
+- `collection_address` (String) Hostname or IP address the probe connects to for agentless host collection.
+- `collection_interval_in_minutes` (Number) How often the probe polls this host when Collection Method is Probe, in whole minutes from 1 to 60. Defaults to `1`.
+- `collection_method` (String) How OneUptime collects telemetry for this host: Collector (OpenTelemetry Collector on the host) or Probe (agentless polling from a OneUptime probe). Allowed values: `Collector`, `Probe`. Defaults to `Collector`.
+- `collection_options` (String) Optional fine-tuning for agentless host collection (processes, services, mountpoint filters). A JSON value: write it with `jsonencode()`.
+- `collection_port` (Number) TCP/UDP port used for agentless host collection (defaults to 22 for SSH, 5986 for WinRM HTTPS, 161 for SNMP, 443 for Redfish).
+- `collection_probe_id` (String) ID of the OneUptime probe that polls this host when Collection Method is Probe. The ID of a `oneuptime_probe`.
+- `collection_protocol` (String) Protocol used when collecting this host without an agent: SSH, WinRM, SNMP, or Redfish. Allowed values: `SSH`, `WinRM`, `SNMP`, `Redfish`.
+- `collection_use_tls` (Boolean) Whether agentless collection uses TLS/HTTPS (default true for WinRM and Redfish).
 - `collector_config_id` (String) ID of the Collector Config OneUptime sends to this host. Empty when the host runs OneUptime's default for its system. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. The ID of a `oneuptime_collector_config`.
 - `description` (String) Friendly description for this host.
+- `host_credential_profile_id` (String) ID of the Host Credential Profile used by the probe to poll this host. The ID of a `oneuptime_host_credential_profile`.
 - `is_ai_investigation_enabled` (Boolean) When on, OneUptime AI runs read-only commands (systemctl status, journalctl, df, free, uptime, ps, ss) on this host, through its Host AI agent, while investigating incidents and alerts linked to it, and uses their output, with secret values redacted, as evidence. Nothing is ever changed by an investigation. On by default. Anyone who may edit the host can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `true`.
 - `is_archived` (Boolean) Is this host archived? Archived hosts are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `is_collector_config_pinned` (Boolean) Whether the Collector Config was picked for this host on its page. When it is not, the host runs the first config in the list that applies to it. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this host. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this host (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the host default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
+- `trusted_identity_fingerprint` (String) Pinned SHA-256 fingerprint of the SSH host key or TLS certificate accepted for this host.
 
 ### Read-Only
 
@@ -51,6 +61,10 @@ resource "oneuptime_host" "example" {
 - `cloud_platform` (String) Last-seen value of the cloud.platform OpenTelemetry resource attribute, e.g. aws_ec2, gcp_compute_engine.
 - `cloud_provider` (String) Last-seen value of the cloud.provider OpenTelemetry resource attribute, e.g. aws, gcp, azure.
 - `cloud_region` (String) Last-seen value of the cloud.region OpenTelemetry resource attribute, e.g. us-east-1.
+- `collection_error_code` (String) Structured error code from the last failed agentless host collection. Written by the server from the probe report.
+- `collection_error_message` (String) Human-readable explanation from the last failed agentless host collection. Written by the server from the probe report.
+- `collection_settings_version` (Number) Monotonic counter incremented whenever probe collection settings change so stale reports never overwrite newer state. Written by the server.
+- `collection_summary` (String) Summary of what the probe last observed on this host. Written by the server. A JSON value: read it with `jsondecode()`.
 - `collector_config_hash` (String) The SHA-256 of the config this host reports it runs. Set by the server.
 - `collector_config_version_id` (String) ID of the Collector Config version this host reports it runs. Set by the server. The ID of a `oneuptime_collector_config_version` (see the data source).
 - `collector_failed_config_hash` (String) The SHA-256 of a config that did not start on this host, which OneUptime does not send it again until the config changes. Clear it to try that config again.
@@ -82,6 +96,7 @@ resource "oneuptime_host" "example" {
 - `open_stack_cloud_id` (String) Optional FK to the OpenStack cloud this host belongs to, as a hypervisor or as a guest. The ID of a `oneuptime_openstack_cloud`.
 - `os_type` (String) Operating system type of the host.
 - `os_version` (String) Operating system version of the host.
+- `presented_identity` (String) The SSH host key or TLS certificate last presented by this host when untrusted or rotated. Written by the server from the probe report. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `proxmox_cluster_id` (String) Optional FK to the ProxmoxCluster this host runs inside (as a guest VM). The ID of a `oneuptime_proxmox_cluster`.
 - `readings_updated_at` (String) When OneUptime last stored the readings the host reported. Set by the server.

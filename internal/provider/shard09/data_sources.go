@@ -21,6 +21,6 @@ func init() {
         {Order: 359, New: NewOnCallDutyPolicyFeedDataSource},
         {Order: 401, New: NewInventoryItemCustomFieldDataSource},
         {Order: 467, New: NewNetworkSiteAssignmentRuleDataSource},
-        {Order: 512, New: NewCloudBudgetDataSource},
+        {Order: 513, New: NewCloudBudgetDataSource},
     }, nil)
 }

@@ -23,8 +23,8 @@ func init() {
         {Order: 275, New: NewAiRuleResource},
         {Order: 326, New: NewServiceTeamOwnerResource},
         {Order: 336, New: NewLlmProviderResource},
-        {Order: 469, New: NewDatabaseUserOwnerResource},
-        {Order: 494, New: NewAiRuleLegacyResource},
+        {Order: 470, New: NewDatabaseUserOwnerResource},
+        {Order: 495, New: NewAiRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 275, Name: "ai_rule", LegacyName: "auto_remediation_rule", New: NewAiRuleResource, NewLegacy: NewAiRuleLegacyResource},
     })

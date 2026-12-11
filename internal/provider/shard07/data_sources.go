@@ -27,6 +27,6 @@ func init() {
         {Order: 455, New: NewPacketCaptureDataSource},
         {Order: 463, New: NewNetworkSiteLinkDataSource},
         {Order: 470, New: NewDockerHostTeamOwnerDataSource},
-        {Order: 562, New: NewSecurityEventDataSource},
+        {Order: 563, New: NewSecurityEventDataSource},
     }, nil)
 }

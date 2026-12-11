@@ -21,8 +21,8 @@ func init() {
         {Order: 335, New: NewAiConversationResource},
         {Order: 373, New: NewVcenterFeedResource},
         {Order: 397, New: NewNetworkSiteResource},
-        {Order: 442, New: NewHostUserOwnerResource},
-        {Order: 500, New: NewVcenterFeedLegacyResource},
+        {Order: 443, New: NewHostUserOwnerResource},
+        {Order: 501, New: NewVcenterFeedLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 373, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
     })

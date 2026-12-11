@@ -22,10 +22,10 @@ func init() {
         {Order: 432, New: NewCloudResourceFeedDataSource},
         {Order: 444, New: NewNetworkDeviceTeamOwnerDataSource},
         {Order: 491, New: NewStorageArrayDataSource},
-        {Order: 505, New: NewServerlessFunctionDataSource},
-        {Order: 545, New: NewRumApplicationTeamOwnerDataSource},
-        {Order: 555, New: NewMonitorLogDataSource},
-        {Order: 576, New: NewWhatsappLogLegacyDataSource},
+        {Order: 506, New: NewServerlessFunctionDataSource},
+        {Order: 546, New: NewRumApplicationTeamOwnerDataSource},
+        {Order: 556, New: NewMonitorLogDataSource},
+        {Order: 577, New: NewWhatsappLogLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 333, Name: "whatsapp_log", LegacyName: "whats_app_log", New: NewWhatsappLogDataSource, NewLegacy: NewWhatsappLogLegacyDataSource},
     })

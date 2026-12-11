@@ -25,9 +25,9 @@ func init() {
         {Order: 339, New: NewTeamOrLabelBudgetResource},
         {Order: 354, New: NewDashboardUserOwnerResource},
         {Order: 415, New: NewProxmoxClusterResource},
-        {Order: 459, New: NewCloudConnectionResource},
-        {Order: 485, New: NewEscalationRuleUserLegacyResource},
-        {Order: 488, New: NewIotFleetOwnerRuleLegacyResource},
+        {Order: 460, New: NewCloudConnectionResource},
+        {Order: 486, New: NewEscalationRuleUserLegacyResource},
+        {Order: 489, New: NewIotFleetOwnerRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 95, Name: "escalation_rule_user", LegacyName: "users_on_call_duty_escalation_rule", New: NewEscalationRuleUserResource, NewLegacy: NewEscalationRuleUserLegacyResource},
         {Order: 226, Name: "iot_fleet_owner_rule", LegacyName: "io_t_fleet_owner_rule", New: NewIotFleetOwnerRuleResource, NewLegacy: NewIotFleetOwnerRuleLegacyResource},

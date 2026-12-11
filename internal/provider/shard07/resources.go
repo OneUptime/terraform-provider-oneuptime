@@ -20,7 +20,7 @@ func init() {
         {Order: 327, New: NewServiceUserOwnerResource},
         {Order: 355, New: NewDashboardPlaylistResource},
         {Order: 374, New: NewHostFeedResource},
-        {Order: 478, New: NewRumApplicationTeamOwnerResource},
-        {Order: 480, New: NewRumApplicationLabelRuleResource},
+        {Order: 479, New: NewRumApplicationTeamOwnerResource},
+        {Order: 481, New: NewRumApplicationLabelRuleResource},
     }, nil)
 }

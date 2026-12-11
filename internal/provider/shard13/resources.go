@@ -21,9 +21,9 @@ func init() {
         {Order: 298, New: NewRecommendationDismissalResource},
         {Order: 405, New: NewNetworkDeviceLinkRuleResource},
         {Order: 410, New: NewDockerHostTeamOwnerResource},
-        {Order: 449, New: NewCloudAccountResource},
-        {Order: 451, New: NewCloudCostViewResource},
-        {Order: 465, New: NewDatabaseResource},
-        {Order: 473, New: NewQueueTeamOwnerResource},
+        {Order: 450, New: NewCloudAccountResource},
+        {Order: 452, New: NewCloudCostViewResource},
+        {Order: 466, New: NewDatabaseResource},
+        {Order: 474, New: NewQueueTeamOwnerResource},
     }, nil)
 }

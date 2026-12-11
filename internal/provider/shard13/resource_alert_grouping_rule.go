@@ -25,6 +25,7 @@ import (
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/numberplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/schema/validator"
+    "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -59,6 +60,7 @@ type AlertGroupingRuleResourceModel struct {
     AlertDescriptionPattern types.String `tfsdk:"alert_description_pattern"`
     MonitorNamePattern types.String `tfsdk:"monitor_name_pattern"`
     MonitorDescriptionPattern types.String `tfsdk:"monitor_description_pattern"`
+    MonitorType types.String `tfsdk:"monitor_type"`
     GroupByMonitor types.Bool `tfsdk:"group_by_monitor"`
     GroupBySeverity types.Bool `tfsdk:"group_by_severity"`
     GroupByAlertTitle types.Bool `tfsdk:"group_by_alert_title"`
@@ -66,6 +68,7 @@ type AlertGroupingRuleResourceModel struct {
     GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
     GroupByConnectedServices types.Bool `tfsdk:"group_by_connected_services"`
     GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
+    GroupBySeriesFingerprint types.Bool `tfsdk:"group_by_series_fingerprint"`
     EnableTimeWindow types.Bool `tfsdk:"enable_time_window"`
     TimeWindowMinutes types.Number `tfsdk:"time_window_minutes"`
     EnableMinimumAlertCount types.Bool `tfsdk:"enable_minimum_alert_count"`
@@ -79,6 +82,11 @@ type AlertGroupingRuleResourceModel struct {
     ReopenWindowMinutes types.Number `tfsdk:"reopen_window_minutes"`
     EnableInactivityTimeout types.Bool `tfsdk:"enable_inactivity_timeout"`
     InactivityTimeoutMinutes types.Number `tfsdk:"inactivity_timeout_minutes"`
+    EnableFlappingDetection types.Bool `tfsdk:"enable_flapping_detection"`
+    FlappingAlertCountThreshold types.Number `tfsdk:"flapping_alert_count_threshold"`
+    FlappingWindowMinutes types.Number `tfsdk:"flapping_window_minutes"`
+    FlappingCooldownMinutes types.Number `tfsdk:"flapping_cooldown_minutes"`
+    SuppressAlertNotifications types.Bool `tfsdk:"suppress_alert_notifications"`
     OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
     DefaultAssignToUserId types.String `tfsdk:"default_assign_to_user_id"`
     DefaultAssignToTeamId types.String `tfsdk:"default_assign_to_team_id"`
@@ -253,6 +261,17 @@ func (r *AlertGroupingRuleResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "monitor_type": schema.StringAttribute{
+                MarkdownDescription: "Only match alerts from monitors of this type (for example, Network Device or Ping). Leave empty to match alerts from any monitor type.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "XCP-ng", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
+                },
+            },
             "group_by_monitor": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, alerts from different monitors will be grouped into separate episodes. When disabled, alerts from any monitor can be grouped together.",
                 Optional: true,
@@ -309,6 +328,15 @@ func (r *AlertGroupingRuleResource) schemaDefinition() schema.Schema {
             },
             "group_by_affected_resource": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, alerts affecting the same resources (such as a network device, host, cluster or service) are grouped into the same episode, even when raised by different monitors. Alerts with no affected resources are grouped by monitor.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "group_by_series_fingerprint": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, alerts from different series or sub-resources on the same monitor (such as different switch ports, disks, pods, or webhook keys) go into separate episodes.",
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(false),
@@ -438,6 +466,54 @@ func (r *AlertGroupingRuleResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.Number{
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "enable_flapping_detection": schema.BoolAttribute{
+                MarkdownDescription: "Detect repeated alert and recovery cycles on an episode, mark it as Flapping, dampen repeat notifications, and hold resolution until stable.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "flapping_alert_count_threshold": schema.NumberAttribute{
+                MarkdownDescription: "Number of alerts added to an episode within the flapping window before marking the episode as Flapping (2 to 100).",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(3)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "flapping_window_minutes": schema.NumberAttribute{
+                MarkdownDescription: "Rolling time window in minutes to count repeated alerts when detecting flapping.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(15)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "flapping_cooldown_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How long all alerts in a flapping episode must stay resolved before the episode clears its Flapping status and auto-resolves.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(15)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "suppress_alert_notifications": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, alerts grouped by this rule skip their own on-call policies, owner creation emails, and workspace chat posts so your team is notified on the episode instead of on every duplicate alert.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
                 },
             },
             "on_call_duty_policies": schema.SetAttribute{
@@ -692,6 +768,9 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
     if !data.MonitorDescriptionPattern.IsNull() && !data.MonitorDescriptionPattern.IsUnknown() {
         requestDataMap["monitorDescriptionPattern"] = data.MonitorDescriptionPattern.ValueString()
     }
+    if !data.MonitorType.IsNull() && !data.MonitorType.IsUnknown() {
+        requestDataMap["monitorType"] = data.MonitorType.ValueString()
+    }
     if !data.GroupByMonitor.IsNull() && !data.GroupByMonitor.IsUnknown() {
         requestDataMap["groupByMonitor"] = data.GroupByMonitor.ValueBool()
     }
@@ -712,6 +791,9 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
     }
     if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
         requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
+    if !data.GroupBySeriesFingerprint.IsNull() && !data.GroupBySeriesFingerprint.IsUnknown() {
+        requestDataMap["groupBySeriesFingerprint"] = data.GroupBySeriesFingerprint.ValueBool()
     }
     if !data.EnableTimeWindow.IsNull() && !data.EnableTimeWindow.IsUnknown() {
         requestDataMap["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
@@ -751,6 +833,21 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
     }
     if !data.InactivityTimeoutMinutes.IsNull() && !data.InactivityTimeoutMinutes.IsUnknown() {
         requestDataMap["inactivityTimeoutMinutes"] = r.bigFloatToFloat64(data.InactivityTimeoutMinutes.ValueBigFloat())
+    }
+    if !data.EnableFlappingDetection.IsNull() && !data.EnableFlappingDetection.IsUnknown() {
+        requestDataMap["enableFlappingDetection"] = data.EnableFlappingDetection.ValueBool()
+    }
+    if !data.FlappingAlertCountThreshold.IsNull() && !data.FlappingAlertCountThreshold.IsUnknown() {
+        requestDataMap["flappingAlertCountThreshold"] = r.bigFloatToFloat64(data.FlappingAlertCountThreshold.ValueBigFloat())
+    }
+    if !data.FlappingWindowMinutes.IsNull() && !data.FlappingWindowMinutes.IsUnknown() {
+        requestDataMap["flappingWindowMinutes"] = r.bigFloatToFloat64(data.FlappingWindowMinutes.ValueBigFloat())
+    }
+    if !data.FlappingCooldownMinutes.IsNull() && !data.FlappingCooldownMinutes.IsUnknown() {
+        requestDataMap["flappingCooldownMinutes"] = r.bigFloatToFloat64(data.FlappingCooldownMinutes.ValueBigFloat())
+    }
+    if !data.SuppressAlertNotifications.IsNull() && !data.SuppressAlertNotifications.IsUnknown() {
+        requestDataMap["suppressAlertNotifications"] = data.SuppressAlertNotifications.ValueBool()
     }
     if !data.OnCallDutyPolicies.IsNull() && !data.OnCallDutyPolicies.IsUnknown() {
         requestDataMap["onCallDutyPolicies"] = r.convertTerraformSetToInterface(data.OnCallDutyPolicies)
@@ -850,6 +947,7 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
         "alertDescriptionPattern": true,
         "monitorNamePattern": true,
         "monitorDescriptionPattern": true,
+        "monitorType": true,
         "groupByMonitor": true,
         "groupBySeverity": true,
         "groupByAlertTitle": true,
@@ -857,6 +955,7 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
         "groupByAffectedResource": true,
+        "groupBySeriesFingerprint": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumAlertCount": true,
@@ -870,6 +969,11 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
         "reopenWindowMinutes": true,
         "enableInactivityTimeout": true,
         "inactivityTimeoutMinutes": true,
+        "enableFlappingDetection": true,
+        "flappingAlertCountThreshold": true,
+        "flappingWindowMinutes": true,
+        "flappingCooldownMinutes": true,
+        "suppressAlertNotifications": true,
         "onCallDutyPolicies": true,
         "defaultAssignToUserId": true,
         "defaultAssignToTeamId": true,
@@ -1412,6 +1516,50 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
     } else {
         data.MonitorDescriptionPattern = types.StringNull()
     }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
+    }
     if val, ok := dataMap["groupByMonitor"].(bool); ok {
         data.GroupByMonitor = types.BoolValue(val)
     }
@@ -1432,6 +1580,9 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
     }
     if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
         data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeriesFingerprint"].(bool); ok {
+        data.GroupBySeriesFingerprint = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -1585,6 +1736,15 @@ func (r *AlertGroupingRuleResource) Create(ctx context.Context, req resource.Cre
         data.EnableInactivityTimeout = types.BoolValue(val)
     }
     data.InactivityTimeoutMinutes = NumberFromAPI(data.InactivityTimeoutMinutes, dataMap["inactivityTimeoutMinutes"])
+    if val, ok := dataMap["enableFlappingDetection"].(bool); ok {
+        data.EnableFlappingDetection = types.BoolValue(val)
+    }
+    data.FlappingAlertCountThreshold = NumberFromAPI(data.FlappingAlertCountThreshold, dataMap["flappingAlertCountThreshold"])
+    data.FlappingWindowMinutes = NumberFromAPI(data.FlappingWindowMinutes, dataMap["flappingWindowMinutes"])
+    data.FlappingCooldownMinutes = NumberFromAPI(data.FlappingCooldownMinutes, dataMap["flappingCooldownMinutes"])
+    if val, ok := dataMap["suppressAlertNotifications"].(bool); ok {
+        data.SuppressAlertNotifications = types.BoolValue(val)
+    }
     if val, ok := dataMap["onCallDutyPolicies"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -2182,6 +2342,7 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
         "alertDescriptionPattern": true,
         "monitorNamePattern": true,
         "monitorDescriptionPattern": true,
+        "monitorType": true,
         "groupByMonitor": true,
         "groupBySeverity": true,
         "groupByAlertTitle": true,
@@ -2189,6 +2350,7 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
         "groupByAffectedResource": true,
+        "groupBySeriesFingerprint": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumAlertCount": true,
@@ -2202,6 +2364,11 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
         "reopenWindowMinutes": true,
         "enableInactivityTimeout": true,
         "inactivityTimeoutMinutes": true,
+        "enableFlappingDetection": true,
+        "flappingAlertCountThreshold": true,
+        "flappingWindowMinutes": true,
+        "flappingCooldownMinutes": true,
+        "suppressAlertNotifications": true,
         "onCallDutyPolicies": true,
         "defaultAssignToUserId": true,
         "defaultAssignToTeamId": true,
@@ -2751,6 +2918,50 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
     } else {
         data.MonitorDescriptionPattern = types.StringNull()
     }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
+    }
     if val, ok := dataMap["groupByMonitor"].(bool); ok {
         data.GroupByMonitor = types.BoolValue(val)
     }
@@ -2771,6 +2982,9 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
     }
     if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
         data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeriesFingerprint"].(bool); ok {
+        data.GroupBySeriesFingerprint = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -2924,6 +3138,15 @@ func (r *AlertGroupingRuleResource) Read(ctx context.Context, req resource.ReadR
         data.EnableInactivityTimeout = types.BoolValue(val)
     }
     data.InactivityTimeoutMinutes = NumberFromAPI(data.InactivityTimeoutMinutes, dataMap["inactivityTimeoutMinutes"])
+    if val, ok := dataMap["enableFlappingDetection"].(bool); ok {
+        data.EnableFlappingDetection = types.BoolValue(val)
+    }
+    data.FlappingAlertCountThreshold = NumberFromAPI(data.FlappingAlertCountThreshold, dataMap["flappingAlertCountThreshold"])
+    data.FlappingWindowMinutes = NumberFromAPI(data.FlappingWindowMinutes, dataMap["flappingWindowMinutes"])
+    data.FlappingCooldownMinutes = NumberFromAPI(data.FlappingCooldownMinutes, dataMap["flappingCooldownMinutes"])
+    if val, ok := dataMap["suppressAlertNotifications"].(bool); ok {
+        data.SuppressAlertNotifications = types.BoolValue(val)
+    }
     if val, ok := dataMap["onCallDutyPolicies"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -3586,6 +3809,9 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
     if !data.MonitorDescriptionPattern.IsUnknown() && !state.MonitorDescriptionPattern.IsUnknown() && !data.MonitorDescriptionPattern.Equal(state.MonitorDescriptionPattern) {
         requestDataMap["monitorDescriptionPattern"] = data.MonitorDescriptionPattern.ValueString()
     }
+    if !data.MonitorType.IsUnknown() && !state.MonitorType.IsUnknown() && !data.MonitorType.Equal(state.MonitorType) {
+        requestDataMap["monitorType"] = data.MonitorType.ValueString()
+    }
     if !data.GroupByMonitor.IsUnknown() && !state.GroupByMonitor.IsUnknown() && !data.GroupByMonitor.Equal(state.GroupByMonitor) {
         requestDataMap["groupByMonitor"] = data.GroupByMonitor.ValueBool()
     }
@@ -3606,6 +3832,9 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
     }
     if !data.GroupByAffectedResource.IsUnknown() && !state.GroupByAffectedResource.IsUnknown() && !data.GroupByAffectedResource.Equal(state.GroupByAffectedResource) {
         requestDataMap["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
+    }
+    if !data.GroupBySeriesFingerprint.IsUnknown() && !state.GroupBySeriesFingerprint.IsUnknown() && !data.GroupBySeriesFingerprint.Equal(state.GroupBySeriesFingerprint) {
+        requestDataMap["groupBySeriesFingerprint"] = data.GroupBySeriesFingerprint.ValueBool()
     }
     if !data.EnableTimeWindow.IsUnknown() && !state.EnableTimeWindow.IsUnknown() && !data.EnableTimeWindow.Equal(state.EnableTimeWindow) {
         requestDataMap["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
@@ -3650,6 +3879,21 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
     }
     if !data.InactivityTimeoutMinutes.IsUnknown() && !state.InactivityTimeoutMinutes.IsUnknown() && !data.InactivityTimeoutMinutes.Equal(state.InactivityTimeoutMinutes) {
         requestDataMap["inactivityTimeoutMinutes"] = r.bigFloatToFloat64(data.InactivityTimeoutMinutes.ValueBigFloat())
+    }
+    if !data.EnableFlappingDetection.IsUnknown() && !state.EnableFlappingDetection.IsUnknown() && !data.EnableFlappingDetection.Equal(state.EnableFlappingDetection) {
+        requestDataMap["enableFlappingDetection"] = data.EnableFlappingDetection.ValueBool()
+    }
+    if !data.FlappingAlertCountThreshold.IsUnknown() && !state.FlappingAlertCountThreshold.IsUnknown() && !data.FlappingAlertCountThreshold.Equal(state.FlappingAlertCountThreshold) {
+        requestDataMap["flappingAlertCountThreshold"] = r.bigFloatToFloat64(data.FlappingAlertCountThreshold.ValueBigFloat())
+    }
+    if !data.FlappingWindowMinutes.IsUnknown() && !state.FlappingWindowMinutes.IsUnknown() && !data.FlappingWindowMinutes.Equal(state.FlappingWindowMinutes) {
+        requestDataMap["flappingWindowMinutes"] = r.bigFloatToFloat64(data.FlappingWindowMinutes.ValueBigFloat())
+    }
+    if !data.FlappingCooldownMinutes.IsUnknown() && !state.FlappingCooldownMinutes.IsUnknown() && !data.FlappingCooldownMinutes.Equal(state.FlappingCooldownMinutes) {
+        requestDataMap["flappingCooldownMinutes"] = r.bigFloatToFloat64(data.FlappingCooldownMinutes.ValueBigFloat())
+    }
+    if !data.SuppressAlertNotifications.IsUnknown() && !state.SuppressAlertNotifications.IsUnknown() && !data.SuppressAlertNotifications.Equal(state.SuppressAlertNotifications) {
+        requestDataMap["suppressAlertNotifications"] = data.SuppressAlertNotifications.ValueBool()
     }
     if !data.OnCallDutyPolicies.IsUnknown() && !state.OnCallDutyPolicies.IsUnknown() && !data.OnCallDutyPolicies.Equal(state.OnCallDutyPolicies) {
         requestDataMap["onCallDutyPolicies"] = r.convertTerraformSetToInterface(data.OnCallDutyPolicies)
@@ -3710,6 +3954,7 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
         "alertDescriptionPattern": true,
         "monitorNamePattern": true,
         "monitorDescriptionPattern": true,
+        "monitorType": true,
         "groupByMonitor": true,
         "groupBySeverity": true,
         "groupByAlertTitle": true,
@@ -3717,6 +3962,7 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
         "groupByAffectedResource": true,
+        "groupBySeriesFingerprint": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumAlertCount": true,
@@ -3730,6 +3976,11 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
         "reopenWindowMinutes": true,
         "enableInactivityTimeout": true,
         "inactivityTimeoutMinutes": true,
+        "enableFlappingDetection": true,
+        "flappingAlertCountThreshold": true,
+        "flappingWindowMinutes": true,
+        "flappingCooldownMinutes": true,
+        "suppressAlertNotifications": true,
         "onCallDutyPolicies": true,
         "defaultAssignToUserId": true,
         "defaultAssignToTeamId": true,
@@ -4267,6 +4518,50 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
     } else {
         data.MonitorDescriptionPattern = types.StringNull()
     }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
+    }
     if val, ok := dataMap["groupByMonitor"].(bool); ok {
         data.GroupByMonitor = types.BoolValue(val)
     }
@@ -4287,6 +4582,9 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
     }
     if val, ok := dataMap["groupByAffectedResource"].(bool); ok {
         data.GroupByAffectedResource = types.BoolValue(val)
+    }
+    if val, ok := dataMap["groupBySeriesFingerprint"].(bool); ok {
+        data.GroupBySeriesFingerprint = types.BoolValue(val)
     }
     if val, ok := dataMap["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -4440,6 +4738,15 @@ func (r *AlertGroupingRuleResource) Update(ctx context.Context, req resource.Upd
         data.EnableInactivityTimeout = types.BoolValue(val)
     }
     data.InactivityTimeoutMinutes = NumberFromAPI(data.InactivityTimeoutMinutes, dataMap["inactivityTimeoutMinutes"])
+    if val, ok := dataMap["enableFlappingDetection"].(bool); ok {
+        data.EnableFlappingDetection = types.BoolValue(val)
+    }
+    data.FlappingAlertCountThreshold = NumberFromAPI(data.FlappingAlertCountThreshold, dataMap["flappingAlertCountThreshold"])
+    data.FlappingWindowMinutes = NumberFromAPI(data.FlappingWindowMinutes, dataMap["flappingWindowMinutes"])
+    data.FlappingCooldownMinutes = NumberFromAPI(data.FlappingCooldownMinutes, dataMap["flappingCooldownMinutes"])
+    if val, ok := dataMap["suppressAlertNotifications"].(bool); ok {
+        data.SuppressAlertNotifications = types.BoolValue(val)
+    }
     if val, ok := dataMap["onCallDutyPolicies"].([]interface{}); ok {
         // Convert API response list to Terraform set
         var setItems []attr.Value
@@ -5091,6 +5398,9 @@ func (r *AlertGroupingRuleResource) keepPlannedValues(data *AlertGroupingRuleRes
     if config.MonitorDescriptionPattern.IsNull() && !plan.MonitorDescriptionPattern.IsUnknown() {
         data.MonitorDescriptionPattern = plan.MonitorDescriptionPattern
     }
+    if config.MonitorType.IsNull() && !plan.MonitorType.IsUnknown() {
+        data.MonitorType = plan.MonitorType
+    }
     if config.GroupByMonitor.IsNull() && !plan.GroupByMonitor.IsUnknown() {
         data.GroupByMonitor = plan.GroupByMonitor
     }
@@ -5111,6 +5421,9 @@ func (r *AlertGroupingRuleResource) keepPlannedValues(data *AlertGroupingRuleRes
     }
     if config.GroupByAffectedResource.IsNull() && !plan.GroupByAffectedResource.IsUnknown() {
         data.GroupByAffectedResource = plan.GroupByAffectedResource
+    }
+    if config.GroupBySeriesFingerprint.IsNull() && !plan.GroupBySeriesFingerprint.IsUnknown() {
+        data.GroupBySeriesFingerprint = plan.GroupBySeriesFingerprint
     }
     if config.EnableTimeWindow.IsNull() && !plan.EnableTimeWindow.IsUnknown() {
         data.EnableTimeWindow = plan.EnableTimeWindow
@@ -5150,6 +5463,21 @@ func (r *AlertGroupingRuleResource) keepPlannedValues(data *AlertGroupingRuleRes
     }
     if config.InactivityTimeoutMinutes.IsNull() && !plan.InactivityTimeoutMinutes.IsUnknown() {
         data.InactivityTimeoutMinutes = plan.InactivityTimeoutMinutes
+    }
+    if config.EnableFlappingDetection.IsNull() && !plan.EnableFlappingDetection.IsUnknown() {
+        data.EnableFlappingDetection = plan.EnableFlappingDetection
+    }
+    if config.FlappingAlertCountThreshold.IsNull() && !plan.FlappingAlertCountThreshold.IsUnknown() {
+        data.FlappingAlertCountThreshold = plan.FlappingAlertCountThreshold
+    }
+    if config.FlappingWindowMinutes.IsNull() && !plan.FlappingWindowMinutes.IsUnknown() {
+        data.FlappingWindowMinutes = plan.FlappingWindowMinutes
+    }
+    if config.FlappingCooldownMinutes.IsNull() && !plan.FlappingCooldownMinutes.IsUnknown() {
+        data.FlappingCooldownMinutes = plan.FlappingCooldownMinutes
+    }
+    if config.SuppressAlertNotifications.IsNull() && !plan.SuppressAlertNotifications.IsUnknown() {
+        data.SuppressAlertNotifications = plan.SuppressAlertNotifications
     }
     if config.OnCallDutyPolicies.IsNull() && !plan.OnCallDutyPolicies.IsUnknown() {
         data.OnCallDutyPolicies = plan.OnCallDutyPolicies

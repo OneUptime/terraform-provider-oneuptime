@@ -66,6 +66,10 @@ type AlertEpisodeDataSourceModel struct {
     RemediationNotes types.String `tfsdk:"remediation_notes"`
     PostUpdatesToWorkspaceChannels types.String `tfsdk:"post_updates_to_workspace_channels"`
     IsPrivate types.Bool `tfsdk:"is_private"`
+    IsFlapping types.Bool `tfsdk:"is_flapping"`
+    FlappingDetectedAt types.String `tfsdk:"flapping_detected_at"`
+    FlappingResolvedAt types.String `tfsdk:"flapping_resolved_at"`
+    ReopenCount types.Number `tfsdk:"reopen_count"`
     AssignedToUserEmail types.String `tfsdk:"assigned_to_user_email"`
 }
 
@@ -261,6 +265,24 @@ func (d *AlertEpisodeDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
+            "is_flapping": schema.BoolAttribute{
+                MarkdownDescription: "True when this episode has been detected as flapping (repeated alerts or reopens within its rule's flapping window). Auto-resolve is delayed by the rule's flapping cooldown until alerts stabilize.",
+                Optional: true,
+                Computed: true,
+            },
+            "flapping_detected_at": schema.StringAttribute{
+                MarkdownDescription: "Timestamp when this episode most recently entered a flapping state.",
+                Computed: true,
+            },
+            "flapping_resolved_at": schema.StringAttribute{
+                MarkdownDescription: "Timestamp when flapping stabilized and this episode resolved.",
+                Computed: true,
+            },
+            "reopen_count": schema.NumberAttribute{
+                MarkdownDescription: "Number of times this episode has been automatically reopened after resolving.",
+                Optional: true,
+                Computed: true,
+            },
             "assigned_to_user_email": schema.StringAttribute{
                 MarkdownDescription: "Look it up by the email address of the person in `assigned_to_user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.",
                 Optional: true,
@@ -406,6 +428,14 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["isPrivate"] = data.IsPrivate.ValueBool()
         filterNames = append(filterNames, "is_private = "+fmt.Sprintf("%t", data.IsPrivate.ValueBool()))
     }
+    if !data.IsFlapping.IsNull() && !data.IsFlapping.IsUnknown() {
+        filters["isFlapping"] = data.IsFlapping.ValueBool()
+        filterNames = append(filterNames, "is_flapping = "+fmt.Sprintf("%t", data.IsFlapping.ValueBool()))
+    }
+    if !data.ReopenCount.IsNull() && !data.ReopenCount.IsUnknown() {
+        filters["reopenCount"] = LookupNumber(data.ReopenCount)
+        filterNames = append(filterNames, "reopen_count = "+data.ReopenCount.ValueBigFloat().String())
+    }
     if !data.AssignedToUserEmail.IsNull() && !data.AssignedToUserEmail.IsUnknown() {
         personID, ok := PersonIDForLookup(ctx, d.client, data.AssignedToUserEmail.ValueString(), "assigned_to_user_email", &resp.Diagnostics)
         if !ok {
@@ -467,6 +497,10 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
         "remediationNotes": true,
         "postUpdatesToWorkspaceChannels": true,
         "isPrivate": true,
+        "isFlapping": true,
+        "flappingDetectedAt": true,
+        "flappingResolvedAt": true,
+        "reopenCount": true,
         "_id": true,
     }
 
@@ -1294,6 +1328,60 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.IsPrivate = types.BoolNull()
     }
+    if val, ok := item["isFlapping"].(bool); ok {
+        data.IsFlapping = types.BoolValue(val)
+    } else {
+        data.IsFlapping = types.BoolNull()
+    }
+    if obj, ok := item["flappingDetectedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FlappingDetectedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FlappingDetectedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FlappingDetectedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FlappingDetectedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlappingDetectedAt = types.StringNull()
+        }
+    } else if arr, ok := item["flappingDetectedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FlappingDetectedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlappingDetectedAt = types.StringNull()
+        }
+    } else if val, ok := item["flappingDetectedAt"].(string); ok {
+        data.FlappingDetectedAt = types.StringValue(val)
+    } else {
+        data.FlappingDetectedAt = types.StringNull()
+    }
+    if obj, ok := item["flappingResolvedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FlappingResolvedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FlappingResolvedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FlappingResolvedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FlappingResolvedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlappingResolvedAt = types.StringNull()
+        }
+    } else if arr, ok := item["flappingResolvedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FlappingResolvedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlappingResolvedAt = types.StringNull()
+        }
+    } else if val, ok := item["flappingResolvedAt"].(string); ok {
+        data.FlappingResolvedAt = types.StringValue(val)
+    } else {
+        data.FlappingResolvedAt = types.StringNull()
+    }
+    data.ReopenCount = NumberFromAPI(data.ReopenCount, item["reopenCount"])
     data.AssignedToUserEmail = PersonEmailAfterLookup(ctx, d.client, data.AssignedToUserId, data.AssignedToUserEmail)
 
     // Write logs using the tflog package

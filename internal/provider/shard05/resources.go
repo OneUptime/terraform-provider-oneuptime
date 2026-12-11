@@ -19,8 +19,8 @@ func init() {
         {Order: 345, New: NewInventoryItemRelationshipResource},
         {Order: 428, New: NewCephClusterResource},
         {Order: 432, New: NewStorageArrayTeamOwnerResource},
-        {Order: 479, New: NewRumApplicationUserOwnerResource},
-        {Order: 491, New: NewVcenterLabelRuleLegacyResource},
+        {Order: 480, New: NewRumApplicationUserOwnerResource},
+        {Order: 492, New: NewVcenterLabelRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 235, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleResource, NewLegacy: NewVcenterLabelRuleLegacyResource},
     })

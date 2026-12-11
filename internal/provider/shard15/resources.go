@@ -23,6 +23,6 @@ func init() {
         {Order: 363, New: NewMonitorFeedResource},
         {Order: 369, New: NewXcpNgPoolFeedResource},
         {Order: 407, New: NewNetworkSiteAssignmentRuleResource},
-        {Order: 444, New: NewServerlessFunctionResource},
+        {Order: 445, New: NewServerlessFunctionResource},
     }, nil)
 }

@@ -28,8 +28,8 @@ func init() {
         {Order: 466, New: NewNetworkTopologySuppressionDataSource},
         {Order: 476, New: NewOpenstackCloudDataSource},
         {Order: 477, New: NewDockerSwarmClusterDataSource},
-        {Order: 511, New: NewCloudAccountFeedDataSource},
-        {Order: 583, New: NewOpenstackCloudLegacyDataSource},
+        {Order: 512, New: NewCloudAccountFeedDataSource},
+        {Order: 584, New: NewOpenstackCloudLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 476, Name: "openstack_cloud", LegacyName: "open_stack_cloud", New: NewOpenstackCloudDataSource, NewLegacy: NewOpenstackCloudLegacyDataSource},
     })

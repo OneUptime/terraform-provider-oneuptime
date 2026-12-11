@@ -28,8 +28,8 @@ func init() {
         {Order: 479, New: NewOpenstackCloudTeamOwnerDataSource},
         {Order: 480, New: NewDockerSwarmClusterTeamOwnerDataSource},
         {Order: 500, New: NewHostDataSource},
-        {Order: 550, New: NewLogDataSource},
-        {Order: 584, New: NewOpenstackCloudTeamOwnerLegacyDataSource},
+        {Order: 551, New: NewLogDataSource},
+        {Order: 585, New: NewOpenstackCloudTeamOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 479, Name: "openstack_cloud_team_owner", LegacyName: "open_stack_cloud_team_owner", New: NewOpenstackCloudTeamOwnerDataSource, NewLegacy: NewOpenstackCloudTeamOwnerLegacyDataSource},
     })

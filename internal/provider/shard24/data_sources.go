@@ -31,10 +31,10 @@ func init() {
         {Order: 410, New: NewDashboardTeamOwnerDataSource},
         {Order: 419, New: NewOnCallUserGroupDataSource},
         {Order: 481, New: NewProxmoxClusterUserOwnerDataSource},
-        {Order: 519, New: NewNewResourceWithoutRequiredTagsDataSource},
-        {Order: 552, New: NewMetricDataSource},
-        {Order: 560, New: NewProfileSampleDataSource},
-        {Order: 577, New: NewEscalationRuleScheduleLegacyDataSource},
+        {Order: 520, New: NewNewResourceWithoutRequiredTagsDataSource},
+        {Order: 553, New: NewMetricDataSource},
+        {Order: 561, New: NewProfileSampleDataSource},
+        {Order: 578, New: NewEscalationRuleScheduleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 370, Name: "escalation_rule_schedule", LegacyName: "schedules_on_call_duty_escalation_rule", New: NewEscalationRuleScheduleDataSource, NewLegacy: NewEscalationRuleScheduleLegacyDataSource},
     })

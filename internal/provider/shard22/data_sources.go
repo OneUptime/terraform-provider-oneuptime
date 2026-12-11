@@ -31,10 +31,10 @@ func init() {
         {Order: 459, New: NewNetworkSiteUserOwnerDataSource},
         {Order: 478, New: NewProxmoxClusterTeamOwnerDataSource},
         {Order: 494, New: NewXcpNgPoolDataSource},
-        {Order: 509, New: NewServerlessFunctionOwnerRuleDataSource},
-        {Order: 517, New: NewRequiredTagDataSource},
-        {Order: 561, New: NewAuditLogDataSource},
-        {Order: 568, New: NewOpenstackCloudLabelRuleLegacyDataSource},
+        {Order: 510, New: NewServerlessFunctionOwnerRuleDataSource},
+        {Order: 518, New: NewRequiredTagDataSource},
+        {Order: 562, New: NewAuditLogDataSource},
+        {Order: 569, New: NewOpenstackCloudLabelRuleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 258, Name: "openstack_cloud_label_rule", LegacyName: "open_stack_cloud_label_rule", New: NewOpenstackCloudLabelRuleDataSource, NewLegacy: NewOpenstackCloudLabelRuleLegacyDataSource},
     })

@@ -22,7 +22,7 @@ func init() {
         {Order: 376, New: NewServiceFeedResource},
         {Order: 390, New: NewOidCollectionTemplateResource},
         {Order: 423, New: NewDockerSwarmClusterUserOwnerResource},
-        {Order: 453, New: NewCloudCostLineItemResource},
-        {Order: 482, New: NewSavedProductAnalyticsViewResource},
+        {Order: 454, New: NewCloudCostLineItemResource},
+        {Order: 483, New: NewSavedProductAnalyticsViewResource},
     }, nil)
 }

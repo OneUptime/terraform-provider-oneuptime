@@ -24,8 +24,8 @@ func init() {
         {Order: 445, New: NewNetworkDeviceUserOwnerDataSource},
         {Order: 465, New: NewNetworkDeviceLinkRuleDataSource},
         {Order: 468, New: NewNetworkDeviceNamingRuleDataSource},
-        {Order: 531, New: NewCloudResourceOwnerRuleDataSource},
-        {Order: 544, New: NewRumApplicationDataSource},
-        {Order: 546, New: NewRumApplicationUserOwnerDataSource},
+        {Order: 532, New: NewCloudResourceOwnerRuleDataSource},
+        {Order: 545, New: NewRumApplicationDataSource},
+        {Order: 547, New: NewRumApplicationUserOwnerDataSource},
     }, nil)
 }

@@ -106,6 +106,25 @@ type HostDataSourceModel struct {
     FailedSystemdUnitCount types.Number `tfsdk:"failed_systemd_unit_count"`
     FailedSystemdUnits types.String `tfsdk:"failed_systemd_units"`
     ReadingsUpdatedAt types.String `tfsdk:"readings_updated_at"`
+    CollectionMethod types.String `tfsdk:"collection_method"`
+    CollectionProtocol types.String `tfsdk:"collection_protocol"`
+    CollectionAddress types.String `tfsdk:"collection_address"`
+    CollectionPort types.Number `tfsdk:"collection_port"`
+    CollectionUseTls types.Bool `tfsdk:"collection_use_tls"`
+    CollectionProbeId types.String `tfsdk:"collection_probe_id"`
+    HostCredentialProfileId types.String `tfsdk:"host_credential_profile_id"`
+    TrustedIdentityFingerprint types.String `tfsdk:"trusted_identity_fingerprint"`
+    PresentedIdentity types.String `tfsdk:"presented_identity"`
+    CollectionIntervalInMinutes types.Number `tfsdk:"collection_interval_in_minutes"`
+    CollectionOptions types.String `tfsdk:"collection_options"`
+    CollectionStatus types.String `tfsdk:"collection_status"`
+    CollectionErrorCode types.String `tfsdk:"collection_error_code"`
+    CollectionErrorMessage types.String `tfsdk:"collection_error_message"`
+    CollectionSummary types.String `tfsdk:"collection_summary"`
+    CollectionSettingsVersion types.Number `tfsdk:"collection_settings_version"`
+    NextCollectionAt types.String `tfsdk:"next_collection_at"`
+    LastCollectionAt types.String `tfsdk:"last_collection_at"`
+    LastSuccessfulCollectionAt types.String `tfsdk:"last_successful_collection_at"`
 }
 
 func (d *HostDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -495,6 +514,97 @@ func (d *HostDataSource) Schema(ctx context.Context, req datasource.SchemaReques
                 MarkdownDescription: "When OneUptime last stored the readings the host reported. Set by the server.",
                 Computed: true,
             },
+            "collection_method": schema.StringAttribute{
+                MarkdownDescription: "How OneUptime collects telemetry for this host: Collector (OpenTelemetry Collector on the host) or Probe (agentless polling from a OneUptime probe).",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_protocol": schema.StringAttribute{
+                MarkdownDescription: "Protocol used when collecting this host without an agent: SSH, WinRM, SNMP, or Redfish.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_address": schema.StringAttribute{
+                MarkdownDescription: "Hostname or IP address the probe connects to for agentless host collection.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_port": schema.NumberAttribute{
+                MarkdownDescription: "TCP/UDP port used for agentless host collection (defaults to 22 for SSH, 5986 for WinRM HTTPS, 161 for SNMP, 443 for Redfish).",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_use_tls": schema.BoolAttribute{
+                MarkdownDescription: "Whether agentless collection uses TLS/HTTPS (default true for WinRM and Redfish).",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_probe_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the OneUptime probe that polls this host when Collection Method is Probe. The ID of a `oneuptime_probe`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_probe"),
+            },
+            "host_credential_profile_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Host Credential Profile used by the probe to poll this host. The ID of a `oneuptime_host_credential_profile`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_host_credential_profile"),
+            },
+            "trusted_identity_fingerprint": schema.StringAttribute{
+                MarkdownDescription: "Pinned SHA-256 fingerprint of the SSH host key or TLS certificate accepted for this host.",
+                Optional: true,
+                Computed: true,
+            },
+            "presented_identity": schema.StringAttribute{
+                MarkdownDescription: "The SSH host key or TLS certificate last presented by this host when untrusted or rotated. Written by the server from the probe report. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "collection_interval_in_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How often the probe polls this host when Collection Method is Probe, in whole minutes from 1 to 60.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_options": schema.StringAttribute{
+                MarkdownDescription: "Optional fine-tuning for agentless host collection (processes, services, mountpoint filters). A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "collection_status": schema.StringAttribute{
+                MarkdownDescription: "Where agentless probe collection stands for this host. Written by the server and the probe.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_error_code": schema.StringAttribute{
+                MarkdownDescription: "Structured error code from the last failed agentless host collection. Written by the server from the probe report.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_error_message": schema.StringAttribute{
+                MarkdownDescription: "Human-readable explanation from the last failed agentless host collection. Written by the server from the probe report.",
+                Optional: true,
+                Computed: true,
+            },
+            "collection_summary": schema.StringAttribute{
+                MarkdownDescription: "Summary of what the probe last observed on this host. Written by the server. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "collection_settings_version": schema.NumberAttribute{
+                MarkdownDescription: "Monotonic counter incremented whenever probe collection settings change so stale reports never overwrite newer state. Written by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "next_collection_at": schema.StringAttribute{
+                MarkdownDescription: "When the probe is next scheduled to poll this host. Written by the server.",
+                Computed: true,
+            },
+            "last_collection_at": schema.StringAttribute{
+                MarkdownDescription: "When a probe last attempted an agentless collection on this host. Written by the server.",
+                Computed: true,
+            },
+            "last_successful_collection_at": schema.StringAttribute{
+                MarkdownDescription: "When a probe last successfully collected telemetry from this host. Written by the server.",
+                Computed: true,
+            },
         },
     }
 }
@@ -770,6 +880,58 @@ func (d *HostDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         filters["failedSystemdUnitCount"] = LookupNumber(data.FailedSystemdUnitCount)
         filterNames = append(filterNames, "failed_systemd_unit_count = "+data.FailedSystemdUnitCount.ValueBigFloat().String())
     }
+    if !data.CollectionMethod.IsNull() && !data.CollectionMethod.IsUnknown() {
+        filters["collectionMethod"] = data.CollectionMethod.ValueString()
+        filterNames = append(filterNames, "collection_method = "+fmt.Sprintf("%q", data.CollectionMethod.ValueString()))
+    }
+    if !data.CollectionProtocol.IsNull() && !data.CollectionProtocol.IsUnknown() {
+        filters["collectionProtocol"] = data.CollectionProtocol.ValueString()
+        filterNames = append(filterNames, "collection_protocol = "+fmt.Sprintf("%q", data.CollectionProtocol.ValueString()))
+    }
+    if !data.CollectionAddress.IsNull() && !data.CollectionAddress.IsUnknown() {
+        filters["collectionAddress"] = data.CollectionAddress.ValueString()
+        filterNames = append(filterNames, "collection_address = "+fmt.Sprintf("%q", data.CollectionAddress.ValueString()))
+    }
+    if !data.CollectionPort.IsNull() && !data.CollectionPort.IsUnknown() {
+        filters["collectionPort"] = LookupNumber(data.CollectionPort)
+        filterNames = append(filterNames, "collection_port = "+data.CollectionPort.ValueBigFloat().String())
+    }
+    if !data.CollectionUseTls.IsNull() && !data.CollectionUseTls.IsUnknown() {
+        filters["collectionUseTls"] = data.CollectionUseTls.ValueBool()
+        filterNames = append(filterNames, "collection_use_tls = "+fmt.Sprintf("%t", data.CollectionUseTls.ValueBool()))
+    }
+    if !data.CollectionProbeId.IsNull() && !data.CollectionProbeId.IsUnknown() {
+        filters["collectionProbeId"] = data.CollectionProbeId.ValueString()
+        filterNames = append(filterNames, "collection_probe_id = "+fmt.Sprintf("%q", data.CollectionProbeId.ValueString()))
+    }
+    if !data.HostCredentialProfileId.IsNull() && !data.HostCredentialProfileId.IsUnknown() {
+        filters["hostCredentialProfileId"] = data.HostCredentialProfileId.ValueString()
+        filterNames = append(filterNames, "host_credential_profile_id = "+fmt.Sprintf("%q", data.HostCredentialProfileId.ValueString()))
+    }
+    if !data.TrustedIdentityFingerprint.IsNull() && !data.TrustedIdentityFingerprint.IsUnknown() {
+        filters["trustedIdentityFingerprint"] = data.TrustedIdentityFingerprint.ValueString()
+        filterNames = append(filterNames, "trusted_identity_fingerprint = "+fmt.Sprintf("%q", data.TrustedIdentityFingerprint.ValueString()))
+    }
+    if !data.CollectionIntervalInMinutes.IsNull() && !data.CollectionIntervalInMinutes.IsUnknown() {
+        filters["collectionIntervalInMinutes"] = LookupNumber(data.CollectionIntervalInMinutes)
+        filterNames = append(filterNames, "collection_interval_in_minutes = "+data.CollectionIntervalInMinutes.ValueBigFloat().String())
+    }
+    if !data.CollectionStatus.IsNull() && !data.CollectionStatus.IsUnknown() {
+        filters["collectionStatus"] = data.CollectionStatus.ValueString()
+        filterNames = append(filterNames, "collection_status = "+fmt.Sprintf("%q", data.CollectionStatus.ValueString()))
+    }
+    if !data.CollectionErrorCode.IsNull() && !data.CollectionErrorCode.IsUnknown() {
+        filters["collectionErrorCode"] = data.CollectionErrorCode.ValueString()
+        filterNames = append(filterNames, "collection_error_code = "+fmt.Sprintf("%q", data.CollectionErrorCode.ValueString()))
+    }
+    if !data.CollectionErrorMessage.IsNull() && !data.CollectionErrorMessage.IsUnknown() {
+        filters["collectionErrorMessage"] = data.CollectionErrorMessage.ValueString()
+        filterNames = append(filterNames, "collection_error_message = "+fmt.Sprintf("%q", data.CollectionErrorMessage.ValueString()))
+    }
+    if !data.CollectionSettingsVersion.IsNull() && !data.CollectionSettingsVersion.IsUnknown() {
+        filters["collectionSettingsVersion"] = LookupNumber(data.CollectionSettingsVersion)
+        filterNames = append(filterNames, "collection_settings_version = "+data.CollectionSettingsVersion.ValueBigFloat().String())
+    }
 
     if hasId && len(filters) > 0 {
         resp.Diagnostics.AddError(
@@ -863,6 +1025,25 @@ func (d *HostDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         "failedSystemdUnitCount": true,
         "failedSystemdUnits": true,
         "readingsUpdatedAt": true,
+        "collectionMethod": true,
+        "collectionProtocol": true,
+        "collectionAddress": true,
+        "collectionPort": true,
+        "collectionUseTls": true,
+        "collectionProbeId": true,
+        "hostCredentialProfileId": true,
+        "trustedIdentityFingerprint": true,
+        "presentedIdentity": true,
+        "collectionIntervalInMinutes": true,
+        "collectionOptions": true,
+        "collectionStatus": true,
+        "collectionErrorCode": true,
+        "collectionErrorMessage": true,
+        "collectionSummary": true,
+        "collectionSettingsVersion": true,
+        "nextCollectionAt": true,
+        "lastCollectionAt": true,
+        "lastSuccessfulCollectionAt": true,
         "_id": true,
     }
 
@@ -2442,6 +2623,374 @@ func (d *HostDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         data.ReadingsUpdatedAt = types.StringValue(val)
     } else {
         data.ReadingsUpdatedAt = types.StringNull()
+    }
+    if obj, ok := item["collectionMethod"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionMethod = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionMethod = types.StringNull()
+        }
+    } else if arr, ok := item["collectionMethod"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionMethod = types.StringNull()
+        }
+    } else if val, ok := item["collectionMethod"].(string); ok {
+        data.CollectionMethod = types.StringValue(val)
+    } else {
+        data.CollectionMethod = types.StringNull()
+    }
+    if obj, ok := item["collectionProtocol"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionProtocol = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionProtocol = types.StringNull()
+        }
+    } else if arr, ok := item["collectionProtocol"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionProtocol = types.StringNull()
+        }
+    } else if val, ok := item["collectionProtocol"].(string); ok {
+        data.CollectionProtocol = types.StringValue(val)
+    } else {
+        data.CollectionProtocol = types.StringNull()
+    }
+    if obj, ok := item["collectionAddress"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionAddress = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionAddress = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionAddress = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionAddress = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionAddress = types.StringNull()
+        }
+    } else if arr, ok := item["collectionAddress"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionAddress = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionAddress = types.StringNull()
+        }
+    } else if val, ok := item["collectionAddress"].(string); ok {
+        data.CollectionAddress = types.StringValue(val)
+    } else {
+        data.CollectionAddress = types.StringNull()
+    }
+    data.CollectionPort = NumberFromAPI(data.CollectionPort, item["collectionPort"])
+    if val, ok := item["collectionUseTls"].(bool); ok {
+        data.CollectionUseTls = types.BoolValue(val)
+    } else {
+        data.CollectionUseTls = types.BoolNull()
+    }
+    if obj, ok := item["collectionProbeId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionProbeId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionProbeId = types.StringNull()
+        }
+    } else if arr, ok := item["collectionProbeId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionProbeId = types.StringNull()
+        }
+    } else if val, ok := item["collectionProbeId"].(string); ok {
+        data.CollectionProbeId = types.StringValue(val)
+    } else {
+        data.CollectionProbeId = types.StringNull()
+    }
+    if obj, ok := item["hostCredentialProfileId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HostCredentialProfileId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.HostCredentialProfileId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.HostCredentialProfileId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.HostCredentialProfileId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HostCredentialProfileId = types.StringNull()
+        }
+    } else if arr, ok := item["hostCredentialProfileId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.HostCredentialProfileId = types.StringValue(string(jsonBytes))
+        } else {
+            data.HostCredentialProfileId = types.StringNull()
+        }
+    } else if val, ok := item["hostCredentialProfileId"].(string); ok {
+        data.HostCredentialProfileId = types.StringValue(val)
+    } else {
+        data.HostCredentialProfileId = types.StringNull()
+    }
+    if obj, ok := item["trustedIdentityFingerprint"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TrustedIdentityFingerprint = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TrustedIdentityFingerprint = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TrustedIdentityFingerprint = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TrustedIdentityFingerprint = types.StringValue(string(jsonBytes))
+        } else {
+            data.TrustedIdentityFingerprint = types.StringNull()
+        }
+    } else if arr, ok := item["trustedIdentityFingerprint"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TrustedIdentityFingerprint = types.StringValue(string(jsonBytes))
+        } else {
+            data.TrustedIdentityFingerprint = types.StringNull()
+        }
+    } else if val, ok := item["trustedIdentityFingerprint"].(string); ok {
+        data.TrustedIdentityFingerprint = types.StringValue(val)
+    } else {
+        data.TrustedIdentityFingerprint = types.StringNull()
+    }
+    if obj, ok := item["presentedIdentity"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.PresentedIdentity = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.PresentedIdentity = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.PresentedIdentity = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.PresentedIdentity = types.StringValue(string(jsonBytes))
+        } else {
+            data.PresentedIdentity = types.StringNull()
+        }
+    } else if arr, ok := item["presentedIdentity"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.PresentedIdentity = types.StringValue(string(jsonBytes))
+        } else {
+            data.PresentedIdentity = types.StringNull()
+        }
+    } else if val, ok := item["presentedIdentity"].(string); ok {
+        data.PresentedIdentity = types.StringValue(val)
+    } else {
+        data.PresentedIdentity = types.StringNull()
+    }
+    data.CollectionIntervalInMinutes = NumberFromAPI(data.CollectionIntervalInMinutes, item["collectionIntervalInMinutes"])
+    if obj, ok := item["collectionOptions"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionOptions = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionOptions = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionOptions = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionOptions = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionOptions = types.StringNull()
+        }
+    } else if arr, ok := item["collectionOptions"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionOptions = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionOptions = types.StringNull()
+        }
+    } else if val, ok := item["collectionOptions"].(string); ok {
+        data.CollectionOptions = types.StringValue(val)
+    } else {
+        data.CollectionOptions = types.StringNull()
+    }
+    if obj, ok := item["collectionStatus"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionStatus = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionStatus = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionStatus = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionStatus = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionStatus = types.StringNull()
+        }
+    } else if arr, ok := item["collectionStatus"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionStatus = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionStatus = types.StringNull()
+        }
+    } else if val, ok := item["collectionStatus"].(string); ok {
+        data.CollectionStatus = types.StringValue(val)
+    } else {
+        data.CollectionStatus = types.StringNull()
+    }
+    if obj, ok := item["collectionErrorCode"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionErrorCode = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionErrorCode = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionErrorCode = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionErrorCode = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionErrorCode = types.StringNull()
+        }
+    } else if arr, ok := item["collectionErrorCode"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionErrorCode = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionErrorCode = types.StringNull()
+        }
+    } else if val, ok := item["collectionErrorCode"].(string); ok {
+        data.CollectionErrorCode = types.StringValue(val)
+    } else {
+        data.CollectionErrorCode = types.StringNull()
+    }
+    if obj, ok := item["collectionErrorMessage"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionErrorMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionErrorMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionErrorMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionErrorMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionErrorMessage = types.StringNull()
+        }
+    } else if arr, ok := item["collectionErrorMessage"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionErrorMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionErrorMessage = types.StringNull()
+        }
+    } else if val, ok := item["collectionErrorMessage"].(string); ok {
+        data.CollectionErrorMessage = types.StringValue(val)
+    } else {
+        data.CollectionErrorMessage = types.StringNull()
+    }
+    if obj, ok := item["collectionSummary"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CollectionSummary = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CollectionSummary = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CollectionSummary = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CollectionSummary = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionSummary = types.StringNull()
+        }
+    } else if arr, ok := item["collectionSummary"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CollectionSummary = types.StringValue(string(jsonBytes))
+        } else {
+            data.CollectionSummary = types.StringNull()
+        }
+    } else if val, ok := item["collectionSummary"].(string); ok {
+        data.CollectionSummary = types.StringValue(val)
+    } else {
+        data.CollectionSummary = types.StringNull()
+    }
+    data.CollectionSettingsVersion = NumberFromAPI(data.CollectionSettingsVersion, item["collectionSettingsVersion"])
+    if obj, ok := item["nextCollectionAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.NextCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.NextCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.NextCollectionAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.NextCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextCollectionAt = types.StringNull()
+        }
+    } else if arr, ok := item["nextCollectionAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.NextCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextCollectionAt = types.StringNull()
+        }
+    } else if val, ok := item["nextCollectionAt"].(string); ok {
+        data.NextCollectionAt = types.StringValue(val)
+    } else {
+        data.NextCollectionAt = types.StringNull()
+    }
+    if obj, ok := item["lastCollectionAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastCollectionAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastCollectionAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastCollectionAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastCollectionAt = types.StringNull()
+        }
+    } else if val, ok := item["lastCollectionAt"].(string); ok {
+        data.LastCollectionAt = types.StringValue(val)
+    } else {
+        data.LastCollectionAt = types.StringNull()
+    }
+    if obj, ok := item["lastSuccessfulCollectionAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastSuccessfulCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastSuccessfulCollectionAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastSuccessfulCollectionAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastSuccessfulCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastSuccessfulCollectionAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastSuccessfulCollectionAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastSuccessfulCollectionAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastSuccessfulCollectionAt = types.StringNull()
+        }
+    } else if val, ok := item["lastSuccessfulCollectionAt"].(string); ok {
+        data.LastSuccessfulCollectionAt = types.StringValue(val)
+    } else {
+        data.LastSuccessfulCollectionAt = types.StringNull()
     }
 
     // Write logs using the tflog package

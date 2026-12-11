@@ -28,8 +28,8 @@ func init() {
         {Order: 404, New: NewNetworkDeviceLinkResource},
         {Order: 435, New: NewXcpNgPoolTeamOwnerResource},
         {Order: 440, New: NewHostResource},
-        {Order: 454, New: NewRequiredTagResource},
-        {Order: 496, New: NewProbeTeamOwnerLegacyResource},
+        {Order: 455, New: NewRequiredTagResource},
+        {Order: 497, New: NewProbeTeamOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 329, Name: "probe_team_owner", LegacyName: "probe_owner_team", New: NewProbeTeamOwnerResource, NewLegacy: NewProbeTeamOwnerLegacyResource},
     })

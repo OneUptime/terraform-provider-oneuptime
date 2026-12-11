@@ -23,7 +23,7 @@ func init() {
         {Order: 372, New: NewProjectUserProfileDataSource},
         {Order: 393, New: NewWebAuthnCredentialDataSource},
         {Order: 397, New: NewExceptionActivityDataSource},
-        {Order: 521, New: NewCloudCostRecommendationDataSource},
-        {Order: 535, New: NewDatabaseTeamOwnerDataSource},
+        {Order: 522, New: NewCloudCostRecommendationDataSource},
+        {Order: 536, New: NewDatabaseTeamOwnerDataSource},
     }, nil)
 }

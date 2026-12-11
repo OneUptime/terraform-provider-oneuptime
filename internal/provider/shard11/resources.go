@@ -21,7 +21,7 @@ func init() {
         {Order: 383, New: NewDockerHostResource},
         {Order: 429, New: NewCephClusterTeamOwnerResource},
         {Order: 433, New: NewStorageArrayUserOwnerResource},
-        {Order: 470, New: NewDatabaseLabelRuleResource},
-        {Order: 472, New: NewQueueResource},
+        {Order: 471, New: NewDatabaseLabelRuleResource},
+        {Order: 473, New: NewQueueResource},
     }, nil)
 }

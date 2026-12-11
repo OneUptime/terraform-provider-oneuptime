@@ -33,7 +33,7 @@ func init() {
         {Order: 457, New: NewNetworkSiteDataSource},
         {Order: 473, New: NewPodmanHostTeamOwnerDataSource},
         {Order: 496, New: NewXcpNgPoolUserOwnerDataSource},
-        {Order: 579, New: NewAiAgentTeamOwnerLegacyDataSource},
+        {Order: 580, New: NewAiAgentTeamOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 380, Name: "ai_agent_team_owner", LegacyName: "ai_agent_owner_team", New: NewAiAgentTeamOwnerDataSource, NewLegacy: NewAiAgentTeamOwnerLegacyDataSource},
     })

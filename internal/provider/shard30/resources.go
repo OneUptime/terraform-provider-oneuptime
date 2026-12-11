@@ -30,9 +30,9 @@ func init() {
         {Order: 356, New: NewWorkspaceNotificationRuleResource},
         {Order: 387, New: NewNetworkDeviceOwnerRuleResource},
         {Order: 398, New: NewNetworkSiteTeamOwnerResource},
-        {Order: 484, New: NewEscalationRuleTeamLegacyResource},
-        {Order: 495, New: NewEscalationRuleScheduleLegacyResource},
-        {Order: 497, New: NewAiAgentTeamOwnerLegacyResource},
+        {Order: 485, New: NewEscalationRuleTeamLegacyResource},
+        {Order: 496, New: NewEscalationRuleScheduleLegacyResource},
+        {Order: 498, New: NewAiAgentTeamOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 94, Name: "escalation_rule_team", LegacyName: "team_on_call_duty_escalation_rule", New: NewEscalationRuleTeamResource, NewLegacy: NewEscalationRuleTeamLegacyResource},
         {Order: 322, Name: "escalation_rule_schedule", LegacyName: "schedules_on_call_duty_escalation_rule", New: NewEscalationRuleScheduleResource, NewLegacy: NewEscalationRuleScheduleLegacyResource},

@@ -45,6 +45,7 @@ data "oneuptime_alert_episode" "by_id" {
 - `episode_number_with_prefix` (String) Episode number with prefix (e.g., 'AE-42' or '#42').
 - `grouping_key` (String) Key used for grouping alerts into this episode. Generated from groupByFields of the matching rule. When a private alert opened the episode, its title is in the key only as a keyed hash.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
+- `is_flapping` (Boolean) True when this episode has been detected as flapping (repeated alerts or reopens within its rule's flapping window). Auto-resolve is delayed by the rule's flapping cooldown until alerts stabilize.
 - `is_manually_created` (Boolean) Whether this episode was manually created vs auto-created by a rule.
 - `is_on_call_policy_executed` (Boolean) Whether the on-call policy has been executed for this episode.
 - `is_owner_notified_of_episode_creation` (Boolean) Are owners notified when this episode is created?
@@ -53,6 +54,7 @@ data "oneuptime_alert_episode" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `remediation_notes` (String) User-documented remediation steps and notes for this episode.
+- `reopen_count` (Number) Number of times this episode has been automatically reopened after resolving.
 - `root_cause` (String) User-documented root cause of this episode.
 - `title` (String) Title of this alert episode.
 - `title_template` (String) Template used to generate the episode title. Stored for dynamic variable updates.
@@ -62,6 +64,8 @@ data "oneuptime_alert_episode" "by_id" {
 - `all_alerts_resolved_at` (String) When all alerts in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.
 - `first_paged_at` (String) When an on-call policy or a direct page first notified someone about this episode. Empty until someone is paged. Set by OneUptime.
+- `flapping_detected_at` (String) Timestamp when this episode most recently entered a flapping state.
+- `flapping_resolved_at` (String) Timestamp when flapping stabilized and this episode resolved.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_alert_added_at` (String) When the last alert was added to this episode.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.

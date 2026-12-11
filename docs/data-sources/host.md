@@ -36,6 +36,17 @@ data "oneuptime_host" "by_id" {
 - `cloud_platform` (String) Last-seen value of the cloud.platform OpenTelemetry resource attribute, e.g. aws_ec2, gcp_compute_engine.
 - `cloud_provider` (String) Last-seen value of the cloud.provider OpenTelemetry resource attribute, e.g. aws, gcp, azure.
 - `cloud_region` (String) Last-seen value of the cloud.region OpenTelemetry resource attribute, e.g. us-east-1.
+- `collection_address` (String) Hostname or IP address the probe connects to for agentless host collection.
+- `collection_error_code` (String) Structured error code from the last failed agentless host collection. Written by the server from the probe report.
+- `collection_error_message` (String) Human-readable explanation from the last failed agentless host collection. Written by the server from the probe report.
+- `collection_interval_in_minutes` (Number) How often the probe polls this host when Collection Method is Probe, in whole minutes from 1 to 60.
+- `collection_method` (String) How OneUptime collects telemetry for this host: Collector (OpenTelemetry Collector on the host) or Probe (agentless polling from a OneUptime probe).
+- `collection_port` (Number) TCP/UDP port used for agentless host collection (defaults to 22 for SSH, 5986 for WinRM HTTPS, 161 for SNMP, 443 for Redfish).
+- `collection_probe_id` (String) ID of the OneUptime probe that polls this host when Collection Method is Probe. The ID of a `oneuptime_probe`.
+- `collection_protocol` (String) Protocol used when collecting this host without an agent: SSH, WinRM, SNMP, or Redfish.
+- `collection_settings_version` (Number) Monotonic counter incremented whenever probe collection settings change so stale reports never overwrite newer state. Written by the server.
+- `collection_status` (String) Where agentless probe collection stands for this host. Written by the server and the probe.
+- `collection_use_tls` (Boolean) Whether agentless collection uses TLS/HTTPS (default true for WinRM and Redfish).
 - `collector_config_error` (String) Why the last config OneUptime sent this host did not start there, as the host reported it. Set by the server.
 - `collector_config_hash` (String) The SHA-256 of the config this host reports it runs. Set by the server.
 - `collector_config_id` (String) ID of the Collector Config OneUptime sends to this host. Empty when the host runs OneUptime's default for its system. The ID of a `oneuptime_collector_config`.
@@ -55,6 +66,7 @@ data "oneuptime_host" "by_id" {
 - `docker_host_id` (String) Optional FK to the DockerHost record for this same host when it is also running the Docker runtime. The ID of a `oneuptime_docker_host`.
 - `failed_systemd_unit_count` (Number) How many systemd units were in the failed state in the host's last report. Linux only. Set by the server.
 - `host_arch` (String) CPU architecture from the OTel host.arch resource attribute.
+- `host_credential_profile_id` (String) ID of the Host Credential Profile used by the probe to poll this host. The ID of a `oneuptime_host_credential_profile`.
 - `host_id` (String) Stable host identifier reported by the OTel host.id resource attribute.
 - `host_identifier` (String) Unique identifier for this host, sourced from the host.name OTel resource attribute.
 - `host_ip_addresses` (String) Comma-separated list of every IP address reported by the OTel host.ip resource attribute, in the order the collector reported them, deduplicated. The Hosts list shows the most routable one (IPv4, non-loopback, non-link-local) first; the host detail page groups them all by category.
@@ -88,6 +100,7 @@ data "oneuptime_host" "by_id" {
 - `runtime_version` (String) Last-seen value of the process.runtime.version OpenTelemetry resource attribute.
 - `slug` (String) Friendly globally unique name for your object.
 - `total_memory_bytes` (Number) Total physical memory in bytes, sourced from system.memory.usage metric (sum of all states).
+- `trusted_identity_fingerprint` (String) Pinned SHA-256 fingerprint of the SSH host key or TLS certificate accepted for this host.
 
 ### Read-Only
 
@@ -97,13 +110,19 @@ data "oneuptime_host" "by_id" {
 - `ai_command_allowlist` (String) Optional JSON array of command patterns that Automatic mode may run on this host without approval even though they are riskier changes. Each pattern is one command line for this host's agent (systemctl, journalctl and the other host programs it may run) and is compared with the command word by word: * stands for exactly one word (a name, an id), never for extra words or flags, and every flag the command uses must be written out in the pattern. At most 50 patterns of at most 500 characters each; a pattern that is not one valid write command for this host is refused. Destructive commands (Denied tier) never run regardless, and a command that always needs a human still asks. Adding a pattern needs Project Owner, Project Admin or Edit AI Rule; anyone who may edit the host can remove patterns or clear the list. A JSON value: read it with `jsondecode()`.
 - `archived_at` (String) When was this host archived?
 - `booted_at` (String) When the host last started, from the system.uptime metric its collector reports. Set by the server.
+- `collection_options` (String) Optional fine-tuning for agentless host collection (processes, services, mountpoint filters). A JSON value: read it with `jsondecode()`.
+- `collection_summary` (String) Summary of what the probe last observed on this host. Written by the server. A JSON value: read it with `jsondecode()`.
 - `collector_last_contact_at` (String) When the collector OneUptime manages on this host last reported to OneUptime. Set by the server.
 - `collector_registered_at` (String) When the collector OneUptime manages on this host was installed, or installed again: when it first reported to OneUptime. Set by the server.
 - `created_at` (String) Date and Time when the object was created.
 - `failed_systemd_units` (String) The names of the first systemd units that were in the failed state in the host's last report. Set by the server. A JSON value: read it with `jsondecode()`.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
+- `last_collection_at` (String) When a probe last attempted an agentless collection on this host. Written by the server.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_seen_at` (String) When telemetry was last received from this host.
+- `last_successful_collection_at` (String) When a probe last successfully collected telemetry from this host. Written by the server.
+- `next_collection_at` (String) When the probe is next scheduled to poll this host. Written by the server.
+- `presented_identity` (String) The SSH host key or TLS certificate last presented by this host when untrusted or rotated. Written by the server from the probe report. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `readings_updated_at` (String) When OneUptime last stored the readings the host reported. Set by the server.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this host (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the host default, then the project's retention settings. A JSON value: read it with `jsondecode()`.

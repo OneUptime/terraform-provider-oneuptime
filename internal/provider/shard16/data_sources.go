@@ -25,6 +25,7 @@ func init() {
         {Order: 363, New: NewOnCallPolicyOwnerRuleDataSource},
         {Order: 383, New: NewAiConversationDataSource},
         {Order: 453, New: NewNetworkDeviceDiscoveryScanDataSource},
-        {Order: 549, New: NewSavedProductAnalyticsViewDataSource},
+        {Order: 501, New: NewHostCredentialProfileDataSource},
+        {Order: 550, New: NewSavedProductAnalyticsViewDataSource},
     }, nil)
 }

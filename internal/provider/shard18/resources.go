@@ -31,7 +31,7 @@ func init() {
         {Order: 368, New: NewStorageArrayFeedResource},
         {Order: 413, New: NewPodmanHostTeamOwnerResource},
         {Order: 422, New: NewOpenstackCloudUserOwnerResource},
-        {Order: 503, New: NewOpenstackCloudUserOwnerLegacyResource},
+        {Order: 504, New: NewOpenstackCloudUserOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 422, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerResource, NewLegacy: NewOpenstackCloudUserOwnerLegacyResource},
     })

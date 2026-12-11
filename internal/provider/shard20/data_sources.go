@@ -25,6 +25,6 @@ func init() {
         {Order: 382, New: NewAiAgentTaskPullRequestDataSource},
         {Order: 458, New: NewNetworkSiteTeamOwnerDataSource},
         {Order: 462, New: NewNetworkSiteStatusEventDataSource},
-        {Order: 551, New: NewSpanDataSource},
+        {Order: 552, New: NewSpanDataSource},
     }, nil)
 }

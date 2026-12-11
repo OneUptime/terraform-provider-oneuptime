@@ -18,8 +18,8 @@ func init() {
         {Order: 366, New: NewIncomingCallPolicyTeamOwnerDataSource},
         {Order: 398, New: NewSourceMapDataSource},
         {Order: 408, New: NewDashboardSsoDataSource},
-        {Order: 502, New: NewHostUserOwnerDataSource},
-        {Order: 523, New: NewCloudCostSettingDataSource},
-        {Order: 525, New: NewCloudSavingsActionDataSource},
+        {Order: 503, New: NewHostUserOwnerDataSource},
+        {Order: 524, New: NewCloudCostSettingDataSource},
+        {Order: 526, New: NewCloudSavingsActionDataSource},
     }, nil)
 }

@@ -16,7 +16,7 @@ func init() {
         {Order: 287, New: NewStatusPageSubscriberDataSource},
         {Order: 436, New: NewOnCallTimeLogDataSource},
         {Order: 493, New: NewStorageArrayUserOwnerDataSource},
-        {Order: 507, New: NewServerlessFunctionUserOwnerDataSource},
-        {Order: 537, New: NewDatabaseLabelRuleDataSource},
+        {Order: 508, New: NewServerlessFunctionUserOwnerDataSource},
+        {Order: 538, New: NewDatabaseLabelRuleDataSource},
     }, nil)
 }

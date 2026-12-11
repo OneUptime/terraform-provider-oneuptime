@@ -22,9 +22,9 @@ func init() {
         {Order: 420, New: NewMonitorFeedDataSource},
         {Order: 428, New: NewProxmoxClusterFeedDataSource},
         {Order: 434, New: NewServiceAiNoteDataSource},
-        {Order: 515, New: NewCloudCostGroupDataSource},
-        {Order: 539, New: NewQueueDataSource},
-        {Order: 553, New: NewSloHistoryDataSource},
-        {Order: 563, New: NewChangeEventDataSource},
+        {Order: 516, New: NewCloudCostGroupDataSource},
+        {Order: 540, New: NewQueueDataSource},
+        {Order: 554, New: NewSloHistoryDataSource},
+        {Order: 564, New: NewChangeEventDataSource},
     }, nil)
 }

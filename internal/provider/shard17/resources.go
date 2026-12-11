@@ -25,9 +25,9 @@ func init() {
         {Order: 378, New: NewMetricTypeResource},
         {Order: 395, New: NewNetworkDeviceDiagnosticResource},
         {Order: 430, New: NewCephClusterUserOwnerResource},
-        {Order: 445, New: NewServerlessFunctionTeamOwnerResource},
-        {Order: 477, New: NewRumApplicationResource},
-        {Order: 486, New: NewOpenstackCloudOwnerRuleLegacyResource},
+        {Order: 446, New: NewServerlessFunctionTeamOwnerResource},
+        {Order: 478, New: NewRumApplicationResource},
+        {Order: 487, New: NewOpenstackCloudOwnerRuleLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 221, Name: "openstack_cloud_owner_rule", LegacyName: "open_stack_cloud_owner_rule", New: NewOpenstackCloudOwnerRuleResource, NewLegacy: NewOpenstackCloudOwnerRuleLegacyResource},
     })

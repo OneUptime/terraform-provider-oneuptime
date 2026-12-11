@@ -22,10 +22,10 @@ func init() {
         {Order: 402, New: NewInventoryItemRelationshipDataSource},
         {Order: 406, New: NewDashboardDomainDataSource},
         {Order: 487, New: NewIotDeviceCredentialDataSource},
-        {Order: 520, New: NewCloudTagSettingDataSource},
-        {Order: 542, New: NewQueueLabelRuleDataSource},
-        {Order: 559, New: NewProfileDataSource},
-        {Order: 589, New: NewIotDeviceCredentialLegacyDataSource},
+        {Order: 521, New: NewCloudTagSettingDataSource},
+        {Order: 543, New: NewQueueLabelRuleDataSource},
+        {Order: 560, New: NewProfileDataSource},
+        {Order: 590, New: NewIotDeviceCredentialLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 487, Name: "iot_device_credential", LegacyName: "io_t_device_credential", New: NewIotDeviceCredentialDataSource, NewLegacy: NewIotDeviceCredentialLegacyDataSource},
     })

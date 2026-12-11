@@ -19,6 +19,6 @@ func init() {
         {Order: 252, New: NewStatusPageAnnouncementTemplateResource},
         {Order: 269, New: NewWorkflowUserOwnerResource},
         {Order: 396, New: NewPacketCaptureResource},
-        {Order: 475, New: NewQueueLabelRuleResource},
+        {Order: 476, New: NewQueueLabelRuleResource},
     }, nil)
 }

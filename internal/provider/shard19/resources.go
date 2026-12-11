@@ -22,9 +22,9 @@ func init() {
         {Order: 366, New: NewDockerSwarmClusterFeedResource},
         {Order: 377, New: NewServiceAiNoteResource},
         {Order: 437, New: NewVcenterResource},
-        {Order: 468, New: NewDatabaseTeamOwnerResource},
-        {Order: 493, New: NewVmwareHealthRuleOverrideLegacyResource},
-        {Order: 508, New: NewVcenterLegacyResource},
+        {Order: 469, New: NewDatabaseTeamOwnerResource},
+        {Order: 494, New: NewVmwareHealthRuleOverrideLegacyResource},
+        {Order: 509, New: NewVcenterLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 237, Name: "vmware_health_rule_override", LegacyName: "v_mware_health_rule_override", New: NewVmwareHealthRuleOverrideResource, NewLegacy: NewVmwareHealthRuleOverrideLegacyResource},
         {Order: 437, Name: "vcenter", LegacyName: "v_center", New: NewVcenterResource, NewLegacy: NewVcenterLegacyResource},

@@ -25,7 +25,7 @@ func init() {
         {Order: 386, New: NewNetworkDeviceUserOwnerResource},
         {Order: 403, New: NewNetworkSiteLinkResource},
         {Order: 438, New: NewVcenterTeamOwnerResource},
-        {Order: 509, New: NewVcenterTeamOwnerLegacyResource},
+        {Order: 510, New: NewVcenterTeamOwnerLegacyResource},
     }, []LegacyResourceAlias{
         {Order: 438, Name: "vcenter_team_owner", LegacyName: "v_center_team_owner", New: NewVcenterTeamOwnerResource, NewLegacy: NewVcenterTeamOwnerLegacyResource},
     })

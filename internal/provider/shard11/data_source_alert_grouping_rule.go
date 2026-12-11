@@ -54,6 +54,7 @@ type AlertGroupingRuleDataSourceModel struct {
     AlertDescriptionPattern types.String `tfsdk:"alert_description_pattern"`
     MonitorNamePattern types.String `tfsdk:"monitor_name_pattern"`
     MonitorDescriptionPattern types.String `tfsdk:"monitor_description_pattern"`
+    MonitorType types.String `tfsdk:"monitor_type"`
     GroupByMonitor types.Bool `tfsdk:"group_by_monitor"`
     GroupBySeverity types.Bool `tfsdk:"group_by_severity"`
     GroupByAlertTitle types.Bool `tfsdk:"group_by_alert_title"`
@@ -61,6 +62,7 @@ type AlertGroupingRuleDataSourceModel struct {
     GroupByMonitorLabels types.Bool `tfsdk:"group_by_monitor_labels"`
     GroupByConnectedServices types.Bool `tfsdk:"group_by_connected_services"`
     GroupByAffectedResource types.Bool `tfsdk:"group_by_affected_resource"`
+    GroupBySeriesFingerprint types.Bool `tfsdk:"group_by_series_fingerprint"`
     EnableTimeWindow types.Bool `tfsdk:"enable_time_window"`
     TimeWindowMinutes types.Number `tfsdk:"time_window_minutes"`
     EnableMinimumAlertCount types.Bool `tfsdk:"enable_minimum_alert_count"`
@@ -74,6 +76,11 @@ type AlertGroupingRuleDataSourceModel struct {
     ReopenWindowMinutes types.Number `tfsdk:"reopen_window_minutes"`
     EnableInactivityTimeout types.Bool `tfsdk:"enable_inactivity_timeout"`
     InactivityTimeoutMinutes types.Number `tfsdk:"inactivity_timeout_minutes"`
+    EnableFlappingDetection types.Bool `tfsdk:"enable_flapping_detection"`
+    FlappingAlertCountThreshold types.Number `tfsdk:"flapping_alert_count_threshold"`
+    FlappingWindowMinutes types.Number `tfsdk:"flapping_window_minutes"`
+    FlappingCooldownMinutes types.Number `tfsdk:"flapping_cooldown_minutes"`
+    SuppressAlertNotifications types.Bool `tfsdk:"suppress_alert_notifications"`
     OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
     DefaultAssignToUserId types.String `tfsdk:"default_assign_to_user_id"`
     DefaultAssignToTeamId types.String `tfsdk:"default_assign_to_team_id"`
@@ -212,6 +219,11 @@ func (d *AlertGroupingRuleDataSource) Schema(ctx context.Context, req datasource
                 Optional: true,
                 Computed: true,
             },
+            "monitor_type": schema.StringAttribute{
+                MarkdownDescription: "Only match alerts from monitors of this type (for example, Network Device or Ping). Leave empty to match alerts from any monitor type.",
+                Optional: true,
+                Computed: true,
+            },
             "group_by_monitor": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, alerts from different monitors will be grouped into separate episodes. When disabled, alerts from any monitor can be grouped together.",
                 Optional: true,
@@ -244,6 +256,11 @@ func (d *AlertGroupingRuleDataSource) Schema(ctx context.Context, req datasource
             },
             "group_by_affected_resource": schema.BoolAttribute{
                 MarkdownDescription: "When enabled, alerts affecting the same resources (such as a network device, host, cluster or service) are grouped into the same episode, even when raised by different monitors. Alerts with no affected resources are grouped by monitor.",
+                Optional: true,
+                Computed: true,
+            },
+            "group_by_series_fingerprint": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, alerts from different series or sub-resources on the same monitor (such as different switch ports, disks, pods, or webhook keys) go into separate episodes.",
                 Optional: true,
                 Computed: true,
             },
@@ -308,6 +325,31 @@ func (d *AlertGroupingRuleDataSource) Schema(ctx context.Context, req datasource
             },
             "inactivity_timeout_minutes": schema.NumberAttribute{
                 MarkdownDescription: "Time in minutes after which an inactive episode will be auto-resolved.",
+                Optional: true,
+                Computed: true,
+            },
+            "enable_flapping_detection": schema.BoolAttribute{
+                MarkdownDescription: "Detect repeated alert and recovery cycles on an episode, mark it as Flapping, dampen repeat notifications, and hold resolution until stable.",
+                Optional: true,
+                Computed: true,
+            },
+            "flapping_alert_count_threshold": schema.NumberAttribute{
+                MarkdownDescription: "Number of alerts added to an episode within the flapping window before marking the episode as Flapping (2 to 100).",
+                Optional: true,
+                Computed: true,
+            },
+            "flapping_window_minutes": schema.NumberAttribute{
+                MarkdownDescription: "Rolling time window in minutes to count repeated alerts when detecting flapping.",
+                Optional: true,
+                Computed: true,
+            },
+            "flapping_cooldown_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How long all alerts in a flapping episode must stay resolved before the episode clears its Flapping status and auto-resolves.",
+                Optional: true,
+                Computed: true,
+            },
+            "suppress_alert_notifications": schema.BoolAttribute{
+                MarkdownDescription: "When enabled, alerts grouped by this rule skip their own on-call policies, owner creation emails, and workspace chat posts so your team is notified on the episode instead of on every duplicate alert.",
                 Optional: true,
                 Computed: true,
             },
@@ -446,6 +488,10 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         filters["monitorDescriptionPattern"] = data.MonitorDescriptionPattern.ValueString()
         filterNames = append(filterNames, "monitor_description_pattern = "+fmt.Sprintf("%q", data.MonitorDescriptionPattern.ValueString()))
     }
+    if !data.MonitorType.IsNull() && !data.MonitorType.IsUnknown() {
+        filters["monitorType"] = data.MonitorType.ValueString()
+        filterNames = append(filterNames, "monitor_type = "+fmt.Sprintf("%q", data.MonitorType.ValueString()))
+    }
     if !data.GroupByMonitor.IsNull() && !data.GroupByMonitor.IsUnknown() {
         filters["groupByMonitor"] = data.GroupByMonitor.ValueBool()
         filterNames = append(filterNames, "group_by_monitor = "+fmt.Sprintf("%t", data.GroupByMonitor.ValueBool()))
@@ -473,6 +519,10 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
     if !data.GroupByAffectedResource.IsNull() && !data.GroupByAffectedResource.IsUnknown() {
         filters["groupByAffectedResource"] = data.GroupByAffectedResource.ValueBool()
         filterNames = append(filterNames, "group_by_affected_resource = "+fmt.Sprintf("%t", data.GroupByAffectedResource.ValueBool()))
+    }
+    if !data.GroupBySeriesFingerprint.IsNull() && !data.GroupBySeriesFingerprint.IsUnknown() {
+        filters["groupBySeriesFingerprint"] = data.GroupBySeriesFingerprint.ValueBool()
+        filterNames = append(filterNames, "group_by_series_fingerprint = "+fmt.Sprintf("%t", data.GroupBySeriesFingerprint.ValueBool()))
     }
     if !data.EnableTimeWindow.IsNull() && !data.EnableTimeWindow.IsUnknown() {
         filters["enableTimeWindow"] = data.EnableTimeWindow.ValueBool()
@@ -521,6 +571,26 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
     if !data.InactivityTimeoutMinutes.IsNull() && !data.InactivityTimeoutMinutes.IsUnknown() {
         filters["inactivityTimeoutMinutes"] = LookupNumber(data.InactivityTimeoutMinutes)
         filterNames = append(filterNames, "inactivity_timeout_minutes = "+data.InactivityTimeoutMinutes.ValueBigFloat().String())
+    }
+    if !data.EnableFlappingDetection.IsNull() && !data.EnableFlappingDetection.IsUnknown() {
+        filters["enableFlappingDetection"] = data.EnableFlappingDetection.ValueBool()
+        filterNames = append(filterNames, "enable_flapping_detection = "+fmt.Sprintf("%t", data.EnableFlappingDetection.ValueBool()))
+    }
+    if !data.FlappingAlertCountThreshold.IsNull() && !data.FlappingAlertCountThreshold.IsUnknown() {
+        filters["flappingAlertCountThreshold"] = LookupNumber(data.FlappingAlertCountThreshold)
+        filterNames = append(filterNames, "flapping_alert_count_threshold = "+data.FlappingAlertCountThreshold.ValueBigFloat().String())
+    }
+    if !data.FlappingWindowMinutes.IsNull() && !data.FlappingWindowMinutes.IsUnknown() {
+        filters["flappingWindowMinutes"] = LookupNumber(data.FlappingWindowMinutes)
+        filterNames = append(filterNames, "flapping_window_minutes = "+data.FlappingWindowMinutes.ValueBigFloat().String())
+    }
+    if !data.FlappingCooldownMinutes.IsNull() && !data.FlappingCooldownMinutes.IsUnknown() {
+        filters["flappingCooldownMinutes"] = LookupNumber(data.FlappingCooldownMinutes)
+        filterNames = append(filterNames, "flapping_cooldown_minutes = "+data.FlappingCooldownMinutes.ValueBigFloat().String())
+    }
+    if !data.SuppressAlertNotifications.IsNull() && !data.SuppressAlertNotifications.IsUnknown() {
+        filters["suppressAlertNotifications"] = data.SuppressAlertNotifications.ValueBool()
+        filterNames = append(filterNames, "suppress_alert_notifications = "+fmt.Sprintf("%t", data.SuppressAlertNotifications.ValueBool()))
     }
     if !data.DefaultAssignToUserId.IsNull() && !data.DefaultAssignToUserId.IsUnknown() {
         filters["defaultAssignToUserId"] = data.DefaultAssignToUserId.ValueString()
@@ -583,6 +653,7 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         "alertDescriptionPattern": true,
         "monitorNamePattern": true,
         "monitorDescriptionPattern": true,
+        "monitorType": true,
         "groupByMonitor": true,
         "groupBySeverity": true,
         "groupByAlertTitle": true,
@@ -590,6 +661,7 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         "groupByMonitorLabels": true,
         "groupByConnectedServices": true,
         "groupByAffectedResource": true,
+        "groupBySeriesFingerprint": true,
         "enableTimeWindow": true,
         "timeWindowMinutes": true,
         "enableMinimumAlertCount": true,
@@ -603,6 +675,11 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         "reopenWindowMinutes": true,
         "enableInactivityTimeout": true,
         "inactivityTimeoutMinutes": true,
+        "enableFlappingDetection": true,
+        "flappingAlertCountThreshold": true,
+        "flappingWindowMinutes": true,
+        "flappingCooldownMinutes": true,
+        "suppressAlertNotifications": true,
         "onCallDutyPolicies": true,
         "defaultAssignToUserId": true,
         "defaultAssignToTeamId": true,
@@ -1229,6 +1306,30 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.MonitorDescriptionPattern = types.StringNull()
     }
+    if obj, ok := item["monitorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := item["monitorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := item["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
+    }
     if val, ok := item["groupByMonitor"].(bool); ok {
         data.GroupByMonitor = types.BoolValue(val)
     } else {
@@ -1263,6 +1364,11 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         data.GroupByAffectedResource = types.BoolValue(val)
     } else {
         data.GroupByAffectedResource = types.BoolNull()
+    }
+    if val, ok := item["groupBySeriesFingerprint"].(bool); ok {
+        data.GroupBySeriesFingerprint = types.BoolValue(val)
+    } else {
+        data.GroupBySeriesFingerprint = types.BoolNull()
     }
     if val, ok := item["enableTimeWindow"].(bool); ok {
         data.EnableTimeWindow = types.BoolValue(val)
@@ -1366,6 +1472,19 @@ func (d *AlertGroupingRuleDataSource) Read(ctx context.Context, req datasource.R
         data.EnableInactivityTimeout = types.BoolNull()
     }
     data.InactivityTimeoutMinutes = NumberFromAPI(data.InactivityTimeoutMinutes, item["inactivityTimeoutMinutes"])
+    if val, ok := item["enableFlappingDetection"].(bool); ok {
+        data.EnableFlappingDetection = types.BoolValue(val)
+    } else {
+        data.EnableFlappingDetection = types.BoolNull()
+    }
+    data.FlappingAlertCountThreshold = NumberFromAPI(data.FlappingAlertCountThreshold, item["flappingAlertCountThreshold"])
+    data.FlappingWindowMinutes = NumberFromAPI(data.FlappingWindowMinutes, item["flappingWindowMinutes"])
+    data.FlappingCooldownMinutes = NumberFromAPI(data.FlappingCooldownMinutes, item["flappingCooldownMinutes"])
+    if val, ok := item["suppressAlertNotifications"].(bool); ok {
+        data.SuppressAlertNotifications = types.BoolValue(val)
+    } else {
+        data.SuppressAlertNotifications = types.BoolNull()
+    }
     if val, ok := item["onCallDutyPolicies"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {

@@ -25,8 +25,8 @@ func init() {
         {Order: 439, New: NewKubernetesClusterDataSource},
         {Order: 488, New: NewCephClusterDataSource},
         {Order: 492, New: NewStorageArrayTeamOwnerDataSource},
-        {Order: 506, New: NewServerlessFunctionTeamOwnerDataSource},
-        {Order: 508, New: NewServerlessFunctionLabelRuleDataSource},
-        {Order: 564, New: NewThreatIntelIndicatorDataSource},
+        {Order: 507, New: NewServerlessFunctionTeamOwnerDataSource},
+        {Order: 509, New: NewServerlessFunctionLabelRuleDataSource},
+        {Order: 565, New: NewThreatIntelIndicatorDataSource},
     }, nil)
 }

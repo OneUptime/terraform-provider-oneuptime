@@ -24,6 +24,6 @@ func init() {
         {Order: 316, New: NewRunnerDataSource},
         {Order: 381, New: NewAiAgentUserOwnerDataSource},
         {Order: 474, New: NewPodmanHostUserOwnerDataSource},
-        {Order: 527, New: NewCloudResourceDataSource},
+        {Order: 528, New: NewCloudResourceDataSource},
     }, nil)
 }

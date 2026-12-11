@@ -27,11 +27,11 @@ func init() {
         {Order: 416, New: NewIncidentVideoCallDataSource},
         {Order: 426, New: NewXcpNgPoolFeedDataSource},
         {Order: 447, New: NewNetworkDeviceLabelRuleDataSource},
-        {Order: 513, New: NewCloudCommitmentDataSource},
-        {Order: 541, New: NewQueueUserOwnerDataSource},
-        {Order: 547, New: NewRumApplicationLabelRuleDataSource},
-        {Order: 558, New: NewCloudCostDataSource},
-        {Order: 574, New: NewVmwareHealthRuleOverrideLegacyDataSource},
+        {Order: 514, New: NewCloudCommitmentDataSource},
+        {Order: 542, New: NewQueueUserOwnerDataSource},
+        {Order: 548, New: NewRumApplicationLabelRuleDataSource},
+        {Order: 559, New: NewCloudCostDataSource},
+        {Order: 575, New: NewVmwareHealthRuleOverrideLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 271, Name: "vmware_health_rule_override", LegacyName: "v_mware_health_rule_override", New: NewVmwareHealthRuleOverrideDataSource, NewLegacy: NewVmwareHealthRuleOverrideLegacyDataSource},
     })

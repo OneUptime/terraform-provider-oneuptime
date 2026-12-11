@@ -28,8 +28,8 @@ func init() {
         {Order: 405, New: NewDashboardDataSource},
         {Order: 430, New: NewVcenterFeedDataSource},
         {Order: 438, New: NewStatusPageScimLogDataSource},
-        {Order: 573, New: NewVmwareHealthSettingLegacyDataSource},
-        {Order: 582, New: NewVcenterFeedLegacyDataSource},
+        {Order: 574, New: NewVmwareHealthSettingLegacyDataSource},
+        {Order: 583, New: NewVcenterFeedLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 270, Name: "vmware_health_setting", LegacyName: "v_mware_health_setting", New: NewVmwareHealthSettingDataSource, NewLegacy: NewVmwareHealthSettingLegacyDataSource},
         {Order: 430, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedDataSource, NewLegacy: NewVcenterFeedLegacyDataSource},

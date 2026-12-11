@@ -19,9 +19,9 @@ func init() {
         {Order: 217, New: NewIncidentSlaRuleDataSource},
         {Order: 315, New: NewExternalMcpServerDataSource},
         {Order: 461, New: NewNetworkEndpointDataSource},
-        {Order: 501, New: NewHostTeamOwnerDataSource},
-        {Order: 518, New: NewTagCoverageDayDataSource},
-        {Order: 530, New: NewCloudResourceLabelRuleDataSource},
-        {Order: 543, New: NewQueueOwnerRuleDataSource},
+        {Order: 502, New: NewHostTeamOwnerDataSource},
+        {Order: 519, New: NewTagCoverageDayDataSource},
+        {Order: 531, New: NewCloudResourceLabelRuleDataSource},
+        {Order: 544, New: NewQueueOwnerRuleDataSource},
     }, nil)
 }
