@@ -5,7 +5,7 @@ import (
 )
 
 // Version is the current version of the provider
-var Version = "18.7.2"
+var Version = "18.7.3"
 
 // PrintVersion prints the version information
 func PrintVersion() {
