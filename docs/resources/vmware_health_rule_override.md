@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_vmware_health_rule_override" "example" {
-  vmware_v_center_id = oneuptime_vcenter.example.id
   scope              = "VCenter"
+  vmware_v_center_id = oneuptime_vcenter.example.id
 }
 ```
 
@@ -31,12 +31,12 @@ resource "oneuptime_vmware_health_rule_override" "example" {
 
 ### Required
 
-- `scope` (String) What the override covers: VCenter (everything in it), Cluster (the cluster, its hosts, their VMs and its resource pools), Host (the host and its VMs) or VirtualMachine (one VM). Allowed values: `VCenter`, `Cluster`, `Host`, `VirtualMachine`.
-- `vmware_v_center_id` (String) ID of the vCenter the overridden part is in. The ID of a `oneuptime_vcenter`.
+- `scope` (String) What the override covers: VCenter (everything in it), Cluster (the cluster, its hosts, their VMs and its resource pools), Host (the host and its VMs) or VirtualMachine (one VM). Allowed values: `VCenter`, `Cluster`, `Host`, `VirtualMachine`. Changing it makes Terraform replace the resource.
+- `vmware_v_center_id` (String) ID of the vCenter the overridden part is in. The ID of a `oneuptime_vcenter`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `resource_external_id` (String) The cluster's, host's or VM's id in the vCenter (its VMware resource's External ID: cluster/<datacenter>/<cluster>, host/<datacenter>/<host>, vm/<instance uuid>). Empty for a whole vCenter.
+- `resource_external_id` (String) The cluster's, host's or VM's id in the vCenter (its VMware resource's External ID: cluster/<datacenter>/<cluster>, host/<datacenter>/<host>, vm/<instance uuid>). Empty for a whole vCenter. Changing it makes Terraform replace the resource.
 - `rules` (String) The rules this override sets, by the project's rule names (hostCpuWarningPercent, vmSwapEvaluationMinutes, ...): a number, or null to turn a threshold off. A rule it does not hold is the next override's, or the project's. A JSON value: write it with `jsonencode()`.
 
 ### Read-Only

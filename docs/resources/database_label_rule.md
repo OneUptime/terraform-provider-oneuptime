@@ -26,10 +26,10 @@ resource "oneuptime_database_label_rule" "example" {
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
-- `database_server_description_pattern` (String) Regex (case-insensitive) matched against the database description. Leave empty to match any description.
-- `database_server_labels` (Set of String) Only trigger for databases that already have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
-- `database_server_name_pattern` (String) Regex (case-insensitive) matched against the database name. Discovered databases are named after their engine (e.g. PostgreSQL orders-db:5432), so ^PostgreSQL matches every PostgreSQL database. Leave empty to match any name.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
+- `database_server_description_pattern` (String) Regex (case-insensitive) matched against the database description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `database_server_labels` (Set of String) Only trigger for databases that already have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `database_server_name_pattern` (String) Regex (case-insensitive) matched against the database name. Discovered databases are named after their engine (e.g. PostgreSQL orders-db:5432), so ^PostgreSQL matches every PostgreSQL database. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `description` (String) Description of this database label rule.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `labels_to_add` (Set of String) Labels to attach to the database when this rule matches. Already-attached labels are not duplicated. IDs of `oneuptime_label` resources.

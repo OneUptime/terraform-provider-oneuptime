@@ -22,15 +22,15 @@ resource "oneuptime_form_domain" "example" {
 
 ### Required
 
-- `domain_id` (String) ID of the verified domain this one is a subdomain of. The domain must be verified in Project Settings > Advanced > Domains. The ID of a `oneuptime_domain`.
-- `form_id` (String) ID of the form this domain answers with. Fixed once the domain is added: to put the domain on another form, delete it and add it there. The ID of a `oneuptime_form`.
+- `domain_id` (String) ID of the verified domain this one is a subdomain of. The domain must be verified in Project Settings > Advanced > Domains. The ID of a `oneuptime_domain`. Changing it makes Terraform replace the resource.
+- `form_id` (String) ID of the form this domain answers with. Fixed once the domain is added: to put the domain on another form, delete it and add it there. The ID of a `oneuptime_form`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `custom_certificate` (String) The certificate, in PEM format, to serve the domain with instead of the free one. Used while isCustomCertificate is on.
 - `custom_certificate_key` (String, Sensitive) The custom certificate's private key, in PEM format, without a passphrase. Used while isCustomCertificate is on. Write-only: kept encrypted and never returned by the API.
 - `is_custom_certificate` (Boolean) Serve the domain with the certificate you upload rather than the free SSL certificate OneUptime issues and renews. Defaults to `false`.
-- `subdomain` (String) Subdomain label for your form such as 'report'. Leave blank or enter @ to use the root domain.
+- `subdomain` (String) Subdomain label for your form such as 'report'. Leave blank or enter @ to use the root domain. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

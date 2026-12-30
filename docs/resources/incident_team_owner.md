@@ -13,8 +13,8 @@ Add teams as owners to your incidents.
 
 ```terraform
 resource "oneuptime_incident_team_owner" "example" {
-  team_id     = oneuptime_team.example.id
   incident_id = oneuptime_incident.example.id
+  team_id     = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_incident_team_owner" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of the incident the team owns. The ID of a `oneuptime_incident`.
-- `team_id` (String) ID of the team that owns the incident. The ID of a `oneuptime_team`.
+- `incident_id` (String) ID of the incident the team owns. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the incident. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

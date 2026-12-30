@@ -13,8 +13,8 @@ Calendars from outside the project - public holidays, change freezes, another pr
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_external_calendar" "example" {
-  name         = "Example scheduled maintenance external calendar"
   calendar_url = "https://calendar.example.com/holidays.ics"
+  name         = "Example scheduled maintenance external calendar"
 }
 ```
 

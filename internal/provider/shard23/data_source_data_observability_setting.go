@@ -29,17 +29,17 @@ type DataObservabilitySettingDataSource struct {
 type DataObservabilitySettingDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    MaxGigabytesScannedPerCheck types.Number `tfsdk:"max_gigabytes_scanned_per_check"`
-    WaitWhenDatabaseIsBusy types.Bool `tfsdk:"wait_when_database_is_busy"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     KeepFailingRows types.Bool `tfsdk:"keep_failing_rows"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    MaxGigabytesScannedPerCheck types.Number `tfsdk:"max_gigabytes_scanned_per_check"`
+    ProjectId types.String `tfsdk:"project_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    WaitWhenDatabaseIsBusy types.Bool `tfsdk:"wait_when_database_is_busy"`
 }
 
 func (d *DataObservabilitySettingDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -60,8 +60,9 @@ func (d *DataObservabilitySettingDataSource) Schema(ctx context.Context, req dat
                 MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
                 Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
@@ -69,8 +70,8 @@ func (d *DataObservabilitySettingDataSource) Schema(ctx context.Context, req dat
                 Optional: true,
                 Computed: true,
             },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+            "keep_failing_rows": schema.BoolAttribute{
+                MarkdownDescription: "A failing check keeps up to 20 of the rows that broke it, with sensitive columns masked. They are stored in OneUptime. Turning this off deletes them.",
                 Optional: true,
                 Computed: true,
             },
@@ -78,13 +79,13 @@ func (d *DataObservabilitySettingDataSource) Schema(ctx context.Context, req dat
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -94,22 +95,21 @@ func (d *DataObservabilitySettingDataSource) Schema(ctx context.Context, req dat
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
             "max_gigabytes_scanned_per_check": schema.NumberAttribute{
                 MarkdownDescription: "BigQuery and Athena bill by bytes read. A check that would read more is stopped, and says so.",
                 Optional: true,
                 Computed: true,
             },
-            "wait_when_database_is_busy": schema.BoolAttribute{
-                MarkdownDescription: "Checks wait for the next collection when a database is close to its connection limit or has many statements running.",
-                Optional: true,
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "keep_failing_rows": schema.BoolAttribute{
-                MarkdownDescription: "A failing check keeps up to 20 of the rows that broke it, with sensitive columns masked. They are stored in OneUptime. Turning this off deletes them.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "wait_when_database_is_busy": schema.BoolAttribute{
+                MarkdownDescription: "Checks wait for the next collection when a database is close to its connection limit or has many statements running.",
                 Optional: true,
                 Computed: true,
             },
@@ -152,21 +152,25 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.KeepFailingRows.IsNull() && !data.KeepFailingRows.IsUnknown() {
+        filters["keepFailingRows"] = data.KeepFailingRows.ValueBool()
+        filterNames = append(filterNames, "keep_failing_rows = "+fmt.Sprintf("%t", data.KeepFailingRows.ValueBool()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -179,10 +183,6 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     if !data.WaitWhenDatabaseIsBusy.IsNull() && !data.WaitWhenDatabaseIsBusy.IsUnknown() {
         filters["waitWhenDatabaseIsBusy"] = data.WaitWhenDatabaseIsBusy.ValueBool()
         filterNames = append(filterNames, "wait_when_database_is_busy = "+fmt.Sprintf("%t", data.WaitWhenDatabaseIsBusy.ValueBool()))
-    }
-    if !data.KeepFailingRows.IsNull() && !data.KeepFailingRows.IsUnknown() {
-        filters["keepFailingRows"] = data.KeepFailingRows.ValueBool()
-        filterNames = append(filterNames, "keep_failing_rows = "+fmt.Sprintf("%t", data.KeepFailingRows.ValueBool()))
     }
 
     if hasId && len(filters) > 0 {
@@ -202,17 +202,17 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
 
     selectParam := map[string]interface{}{
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "maxGigabytesScannedPerCheck": true,
-        "waitWhenDatabaseIsBusy": true,
+        "createdByActorType": true,
         "keepFailingRows": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "maxGigabytesScannedPerCheck": true,
+        "projectId": true,
+        "updatedAt": true,
+        "waitWhenDatabaseIsBusy": true,
         "_id": true,
     }
 
@@ -322,29 +322,29 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
     } else {
-        data.UpdatedAt = types.StringNull()
+        data.CreatedByActorId = types.StringNull()
     }
     if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -370,29 +370,10 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     } else {
         data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
+    if val, ok := item["keepFailingRows"].(bool); ok {
+        data.KeepFailingRows = types.BoolValue(val)
     } else {
-        data.CreatedByActorId = types.StringNull()
+        data.KeepFailingRows = types.BoolNull()
     }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -418,30 +399,6 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -465,6 +422,30 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -490,6 +471,7 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
+    data.MaxGigabytesScannedPerCheck = NumberFromAPI(data.MaxGigabytesScannedPerCheck, item["maxGigabytesScannedPerCheck"])
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ProjectId = types.StringValue(val)
@@ -514,16 +496,34 @@ func (d *DataObservabilitySettingDataSource) Read(ctx context.Context, req datas
     } else {
         data.ProjectId = types.StringNull()
     }
-    data.MaxGigabytesScannedPerCheck = NumberFromAPI(data.MaxGigabytesScannedPerCheck, item["maxGigabytesScannedPerCheck"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
     if val, ok := item["waitWhenDatabaseIsBusy"].(bool); ok {
         data.WaitWhenDatabaseIsBusy = types.BoolValue(val)
     } else {
         data.WaitWhenDatabaseIsBusy = types.BoolNull()
-    }
-    if val, ok := item["keepFailingRows"].(bool); ok {
-        data.KeepFailingRows = types.BoolValue(val)
-    } else {
-        data.KeepFailingRows = types.BoolNull()
     }
 
     // Write logs using the tflog package

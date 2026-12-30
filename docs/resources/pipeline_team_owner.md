@@ -13,8 +13,8 @@ Add teams as owners to your data pipelines.
 
 ```terraform
 resource "oneuptime_pipeline_team_owner" "example" {
-  team_id          = oneuptime_team.example.id
   data_pipeline_id = data.oneuptime_data_pipeline.example.id
+  team_id          = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_pipeline_team_owner" "example" {
 
 ### Required
 
-- `data_pipeline_id` (String) ID of the data pipeline the team owns. The ID of a `oneuptime_data_pipeline` (see the data source).
-- `team_id` (String) ID of the team that owns the data pipeline. The ID of a `oneuptime_team`.
+- `data_pipeline_id` (String) ID of the data pipeline the team owns. The ID of a `oneuptime_data_pipeline` (see the data source). Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the data pipeline. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

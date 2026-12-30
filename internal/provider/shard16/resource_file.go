@@ -37,11 +37,11 @@ type FileResource struct {
 type FileResourceModel struct {
     Id types.String `tfsdk:"id"`
     File types.String `tfsdk:"file"`
-    Name types.String `tfsdk:"name"`
     FileType types.String `tfsdk:"file_type"`
+    Name types.String `tfsdk:"name"`
     Slug types.String `tfsdk:"slug"`
-    IsPublic types.Bool `tfsdk:"is_public"`
     ImageAccessToken types.String `tfsdk:"image_access_token"`
+    IsPublic types.Bool `tfsdk:"is_public"`
 }
 
 func (r *FileResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -69,18 +69,27 @@ func (r *FileResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
                     stringplanmodifier.UseStateForUnknown(),
+                    stringplanmodifier.RequiresReplace(),
+                },
+            },
+            "file_type": schema.StringAttribute{
+                MarkdownDescription: "The file's media type, such as image/png.",
+                Required: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.RequiresReplace(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("audio/aac", "image/png", "image/jpeg", "image/svg+xml", "image/gif", "image/webp", "image/x-icon", "image/bmp", "image/tiff", "image/avif", "image/heic", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/csv", "application/rtf", "application/vnd.oasis.opendocument.text", "application/json", "application/zip", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.oasis.opendocument.presentation", "video/mp4", "video/webm", "video/quicktime", "video/ogg", "application/vnd.tcpdump.pcap"),
                 },
             },
             "name": schema.StringAttribute{
                 MarkdownDescription: "Any friendly name of this object.",
                 Required: true,
-            },
-            "file_type": schema.StringAttribute{
-                MarkdownDescription: "The file's media type, such as image/png.",
-                Required: true,
-                Validators: []validator.String{
-                    stringvalidator.OneOf("audio/aac", "image/png", "image/jpeg", "image/svg+xml", "image/gif", "image/webp", "image/x-icon", "image/bmp", "image/tiff", "image/avif", "image/heic", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/csv", "application/rtf", "application/vnd.oasis.opendocument.text", "application/json", "application/zip", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.oasis.opendocument.presentation", "video/mp4", "video/webm", "video/quicktime", "video/ogg", "application/vnd.tcpdump.pcap"),
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
+                    stringplanmodifier.RequiresReplace(),
                 },
             },
             "slug": schema.StringAttribute{
@@ -88,15 +97,17 @@ func (r *FileResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
                     stringplanmodifier.UseStateForUnknown(),
+                    stringplanmodifier.RequiresReplace(),
                 },
-            },
-            "is_public": schema.BoolAttribute{
-                MarkdownDescription: "Whether anyone may read the file without signing in. Set by OneUptime: every upload starts private, and a file becomes public only when a record that shows it to everyone, such as a public note or a probe's icon, is published.",
-                Computed: true,
             },
             "image_access_token": schema.StringAttribute{
                 MarkdownDescription: "Addresses the file in a link (/file/image/access-token/<token>) without its ID. Opening it still takes the right to see the file. Set by OneUptime.",
+                Computed: true,
+            },
+            "is_public": schema.BoolAttribute{
+                MarkdownDescription: "Whether anyone may read the file without signing in. Set by OneUptime: every upload starts private, and a file becomes public only when a record that shows it to everyone, such as a public note or a probe's icon, is published.",
                 Computed: true,
             },
         },
@@ -175,11 +186,11 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
     if !data.File.IsNull() && !data.File.IsUnknown() {
         requestDataMap["file"] = data.File.ValueString()
     }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        requestDataMap["name"] = data.Name.ValueString()
-    }
     if !data.FileType.IsNull() && !data.FileType.IsUnknown() {
         requestDataMap["fileType"] = data.FileType.ValueString()
+    }
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        requestDataMap["name"] = data.Name.ValueString()
     }
     if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
         requestDataMap["slug"] = data.Slug.ValueString()
@@ -222,50 +233,6 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         // Preserve original value from the request since API doesn't return file content
         data.File = types.StringValue(originalFileValue)
-    }
-    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
-            } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
-            } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := dataMap["name"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := dataMap["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
     }
     if obj, ok := dataMap["fileType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -311,6 +278,50 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.FileType = types.StringNull()
     }
+    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.Name = types.StringValue(string(jsonBytes))
+            } else {
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.Name = types.StringValue(string(jsonBytes))
+            } else {
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := dataMap["name"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := dataMap["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
     if obj, ok := dataMap["slug"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -354,9 +365,6 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
         data.Slug = types.StringValue(val)
     } else {
         data.Slug = types.StringNull()
-    }
-    if val, ok := dataMap["isPublic"].(bool); ok {
-        data.IsPublic = types.BoolValue(val)
     }
     if obj, ok := dataMap["imageAccessToken"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -402,6 +410,9 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
     } else {
         data.ImageAccessToken = types.StringNull()
     }
+    if val, ok := dataMap["isPublic"].(bool); ok {
+        data.IsPublic = types.BoolValue(val)
+    }
     if val, ok := dataMap["_id"].(string); ok {
         data.Id = types.StringValue(val)
     } else {
@@ -417,6 +428,12 @@ func (r *FileResource) Create(ctx context.Context, req resource.CreateRequest, r
 
     // Save data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, nil, &resp.State, nil, resp.Private)...)
 }
 
 func (r *FileResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -447,8 +464,8 @@ func (r *FileResource) Update(ctx context.Context, req resource.UpdateRequest, r
         return
     }
 
-    // This resource does not have an update API endpoint.
-    // Preserve the planned state.
+    // OneUptime has no update for this resource, so a change of any attribute
+    // replaces it (RequiresReplace), and there is nothing to send here.
     tflog.Trace(ctx, "updated a resource (no-op: preserving planned state)")
 
     // Save planned data into Terraform state

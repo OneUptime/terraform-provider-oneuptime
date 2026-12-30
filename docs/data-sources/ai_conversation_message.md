@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_ai_conversation_message" "example" {
-  conversation_id = oneuptime_ai_conversation.example.id
+  ai_run_id = "example-ai-run-id"
 }
 
 # Or by id:

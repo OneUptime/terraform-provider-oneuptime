@@ -60,7 +60,7 @@ resource "oneuptime_status_page" "example" {
 - `group_incidents_by_episode` (Boolean) When on, an episode shows on the status page as one card that lists its incidents and the resources they affect, instead of a card for each of its incidents. Defaults to `true`.
 - `header_html` (String) Status Page Custom HTML Header. Served only from a verified custom domain.
 - `hide_powered_by_one_uptime_branding` (Boolean) Hide Powered By OneUptime Branding? Defaults to `false`.
-- `ip_whitelist` (String) IP Whitelist for this Status Page. One IP per line. Only used if the status page is private.
+- `ip_whitelist` (String) The networks this status page can be opened from, whoever it is open to: one IPv4 or IPv6 address, or one IPv4 or IPv6 range in CIDR notation (such as 10.0.0.0/8 or 2001:db8::/32), per line. Leave it empty to allow any network.
 - `is_archived` (Boolean) Archived status pages are hidden from the Status Pages list, are not served to visitors, and send nothing to their subscribers. Unarchiving puts them back online. Defaults to `false`.
 - `is_public_status_page` (Boolean) Is this status page public? Defaults to `true`.
 - `is_report_enabled` (Boolean) Whether this status page's email subscribers get reports. Turned on without a schedule, reports go out on the 1st of every month at 09:00 in the report timezone, each covering the calendar month before it. Defaults to `false`.

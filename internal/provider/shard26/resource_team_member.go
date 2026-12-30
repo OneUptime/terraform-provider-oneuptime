@@ -36,10 +36,10 @@ type TeamMemberResource struct {
 // TeamMemberResourceModel describes the resource data model.
 type TeamMemberResourceModel struct {
     Id types.String `tfsdk:"id"`
-    TeamId types.String `tfsdk:"team_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    UserId types.String `tfsdk:"user_id"`
     InviteeName types.String `tfsdk:"invitee_name"`
+    ProjectId types.String `tfsdk:"project_id"`
+    TeamId types.String `tfsdk:"team_id"`
+    UserId types.String `tfsdk:"user_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
     HasAcceptedInvitation types.Bool `tfsdk:"has_accepted_invitation"`
     InvitationAcceptedAt RFC3339Value `tfsdk:"invitation_accepted_at"`
@@ -67,13 +67,14 @@ func (r *TeamMemberResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "team_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the team the person is in. The ID of a `oneuptime_team`.",
-                Required: true,
+            "invitee_name": schema.StringAttribute{
+                MarkdownDescription: "The name typed when the person was invited, shown in place of their own until they accept.",
+                Optional: true,
+                Computed: true,
                 PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.RequiresReplace(),
+                    KeepSpelling("Text"),
+                    stringplanmodifier.UseStateForUnknown(),
                 },
-                Validators: RecordIDValidators("oneuptime_team"),
             },
             "project_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
@@ -82,19 +83,20 @@ func (r *TeamMemberResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "team_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the team the person is in. The ID of a `oneuptime_team`.",
+                Required: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("ID"),
+                    stringplanmodifier.RequiresReplace(),
+                },
+                Validators: RecordIDValidators("oneuptime_team"),
+            },
             "user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the person in the team. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.",
                 Optional: true,
                 Computed: true,
                 Validators: PersonIDValidators("user_email", true),
-            },
-            "invitee_name": schema.StringAttribute{
-                MarkdownDescription: "The name typed when the person was invited, shown in place of their own until they accept.",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
             },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
@@ -203,14 +205,14 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
     }
     requestDataMap := teamMemberRequest["data"].(map[string]interface{})
 
+    if !data.InviteeName.IsNull() && !data.InviteeName.IsUnknown() {
+        requestDataMap["inviteeName"] = data.InviteeName.ValueString()
+    }
     if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
         requestDataMap["teamId"] = data.TeamId.ValueString()
     }
     if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
         requestDataMap["userId"] = data.UserId.ValueString()
-    }
-    if !data.InviteeName.IsNull() && !data.InviteeName.IsUnknown() {
-        requestDataMap["inviteeName"] = data.InviteeName.ValueString()
     }
     // Named by email address: invited by it (see people.go).
     if !data.UserEmail.IsNull() && !data.UserEmail.IsUnknown() {
@@ -284,10 +286,10 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
 
     // Re-read the resource so state reflects server-normalized values.
     selectParam := map[string]interface{}{
-        "teamId": true,
-        "projectId": true,
-        "userId": true,
         "inviteeName": true,
+        "projectId": true,
+        "teamId": true,
+        "userId": true,
         "createdAt": true,
         "hasAcceptedInvitation": true,
         "invitationAcceptedAt": true,
@@ -324,6 +326,61 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
         dataMap = readResponse
     }
 
+    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if val, ok := dataMap["inviteeName"].(string); ok {
+        data.InviteeName = types.StringValue(val)
+    } else {
+        data.InviteeName = types.StringNull()
+    }
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := dataMap["teamId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -368,17 +425,6 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
     } else {
         data.TeamId = types.StringNull()
     }
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
     if obj, ok := dataMap["userId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -422,50 +468,6 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
         data.UserId = types.StringValue(val)
     } else {
         data.UserId = types.StringNull()
-    }
-    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if val, ok := dataMap["inviteeName"].(string); ok {
-        data.InviteeName = types.StringValue(val)
-    } else {
-        data.InviteeName = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -555,6 +557,12 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
 
     // Save data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, nil, &resp.State, nil, resp.Private)...)
 }
 
 func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -569,10 +577,10 @@ func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest,
 
     // Create select parameter to get full object
     selectParam := map[string]interface{}{
-        "teamId": true,
-        "projectId": true,
-        "userId": true,
         "inviteeName": true,
+        "projectId": true,
+        "teamId": true,
+        "userId": true,
         "createdAt": true,
         "hasAcceptedInvitation": true,
         "invitationAcceptedAt": true,
@@ -614,6 +622,61 @@ func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest,
         dataMap = teamMemberResponse
     }
 
+    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if val, ok := dataMap["inviteeName"].(string); ok {
+        data.InviteeName = types.StringValue(val)
+    } else {
+        data.InviteeName = types.StringNull()
+    }
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := dataMap["teamId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -658,17 +721,6 @@ func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest,
     } else {
         data.TeamId = types.StringNull()
     }
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
     if obj, ok := dataMap["userId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -712,50 +764,6 @@ func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest,
         data.UserId = types.StringValue(val)
     } else {
         data.UserId = types.StringNull()
-    }
-    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if val, ok := dataMap["inviteeName"].(string); ok {
-        data.InviteeName = types.StringValue(val)
-    } else {
-        data.InviteeName = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -836,6 +844,12 @@ func (r *TeamMemberResource) Read(ctx context.Context, req resource.ReadRequest,
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterRead(ctx, req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -908,10 +922,10 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
 
     // After successful update, fetch the current state by calling Read with select parameter
     selectParam := map[string]interface{}{
-        "teamId": true,
-        "projectId": true,
-        "userId": true,
         "inviteeName": true,
+        "projectId": true,
+        "teamId": true,
+        "userId": true,
         "createdAt": true,
         "hasAcceptedInvitation": true,
         "invitationAcceptedAt": true,
@@ -943,6 +957,61 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
         dataMap = readResponse
     }
 
+    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.InviteeName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.InviteeName = types.StringValue(string(jsonBytes))
+            } else {
+                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.InviteeName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeName = types.StringNull()
+        }
+    } else if val, ok := dataMap["inviteeName"].(string); ok {
+        data.InviteeName = types.StringValue(val)
+    } else {
+        data.InviteeName = types.StringNull()
+    }
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := dataMap["teamId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -987,17 +1056,6 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
     } else {
         data.TeamId = types.StringNull()
     }
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
     if obj, ok := dataMap["userId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1041,50 +1099,6 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
         data.UserId = types.StringValue(val)
     } else {
         data.UserId = types.StringNull()
-    }
-    if obj, ok := dataMap["inviteeName"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.InviteeName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.InviteeName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.InviteeName = types.StringValue(string(jsonBytes))
-            } else {
-                data.InviteeName = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if arr, ok := dataMap["inviteeName"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.InviteeName = types.StringValue(string(jsonBytes))
-        } else {
-            data.InviteeName = types.StringNull()
-        }
-    } else if val, ok := dataMap["inviteeName"].(string); ok {
-        data.InviteeName = types.StringValue(val)
-    } else {
-        data.InviteeName = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1169,6 +1183,12 @@ func (r *TeamMemberResource) Update(ctx context.Context, req resource.UpdateRequ
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, &req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *TeamMemberResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -1198,6 +1218,9 @@ func (r *TeamMemberResource) Delete(ctx context.Context, req resource.DeleteRequ
     if httpResp.Body != nil {
         httpResp.Body.Close()
     }
+
+    // Nothing is remembered of a record that is gone (see spelling.go).
+    ForgetSpellings(data.Id.ValueString())
 }
 
 
@@ -1232,11 +1255,11 @@ func (r *TeamMemberResource) ImportState(ctx context.Context, req resource.Impor
 // "Provider produced inconsistent result after apply". The next refresh reads
 // the server's value, which is never a diff for an attribute nobody configured.
 func (r *TeamMemberResource) keepPlannedValues(data *TeamMemberResourceModel, plan *TeamMemberResourceModel, config *TeamMemberResourceModel) {
-    if config.UserId.IsNull() && !plan.UserId.IsUnknown() {
-        data.UserId = plan.UserId
-    }
     if config.InviteeName.IsNull() && !plan.InviteeName.IsUnknown() {
         data.InviteeName = plan.InviteeName
+    }
+    if config.UserId.IsNull() && !plan.UserId.IsUnknown() {
+        data.UserId = plan.UserId
     }
     if config.UserEmail.IsNull() && !plan.UserEmail.IsUnknown() {
         data.UserEmail = plan.UserEmail

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_cloud_tag_setting" "example" {
-  created_by_actor_type = "User"
+  alert_severity_id = oneuptime_alert_severity.example.id
 }
 
 # Or by id:

@@ -22,7 +22,7 @@ resource "oneuptime_api_key_permission" "example" {
 
 ### Required
 
-- `api_key_id` (String) ID of API Key resource in which this object belongs. The ID of a `oneuptime_api_key`.
+- `api_key_id` (String) ID of API Key resource in which this object belongs. The ID of a `oneuptime_api_key`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

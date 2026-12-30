@@ -30,29 +30,29 @@ type StatusPageAnnouncementDataSource struct {
 // StatusPageAnnouncementDataSourceModel describes the data source data model.
 type StatusPageAnnouncementDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    StatusPages types.Set `tfsdk:"status_pages"`
-    Monitors types.Set `tfsdk:"monitors"`
-    Title types.String `tfsdk:"title"`
-    ShowAnnouncementAt types.String `tfsdk:"show_announcement_at"`
-    EndAnnouncementAt types.String `tfsdk:"end_announcement_at"`
-    Description types.String `tfsdk:"description"`
     Attachments types.Set `tfsdk:"attachments"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    Description types.String `tfsdk:"description"`
+    EndAnnouncementAt types.String `tfsdk:"end_announcement_at"`
+    IsOwnerNotified types.Bool `tfsdk:"is_owner_notified"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Monitors types.Set `tfsdk:"monitors"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ShouldStatusPageSubscribersBeNotified types.Bool `tfsdk:"should_status_page_subscribers_be_notified"`
+    ShowAnnouncementAt types.String `tfsdk:"show_announcement_at"`
+    StatusPages types.Set `tfsdk:"status_pages"`
     SubscriberNotificationStatus types.String `tfsdk:"subscriber_notification_status"`
     SubscriberNotificationStatusMessage types.String `tfsdk:"subscriber_notification_status_message"`
-    SubscriberNotificationStatusOnAnnouncementUpdated types.String `tfsdk:"subscriber_notification_status_on_announcement_updated"`
     SubscriberNotificationStatusMessageOnAnnouncementUpdated types.String `tfsdk:"subscriber_notification_status_message_on_announcement_updated"`
-    ShouldStatusPageSubscribersBeNotified types.Bool `tfsdk:"should_status_page_subscribers_be_notified"`
-    IsOwnerNotified types.Bool `tfsdk:"is_owner_notified"`
+    SubscriberNotificationStatusOnAnnouncementUpdated types.String `tfsdk:"subscriber_notification_status_on_announcement_updated"`
+    Title types.String `tfsdk:"title"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *StatusPageAnnouncementDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -69,17 +69,13 @@ func (d *StatusPageAnnouncementDataSource) Schema(ctx context.Context, req datas
                 Optional: true,
                 Computed: true,
             },
+            "attachments": schema.SetAttribute{
+                MarkdownDescription: "Files attached to this announcement. IDs of `oneuptime_file` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -87,17 +83,42 @@ func (d *StatusPageAnnouncementDataSource) Schema(ctx context.Context, req datas
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "description": schema.StringAttribute{
+                MarkdownDescription: "Text of the announcement. This can be in Markdown format.",
+                Optional: true,
+                Computed: true,
+            },
+            "end_announcement_at": schema.StringAttribute{
+                MarkdownDescription: "When should this announcement hidden?",
+                Computed: true,
+            },
+            "is_owner_notified": schema.BoolAttribute{
+                MarkdownDescription: "Are owners notified of this announcement?",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -107,22 +128,17 @@ func (d *StatusPageAnnouncementDataSource) Schema(ctx context.Context, req datas
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "status_pages": schema.SetAttribute{
-                MarkdownDescription: "Status Pages to show show this announcement on. IDs of `oneuptime_status_page` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
             "monitors": schema.SetAttribute{
                 MarkdownDescription: "List of monitors affected by this announcement. If none are selected, all subscribers will be notified. IDs of `oneuptime_monitor` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
-            "title": schema.StringAttribute{
-                MarkdownDescription: "Title of this resource.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "should_status_page_subscribers_be_notified": schema.BoolAttribute{
+                MarkdownDescription: "Should subscribers be notified about this announcement?",
                 Optional: true,
                 Computed: true,
             },
@@ -130,25 +146,10 @@ func (d *StatusPageAnnouncementDataSource) Schema(ctx context.Context, req datas
                 MarkdownDescription: "When should this announcement be shown?",
                 Computed: true,
             },
-            "end_announcement_at": schema.StringAttribute{
-                MarkdownDescription: "When should this announcement hidden?",
-                Computed: true,
-            },
-            "description": schema.StringAttribute{
-                MarkdownDescription: "Text of the announcement. This can be in Markdown format.",
-                Optional: true,
-                Computed: true,
-            },
-            "attachments": schema.SetAttribute{
-                MarkdownDescription: "Files attached to this announcement. IDs of `oneuptime_file` resources.",
+            "status_pages": schema.SetAttribute{
+                MarkdownDescription: "Status Pages to show show this announcement on. IDs of `oneuptime_status_page` resources.",
                 Computed: true,
                 ElementType: types.StringType,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
             "subscriber_notification_status": schema.StringAttribute{
                 MarkdownDescription: "Whether the status page's subscribers were told about the announcement: Pending until they are, then Success or Failed. Set by OneUptime.",
@@ -160,24 +161,23 @@ func (d *StatusPageAnnouncementDataSource) Schema(ctx context.Context, req datas
                 Optional: true,
                 Computed: true,
             },
-            "subscriber_notification_status_on_announcement_updated": schema.StringAttribute{
-                MarkdownDescription: "Status of the notification sent to subscribers when this announcement was last updated. Empty until an update notification is requested.",
-                Optional: true,
-                Computed: true,
-            },
             "subscriber_notification_status_message_on_announcement_updated": schema.StringAttribute{
                 MarkdownDescription: "Status message for the notification sent to subscribers when this announcement was last updated - includes success messages, failure reasons, or skip reasons.",
                 Optional: true,
                 Computed: true,
             },
-            "should_status_page_subscribers_be_notified": schema.BoolAttribute{
-                MarkdownDescription: "Should subscribers be notified about this announcement?",
+            "subscriber_notification_status_on_announcement_updated": schema.StringAttribute{
+                MarkdownDescription: "Status of the notification sent to subscribers when this announcement was last updated. Empty until an update notification is requested.",
                 Optional: true,
                 Computed: true,
             },
-            "is_owner_notified": schema.BoolAttribute{
-                MarkdownDescription: "Are owners notified of this announcement?",
+            "title": schema.StringAttribute{
+                MarkdownDescription: "Title of this resource.",
                 Optional: true,
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -219,37 +219,41 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.Title.IsNull() && !data.Title.IsUnknown() {
-        filters["title"] = data.Title.ValueString()
-        filterNames = append(filterNames, "title = "+fmt.Sprintf("%q", data.Title.ValueString()))
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
     if !data.Description.IsNull() && !data.Description.IsUnknown() {
         filters["description"] = data.Description.ValueString()
         filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
     }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.IsOwnerNotified.IsNull() && !data.IsOwnerNotified.IsUnknown() {
+        filters["isOwnerNotified"] = data.IsOwnerNotified.ValueBool()
+        filterNames = append(filterNames, "is_owner_notified = "+fmt.Sprintf("%t", data.IsOwnerNotified.ValueBool()))
+    }
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.ShouldStatusPageSubscribersBeNotified.IsNull() && !data.ShouldStatusPageSubscribersBeNotified.IsUnknown() {
+        filters["shouldStatusPageSubscribersBeNotified"] = data.ShouldStatusPageSubscribersBeNotified.ValueBool()
+        filterNames = append(filterNames, "should_status_page_subscribers_be_notified = "+fmt.Sprintf("%t", data.ShouldStatusPageSubscribersBeNotified.ValueBool()))
     }
     if !data.SubscriberNotificationStatus.IsNull() && !data.SubscriberNotificationStatus.IsUnknown() {
         filters["subscriberNotificationStatus"] = data.SubscriberNotificationStatus.ValueString()
@@ -259,21 +263,17 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
         filters["subscriberNotificationStatusMessage"] = data.SubscriberNotificationStatusMessage.ValueString()
         filterNames = append(filterNames, "subscriber_notification_status_message = "+fmt.Sprintf("%q", data.SubscriberNotificationStatusMessage.ValueString()))
     }
-    if !data.SubscriberNotificationStatusOnAnnouncementUpdated.IsNull() && !data.SubscriberNotificationStatusOnAnnouncementUpdated.IsUnknown() {
-        filters["subscriberNotificationStatusOnAnnouncementUpdated"] = data.SubscriberNotificationStatusOnAnnouncementUpdated.ValueString()
-        filterNames = append(filterNames, "subscriber_notification_status_on_announcement_updated = "+fmt.Sprintf("%q", data.SubscriberNotificationStatusOnAnnouncementUpdated.ValueString()))
-    }
     if !data.SubscriberNotificationStatusMessageOnAnnouncementUpdated.IsNull() && !data.SubscriberNotificationStatusMessageOnAnnouncementUpdated.IsUnknown() {
         filters["subscriberNotificationStatusMessageOnAnnouncementUpdated"] = data.SubscriberNotificationStatusMessageOnAnnouncementUpdated.ValueString()
         filterNames = append(filterNames, "subscriber_notification_status_message_on_announcement_updated = "+fmt.Sprintf("%q", data.SubscriberNotificationStatusMessageOnAnnouncementUpdated.ValueString()))
     }
-    if !data.ShouldStatusPageSubscribersBeNotified.IsNull() && !data.ShouldStatusPageSubscribersBeNotified.IsUnknown() {
-        filters["shouldStatusPageSubscribersBeNotified"] = data.ShouldStatusPageSubscribersBeNotified.ValueBool()
-        filterNames = append(filterNames, "should_status_page_subscribers_be_notified = "+fmt.Sprintf("%t", data.ShouldStatusPageSubscribersBeNotified.ValueBool()))
+    if !data.SubscriberNotificationStatusOnAnnouncementUpdated.IsNull() && !data.SubscriberNotificationStatusOnAnnouncementUpdated.IsUnknown() {
+        filters["subscriberNotificationStatusOnAnnouncementUpdated"] = data.SubscriberNotificationStatusOnAnnouncementUpdated.ValueString()
+        filterNames = append(filterNames, "subscriber_notification_status_on_announcement_updated = "+fmt.Sprintf("%q", data.SubscriberNotificationStatusOnAnnouncementUpdated.ValueString()))
     }
-    if !data.IsOwnerNotified.IsNull() && !data.IsOwnerNotified.IsUnknown() {
-        filters["isOwnerNotified"] = data.IsOwnerNotified.ValueBool()
-        filterNames = append(filterNames, "is_owner_notified = "+fmt.Sprintf("%t", data.IsOwnerNotified.ValueBool()))
+    if !data.Title.IsNull() && !data.Title.IsUnknown() {
+        filters["title"] = data.Title.ValueString()
+        filterNames = append(filterNames, "title = "+fmt.Sprintf("%q", data.Title.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -292,29 +292,29 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "statusPages": true,
-        "monitors": true,
-        "title": true,
-        "showAnnouncementAt": true,
-        "endAnnouncementAt": true,
-        "description": true,
         "attachments": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
         "createdByUserId": true,
+        "description": true,
+        "endAnnouncementAt": true,
+        "isOwnerNotified": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "monitors": true,
+        "projectId": true,
+        "shouldStatusPageSubscribersBeNotified": true,
+        "showAnnouncementAt": true,
+        "statusPages": true,
         "subscriberNotificationStatus": true,
         "subscriberNotificationStatusMessage": true,
-        "subscriberNotificationStatusOnAnnouncementUpdated": true,
         "subscriberNotificationStatusMessageOnAnnouncementUpdated": true,
-        "shouldStatusPageSubscribersBeNotified": true,
-        "isOwnerNotified": true,
+        "subscriberNotificationStatusOnAnnouncementUpdated": true,
+        "title": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -400,6 +400,30 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     } else {
         data.Id = types.StringNull()
     }
+    if val, ok := item["attachments"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.Attachments = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.Attachments = types.SetNull(types.StringType)
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -423,54 +447,6 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -496,245 +472,53 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     } else {
         data.CreatedByActorId = types.StringNull()
     }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
     } else {
-        data.LastModifiedAt = types.StringNull()
+        data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
     } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if val, ok := item["statusPages"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.StatusPages = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.StatusPages = types.SetNull(types.StringType)
-    }
-    if val, ok := item["monitors"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.Monitors = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.Monitors = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["title"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Title = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Title = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Title = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Title = types.StringValue(string(jsonBytes))
-        } else {
-            data.Title = types.StringNull()
-        }
-    } else if arr, ok := item["title"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Title = types.StringValue(string(jsonBytes))
-        } else {
-            data.Title = types.StringNull()
-        }
-    } else if val, ok := item["title"].(string); ok {
-        data.Title = types.StringValue(val)
-    } else {
-        data.Title = types.StringNull()
-    }
-    if obj, ok := item["showAnnouncementAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ShowAnnouncementAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ShowAnnouncementAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ShowAnnouncementAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ShowAnnouncementAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ShowAnnouncementAt = types.StringNull()
-        }
-    } else if arr, ok := item["showAnnouncementAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ShowAnnouncementAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ShowAnnouncementAt = types.StringNull()
-        }
-    } else if val, ok := item["showAnnouncementAt"].(string); ok {
-        data.ShowAnnouncementAt = types.StringValue(val)
-    } else {
-        data.ShowAnnouncementAt = types.StringNull()
-    }
-    if obj, ok := item["endAnnouncementAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EndAnnouncementAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.EndAnnouncementAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.EndAnnouncementAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.EndAnnouncementAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.EndAnnouncementAt = types.StringNull()
-        }
-    } else if arr, ok := item["endAnnouncementAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.EndAnnouncementAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.EndAnnouncementAt = types.StringNull()
-        }
-    } else if val, ok := item["endAnnouncementAt"].(string); ok {
-        data.EndAnnouncementAt = types.StringValue(val)
-    } else {
-        data.EndAnnouncementAt = types.StringNull()
+        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := item["description"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -760,7 +544,132 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     } else {
         data.Description = types.StringNull()
     }
-    if val, ok := item["attachments"].([]interface{}); ok {
+    if obj, ok := item["endAnnouncementAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.EndAnnouncementAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.EndAnnouncementAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.EndAnnouncementAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.EndAnnouncementAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.EndAnnouncementAt = types.StringNull()
+        }
+    } else if arr, ok := item["endAnnouncementAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.EndAnnouncementAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.EndAnnouncementAt = types.StringNull()
+        }
+    } else if val, ok := item["endAnnouncementAt"].(string); ok {
+        data.EndAnnouncementAt = types.StringValue(val)
+    } else {
+        data.EndAnnouncementAt = types.StringNull()
+    }
+    if val, ok := item["isOwnerNotified"].(bool); ok {
+        data.IsOwnerNotified = types.BoolValue(val)
+    } else {
+        data.IsOwnerNotified = types.BoolNull()
+    }
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
+    } else {
+        data.LastModifiedAt = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if val, ok := item["monitors"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {
             if itemMap, ok := item.(map[string]interface{}); ok {
@@ -780,33 +689,86 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
         sort.Slice(setItems, func(i, j int) bool {
             return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
         })
-        data.Attachments = types.SetValueMust(types.StringType, setItems)
+        data.Monitors = types.SetValueMust(types.StringType, setItems)
     } else {
-        data.Attachments = types.SetNull(types.StringType)
+        data.Monitors = types.SetNull(types.StringType)
     }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.ProjectId = types.StringNull()
+    }
+    if val, ok := item["shouldStatusPageSubscribersBeNotified"].(bool); ok {
+        data.ShouldStatusPageSubscribersBeNotified = types.BoolValue(val)
+    } else {
+        data.ShouldStatusPageSubscribersBeNotified = types.BoolNull()
+    }
+    if obj, ok := item["showAnnouncementAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ShowAnnouncementAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ShowAnnouncementAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ShowAnnouncementAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ShowAnnouncementAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ShowAnnouncementAt = types.StringNull()
+        }
+    } else if arr, ok := item["showAnnouncementAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ShowAnnouncementAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ShowAnnouncementAt = types.StringNull()
+        }
+    } else if val, ok := item["showAnnouncementAt"].(string); ok {
+        data.ShowAnnouncementAt = types.StringValue(val)
+    } else {
+        data.ShowAnnouncementAt = types.StringNull()
+    }
+    if val, ok := item["statusPages"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.StatusPages = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.StatusPages = types.SetNull(types.StringType)
     }
     if obj, ok := item["subscriberNotificationStatus"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -856,30 +818,6 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     } else {
         data.SubscriberNotificationStatusMessage = types.StringNull()
     }
-    if obj, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(string(jsonBytes))
-        } else {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
-        }
-    } else if arr, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(string(jsonBytes))
-        } else {
-            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
-        }
-    } else if val, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].(string); ok {
-        data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
-    } else {
-        data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
-    }
     if obj, ok := item["subscriberNotificationStatusMessageOnAnnouncementUpdated"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.SubscriberNotificationStatusMessageOnAnnouncementUpdated = types.StringValue(val)
@@ -904,15 +842,77 @@ func (d *StatusPageAnnouncementDataSource) Read(ctx context.Context, req datasou
     } else {
         data.SubscriberNotificationStatusMessageOnAnnouncementUpdated = types.StringNull()
     }
-    if val, ok := item["shouldStatusPageSubscribersBeNotified"].(bool); ok {
-        data.ShouldStatusPageSubscribersBeNotified = types.BoolValue(val)
+    if obj, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(string(jsonBytes))
+        } else {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
+        }
+    } else if arr, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(string(jsonBytes))
+        } else {
+            data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
+        }
+    } else if val, ok := item["subscriberNotificationStatusOnAnnouncementUpdated"].(string); ok {
+        data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringValue(val)
     } else {
-        data.ShouldStatusPageSubscribersBeNotified = types.BoolNull()
+        data.SubscriberNotificationStatusOnAnnouncementUpdated = types.StringNull()
     }
-    if val, ok := item["isOwnerNotified"].(bool); ok {
-        data.IsOwnerNotified = types.BoolValue(val)
+    if obj, ok := item["title"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Title = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Title = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Title = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Title = types.StringValue(string(jsonBytes))
+        } else {
+            data.Title = types.StringNull()
+        }
+    } else if arr, ok := item["title"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Title = types.StringValue(string(jsonBytes))
+        } else {
+            data.Title = types.StringNull()
+        }
+    } else if val, ok := item["title"].(string); ok {
+        data.Title = types.StringValue(val)
     } else {
-        data.IsOwnerNotified = types.BoolNull()
+        data.Title = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

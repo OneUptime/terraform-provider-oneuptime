@@ -22,7 +22,7 @@ resource "oneuptime_dashboard_private_user" "example" {
 
 ### Required
 
-- `dashboard_id` (String) ID of the dashboard this private user may sign in to. The ID of a `oneuptime_dashboard`.
+- `dashboard_id` (String) ID of the dashboard this private user may sign in to. The ID of a `oneuptime_dashboard`. Changing it makes Terraform replace the resource.
 - `email` (String) The address this private user signs in with.
 
 ### Optional

@@ -13,8 +13,8 @@ Add teams as owners to your Service.
 
 ```terraform
 resource "oneuptime_service_team_owner" "example" {
-  team_id    = oneuptime_team.example.id
   service_id = oneuptime_service.example.id
+  team_id    = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_service_team_owner" "example" {
 
 ### Required
 
-- `service_id` (String) ID of the service the team owns. The ID of a `oneuptime_service`.
-- `team_id` (String) ID of the team that owns the service. The ID of a `oneuptime_team`.
+- `service_id` (String) ID of the service the team owns. The ID of a `oneuptime_service`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the service. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

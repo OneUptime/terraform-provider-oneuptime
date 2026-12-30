@@ -13,9 +13,9 @@ Modify the colors of the history chart bars on Status Page
 
 ```terraform
 resource "oneuptime_status_page_history_chart_bar_color" "example" {
+  bar_color                               = "#ff0000"
   status_page_id                          = oneuptime_status_page.example.id
   uptime_percent_greater_than_or_equal_to = 42
-  bar_color                               = "#ff0000"
 }
 ```
 
@@ -39,7 +39,7 @@ order = index(local.status_page_history_chart_bar_colors, each.key) + 1
 ### Required
 
 - `bar_color` (String) Color of the bar chart when this rule matches (#32a852 for example).
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 - `uptime_percent_greater_than_or_equal_to` (Number) Uptime percent, from 0 to 100, that a day must reach for this rule to color its bar (99.65 for example).
 
 ### Optional

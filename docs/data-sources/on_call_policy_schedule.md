@@ -42,7 +42,7 @@ data "oneuptime_on_call_policy_schedule" "by_id" {
 - `next_user_id_on_roster` (String) Next ID who is currently on roster. The ID of a `oneuptime_user` (see the data source).
 - `shift_config_version` (Number) Incremented whenever the schedule's layers, members, overrides or policy attachments change. Used as the calendar feed SEQUENCE.
 - `slug` (String) Friendly globally unique name for your object.
-- `timezone` (String) IANA timezone this schedule's restriction and hand-off wall-clock times are interpreted in. When empty, times are interpreted in the server's local timezone (legacy behavior).
+- `timezone` (String) IANA timezone this schedule's restriction and hand-off wall-clock times are interpreted in. When empty, times are interpreted in UTC.
 
 ### Read-Only
 

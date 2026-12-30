@@ -13,8 +13,8 @@ Funnels and retention tables saved from a RUM application's product analytics, b
 
 ```terraform
 resource "oneuptime_saved_product_analytics_view" "example" {
-  rum_application_id = oneuptime_rum_application.example.id
   name               = "Example saved product analytics view"
+  rum_application_id = oneuptime_rum_application.example.id
   view_type          = "funnel"
 }
 ```
@@ -24,8 +24,8 @@ resource "oneuptime_saved_product_analytics_view" "example" {
 ### Required
 
 - `name` (String) What the team calls this funnel or retention table.
-- `rum_application_id` (String) ID of the RUM application whose product analytics this saved view reads. The ID of a `oneuptime_rum_application`.
-- `view_type` (String) What this saved view is: a funnel (funnel) or a retention table (retention). Allowed values: `funnel`, `retention`.
+- `rum_application_id` (String) ID of the RUM application whose product analytics this saved view reads. The ID of a `oneuptime_rum_application`. Changing it makes Terraform replace the resource.
+- `view_type` (String) What this saved view is: a funnel (funnel) or a retention table (retention). Allowed values: `funnel`, `retention`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

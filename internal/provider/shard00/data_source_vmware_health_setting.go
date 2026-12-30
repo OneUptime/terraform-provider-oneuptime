@@ -38,29 +38,29 @@ type VmwareHealthSettingDataSource struct {
 type VmwareHealthSettingDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    DatastoreCriticalPercent types.Number `tfsdk:"datastore_critical_percent"`
+    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
+    DatastoreWarningPercent types.Number `tfsdk:"datastore_warning_percent"`
+    HostCpuWarningPercent types.Number `tfsdk:"host_cpu_warning_percent"`
+    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
+    HostMemoryWarningPercent types.Number `tfsdk:"host_memory_warning_percent"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
-    HostCpuWarningPercent types.Number `tfsdk:"host_cpu_warning_percent"`
-    HostMemoryWarningPercent types.Number `tfsdk:"host_memory_warning_percent"`
-    DatastoreWarningPercent types.Number `tfsdk:"datastore_warning_percent"`
-    DatastoreCriticalPercent types.Number `tfsdk:"datastore_critical_percent"`
-    VmSwapOutCriticalKibPerSecond types.Number `tfsdk:"vm_swap_out_critical_kib_per_second"`
-    VmSwapInWarningKibPerSecond types.Number `tfsdk:"vm_swap_in_warning_kib_per_second"`
-    VmSwappedWarningMebibytes types.Number `tfsdk:"vm_swapped_warning_mebibytes"`
+    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
+    ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
     VmBalloonedWarningMebibytes types.Number `tfsdk:"vm_ballooned_warning_mebibytes"`
     VmCpuReadyWarningPercent types.Number `tfsdk:"vm_cpu_ready_warning_percent"`
-    ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
-    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
-    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
-    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
     VmMemoryCpuEvaluationMinutes types.Number `tfsdk:"vm_memory_cpu_evaluation_minutes"`
-    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
+    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
+    VmSwapInWarningKibPerSecond types.Number `tfsdk:"vm_swap_in_warning_kib_per_second"`
+    VmSwapOutCriticalKibPerSecond types.Number `tfsdk:"vm_swap_out_critical_kib_per_second"`
+    VmSwappedWarningMebibytes types.Number `tfsdk:"vm_swapped_warning_mebibytes"`
 }
 
 func (d *VmwareHealthSettingDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -85,8 +85,9 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
                 Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
@@ -94,8 +95,33 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 Optional: true,
                 Computed: true,
             },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+            "datastore_critical_percent": schema.NumberAttribute{
+                MarkdownDescription: "A datastore fuller than this percent needs someone now. Empty: no datastore is critical for it.",
+                Optional: true,
+                Computed: true,
+            },
+            "datastore_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "datastore_warning_percent": schema.NumberAttribute{
+                MarkdownDescription: "A datastore fuller than this percent needs a look. Empty: no datastore is marked for it.",
+                Optional: true,
+                Computed: true,
+            },
+            "host_cpu_warning_percent": schema.NumberAttribute{
+                MarkdownDescription: "An ESXi host whose CPU is busier than this percent needs a look. Empty: a busy CPU marks no host.",
+                Optional: true,
+                Computed: true,
+            },
+            "host_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
+                Optional: true,
+                Computed: true,
+            },
+            "host_memory_warning_percent": schema.NumberAttribute{
+                MarkdownDescription: "An ESXi host whose memory is busier than this percent needs a look. Empty: busy memory marks no host.",
                 Optional: true,
                 Computed: true,
             },
@@ -103,13 +129,13 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -123,39 +149,18 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "host_cpu_warning_percent": schema.NumberAttribute{
-                MarkdownDescription: "An ESXi host whose CPU is busier than this percent needs a look. Empty: a busy CPU marks no host.",
+            "resource_pool_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
             },
-            "host_memory_warning_percent": schema.NumberAttribute{
-                MarkdownDescription: "An ESXi host whose memory is busier than this percent needs a look. Empty: busy memory marks no host.",
+            "resource_pool_swap_out_warning_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A resource pool whose VMs' memory the host swaps out faster than this many KiB/s needs a look. 0: any swapping out. Empty: off.",
                 Optional: true,
                 Computed: true,
             },
-            "datastore_warning_percent": schema.NumberAttribute{
-                MarkdownDescription: "A datastore fuller than this percent needs a look. Empty: no datastore is marked for it.",
-                Optional: true,
-                Computed: true,
-            },
-            "datastore_critical_percent": schema.NumberAttribute{
-                MarkdownDescription: "A datastore fuller than this percent needs someone now. Empty: no datastore is critical for it.",
-                Optional: true,
-                Computed: true,
-            },
-            "vm_swap_out_critical_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A VM whose memory the host swaps out to disk faster than this many KiB/s is under memory pressure now, and needs someone. 0: any swapping out. Empty: off.",
-                Optional: true,
-                Computed: true,
-            },
-            "vm_swap_in_warning_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A VM reading its swapped memory back from the host's swap file faster than this many KiB/s needs a look. Empty: off.",
-                Optional: true,
-                Computed: true,
-            },
-            "vm_swapped_warning_mebibytes": schema.NumberAttribute{
-                MarkdownDescription: "A VM with more than this many MiB of memory left in the host's swap file from earlier, while nothing is swapped out now, needs a look. Empty: off.",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
             "vm_ballooned_warning_mebibytes": schema.NumberAttribute{
@@ -168,18 +173,8 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 Optional: true,
                 Computed: true,
             },
-            "resource_pool_swap_out_warning_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A resource pool whose VMs' memory the host swaps out faster than this many KiB/s needs a look. 0: any swapping out. Empty: off.",
-                Optional: true,
-                Computed: true,
-            },
-            "host_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
-                Optional: true,
-                Computed: true,
-            },
-            "datastore_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
+            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
             },
@@ -188,13 +183,18 @@ func (d *VmwareHealthSettingDataSource) Schema(ctx context.Context, req datasour
                 Optional: true,
                 Computed: true,
             },
-            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
+            "vm_swap_in_warning_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A VM reading its swapped memory back from the host's swap file faster than this many KiB/s needs a look. Empty: off.",
                 Optional: true,
                 Computed: true,
             },
-            "resource_pool_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
+            "vm_swap_out_critical_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A VM whose memory the host swaps out to disk faster than this many KiB/s is under memory pressure now, and needs someone. 0: any swapping out. Empty: off.",
+                Optional: true,
+                Computed: true,
+            },
+            "vm_swapped_warning_mebibytes": schema.NumberAttribute{
+                MarkdownDescription: "A VM with more than this many MiB of memory left in the host's swap file from earlier, while nothing is swapped out now, needs a look. Empty: off.",
                 Optional: true,
                 Computed: true,
             },
@@ -240,53 +240,57 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
-    }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.HostCpuWarningPercent.IsNull() && !data.HostCpuWarningPercent.IsUnknown() {
-        filters["hostCpuWarningPercent"] = LookupNumber(data.HostCpuWarningPercent)
-        filterNames = append(filterNames, "host_cpu_warning_percent = "+data.HostCpuWarningPercent.ValueBigFloat().String())
-    }
-    if !data.HostMemoryWarningPercent.IsNull() && !data.HostMemoryWarningPercent.IsUnknown() {
-        filters["hostMemoryWarningPercent"] = LookupNumber(data.HostMemoryWarningPercent)
-        filterNames = append(filterNames, "host_memory_warning_percent = "+data.HostMemoryWarningPercent.ValueBigFloat().String())
-    }
-    if !data.DatastoreWarningPercent.IsNull() && !data.DatastoreWarningPercent.IsUnknown() {
-        filters["datastoreWarningPercent"] = LookupNumber(data.DatastoreWarningPercent)
-        filterNames = append(filterNames, "datastore_warning_percent = "+data.DatastoreWarningPercent.ValueBigFloat().String())
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
     if !data.DatastoreCriticalPercent.IsNull() && !data.DatastoreCriticalPercent.IsUnknown() {
         filters["datastoreCriticalPercent"] = LookupNumber(data.DatastoreCriticalPercent)
         filterNames = append(filterNames, "datastore_critical_percent = "+data.DatastoreCriticalPercent.ValueBigFloat().String())
     }
-    if !data.VmSwapOutCriticalKibPerSecond.IsNull() && !data.VmSwapOutCriticalKibPerSecond.IsUnknown() {
-        filters["vmSwapOutCriticalKibPerSecond"] = LookupNumber(data.VmSwapOutCriticalKibPerSecond)
-        filterNames = append(filterNames, "vm_swap_out_critical_kib_per_second = "+data.VmSwapOutCriticalKibPerSecond.ValueBigFloat().String())
+    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
+        filters["datastoreEvaluationMinutes"] = LookupNumber(data.DatastoreEvaluationMinutes)
+        filterNames = append(filterNames, "datastore_evaluation_minutes = "+data.DatastoreEvaluationMinutes.ValueBigFloat().String())
     }
-    if !data.VmSwapInWarningKibPerSecond.IsNull() && !data.VmSwapInWarningKibPerSecond.IsUnknown() {
-        filters["vmSwapInWarningKibPerSecond"] = LookupNumber(data.VmSwapInWarningKibPerSecond)
-        filterNames = append(filterNames, "vm_swap_in_warning_kib_per_second = "+data.VmSwapInWarningKibPerSecond.ValueBigFloat().String())
+    if !data.DatastoreWarningPercent.IsNull() && !data.DatastoreWarningPercent.IsUnknown() {
+        filters["datastoreWarningPercent"] = LookupNumber(data.DatastoreWarningPercent)
+        filterNames = append(filterNames, "datastore_warning_percent = "+data.DatastoreWarningPercent.ValueBigFloat().String())
     }
-    if !data.VmSwappedWarningMebibytes.IsNull() && !data.VmSwappedWarningMebibytes.IsUnknown() {
-        filters["vmSwappedWarningMebibytes"] = LookupNumber(data.VmSwappedWarningMebibytes)
-        filterNames = append(filterNames, "vm_swapped_warning_mebibytes = "+data.VmSwappedWarningMebibytes.ValueBigFloat().String())
+    if !data.HostCpuWarningPercent.IsNull() && !data.HostCpuWarningPercent.IsUnknown() {
+        filters["hostCpuWarningPercent"] = LookupNumber(data.HostCpuWarningPercent)
+        filterNames = append(filterNames, "host_cpu_warning_percent = "+data.HostCpuWarningPercent.ValueBigFloat().String())
+    }
+    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
+        filters["hostEvaluationMinutes"] = LookupNumber(data.HostEvaluationMinutes)
+        filterNames = append(filterNames, "host_evaluation_minutes = "+data.HostEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.HostMemoryWarningPercent.IsNull() && !data.HostMemoryWarningPercent.IsUnknown() {
+        filters["hostMemoryWarningPercent"] = LookupNumber(data.HostMemoryWarningPercent)
+        filterNames = append(filterNames, "host_memory_warning_percent = "+data.HostMemoryWarningPercent.ValueBigFloat().String())
+    }
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
+        filters["resourcePoolEvaluationMinutes"] = LookupNumber(data.ResourcePoolEvaluationMinutes)
+        filterNames = append(filterNames, "resource_pool_evaluation_minutes = "+data.ResourcePoolEvaluationMinutes.ValueBigFloat().String())
+    }
+    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
+        filters["resourcePoolSwapOutWarningKibPerSecond"] = LookupNumber(data.ResourcePoolSwapOutWarningKibPerSecond)
+        filterNames = append(filterNames, "resource_pool_swap_out_warning_kib_per_second = "+data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat().String())
     }
     if !data.VmBalloonedWarningMebibytes.IsNull() && !data.VmBalloonedWarningMebibytes.IsUnknown() {
         filters["vmBalloonedWarningMebibytes"] = LookupNumber(data.VmBalloonedWarningMebibytes)
@@ -296,29 +300,25 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
         filters["vmCpuReadyWarningPercent"] = LookupNumber(data.VmCpuReadyWarningPercent)
         filterNames = append(filterNames, "vm_cpu_ready_warning_percent = "+data.VmCpuReadyWarningPercent.ValueBigFloat().String())
     }
-    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
-        filters["resourcePoolSwapOutWarningKibPerSecond"] = LookupNumber(data.ResourcePoolSwapOutWarningKibPerSecond)
-        filterNames = append(filterNames, "resource_pool_swap_out_warning_kib_per_second = "+data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat().String())
-    }
-    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
-        filters["hostEvaluationMinutes"] = LookupNumber(data.HostEvaluationMinutes)
-        filterNames = append(filterNames, "host_evaluation_minutes = "+data.HostEvaluationMinutes.ValueBigFloat().String())
-    }
-    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
-        filters["datastoreEvaluationMinutes"] = LookupNumber(data.DatastoreEvaluationMinutes)
-        filterNames = append(filterNames, "datastore_evaluation_minutes = "+data.DatastoreEvaluationMinutes.ValueBigFloat().String())
+    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        filters["vmMemoryCpuEvaluationMinutes"] = LookupNumber(data.VmMemoryCpuEvaluationMinutes)
+        filterNames = append(filterNames, "vm_memory_cpu_evaluation_minutes = "+data.VmMemoryCpuEvaluationMinutes.ValueBigFloat().String())
     }
     if !data.VmSwapEvaluationMinutes.IsNull() && !data.VmSwapEvaluationMinutes.IsUnknown() {
         filters["vmSwapEvaluationMinutes"] = LookupNumber(data.VmSwapEvaluationMinutes)
         filterNames = append(filterNames, "vm_swap_evaluation_minutes = "+data.VmSwapEvaluationMinutes.ValueBigFloat().String())
     }
-    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
-        filters["vmMemoryCpuEvaluationMinutes"] = LookupNumber(data.VmMemoryCpuEvaluationMinutes)
-        filterNames = append(filterNames, "vm_memory_cpu_evaluation_minutes = "+data.VmMemoryCpuEvaluationMinutes.ValueBigFloat().String())
+    if !data.VmSwapInWarningKibPerSecond.IsNull() && !data.VmSwapInWarningKibPerSecond.IsUnknown() {
+        filters["vmSwapInWarningKibPerSecond"] = LookupNumber(data.VmSwapInWarningKibPerSecond)
+        filterNames = append(filterNames, "vm_swap_in_warning_kib_per_second = "+data.VmSwapInWarningKibPerSecond.ValueBigFloat().String())
     }
-    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
-        filters["resourcePoolEvaluationMinutes"] = LookupNumber(data.ResourcePoolEvaluationMinutes)
-        filterNames = append(filterNames, "resource_pool_evaluation_minutes = "+data.ResourcePoolEvaluationMinutes.ValueBigFloat().String())
+    if !data.VmSwapOutCriticalKibPerSecond.IsNull() && !data.VmSwapOutCriticalKibPerSecond.IsUnknown() {
+        filters["vmSwapOutCriticalKibPerSecond"] = LookupNumber(data.VmSwapOutCriticalKibPerSecond)
+        filterNames = append(filterNames, "vm_swap_out_critical_kib_per_second = "+data.VmSwapOutCriticalKibPerSecond.ValueBigFloat().String())
+    }
+    if !data.VmSwappedWarningMebibytes.IsNull() && !data.VmSwappedWarningMebibytes.IsUnknown() {
+        filters["vmSwappedWarningMebibytes"] = LookupNumber(data.VmSwappedWarningMebibytes)
+        filterNames = append(filterNames, "vm_swapped_warning_mebibytes = "+data.VmSwappedWarningMebibytes.ValueBigFloat().String())
     }
 
     if hasId && len(filters) > 0 {
@@ -338,29 +338,29 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
 
     selectParam := map[string]interface{}{
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "datastoreCriticalPercent": true,
+        "datastoreEvaluationMinutes": true,
+        "datastoreWarningPercent": true,
+        "hostCpuWarningPercent": true,
+        "hostEvaluationMinutes": true,
+        "hostMemoryWarningPercent": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "projectId": true,
-        "hostCpuWarningPercent": true,
-        "hostMemoryWarningPercent": true,
-        "datastoreWarningPercent": true,
-        "datastoreCriticalPercent": true,
-        "vmSwapOutCriticalKibPerSecond": true,
-        "vmSwapInWarningKibPerSecond": true,
-        "vmSwappedWarningMebibytes": true,
+        "resourcePoolEvaluationMinutes": true,
+        "resourcePoolSwapOutWarningKibPerSecond": true,
+        "updatedAt": true,
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
-        "resourcePoolSwapOutWarningKibPerSecond": true,
-        "hostEvaluationMinutes": true,
-        "datastoreEvaluationMinutes": true,
-        "vmSwapEvaluationMinutes": true,
         "vmMemoryCpuEvaluationMinutes": true,
-        "resourcePoolEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmSwapInWarningKibPerSecond": true,
+        "vmSwapOutCriticalKibPerSecond": true,
+        "vmSwappedWarningMebibytes": true,
         "_id": true,
     }
 
@@ -470,29 +470,29 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
     } else {
-        data.UpdatedAt = types.StringNull()
+        data.CreatedByActorId = types.StringNull()
     }
     if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -518,30 +518,12 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     } else {
         data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
-    } else {
-        data.CreatedByActorId = types.StringNull()
-    }
+    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, item["datastoreCriticalPercent"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, item["datastoreEvaluationMinutes"])
+    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, item["datastoreWarningPercent"])
+    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, item["hostCpuWarningPercent"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, item["hostEvaluationMinutes"])
+    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, item["hostMemoryWarningPercent"])
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -566,30 +548,6 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -613,6 +571,30 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -662,21 +644,39 @@ func (d *VmwareHealthSettingDataSource) Read(ctx context.Context, req datasource
     } else {
         data.ProjectId = types.StringNull()
     }
-    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, item["hostCpuWarningPercent"])
-    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, item["hostMemoryWarningPercent"])
-    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, item["datastoreWarningPercent"])
-    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, item["datastoreCriticalPercent"])
-    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, item["vmSwapOutCriticalKibPerSecond"])
-    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, item["vmSwapInWarningKibPerSecond"])
-    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, item["vmSwappedWarningMebibytes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, item["resourcePoolEvaluationMinutes"])
+    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, item["resourcePoolSwapOutWarningKibPerSecond"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, item["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, item["vmCpuReadyWarningPercent"])
-    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, item["resourcePoolSwapOutWarningKibPerSecond"])
-    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, item["hostEvaluationMinutes"])
-    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, item["datastoreEvaluationMinutes"])
-    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, item["vmSwapEvaluationMinutes"])
     data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, item["vmMemoryCpuEvaluationMinutes"])
-    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, item["resourcePoolEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, item["vmSwapEvaluationMinutes"])
+    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, item["vmSwapInWarningKibPerSecond"])
+    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, item["vmSwapOutCriticalKibPerSecond"])
+    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, item["vmSwappedWarningMebibytes"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

@@ -28,19 +28,19 @@ type AutoRemediationDecisionDataSource struct {
 // AutoRemediationDecisionDataSourceModel describes the data source data model.
 type AutoRemediationDecisionDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AlertId types.String `tfsdk:"alert_id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    Entries types.String `tfsdk:"entries"`
+    IncidentId types.String `tfsdk:"incident_id"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
-    IncidentId types.String `tfsdk:"incident_id"`
-    AlertId types.String `tfsdk:"alert_id"`
     Stage types.String `tfsdk:"stage"`
-    Entries types.String `tfsdk:"entries"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *AutoRemediationDecisionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -57,17 +57,14 @@ func (d *AutoRemediationDecisionDataSource) Schema(ctx context.Context, req data
                 Optional: true,
                 Computed: true,
             },
+            "alert_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the alert this decision is about. The ID of a `oneuptime_alert`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_alert"),
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -75,17 +72,32 @@ func (d *AutoRemediationDecisionDataSource) Schema(ctx context.Context, req data
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "entries": schema.StringAttribute{
+                MarkdownDescription: "One entry per fix path - a Kubernetes cluster, an infrastructure resource, an AI rule, or the project - with a reason code saying what it did or why it did nothing. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "incident_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the incident this decision is about. The ID of a `oneuptime_incident`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_incident"),
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -99,25 +111,13 @@ func (d *AutoRemediationDecisionDataSource) Schema(ctx context.Context, req data
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "incident_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the incident this decision is about. The ID of a `oneuptime_incident`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_incident"),
-            },
-            "alert_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the alert this decision is about. The ID of a `oneuptime_alert`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_alert"),
-            },
             "stage": schema.StringAttribute{
                 MarkdownDescription: "WaitingForInvestigation while remediation waits for the signal's AI investigation to finish, Evaluated once every fix path was evaluated.",
                 Optional: true,
                 Computed: true,
             },
-            "entries": schema.StringAttribute{
-                MarkdownDescription: "One entry per fix path - a Kubernetes cluster, an infrastructure resource, an AI rule, or the project - with a reason code saying what it did or why it did nothing. A JSON value: read it with `jsondecode()`.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -159,33 +159,33 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
+        filters["alertId"] = data.AlertId.ValueString()
+        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
-    }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
     if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
         filters["incidentId"] = data.IncidentId.ValueString()
         filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
     }
-    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
-        filters["alertId"] = data.AlertId.ValueString()
-        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
     if !data.Stage.IsNull() && !data.Stage.IsUnknown() {
         filters["stage"] = data.Stage.ValueString()
@@ -208,19 +208,19 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     }
 
     selectParam := map[string]interface{}{
+        "alertId": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "entries": true,
+        "incidentId": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "projectId": true,
-        "incidentId": true,
-        "alertId": true,
         "stage": true,
-        "entries": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -306,6 +306,30 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["alertId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if arr, ok := item["alertId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if val, ok := item["alertId"].(string); ok {
+        data.AlertId = types.StringValue(val)
+    } else {
+        data.AlertId = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -329,54 +353,6 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -402,6 +378,78 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["entries"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Entries = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Entries = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Entries = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Entries = types.StringValue(string(jsonBytes))
+        } else {
+            data.Entries = types.StringNull()
+        }
+    } else if arr, ok := item["entries"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Entries = types.StringValue(string(jsonBytes))
+        } else {
+            data.Entries = types.StringNull()
+        }
+    } else if val, ok := item["entries"].(string); ok {
+        data.Entries = types.StringValue(val)
+    } else {
+        data.Entries = types.StringNull()
+    }
+    if obj, ok := item["incidentId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentId = types.StringNull()
+        }
+    } else if arr, ok := item["incidentId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentId = types.StringNull()
+        }
+    } else if val, ok := item["incidentId"].(string); ok {
+        data.IncidentId = types.StringValue(val)
+    } else {
+        data.IncidentId = types.StringNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -426,30 +474,6 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -473,6 +497,30 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -522,54 +570,6 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     } else {
         data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["incidentId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncidentId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.IncidentId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.IncidentId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IncidentId = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentId = types.StringNull()
-        }
-    } else if arr, ok := item["incidentId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IncidentId = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentId = types.StringNull()
-        }
-    } else if val, ok := item["incidentId"].(string); ok {
-        data.IncidentId = types.StringValue(val)
-    } else {
-        data.IncidentId = types.StringNull()
-    }
-    if obj, ok := item["alertId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AlertId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertId = types.StringNull()
-        }
-    } else if arr, ok := item["alertId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertId = types.StringNull()
-        }
-    } else if val, ok := item["alertId"].(string); ok {
-        data.AlertId = types.StringValue(val)
-    } else {
-        data.AlertId = types.StringNull()
-    }
     if obj, ok := item["stage"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Stage = types.StringValue(val)
@@ -594,29 +594,29 @@ func (d *AutoRemediationDecisionDataSource) Read(ctx context.Context, req dataso
     } else {
         data.Stage = types.StringNull()
     }
-    if obj, ok := item["entries"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Entries = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.Entries = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.Entries = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Entries = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.Entries = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["entries"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Entries = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.Entries = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["entries"].(string); ok {
-        data.Entries = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.Entries = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

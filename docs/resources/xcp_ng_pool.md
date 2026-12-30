@@ -13,8 +13,8 @@ XCP-ng pools that are being monitored in this project, read from Xen Orchestra. 
 
 ```terraform
 resource "oneuptime_xcp_ng_pool" "example" {
-  name            = "Example xcp ng pool"
   pool_identifier = "b7569d99-30f8-178a-7d94-801de3e29b5b"
+  name            = "Example xcp ng pool"
   description     = "Managed by Terraform"
 }
 ```
@@ -23,7 +23,6 @@ resource "oneuptime_xcp_ng_pool" "example" {
 
 ### Required
 
-- `name` (String) Name of this XCP-ng pool in OneUptime. Taken from its name in Xen Orchestra when it is first seen, and kept in step with it until someone renames it here. The pool's telemetry is matched on its UUID, so a rename splits nothing.
 - `pool_identifier` (String) The pool's XAPI UUID, as Xen Orchestra reports it in the pool_id label. OneUptime matches the pool's telemetry on it, so renaming the pool in Xen Orchestra or here never splits its history.
 
 ### Optional
@@ -35,6 +34,7 @@ resource "oneuptime_xcp_ng_pool" "example" {
 - `is_ai_investigation_enabled` (Boolean) When on, OneUptime AI runs read-only commands (xo-cli rest get on the pool's hosts, VMs, storage repositories, alarms, tasks and backup logs) on this XCP-ng pool, through its XCP-ng AI agent and Xen Orchestra, while investigating incidents and alerts linked to it, and uses their output, with secret values redacted, as evidence. Nothing is ever changed by an investigation. On by default. Anyone who may edit the XCP-ng pool can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `true`.
 - `is_archived` (Boolean) Is this XCP-ng pool archived? Archived XCP-ng pools are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Name of this XCP-ng pool in OneUptime. Taken from its name in Xen Orchestra when it is first seen, and kept in step with it until someone renames it here. The pool's telemetry is matched on its UUID, so a rename splits nothing.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this XCP-ng pool. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this XCP-ng pool (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the XCP-ng pool default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
 - `xcp_ng_connection_id` (String) ID of the XCP-ng connection a probe reads this pool through. Empty for a pool the XCP-ng Agent reads.

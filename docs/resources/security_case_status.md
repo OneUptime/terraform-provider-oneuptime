@@ -13,8 +13,8 @@ The statuses a security case moves through (New, Investigating, Contained, Close
 
 ```terraform
 resource "oneuptime_security_case_status" "example" {
-  name        = "Example security case status"
   color       = "#ff0000"
+  name        = "Example security case status"
   description = "Managed by Terraform"
 }
 ```

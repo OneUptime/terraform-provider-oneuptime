@@ -13,8 +13,8 @@ Add teams as owners to your network devices.
 
 ```terraform
 resource "oneuptime_network_device_team_owner" "example" {
-  team_id           = oneuptime_team.example.id
   network_device_id = oneuptime_network_device.example.id
+  team_id           = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_network_device_team_owner" "example" {
 
 ### Required
 
-- `network_device_id` (String) ID of the network device the team owns. The ID of a `oneuptime_network_device`.
-- `team_id` (String) ID of the team that owns the network device. The ID of a `oneuptime_team`.
+- `network_device_id` (String) ID of the network device the team owns. The ID of a `oneuptime_network_device`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the network device. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

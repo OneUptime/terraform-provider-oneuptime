@@ -13,8 +13,8 @@ Add teams as owners to your serverless functions.
 
 ```terraform
 resource "oneuptime_serverless_function_team_owner" "example" {
-  team_id                = oneuptime_team.example.id
   serverless_function_id = oneuptime_serverless_function.example.id
+  team_id                = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_serverless_function_team_owner" "example" {
 
 ### Required
 
-- `serverless_function_id` (String) ID of the serverless function the team owns. The ID of a `oneuptime_serverless_function`.
-- `team_id` (String) ID of the team that owns the serverless function. The ID of a `oneuptime_team`.
+- `serverless_function_id` (String) ID of the serverless function the team owns. The ID of a `oneuptime_serverless_function`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the serverless function. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

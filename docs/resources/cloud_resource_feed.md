@@ -9,14 +9,16 @@ description: |-
 
 Log of everything that happened to this cloud resource - creation, updates, owner changes and the rules that made them.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_cloud_resource_feed" "example" {
-  cloud_resource_id              = oneuptime_cloud_resource.example.id
-  feed_info_in_markdown          = "# Heading\n\nThis is **markdown** content"
   cloud_resource_feed_event_type = "CloudResourceCreated"
+  cloud_resource_id              = oneuptime_cloud_resource.example.id
   display_color                  = "#ff0000"
+  feed_info_in_markdown          = "# Heading\n\nThis is **markdown** content"
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_cloud_resource_feed" "example" {
 
 ### Required
 
-- `cloud_resource_feed_event_type` (String) Cloud Resource Feed Event. Allowed values: `CloudResourceCreated`, `CloudResourceUpdated`, `CloudResourceArchived`, `CloudResourceRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `AppDeployed`, `AppRolledBack`, `SavingsActionProposed`, `SavingsActionApplied`, `SavingsActionFailed`, `SavingsActionDismissed`, `SavingsActionUndone`.
-- `cloud_resource_id` (String) Relation to Cloud Resource ID in which this resource belongs. The ID of a `oneuptime_cloud_resource`.
-- `display_color` (String) Display color for this feed item.
-- `feed_info_in_markdown` (String) Log of the cloud resource change in Markdown.
+- `cloud_resource_feed_event_type` (String) Cloud Resource Feed Event. Allowed values: `CloudResourceCreated`, `CloudResourceUpdated`, `CloudResourceArchived`, `CloudResourceRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `AppDeployed`, `AppRolledBack`, `SavingsActionProposed`, `SavingsActionApplied`, `SavingsActionFailed`, `SavingsActionDismissed`, `SavingsActionUndone`. Changing it makes Terraform replace the resource.
+- `cloud_resource_id` (String) Relation to Cloud Resource ID in which this resource belongs. The ID of a `oneuptime_cloud_resource`. Changing it makes Terraform replace the resource.
+- `display_color` (String) Display color for this feed item. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) Log of the cloud resource change in Markdown. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

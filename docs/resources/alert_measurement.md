@@ -13,9 +13,9 @@ A named duration between two points in an alert's life, computed automatically f
 
 ```terraform
 resource "oneuptime_alert_measurement" "example" {
+  end_anchor_type   = "Impact Started At"
   name              = "Example alert measurement"
   start_anchor_type = "Impact Started At"
-  end_anchor_type   = "Impact Started At"
   description       = "Managed by Terraform"
 }
 ```
@@ -50,8 +50,8 @@ order = index(local.alert_measurements, each.key) + 1
 - `end_alert_state_id` (String) ID of the alert state this measurement ends at. Required only when the End Anchor Type is State Entered. Cleared if that state is deleted, at which point the measurement reports Not Applicable rather than a wrong number. The ID of a `oneuptime_alert_state`.
 - `end_alert_state_role` (String) The role of the state this measurement ends at - Created, Acknowledged or Resolved. Used when the End Anchor Type is State Role Entered. Allowed values: `Created`, `Acknowledged`, `Resolved`.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - First or Last. First matches the built-in alert metrics; Last follows a reopened alert to its final pass through that state. Allowed values: `First`, `Last`. Defaults to `First`.
-- `is_enabled` (Boolean) Whether this measurement is computed for new and updated alerts. Defaults to `true`.
-- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Acknowledge becomes time-to-acknowledge, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead.
+- `is_enabled` (Boolean) Whether alerts are measured by it. While it is off, its numbers are neither on charts nor on the alerts' pages, past ones included. They come back when it is on again. Defaults to `true`.
+- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Acknowledge becomes time-to-acknowledge, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead. Changing it makes Terraform replace the resource.
 - `order` (Number) Where this measurement appears in the list of measurements, lowest number first. A new measurement is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 - `show_on_alert_view` (Boolean) Whether this measurement is shown on the alert page alongside the alert's other timings. Defaults to `true`.
 - `start_alert_state_id` (String) ID of the alert state this measurement starts at. Required only when the Start Anchor Type is State Entered. Cleared if that state is deleted, at which point the measurement reports Not Applicable rather than a wrong number. The ID of a `oneuptime_alert_state`.

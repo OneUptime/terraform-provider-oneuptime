@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_profile_sample" "example" {
-  primary_entity_id = "example-primary-entity-id"
+  container_entity_key = "example-container-entity-key"
 }
 
 # Or by id:

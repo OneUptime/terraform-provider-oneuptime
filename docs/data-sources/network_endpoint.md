@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_network_endpoint" "example" {
-  created_by_actor_type = "User"
+  attached_network_device_id = oneuptime_network_device.example.id
 }
 
 # Or by id:

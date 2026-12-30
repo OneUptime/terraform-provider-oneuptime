@@ -13,8 +13,8 @@ Tiers of a Service Level Objective's error budget policy: what the team does as 
 
 ```terraform
 resource "oneuptime_slo_error_budget_policy_tier" "example" {
-  service_level_objective_id = oneuptime_service_level_objective.example.id
   name                       = "Example slo error budget policy tier"
+  service_level_objective_id = oneuptime_service_level_objective.example.id
   threshold_percentage       = 42
   what_we_do                 = "# Heading\n\nThis is **markdown** content"
 }
@@ -25,7 +25,7 @@ resource "oneuptime_slo_error_budget_policy_tier" "example" {
 ### Required
 
 - `name` (String) Name of this tier, for example "Reliability first". Shown on the SLO's Overview, in its feed and as {{policyTier}} in alert and incident templates.
-- `service_level_objective_id` (String) ID of the Service Level Objective whose error budget policy this tier belongs to. The ID of a `oneuptime_service_level_objective`.
+- `service_level_objective_id` (String) ID of the Service Level Objective whose error budget policy this tier belongs to. The ID of a `oneuptime_service_level_objective`. Changing it makes Terraform replace the resource.
 - `threshold_percentage` (Number) The tier applies while the share of the error budget left is at or below this percentage, from 0 to 100. 0 is the tier of an exhausted budget. The SLO is in the applying tier with the lowest threshold. Unique per SLO.
 - `what_we_do` (String) What the team agreed to do while the SLO is in this tier, in Markdown - for example "Only reliability work and critical fixes ship." Shown on the SLO's Overview, in the feed item posted when the SLO enters the tier, and as {{policyTierWhatWeDo}} in alert and incident templates.
 

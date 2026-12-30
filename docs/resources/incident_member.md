@@ -23,7 +23,7 @@ resource "oneuptime_incident_member" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of your OneUptime Incident in which this object belongs. The ID of a `oneuptime_incident`.
+- `incident_id` (String) ID of your OneUptime Incident in which this object belongs. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 - `incident_role_id` (String) ID of the Incident Role assigned to this user. The ID of a `oneuptime_incident_role`.
 
 ### Optional

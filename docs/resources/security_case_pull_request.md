@@ -9,12 +9,14 @@ description: |-
 
 A pull request a person linked to a security case as its fix, which OneUptime follows to its deploy.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_security_case_pull_request" "example" {
-  security_case_id = oneuptime_security_case.example.id
   pull_request_url = "https://www.example.com/path/to/resource?param=value"
+  security_case_id = oneuptime_security_case.example.id
 }
 ```
 
@@ -22,8 +24,8 @@ resource "oneuptime_security_case_pull_request" "example" {
 
 ### Required
 
-- `pull_request_url` (String) The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea.
-- `security_case_id` (String) ID of the case this pull request fixes. The ID of a `oneuptime_security_case`.
+- `pull_request_url` (String) The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea. Changing it makes Terraform replace the resource.
+- `security_case_id` (String) ID of the case this pull request fixes. The ID of a `oneuptime_security_case`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

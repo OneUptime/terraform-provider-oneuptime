@@ -28,20 +28,20 @@ type TagCoverageDayDataSource struct {
 // TagCoverageDayDataSourceModel describes the data source data model.
 type TagCoverageDayDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    CloudAccountId types.String `tfsdk:"cloud_account_id"`
+    CoveredCount types.Number `tfsdk:"covered_count"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    Day types.String `tfsdk:"day"`
+    KeyCounts types.String `tfsdk:"key_counts"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
-    CloudAccountId types.String `tfsdk:"cloud_account_id"`
-    Day types.String `tfsdk:"day"`
     ResourceCount types.Number `tfsdk:"resource_count"`
-    CoveredCount types.Number `tfsdk:"covered_count"`
-    KeyCounts types.String `tfsdk:"key_counts"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *TagCoverageDayDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -58,17 +58,19 @@ func (d *TagCoverageDayDataSource) Schema(ctx context.Context, req datasource.Sc
                 Optional: true,
                 Computed: true,
             },
+            "cloud_account_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the account counted. The ID of a `oneuptime_cloud_account`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_cloud_account"),
+            },
+            "covered_count": schema.NumberAttribute{
+                MarkdownDescription: "Of them, those that carried every required tag, each with a value allowed.",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -76,17 +78,30 @@ func (d *TagCoverageDayDataSource) Schema(ctx context.Context, req datasource.Sc
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "day": schema.StringAttribute{
+                MarkdownDescription: "The UTC day counted, at its start.",
+                Computed: true,
+            },
+            "key_counts": schema.StringAttribute{
+                MarkdownDescription: "Of them, how many carried each required tag with a value allowed, by the tag's key in lower case. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -100,28 +115,13 @@ func (d *TagCoverageDayDataSource) Schema(ctx context.Context, req datasource.Sc
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "cloud_account_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the account counted. The ID of a `oneuptime_cloud_account`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_cloud_account"),
-            },
-            "day": schema.StringAttribute{
-                MarkdownDescription: "The UTC day counted, at its start.",
-                Computed: true,
-            },
             "resource_count": schema.NumberAttribute{
                 MarkdownDescription: "The resources the account's connection listed that day.",
                 Optional: true,
                 Computed: true,
             },
-            "covered_count": schema.NumberAttribute{
-                MarkdownDescription: "Of them, those that carried every required tag, each with a value allowed.",
-                Optional: true,
-                Computed: true,
-            },
-            "key_counts": schema.StringAttribute{
-                MarkdownDescription: "Of them, how many carried each required tag with a value allowed, by the tag's key in lower case. A JSON value: read it with `jsondecode()`.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -163,37 +163,37 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.CloudAccountId.IsNull() && !data.CloudAccountId.IsUnknown() {
+        filters["cloudAccountId"] = data.CloudAccountId.ValueString()
+        filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
+    }
+    if !data.CoveredCount.IsNull() && !data.CoveredCount.IsUnknown() {
+        filters["coveredCount"] = LookupNumber(data.CoveredCount)
+        filterNames = append(filterNames, "covered_count = "+data.CoveredCount.ValueBigFloat().String())
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
         filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
-    if !data.CloudAccountId.IsNull() && !data.CloudAccountId.IsUnknown() {
-        filters["cloudAccountId"] = data.CloudAccountId.ValueString()
-        filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
-    }
     if !data.ResourceCount.IsNull() && !data.ResourceCount.IsUnknown() {
         filters["resourceCount"] = LookupNumber(data.ResourceCount)
         filterNames = append(filterNames, "resource_count = "+data.ResourceCount.ValueBigFloat().String())
-    }
-    if !data.CoveredCount.IsNull() && !data.CoveredCount.IsUnknown() {
-        filters["coveredCount"] = LookupNumber(data.CoveredCount)
-        filterNames = append(filterNames, "covered_count = "+data.CoveredCount.ValueBigFloat().String())
     }
 
     if hasId && len(filters) > 0 {
@@ -212,20 +212,20 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     }
 
     selectParam := map[string]interface{}{
+        "cloudAccountId": true,
+        "coveredCount": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "day": true,
+        "keyCounts": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "projectId": true,
-        "cloudAccountId": true,
-        "day": true,
         "resourceCount": true,
-        "coveredCount": true,
-        "keyCounts": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -311,6 +311,31 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["cloudAccountId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CloudAccountId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CloudAccountId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CloudAccountId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CloudAccountId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudAccountId = types.StringNull()
+        }
+    } else if arr, ok := item["cloudAccountId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CloudAccountId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CloudAccountId = types.StringNull()
+        }
+    } else if val, ok := item["cloudAccountId"].(string); ok {
+        data.CloudAccountId = types.StringValue(val)
+    } else {
+        data.CloudAccountId = types.StringNull()
+    }
+    data.CoveredCount = NumberFromAPI(data.CoveredCount, item["coveredCount"])
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -334,54 +359,6 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -407,6 +384,78 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["day"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Day = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Day = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Day = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Day = types.StringValue(string(jsonBytes))
+        } else {
+            data.Day = types.StringNull()
+        }
+    } else if arr, ok := item["day"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Day = types.StringValue(string(jsonBytes))
+        } else {
+            data.Day = types.StringNull()
+        }
+    } else if val, ok := item["day"].(string); ok {
+        data.Day = types.StringValue(val)
+    } else {
+        data.Day = types.StringNull()
+    }
+    if obj, ok := item["keyCounts"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.KeyCounts = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.KeyCounts = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.KeyCounts = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.KeyCounts = types.StringValue(string(jsonBytes))
+        } else {
+            data.KeyCounts = types.StringNull()
+        }
+    } else if arr, ok := item["keyCounts"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.KeyCounts = types.StringValue(string(jsonBytes))
+        } else {
+            data.KeyCounts = types.StringNull()
+        }
+    } else if val, ok := item["keyCounts"].(string); ok {
+        data.KeyCounts = types.StringValue(val)
+    } else {
+        data.KeyCounts = types.StringNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -431,30 +480,6 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -478,6 +503,30 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -527,79 +576,30 @@ func (d *TagCoverageDayDataSource) Read(ctx context.Context, req datasource.Read
     } else {
         data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["cloudAccountId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CloudAccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CloudAccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CloudAccountId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CloudAccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudAccountId = types.StringNull()
-        }
-    } else if arr, ok := item["cloudAccountId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CloudAccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudAccountId = types.StringNull()
-        }
-    } else if val, ok := item["cloudAccountId"].(string); ok {
-        data.CloudAccountId = types.StringValue(val)
-    } else {
-        data.CloudAccountId = types.StringNull()
-    }
-    if obj, ok := item["day"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Day = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Day = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Day = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Day = types.StringValue(string(jsonBytes))
-        } else {
-            data.Day = types.StringNull()
-        }
-    } else if arr, ok := item["day"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Day = types.StringValue(string(jsonBytes))
-        } else {
-            data.Day = types.StringNull()
-        }
-    } else if val, ok := item["day"].(string); ok {
-        data.Day = types.StringValue(val)
-    } else {
-        data.Day = types.StringNull()
-    }
     data.ResourceCount = NumberFromAPI(data.ResourceCount, item["resourceCount"])
-    data.CoveredCount = NumberFromAPI(data.CoveredCount, item["coveredCount"])
-    if obj, ok := item["keyCounts"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.KeyCounts = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.KeyCounts = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.KeyCounts = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.KeyCounts = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.KeyCounts = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["keyCounts"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.KeyCounts = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.KeyCounts = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["keyCounts"].(string); ok {
-        data.KeyCounts = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.KeyCounts = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

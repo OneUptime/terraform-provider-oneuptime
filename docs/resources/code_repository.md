@@ -14,8 +14,8 @@ Connect and manage code repositories from GitHub, GitLab, Forgejo, Gitea and any
 ```terraform
 resource "oneuptime_code_repository" "example" {
   name                 = "Example code repository"
-  repository_hosted_at = "GitHub"
   organization_name    = "my-organization"
+  repository_hosted_at = "GitHub"
   repository_name      = "my-backend-api"
   description          = "Managed by Terraform"
 }
@@ -26,9 +26,9 @@ resource "oneuptime_code_repository" "example" {
 ### Required
 
 - `name` (String) A friendly name for this code repository.
-- `organization_name` (String) The organization, group or user that owns this repository, as its host names it (a GitLab group's full path, such as my-group/backend).
-- `repository_hosted_at` (String) Where this repository is hosted, and so how OneUptime reaches it: GitHub (the GitHub App), GitLab, Forgejo (Forgejo, Gitea and Codeberg) or Git (any Git server over HTTPS). Allowed values: `GitHub`, `GitLab`, `Forgejo`, `Git`.
-- `repository_name` (String) The name of the repository.
+- `organization_name` (String) The organization, group or user that owns this repository, as its host names it (a GitLab group's full path, such as my-group/backend). Changing it makes Terraform replace the resource.
+- `repository_hosted_at` (String) Where this repository is hosted, and so how OneUptime reaches it: GitHub (the GitHub App), GitLab, Forgejo (Forgejo, Gitea and Codeberg) or Git (any Git server over HTTPS). Allowed values: `GitHub`, `GitLab`, `Forgejo`, `Git`. Changing it makes Terraform replace the resource.
+- `repository_name` (String) The name of the repository. Changing it makes Terraform replace the resource.
 
 ### Optional
 
@@ -44,7 +44,7 @@ resource "oneuptime_code_repository" "example" {
 - `max_open_fix_pull_requests` (Number) Maximum AI-authored fix pull requests that may be open on this repository at the same time. At the cap, new AI fix runs are refused a repository token, so they cannot push branches or open pull requests. Unset means no cap; 0 blocks AI fix pull requests for this repository entirely.
 - `production_review_llm_provider_id` (String) ID of the LLM provider OneUptime AI reads this repository's pull requests with in its production reviews. Empty: the project's default provider, else the global one. The ID of a `oneuptime_llm_provider`.
 - `production_review_pull_request_content` (String) What a production review posts on a pull request. Review (the default): the review, or only a link to it in OneUptime on a public repository. Link: only a link, whatever the repository. ReviewEvenIfPublic: the review, even on a public repository. Allowed values: `Review`, `Link`, `ReviewEvenIfPublic`.
-- `repository_url` (String) The repository's address: its page on GitHub, GitLab or Forgejo, or the HTTPS address a Git repository is cloned with.
+- `repository_url` (String) The repository's address: its page on GitHub, GitLab or Forgejo, or the HTTPS address a Git repository is cloned with. Changing it makes Terraform replace the resource.
 - `runner_id` (String) ID of the Runner AI works in this repository on: one of the project's own Runners. Empty means the project's default Runner when it has one, and otherwise a global Runner, one OneUptime runs for every project. The ID of a `oneuptime_runner`.
 - `secret_token` (String, Sensitive) Secret token used to verify incoming webhooks. Write-only: kept encrypted and never returned by the API.
 - `setup_command` (String) Optional. Leave it empty: the code agent learns how to set up, build and test the repository from the repository itself (its AGENTS.md first) and checks its change that way. When set, a Runner of the project's own also runs it at the repository root, in the cloned workspace, to install dependencies before the build and test commands check an AI-authored fix (e.g. 'npm ci').

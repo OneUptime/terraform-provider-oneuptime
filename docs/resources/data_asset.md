@@ -13,8 +13,8 @@ Every table and view of your connected data stores: its columns, how many rows i
 
 ```terraform
 resource "oneuptime_data_asset" "example" {
-  data_store_id = oneuptime_data_store.example.id
   asset_key     = "This is an example of longer text content that might be stored in this field."
+  data_store_id = oneuptime_data_store.example.id
   name          = "Example data asset"
   description   = "Managed by Terraform"
 }
@@ -24,16 +24,16 @@ resource "oneuptime_data_asset" "example" {
 
 ### Required
 
-- `asset_key` (String) The asset's name with its schema, such as "public.orders": what its metrics and checks name it by.
-- `data_store_id` (String) ID of the data store this asset is in. The ID of a `oneuptime_data_store`.
-- `name` (String) The table's or view's own name, such as orders.
+- `asset_key` (String) The asset's name with its schema, such as "public.orders": what its metrics and checks name it by. Changing it makes Terraform replace the resource.
+- `data_store_id` (String) ID of the data store this asset is in. The ID of a `oneuptime_data_store`. Changing it makes Terraform replace the resource.
+- `name` (String) The table's or view's own name, such as orders. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `description` (String) What the asset holds and who relies on it, in your own words.
 - `freshness_column` (String) A timestamp column that says when a row was written. Its latest value says when the table last changed, where the database's own counters cannot.
 - `labels` (Set of String) Labels to group and filter tables by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
-- `schema_name` (String) The schema (or database, or dataset) the asset is in, such as public.
+- `schema_name` (String) The schema (or database, or dataset) the asset is in, such as public. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

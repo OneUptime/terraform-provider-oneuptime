@@ -9,14 +9,16 @@ description: |-
 
 The timeline of a data asset: when it was found, which columns changed, and when it was dropped or restored.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_data_asset_feed" "example" {
-  data_asset_id              = oneuptime_data_asset.example.id
-  feed_info_in_markdown      = "# Heading\n\nThis is **markdown** content"
   data_asset_feed_event_type = "AssetDiscovered"
+  data_asset_id              = oneuptime_data_asset.example.id
   display_color              = "#ff0000"
+  feed_info_in_markdown      = "# Heading\n\nThis is **markdown** content"
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_data_asset_feed" "example" {
 
 ### Required
 
-- `data_asset_feed_event_type` (String) What kind of change this entry records. Allowed values: `AssetDiscovered`, `AssetDropped`, `AssetRestored`, `ColumnAdded`, `ColumnRemoved`, `ColumnRenamed`, `ColumnTypeChanged`, `ColumnNullabilityChanged`, `DescriptionUpdated`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`.
-- `data_asset_id` (String) ID of the data asset this entry is about. The ID of a `oneuptime_data_asset`.
-- `display_color` (String) Display color for this feed item.
-- `feed_info_in_markdown` (String) What happened to the data asset, in Markdown.
+- `data_asset_feed_event_type` (String) What kind of change this entry records. Allowed values: `AssetDiscovered`, `AssetDropped`, `AssetRestored`, `ColumnAdded`, `ColumnRemoved`, `ColumnRenamed`, `ColumnTypeChanged`, `ColumnNullabilityChanged`, `DescriptionUpdated`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`. Changing it makes Terraform replace the resource.
+- `data_asset_id` (String) ID of the data asset this entry is about. The ID of a `oneuptime_data_asset`. Changing it makes Terraform replace the resource.
+- `display_color` (String) Display color for this feed item. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) What happened to the data asset, in Markdown. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) ID of the user this entry is about or was done by (if a person was involved). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) ID of the user this entry is about or was done by (if a person was involved). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,8 +13,8 @@ Add probes to monitor your resource from multiple locations around the world.
 
 ```terraform
 resource "oneuptime_monitor_probe" "example" {
-  probe_id   = oneuptime_probe.example.id
   monitor_id = oneuptime_monitor.example.id
+  probe_id   = oneuptime_probe.example.id
 }
 ```
 
@@ -22,7 +22,7 @@ resource "oneuptime_monitor_probe" "example" {
 
 ### Required
 
-- `monitor_id` (String) ID of your OneUptime Monitor in which this object belongs. The ID of a `oneuptime_monitor`.
+- `monitor_id` (String) ID of your OneUptime Monitor in which this object belongs. The ID of a `oneuptime_monitor`. Changing it makes Terraform replace the resource.
 - `probe_id` (String) ID of your OneUptime Probe in which this object belongs. The ID of a `oneuptime_probe`.
 
 ### Optional

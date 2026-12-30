@@ -28,7 +28,7 @@ resource "oneuptime_snmp_credential_profile" "example" {
 
 - `description` (String) Friendly description that will help you remember.
 - `snmp_community_string` (String, Sensitive) Community string used for SNMP v1/v2c polling.
-- `snmp_port` (Number) UDP port used for SNMP polling.
+- `snmp_port` (Number) UDP port devices are read on with this profile's credentials, unless they have a port of their own other than 161.
 - `snmp_v3_auth_key` (String, Sensitive) SNMP v3 authentication passphrase.
 - `snmp_v3_auth_protocol` (String) SNMP v3 authentication protocol: MD5, SHA, SHA256, or SHA512.
 - `snmp_v3_priv_key` (String, Sensitive) SNMP v3 privacy (encryption) passphrase.

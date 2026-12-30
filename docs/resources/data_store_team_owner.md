@@ -13,8 +13,8 @@ Add teams as owners to your data stores.
 
 ```terraform
 resource "oneuptime_data_store_team_owner" "example" {
-  team_id       = oneuptime_team.example.id
   data_store_id = oneuptime_data_store.example.id
+  team_id       = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_data_store_team_owner" "example" {
 
 ### Required
 
-- `data_store_id` (String) ID of the data store the team owns. The ID of a `oneuptime_data_store`.
-- `team_id` (String) ID of the team that owns the data store. The ID of a `oneuptime_team`.
+- `data_store_id` (String) ID of the data store the team owns. The ID of a `oneuptime_data_store`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the data store. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -33,7 +33,7 @@ resource "oneuptime_incident_episode" "example" {
 - `declared_at` (String) When this episode was declared.
 - `description` (String) Description of this incident episode. This is in markdown format. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
 - `incident_severity_id` (String) Incident Severity ID. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. The ID of a `oneuptime_incident_severity`.
-- `is_manually_created` (Boolean) Whether this episode was manually created vs auto-created by a rule. Defaults to `false`.
+- `is_manually_created` (Boolean) Whether this episode was manually created vs auto-created by a rule. Defaults to `false`. Changing it makes Terraform replace the resource.
 - `is_private` (Boolean) If true, this incident episode is only visible to its owners (users in 'owner users' and members of 'owner teams'), Project Admins, and Project Owners. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `false`.
 - `is_visible_on_status_page` (Boolean) Should this episode be visible on the status page? Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
@@ -41,7 +41,7 @@ resource "oneuptime_incident_episode" "example" {
 - `postmortem_note` (String) User-documented postmortem summary for this episode.
 - `remediation_notes` (String) User-documented remediation steps and notes for this episode.
 - `root_cause` (String) User-documented root cause of this episode.
-- `should_status_page_subscribers_be_notified_on_episode_created` (Boolean) Should status page subscribers be notified when this episode is created? Defaults to `true`.
+- `should_status_page_subscribers_be_notified_on_episode_created` (Boolean) Should status page subscribers be notified when this episode is created? Defaults to `true`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 
@@ -54,7 +54,7 @@ resource "oneuptime_incident_episode" "example" {
 - `episode_number` (Number) Auto-incrementing episode number per project.
 - `episode_number_with_prefix` (String) Episode number with prefix (e.g., 'IE-42' or '#42').
 - `first_paged_at` (String) When an on-call policy or a direct page first notified someone about this episode. Empty until someone is paged. Set by OneUptime.
-- `grouping_key` (String) Key used for grouping incidents into this episode. Generated from groupByFields of the matching rule. When a private incident opened the episode, its title is in the key only as a keyed hash.
+- `grouping_key` (String) Key used for grouping incidents into this episode. Generated from the Group By settings of the matching rule. When a private incident opened the episode, its title is in the key only as a keyed hash.
 - `id` (String) Unique identifier for the resource.
 - `incident_grouping_rule_id` (String) ID of the Incident Grouping Rule that created this episode (if applicable). The ID of a `oneuptime_incident_grouping_rule`.
 - `is_on_call_policy_executed` (Boolean) Whether the on-call policy has been executed for this episode.

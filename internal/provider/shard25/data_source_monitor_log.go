@@ -28,10 +28,10 @@ type MonitorLogDataSource struct {
 // MonitorLogDataSourceModel describes the data source data model.
 type MonitorLogDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    MonitorId types.String `tfsdk:"monitor_id"`
-    Time types.String `tfsdk:"time"`
     LogBody types.String `tfsdk:"log_body"`
+    MonitorId types.String `tfsdk:"monitor_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    Time types.String `tfsdk:"time"`
 }
 
 func (d *MonitorLogDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -48,8 +48,8 @@ func (d *MonitorLogDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
+            "log_body": schema.StringAttribute{
+                MarkdownDescription: "Log Body. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "monitor_id": schema.StringAttribute{
@@ -57,13 +57,13 @@ func (d *MonitorLogDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
             "time": schema.StringAttribute{
                 MarkdownDescription: "Time.",
                 Optional: true,
-                Computed: true,
-            },
-            "log_body": schema.StringAttribute{
-                MarkdownDescription: "Log Body. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
         },
@@ -130,10 +130,10 @@ func (d *MonitorLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "monitorId": true,
-        "time": true,
         "logBody": true,
+        "monitorId": true,
+        "projectId": true,
+        "time": true,
         "_id": true,
     }
 
@@ -219,29 +219,29 @@ func (d *MonitorLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+    if obj, ok := item["logBody"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
+            data.LogBody = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
+            data.LogBody = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LogBody = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.LogBody = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.LogBody = types.StringNull()
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+    } else if arr, ok := item["logBody"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.LogBody = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.LogBody = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["logBody"].(string); ok {
+        data.LogBody = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
+        data.LogBody = types.StringNull()
     }
     if obj, ok := item["monitorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -267,6 +267,30 @@ func (d *MonitorLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.MonitorId = types.StringNull()
     }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := item["time"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Time = types.StringValue(val)
@@ -290,30 +314,6 @@ func (d *MonitorLogDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.Time = types.StringValue(val)
     } else {
         data.Time = types.StringNull()
-    }
-    if obj, ok := item["logBody"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LogBody = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LogBody = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LogBody = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LogBody = types.StringValue(string(jsonBytes))
-        } else {
-            data.LogBody = types.StringNull()
-        }
-    } else if arr, ok := item["logBody"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LogBody = types.StringValue(string(jsonBytes))
-        } else {
-            data.LogBody = types.StringNull()
-        }
-    } else if val, ok := item["logBody"].(string); ok {
-        data.LogBody = types.StringValue(val)
-    } else {
-        data.LogBody = types.StringNull()
     }
 
     // Write logs using the tflog package

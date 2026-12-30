@@ -13,8 +13,8 @@ Add teams as owners to your Podman hosts.
 
 ```terraform
 resource "oneuptime_podman_host_team_owner" "example" {
-  team_id        = oneuptime_team.example.id
   podman_host_id = oneuptime_podman_host.example.id
+  team_id        = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_podman_host_team_owner" "example" {
 
 ### Required
 
-- `podman_host_id` (String) ID of the Podman host the team owns. The ID of a `oneuptime_podman_host`.
-- `team_id` (String) ID of the team that owns the Podman host. The ID of a `oneuptime_team`.
+- `podman_host_id` (String) ID of the Podman host the team owns. The ID of a `oneuptime_podman_host`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Podman host. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

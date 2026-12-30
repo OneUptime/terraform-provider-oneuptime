@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_data_security_issue_pull_request" "example" {
-  created_by_actor_type = "User"
+  code_repository_id = oneuptime_code_repository.example.id
 }
 
 # Or by id:

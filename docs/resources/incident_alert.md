@@ -13,8 +13,8 @@ Alerts linked to an incident. Link alerts to an incident to track them as part o
 
 ```terraform
 resource "oneuptime_incident_alert" "example" {
-  incident_id = oneuptime_incident.example.id
   alert_id    = oneuptime_alert.example.id
+  incident_id = oneuptime_incident.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_incident_alert" "example" {
 
 ### Required
 
-- `alert_id` (String) ID of the Alert that is linked to the incident. The ID of a `oneuptime_alert`.
-- `incident_id` (String) ID of the Incident this alert is linked to. The ID of a `oneuptime_incident`.
+- `alert_id` (String) ID of the Alert that is linked to the incident. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
+- `incident_id` (String) ID of the Incident this alert is linked to. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

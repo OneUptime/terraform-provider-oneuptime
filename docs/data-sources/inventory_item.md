@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_inventory_item" "example" {
-  created_by_actor_type = "User"
+  agent_permissions_status = "missing"
 }
 
 # Or by id:
@@ -36,7 +36,7 @@ data "oneuptime_inventory_item" "by_id" {
 - `description` (String) Free-text description. Primarily for manually created entities, where there are no telemetry attributes to explain what the thing is.
 - `display_name` (String) Human-readable name shown in the Inventory list.
 - `entity_key` (String) Stable identity hash derived from the entity's identifying attributes (matches the keys stamped into signal entityKeys columns).
-- `entity_type` (String) The OpenTelemetry entity type (service, host, k8s.pod, container, ...).
+- `entity_type` (String) The OpenTelemetry entity type (service, host, k8s.pod, container, ...). A create takes external.service, external.database or appliance: OneUptime discovers entities of every other type itself.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `inventory_status` (String) Current heartbeat status: live, recent, stale, never seen, or not tracked.
 - `is_archived` (Boolean) Is this item archived? Archived items are hidden from the default list but keep their identity and keep collecting telemetry.

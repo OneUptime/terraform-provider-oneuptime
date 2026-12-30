@@ -42,33 +42,33 @@ type TelemetryIngestionKeyResource struct {
 // TelemetryIngestionKeyResourceModel describes the resource data model.
 type TelemetryIngestionKeyResourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    Name types.String `tfsdk:"name"`
-    Description types.String `tfsdk:"description"`
-    KeyType types.String `tfsdk:"key_type"`
     AllowedOrigins JSONSubsetValue `tfsdk:"allowed_origins"`
-    PinnedServiceName types.String `tfsdk:"pinned_service_name"`
-    IsEnabled types.Bool `tfsdk:"is_enabled"`
+    Description types.String `tfsdk:"description"`
     ExpiresAt RFC3339Value `tfsdk:"expires_at"`
-    RequestsPerMinuteLimit types.Number `tfsdk:"requests_per_minute_limit"`
+    IsEnabled types.Bool `tfsdk:"is_enabled"`
+    KeyType types.String `tfsdk:"key_type"`
     LogsDailyIngestionBudgetInGb types.Number `tfsdk:"logs_daily_ingestion_budget_in_gb"`
-    TracesDailyIngestionBudgetInGb types.Number `tfsdk:"traces_daily_ingestion_budget_in_gb"`
-    MetricsDailyIngestionBudgetInGb types.Number `tfsdk:"metrics_daily_ingestion_budget_in_gb"`
-    ProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"profiles_daily_ingestion_budget_in_gb"`
-    SecurityEventsDailyIngestionBudgetInGb types.Number `tfsdk:"security_events_daily_ingestion_budget_in_gb"`
     LogsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"logs_ingestion_rate_limit_in_mb_per_second"`
-    TracesIngestionRateLimitInMbPerSecond types.Number `tfsdk:"traces_ingestion_rate_limit_in_mb_per_second"`
+    MetricsDailyIngestionBudgetInGb types.Number `tfsdk:"metrics_daily_ingestion_budget_in_gb"`
     MetricsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"metrics_ingestion_rate_limit_in_mb_per_second"`
+    Name types.String `tfsdk:"name"`
+    PinnedServiceName types.String `tfsdk:"pinned_service_name"`
+    ProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"profiles_daily_ingestion_budget_in_gb"`
     ProfilesIngestionRateLimitInMbPerSecond types.Number `tfsdk:"profiles_ingestion_rate_limit_in_mb_per_second"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RequestsPerMinuteLimit types.Number `tfsdk:"requests_per_minute_limit"`
+    SecurityEventsDailyIngestionBudgetInGb types.Number `tfsdk:"security_events_daily_ingestion_budget_in_gb"`
     SecurityEventsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"security_events_ingestion_rate_limit_in_mb_per_second"`
+    TracesDailyIngestionBudgetInGb types.Number `tfsdk:"traces_daily_ingestion_budget_in_gb"`
+    TracesIngestionRateLimitInMbPerSecond types.Number `tfsdk:"traces_ingestion_rate_limit_in_mb_per_second"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     SecretKey types.String `tfsdk:"secret_key"`
 }
 
@@ -92,23 +92,45 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+            "allowed_origins": schema.StringAttribute{
+                MarkdownDescription: "Web origins (for example https://app.example.com or https://*.example.com) and exact React Native identities (for example app://com.example.mobile) that may use this key. Required on a Browser key. Web requests need a listed Origin; mobile replay requests without Origin need a listed app identity. app:// entries cannot use wildcards and are self-asserted identifiers, not platform attestation. Ignored on a Server key and on a Mobile key, because neither a server nor a mobile app sends an Origin header. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
                     stringplanmodifier.UseStateForUnknown(),
                 },
-            },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Any friendly name of this object.",
-                Required: true,
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
             },
             "description": schema.StringAttribute{
                 MarkdownDescription: "Friendly description that will help you remember.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "expires_at": schema.StringAttribute{
+                MarkdownDescription: "Date and time after which this key stops being accepted. Empty means it never expires, which is how every key behaved before this column existed. Setting one on a Browser key bounds how long a scraped copy stays useful. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.",
+                CustomType: RFC3339Type{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    RFC3339KeepSameInstant(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "is_enabled": schema.BoolAttribute{
+                MarkdownDescription: "Turn this off to immediately stop accepting telemetry written with this key, without deleting it. Turn it back on to resume. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
                 },
             },
             "key_type": schema.StringAttribute{
@@ -124,93 +146,8 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     stringvalidator.OneOf("Server", "Browser", "Mobile"),
                 },
             },
-            "allowed_origins": schema.StringAttribute{
-                MarkdownDescription: "Web origins (for example https://app.example.com or https://*.example.com) and exact React Native identities (for example app://com.example.mobile) that may use this key. Required on a Browser key. Web requests need a listed Origin; mobile replay requests without Origin need a listed app identity. app:// entries cannot use wildcards and are self-asserted identifiers, not platform attestation. Ignored on a Server key and on a Mobile key, because neither a server nor a mobile app sends an Origin header. A JSON value: write it with `jsonencode()`.",
-                CustomType: JSONSubsetType{},
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    JSONSubsetKeepImported(),
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-                Validators: []validator.String{
-                    JSONEnvelopeValidator(),
-                },
-            },
-            "pinned_service_name": schema.StringAttribute{
-                MarkdownDescription: "When set, every OpenTelemetry resource ingested with this key has its service.name REPLACED with this value. This is what stops data written with a scraped key from masquerading as another service: forged spans land in one service you can see and mute, instead of poisoning your backend services' dashboards and alerts. Required on a Mobile key, where it is the service.name of the app the key ships in, and the only RUM application it may send session replays for.",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "is_enabled": schema.BoolAttribute{
-                MarkdownDescription: "Turn this off to immediately stop accepting telemetry written with this key, without deleting it. Turn it back on to resume. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.",
-                Optional: true,
-                Computed: true,
-                Default: booldefault.StaticBool(true),
-                PlanModifiers: []planmodifier.Bool{
-                    boolplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "expires_at": schema.StringAttribute{
-                MarkdownDescription: "Date and time after which this key stops being accepted. Empty means it never expires, which is how every key behaved before this column existed. Setting one on a Browser key bounds how long a scraped copy stays useful. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.",
-                CustomType: RFC3339Type{},
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    RFC3339KeepSameInstant(),
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "requests_per_minute_limit": schema.NumberAttribute{
-                MarkdownDescription: "Maximum ingest requests per minute accepted with this key. Leave empty to use the shipped default for a Browser or Mobile key, and to leave a Server key unlimited. The limit is per key, across every client using it, so it has to clear your whole fleet - see DEFAULT_BROWSER_KEY_REQUESTS_PER_MINUTE for the default and the reasoning behind its size.",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
             "logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
-                MarkdownDescription: "The most logs accepted with this key in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "traces_daily_ingestion_budget_in_gb": schema.NumberAttribute{
-                MarkdownDescription: "The most traces accepted with this key in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "metrics_daily_ingestion_budget_in_gb": schema.NumberAttribute{
-                MarkdownDescription: "The most metrics accepted with this key in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "profiles_daily_ingestion_budget_in_gb": schema.NumberAttribute{
-                MarkdownDescription: "The most profiles accepted with this key in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
-                Optional: true,
-                Computed: true,
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "security_events_daily_ingestion_budget_in_gb": schema.NumberAttribute{
-                MarkdownDescription: "The most security events accepted with this key in a budget day, in GB, counted decompressed as they arrive; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
+                MarkdownDescription: "The most logs accepted with this key in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.Number{
@@ -227,8 +164,8 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "traces_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
-                MarkdownDescription: "The fastest traces may be sent with this key, in MB per second; faster requests are answered 429 with Retry-After. At most the project's own limit. Empty: no limit of the key's own.",
+            "metrics_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "The most metrics accepted with this key in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.Number{
@@ -245,8 +182,58 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Any friendly name of this object.",
+                Required: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
+                },
+            },
+            "pinned_service_name": schema.StringAttribute{
+                MarkdownDescription: "When set, every OpenTelemetry resource ingested with this key has its service.name REPLACED with this value. This is what stops data written with a scraped key from masquerading as another service: forged spans land in one service you can see and mute, instead of poisoning your backend services' dashboards and alerts. Required on a Mobile key, where it is the service.name of the app the key ships in, and the only RUM application it may send session replays for.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "profiles_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "The most profiles accepted with this key in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
             "profiles_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
                 MarkdownDescription: "The fastest profiles may be sent with this key, in MB per second; faster requests are answered 429 with Retry-After. At most the project's own limit. Empty: no limit of the key's own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "requests_per_minute_limit": schema.NumberAttribute{
+                MarkdownDescription: "Maximum ingest requests per minute accepted with this key. Leave empty to use the shipped default for a Browser or Mobile key, and to leave a Server key unlimited. The limit is per key, across every client using it, so it has to clear your whole fleet - see DEFAULT_BROWSER_KEY_REQUESTS_PER_MINUTE for the default and the reasoning behind its size.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "security_events_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "The most security events accepted with this key in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.Number{
@@ -263,16 +250,27 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
+            "traces_daily_ingestion_budget_in_gb": schema.NumberAttribute{
+                MarkdownDescription: "The most traces accepted with this key in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. At most the project's own budget. Empty: no budget of the key's own (the project's still applies).",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "traces_ingestion_rate_limit_in_mb_per_second": schema.NumberAttribute{
+                MarkdownDescription: "The fastest traces may be sent with this key, in MB per second; faster requests are answered 429 with Retry-After. At most the project's own limit. Empty: no limit of the key's own.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
@@ -285,22 +283,12 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "last_modified_at": schema.StringAttribute{
-                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
-                CustomType: RFC3339Type{},
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
-            },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Computed: true,
-            },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
-                Computed: true,
-            },
-            "last_modified_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
             },
             "created_by_user_id": schema.StringAttribute{
                 MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
@@ -308,6 +296,23 @@ func (r *TelemetryIngestionKeyResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
+            },
+            "last_modified_at": schema.StringAttribute{
+                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
+                CustomType: RFC3339Type{},
+                Computed: true,
+            },
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+                Computed: true,
+            },
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+                Computed: true,
+            },
+            "last_modified_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
+                Computed: true,
             },
             "secret_key": schema.StringAttribute{
                 MarkdownDescription: "Secret ingestion key.",
@@ -391,59 +396,59 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     }
     requestDataMap := telemetryIngestionKeyRequest["data"].(map[string]interface{})
 
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        requestDataMap["name"] = data.Name.ValueString()
+    if parsedAllowedOrigins := r.parseJSONField(data.AllowedOrigins); parsedAllowedOrigins != nil {
+        requestDataMap["allowedOrigins"] = parsedAllowedOrigins
     }
     if !data.Description.IsNull() && !data.Description.IsUnknown() {
         requestDataMap["description"] = data.Description.ValueString()
     }
-    if !data.KeyType.IsNull() && !data.KeyType.IsUnknown() {
-        requestDataMap["keyType"] = data.KeyType.ValueString()
-    }
-    if parsedAllowedOrigins := r.parseJSONField(data.AllowedOrigins); parsedAllowedOrigins != nil {
-        requestDataMap["allowedOrigins"] = parsedAllowedOrigins
-    }
-    if !data.PinnedServiceName.IsNull() && !data.PinnedServiceName.IsUnknown() {
-        requestDataMap["pinnedServiceName"] = data.PinnedServiceName.ValueString()
+    if !data.ExpiresAt.IsNull() && !data.ExpiresAt.IsUnknown() {
+        requestDataMap["expiresAt"] = data.ExpiresAt.ValueString()
     }
     if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
         requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
-    if !data.ExpiresAt.IsNull() && !data.ExpiresAt.IsUnknown() {
-        requestDataMap["expiresAt"] = data.ExpiresAt.ValueString()
-    }
-    if !data.RequestsPerMinuteLimit.IsNull() && !data.RequestsPerMinuteLimit.IsUnknown() {
-        requestDataMap["requestsPerMinuteLimit"] = r.bigFloatToFloat64(data.RequestsPerMinuteLimit.ValueBigFloat())
+    if !data.KeyType.IsNull() && !data.KeyType.IsUnknown() {
+        requestDataMap["keyType"] = data.KeyType.ValueString()
     }
     if !data.LogsDailyIngestionBudgetInGb.IsNull() && !data.LogsDailyIngestionBudgetInGb.IsUnknown() {
         requestDataMap["logsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.LogsDailyIngestionBudgetInGb.ValueBigFloat())
     }
-    if !data.TracesDailyIngestionBudgetInGb.IsNull() && !data.TracesDailyIngestionBudgetInGb.IsUnknown() {
-        requestDataMap["tracesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.TracesDailyIngestionBudgetInGb.ValueBigFloat())
+    if !data.LogsIngestionRateLimitInMbPerSecond.IsNull() && !data.LogsIngestionRateLimitInMbPerSecond.IsUnknown() {
+        requestDataMap["logsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.LogsIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
     if !data.MetricsDailyIngestionBudgetInGb.IsNull() && !data.MetricsDailyIngestionBudgetInGb.IsUnknown() {
         requestDataMap["metricsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.MetricsDailyIngestionBudgetInGb.ValueBigFloat())
     }
-    if !data.ProfilesDailyIngestionBudgetInGb.IsNull() && !data.ProfilesDailyIngestionBudgetInGb.IsUnknown() {
-        requestDataMap["profilesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProfilesDailyIngestionBudgetInGb.ValueBigFloat())
-    }
-    if !data.SecurityEventsDailyIngestionBudgetInGb.IsNull() && !data.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
-        requestDataMap["securityEventsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.SecurityEventsDailyIngestionBudgetInGb.ValueBigFloat())
-    }
-    if !data.LogsIngestionRateLimitInMbPerSecond.IsNull() && !data.LogsIngestionRateLimitInMbPerSecond.IsUnknown() {
-        requestDataMap["logsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.LogsIngestionRateLimitInMbPerSecond.ValueBigFloat())
-    }
-    if !data.TracesIngestionRateLimitInMbPerSecond.IsNull() && !data.TracesIngestionRateLimitInMbPerSecond.IsUnknown() {
-        requestDataMap["tracesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.TracesIngestionRateLimitInMbPerSecond.ValueBigFloat())
-    }
     if !data.MetricsIngestionRateLimitInMbPerSecond.IsNull() && !data.MetricsIngestionRateLimitInMbPerSecond.IsUnknown() {
         requestDataMap["metricsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.MetricsIngestionRateLimitInMbPerSecond.ValueBigFloat())
+    }
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        requestDataMap["name"] = data.Name.ValueString()
+    }
+    if !data.PinnedServiceName.IsNull() && !data.PinnedServiceName.IsUnknown() {
+        requestDataMap["pinnedServiceName"] = data.PinnedServiceName.ValueString()
+    }
+    if !data.ProfilesDailyIngestionBudgetInGb.IsNull() && !data.ProfilesDailyIngestionBudgetInGb.IsUnknown() {
+        requestDataMap["profilesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProfilesDailyIngestionBudgetInGb.ValueBigFloat())
     }
     if !data.ProfilesIngestionRateLimitInMbPerSecond.IsNull() && !data.ProfilesIngestionRateLimitInMbPerSecond.IsUnknown() {
         requestDataMap["profilesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.ProfilesIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
+    if !data.RequestsPerMinuteLimit.IsNull() && !data.RequestsPerMinuteLimit.IsUnknown() {
+        requestDataMap["requestsPerMinuteLimit"] = r.bigFloatToFloat64(data.RequestsPerMinuteLimit.ValueBigFloat())
+    }
+    if !data.SecurityEventsDailyIngestionBudgetInGb.IsNull() && !data.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
+        requestDataMap["securityEventsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.SecurityEventsDailyIngestionBudgetInGb.ValueBigFloat())
+    }
     if !data.SecurityEventsIngestionRateLimitInMbPerSecond.IsNull() && !data.SecurityEventsIngestionRateLimitInMbPerSecond.IsUnknown() {
         requestDataMap["securityEventsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.SecurityEventsIngestionRateLimitInMbPerSecond.ValueBigFloat())
+    }
+    if !data.TracesDailyIngestionBudgetInGb.IsNull() && !data.TracesDailyIngestionBudgetInGb.IsUnknown() {
+        requestDataMap["tracesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.TracesDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.TracesIngestionRateLimitInMbPerSecond.IsNull() && !data.TracesIngestionRateLimitInMbPerSecond.IsUnknown() {
+        requestDataMap["tracesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.TracesIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
 
     // Make API call
@@ -497,33 +502,33 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
 
     // Re-read the resource so state reflects server-normalized values.
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "name": true,
-        "description": true,
-        "keyType": true,
         "allowedOrigins": true,
-        "pinnedServiceName": true,
-        "isEnabled": true,
+        "description": true,
         "expiresAt": true,
-        "requestsPerMinuteLimit": true,
+        "isEnabled": true,
+        "keyType": true,
         "logsDailyIngestionBudgetInGB": true,
-        "tracesDailyIngestionBudgetInGB": true,
-        "metricsDailyIngestionBudgetInGB": true,
-        "profilesDailyIngestionBudgetInGB": true,
-        "securityEventsDailyIngestionBudgetInGB": true,
         "logsIngestionRateLimitInMBPerSecond": true,
-        "tracesIngestionRateLimitInMBPerSecond": true,
+        "metricsDailyIngestionBudgetInGB": true,
         "metricsIngestionRateLimitInMBPerSecond": true,
+        "name": true,
+        "pinnedServiceName": true,
+        "profilesDailyIngestionBudgetInGB": true,
         "profilesIngestionRateLimitInMBPerSecond": true,
+        "projectId": true,
+        "requestsPerMinuteLimit": true,
+        "securityEventsDailyIngestionBudgetInGB": true,
         "securityEventsIngestionRateLimitInMBPerSecond": true,
+        "tracesDailyIngestionBudgetInGB": true,
+        "tracesIngestionRateLimitInMBPerSecond": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
+        "createdByActorType": true,
         "createdByUserId": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
         "secretKey": true,
         "_id": true,
     }
@@ -557,60 +562,49 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
         dataMap = readResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if arr, ok := dataMap["name"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
+    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if val, ok := dataMap["name"].(string); ok {
-        data.Name = types.StringValue(val)
+    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
+        data.AllowedOrigins = NewJSONSubsetValue(val)
     } else {
-        data.Name = types.StringNull()
+        data.AllowedOrigins = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["description"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -656,6 +650,20 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     } else {
         data.Description = types.StringNull()
     }
+    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.ExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
+        data.ExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.ExpiresAt = NewRFC3339Null()
+    }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    }
     if obj, ok := dataMap["keyType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -700,49 +708,53 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     } else {
         data.KeyType = types.StringNull()
     }
-    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
+    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
+    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
+    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
+    } else if arr, ok := dataMap["name"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
-        data.AllowedOrigins = NewJSONSubsetValue(val)
+    } else if val, ok := dataMap["name"].(string); ok {
+        data.Name = types.StringValue(val)
     } else {
-        data.AllowedOrigins = NewJSONSubsetNull()
+        data.Name = types.StringNull()
     }
     if obj, ok := dataMap["pinnedServiceName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -788,31 +800,24 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     } else {
         data.PinnedServiceName = types.StringNull()
     }
-    if val, ok := dataMap["isEnabled"].(bool); ok {
-        data.IsEnabled = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ExpiresAt = NewRFC3339Value(val)
+    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
+    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.ExpiresAt = NewRFC3339Null()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
-        data.ExpiresAt = NewRFC3339Value(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.ExpiresAt = NewRFC3339Null()
+        data.ProjectId = types.StringNull()
     }
     data.RequestsPerMinuteLimit = NumberFromAPI(data.RequestsPerMinuteLimit, dataMap["requestsPerMinuteLimit"])
-    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
-    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
-    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
-    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
     data.SecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.SecurityEventsDailyIngestionBudgetInGb, dataMap["securityEventsDailyIngestionBudgetInGB"])
-    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
-    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
-    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
-    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
     data.SecurityEventsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.SecurityEventsIngestionRateLimitInMbPerSecond, dataMap["securityEventsIngestionRateLimitInMBPerSecond"])
+    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
+    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -823,50 +828,6 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -912,6 +873,94 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -922,50 +971,6 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1011,6 +1016,50 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1054,50 +1103,6 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := dataMap["secretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1162,6 +1167,12 @@ func (r *TelemetryIngestionKeyResource) Create(ctx context.Context, req resource
     resp.Diagnostics.Append(ForgetImportedFromServer(ctx, resp.Private)...)
     // Save data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, nil, &resp.State, nil, resp.Private)...)
 }
 
 func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -1176,33 +1187,33 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
 
     // Create select parameter to get full object
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "name": true,
-        "description": true,
-        "keyType": true,
         "allowedOrigins": true,
-        "pinnedServiceName": true,
-        "isEnabled": true,
+        "description": true,
         "expiresAt": true,
-        "requestsPerMinuteLimit": true,
+        "isEnabled": true,
+        "keyType": true,
         "logsDailyIngestionBudgetInGB": true,
-        "tracesDailyIngestionBudgetInGB": true,
-        "metricsDailyIngestionBudgetInGB": true,
-        "profilesDailyIngestionBudgetInGB": true,
-        "securityEventsDailyIngestionBudgetInGB": true,
         "logsIngestionRateLimitInMBPerSecond": true,
-        "tracesIngestionRateLimitInMBPerSecond": true,
+        "metricsDailyIngestionBudgetInGB": true,
         "metricsIngestionRateLimitInMBPerSecond": true,
+        "name": true,
+        "pinnedServiceName": true,
+        "profilesDailyIngestionBudgetInGB": true,
         "profilesIngestionRateLimitInMBPerSecond": true,
+        "projectId": true,
+        "requestsPerMinuteLimit": true,
+        "securityEventsDailyIngestionBudgetInGB": true,
         "securityEventsIngestionRateLimitInMBPerSecond": true,
+        "tracesDailyIngestionBudgetInGB": true,
+        "tracesIngestionRateLimitInMBPerSecond": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
+        "createdByActorType": true,
         "createdByUserId": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
         "secretKey": true,
         "_id": true,
     }
@@ -1237,60 +1248,49 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
         dataMap = telemetryIngestionKeyResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if arr, ok := dataMap["name"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
+    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if val, ok := dataMap["name"].(string); ok {
-        data.Name = types.StringValue(val)
+    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
+        data.AllowedOrigins = NewJSONSubsetValue(val)
     } else {
-        data.Name = types.StringNull()
+        data.AllowedOrigins = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["description"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1336,6 +1336,20 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
     } else {
         data.Description = types.StringNull()
     }
+    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.ExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
+        data.ExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.ExpiresAt = NewRFC3339Null()
+    }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    }
     if obj, ok := dataMap["keyType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1380,49 +1394,53 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
     } else {
         data.KeyType = types.StringNull()
     }
-    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
+    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
+    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
+    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
+    } else if arr, ok := dataMap["name"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
-        data.AllowedOrigins = NewJSONSubsetValue(val)
+    } else if val, ok := dataMap["name"].(string); ok {
+        data.Name = types.StringValue(val)
     } else {
-        data.AllowedOrigins = NewJSONSubsetNull()
+        data.Name = types.StringNull()
     }
     if obj, ok := dataMap["pinnedServiceName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1468,31 +1486,24 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
     } else {
         data.PinnedServiceName = types.StringNull()
     }
-    if val, ok := dataMap["isEnabled"].(bool); ok {
-        data.IsEnabled = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ExpiresAt = NewRFC3339Value(val)
+    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
+    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.ExpiresAt = NewRFC3339Null()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
-        data.ExpiresAt = NewRFC3339Value(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.ExpiresAt = NewRFC3339Null()
+        data.ProjectId = types.StringNull()
     }
     data.RequestsPerMinuteLimit = NumberFromAPI(data.RequestsPerMinuteLimit, dataMap["requestsPerMinuteLimit"])
-    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
-    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
-    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
-    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
     data.SecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.SecurityEventsDailyIngestionBudgetInGb, dataMap["securityEventsDailyIngestionBudgetInGB"])
-    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
-    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
-    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
-    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
     data.SecurityEventsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.SecurityEventsIngestionRateLimitInMbPerSecond, dataMap["securityEventsIngestionRateLimitInMBPerSecond"])
+    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
+    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1503,50 +1514,6 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1592,6 +1559,94 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -1602,50 +1657,6 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1691,6 +1702,50 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1734,50 +1789,6 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := dataMap["secretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1831,6 +1842,12 @@ func (r *TelemetryIngestionKeyResource) Read(ctx context.Context, req resource.R
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterRead(ctx, req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -1874,12 +1891,6 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     }
     requestDataMap := telemetryIngestionKeyRequest["data"].(map[string]interface{})
 
-    if !data.Name.IsUnknown() && !state.Name.IsUnknown() && !data.Name.Equal(state.Name) {
-        requestDataMap["name"] = data.Name.ValueString()
-    }
-    if !data.Description.IsUnknown() && !state.Description.IsUnknown() && !data.Description.Equal(state.Description) {
-        requestDataMap["description"] = data.Description.ValueString()
-    }
     if !data.AllowedOrigins.IsUnknown() && !state.AllowedOrigins.IsUnknown() && !data.AllowedOrigins.Equal(state.AllowedOrigins) {
         var allowedoriginsData interface{}
         if err := json.Unmarshal([]byte(data.AllowedOrigins.ValueString()), &allowedoriginsData); err == nil {
@@ -1888,47 +1899,53 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
             requestDataMap["allowedOrigins"] = data.AllowedOrigins.ValueString()
         }
     }
-    if !data.PinnedServiceName.IsUnknown() && !state.PinnedServiceName.IsUnknown() && !data.PinnedServiceName.Equal(state.PinnedServiceName) {
-        requestDataMap["pinnedServiceName"] = data.PinnedServiceName.ValueString()
-    }
-    if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
-        requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
+    if !data.Description.IsUnknown() && !state.Description.IsUnknown() && !data.Description.Equal(state.Description) {
+        requestDataMap["description"] = data.Description.ValueString()
     }
     if !data.ExpiresAt.IsUnknown() && !state.ExpiresAt.IsUnknown() && !data.ExpiresAt.Equal(state.ExpiresAt) {
         requestDataMap["expiresAt"] = data.ExpiresAt.ValueString()
     }
-    if !data.RequestsPerMinuteLimit.IsUnknown() && !state.RequestsPerMinuteLimit.IsUnknown() && !data.RequestsPerMinuteLimit.Equal(state.RequestsPerMinuteLimit) {
-        requestDataMap["requestsPerMinuteLimit"] = r.bigFloatToFloat64(data.RequestsPerMinuteLimit.ValueBigFloat())
+    if !data.IsEnabled.IsUnknown() && !state.IsEnabled.IsUnknown() && !data.IsEnabled.Equal(state.IsEnabled) {
+        requestDataMap["isEnabled"] = data.IsEnabled.ValueBool()
     }
     if !data.LogsDailyIngestionBudgetInGb.IsUnknown() && !state.LogsDailyIngestionBudgetInGb.IsUnknown() && !data.LogsDailyIngestionBudgetInGb.Equal(state.LogsDailyIngestionBudgetInGb) {
         requestDataMap["logsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.LogsDailyIngestionBudgetInGb.ValueBigFloat())
     }
-    if !data.TracesDailyIngestionBudgetInGb.IsUnknown() && !state.TracesDailyIngestionBudgetInGb.IsUnknown() && !data.TracesDailyIngestionBudgetInGb.Equal(state.TracesDailyIngestionBudgetInGb) {
-        requestDataMap["tracesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.TracesDailyIngestionBudgetInGb.ValueBigFloat())
+    if !data.LogsIngestionRateLimitInMbPerSecond.IsUnknown() && !state.LogsIngestionRateLimitInMbPerSecond.IsUnknown() && !data.LogsIngestionRateLimitInMbPerSecond.Equal(state.LogsIngestionRateLimitInMbPerSecond) {
+        requestDataMap["logsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.LogsIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
     if !data.MetricsDailyIngestionBudgetInGb.IsUnknown() && !state.MetricsDailyIngestionBudgetInGb.IsUnknown() && !data.MetricsDailyIngestionBudgetInGb.Equal(state.MetricsDailyIngestionBudgetInGb) {
         requestDataMap["metricsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.MetricsDailyIngestionBudgetInGb.ValueBigFloat())
     }
-    if !data.ProfilesDailyIngestionBudgetInGb.IsUnknown() && !state.ProfilesDailyIngestionBudgetInGb.IsUnknown() && !data.ProfilesDailyIngestionBudgetInGb.Equal(state.ProfilesDailyIngestionBudgetInGb) {
-        requestDataMap["profilesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProfilesDailyIngestionBudgetInGb.ValueBigFloat())
-    }
-    if !data.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !state.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !data.SecurityEventsDailyIngestionBudgetInGb.Equal(state.SecurityEventsDailyIngestionBudgetInGb) {
-        requestDataMap["securityEventsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.SecurityEventsDailyIngestionBudgetInGb.ValueBigFloat())
-    }
-    if !data.LogsIngestionRateLimitInMbPerSecond.IsUnknown() && !state.LogsIngestionRateLimitInMbPerSecond.IsUnknown() && !data.LogsIngestionRateLimitInMbPerSecond.Equal(state.LogsIngestionRateLimitInMbPerSecond) {
-        requestDataMap["logsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.LogsIngestionRateLimitInMbPerSecond.ValueBigFloat())
-    }
-    if !data.TracesIngestionRateLimitInMbPerSecond.IsUnknown() && !state.TracesIngestionRateLimitInMbPerSecond.IsUnknown() && !data.TracesIngestionRateLimitInMbPerSecond.Equal(state.TracesIngestionRateLimitInMbPerSecond) {
-        requestDataMap["tracesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.TracesIngestionRateLimitInMbPerSecond.ValueBigFloat())
-    }
     if !data.MetricsIngestionRateLimitInMbPerSecond.IsUnknown() && !state.MetricsIngestionRateLimitInMbPerSecond.IsUnknown() && !data.MetricsIngestionRateLimitInMbPerSecond.Equal(state.MetricsIngestionRateLimitInMbPerSecond) {
         requestDataMap["metricsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.MetricsIngestionRateLimitInMbPerSecond.ValueBigFloat())
+    }
+    if !data.Name.IsUnknown() && !state.Name.IsUnknown() && !data.Name.Equal(state.Name) {
+        requestDataMap["name"] = data.Name.ValueString()
+    }
+    if !data.PinnedServiceName.IsUnknown() && !state.PinnedServiceName.IsUnknown() && !data.PinnedServiceName.Equal(state.PinnedServiceName) {
+        requestDataMap["pinnedServiceName"] = data.PinnedServiceName.ValueString()
+    }
+    if !data.ProfilesDailyIngestionBudgetInGb.IsUnknown() && !state.ProfilesDailyIngestionBudgetInGb.IsUnknown() && !data.ProfilesDailyIngestionBudgetInGb.Equal(state.ProfilesDailyIngestionBudgetInGb) {
+        requestDataMap["profilesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProfilesDailyIngestionBudgetInGb.ValueBigFloat())
     }
     if !data.ProfilesIngestionRateLimitInMbPerSecond.IsUnknown() && !state.ProfilesIngestionRateLimitInMbPerSecond.IsUnknown() && !data.ProfilesIngestionRateLimitInMbPerSecond.Equal(state.ProfilesIngestionRateLimitInMbPerSecond) {
         requestDataMap["profilesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.ProfilesIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
+    if !data.RequestsPerMinuteLimit.IsUnknown() && !state.RequestsPerMinuteLimit.IsUnknown() && !data.RequestsPerMinuteLimit.Equal(state.RequestsPerMinuteLimit) {
+        requestDataMap["requestsPerMinuteLimit"] = r.bigFloatToFloat64(data.RequestsPerMinuteLimit.ValueBigFloat())
+    }
+    if !data.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !state.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() && !data.SecurityEventsDailyIngestionBudgetInGb.Equal(state.SecurityEventsDailyIngestionBudgetInGb) {
+        requestDataMap["securityEventsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.SecurityEventsDailyIngestionBudgetInGb.ValueBigFloat())
+    }
     if !data.SecurityEventsIngestionRateLimitInMbPerSecond.IsUnknown() && !state.SecurityEventsIngestionRateLimitInMbPerSecond.IsUnknown() && !data.SecurityEventsIngestionRateLimitInMbPerSecond.Equal(state.SecurityEventsIngestionRateLimitInMbPerSecond) {
         requestDataMap["securityEventsIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.SecurityEventsIngestionRateLimitInMbPerSecond.ValueBigFloat())
+    }
+    if !data.TracesDailyIngestionBudgetInGb.IsUnknown() && !state.TracesDailyIngestionBudgetInGb.IsUnknown() && !data.TracesDailyIngestionBudgetInGb.Equal(state.TracesDailyIngestionBudgetInGb) {
+        requestDataMap["tracesDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.TracesDailyIngestionBudgetInGb.ValueBigFloat())
+    }
+    if !data.TracesIngestionRateLimitInMbPerSecond.IsUnknown() && !state.TracesIngestionRateLimitInMbPerSecond.IsUnknown() && !data.TracesIngestionRateLimitInMbPerSecond.Equal(state.TracesIngestionRateLimitInMbPerSecond) {
+        requestDataMap["tracesIngestionRateLimitInMBPerSecond"] = r.bigFloatToFloat64(data.TracesIngestionRateLimitInMbPerSecond.ValueBigFloat())
     }
 
     // Only call the API when there are changed fields to send. An empty
@@ -1956,33 +1973,33 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
 
     // After successful update, fetch the current state by calling Read with select parameter
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "name": true,
-        "description": true,
-        "keyType": true,
         "allowedOrigins": true,
-        "pinnedServiceName": true,
-        "isEnabled": true,
+        "description": true,
         "expiresAt": true,
-        "requestsPerMinuteLimit": true,
+        "isEnabled": true,
+        "keyType": true,
         "logsDailyIngestionBudgetInGB": true,
-        "tracesDailyIngestionBudgetInGB": true,
-        "metricsDailyIngestionBudgetInGB": true,
-        "profilesDailyIngestionBudgetInGB": true,
-        "securityEventsDailyIngestionBudgetInGB": true,
         "logsIngestionRateLimitInMBPerSecond": true,
-        "tracesIngestionRateLimitInMBPerSecond": true,
+        "metricsDailyIngestionBudgetInGB": true,
         "metricsIngestionRateLimitInMBPerSecond": true,
+        "name": true,
+        "pinnedServiceName": true,
+        "profilesDailyIngestionBudgetInGB": true,
         "profilesIngestionRateLimitInMBPerSecond": true,
+        "projectId": true,
+        "requestsPerMinuteLimit": true,
+        "securityEventsDailyIngestionBudgetInGB": true,
         "securityEventsIngestionRateLimitInMBPerSecond": true,
+        "tracesDailyIngestionBudgetInGB": true,
+        "tracesIngestionRateLimitInMBPerSecond": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
+        "createdByActorType": true,
         "createdByUserId": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
         "secretKey": true,
         "_id": true,
     }
@@ -2011,60 +2028,49 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
         dataMap = readResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.Name = types.StringValue(val)
+            data.AllowedOrigins = NewJSONSubsetValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.Name = types.StringValue(string(jsonBytes))
+                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
             } else {
-                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if arr, ok := dataMap["name"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
+    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
+            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.AllowedOrigins = NewJSONSubsetNull()
         }
-    } else if val, ok := dataMap["name"].(string); ok {
-        data.Name = types.StringValue(val)
+    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
+        data.AllowedOrigins = NewJSONSubsetValue(val)
     } else {
-        data.Name = types.StringNull()
+        data.AllowedOrigins = NewJSONSubsetNull()
     }
     if obj, ok := dataMap["description"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2110,6 +2116,20 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     } else {
         data.Description = types.StringNull()
     }
+    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok && val != "" {
+            data.ExpiresAt = NewRFC3339Value(val)
+        } else {
+            data.ExpiresAt = NewRFC3339Null()
+        }
+    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
+        data.ExpiresAt = NewRFC3339Value(val)
+    } else {
+        data.ExpiresAt = NewRFC3339Null()
+    }
+    if val, ok := dataMap["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    }
     if obj, ok := dataMap["keyType"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2154,49 +2174,53 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     } else {
         data.KeyType = types.StringNull()
     }
-    if obj, ok := dataMap["allowedOrigins"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
+    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
+    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
+    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["name"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
             // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.AllowedOrigins = NewJSONSubsetValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
             // Handle numeric values that might be returned as float64
-            data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
         } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
             // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
             normalizedObj := r.normalizeURLWrappers(obj)
             if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedObj))
             }
         } else if obj["value"] != nil {
             // Handle complex value types (maps, arrays) by marshaling to JSON
             normalizedValue := r.normalizeURLWrappers(obj["value"])
             if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+                data.Name = types.StringValue(string(jsonBytes))
             } else {
-                data.AllowedOrigins = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+                data.Name = types.StringValue(fmt.Sprintf("%v", normalizedValue))
             }
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
             // Fallback to JSON marshaling for other complex objects
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if arr, ok := dataMap["allowedOrigins"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
+    } else if arr, ok := dataMap["name"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
         if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.AllowedOrigins = NewJSONSubsetValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.AllowedOrigins = NewJSONSubsetNull()
+            data.Name = types.StringNull()
         }
-    } else if val, ok := dataMap["allowedOrigins"].(string); ok {
-        data.AllowedOrigins = NewJSONSubsetValue(val)
+    } else if val, ok := dataMap["name"].(string); ok {
+        data.Name = types.StringValue(val)
     } else {
-        data.AllowedOrigins = NewJSONSubsetNull()
+        data.Name = types.StringNull()
     }
     if obj, ok := dataMap["pinnedServiceName"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2242,31 +2266,24 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     } else {
         data.PinnedServiceName = types.StringNull()
     }
-    if val, ok := dataMap["isEnabled"].(bool); ok {
-        data.IsEnabled = types.BoolValue(val)
-    }
-    if obj, ok := dataMap["expiresAt"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok && val != "" {
-            data.ExpiresAt = NewRFC3339Value(val)
+    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
+    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.ExpiresAt = NewRFC3339Null()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := dataMap["expiresAt"].(string); ok && val != "" {
-        data.ExpiresAt = NewRFC3339Value(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.ExpiresAt = NewRFC3339Null()
+        data.ProjectId = types.StringNull()
     }
     data.RequestsPerMinuteLimit = NumberFromAPI(data.RequestsPerMinuteLimit, dataMap["requestsPerMinuteLimit"])
-    data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, dataMap["logsDailyIngestionBudgetInGB"])
-    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
-    data.MetricsDailyIngestionBudgetInGb = NumberFromAPI(data.MetricsDailyIngestionBudgetInGb, dataMap["metricsDailyIngestionBudgetInGB"])
-    data.ProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProfilesDailyIngestionBudgetInGb, dataMap["profilesDailyIngestionBudgetInGB"])
     data.SecurityEventsDailyIngestionBudgetInGb = NumberFromAPI(data.SecurityEventsDailyIngestionBudgetInGb, dataMap["securityEventsDailyIngestionBudgetInGB"])
-    data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, dataMap["logsIngestionRateLimitInMBPerSecond"])
-    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
-    data.MetricsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.MetricsIngestionRateLimitInMbPerSecond, dataMap["metricsIngestionRateLimitInMBPerSecond"])
-    data.ProfilesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.ProfilesIngestionRateLimitInMbPerSecond, dataMap["profilesIngestionRateLimitInMBPerSecond"])
     data.SecurityEventsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.SecurityEventsIngestionRateLimitInMbPerSecond, dataMap["securityEventsIngestionRateLimitInMBPerSecond"])
+    data.TracesDailyIngestionBudgetInGb = NumberFromAPI(data.TracesDailyIngestionBudgetInGb, dataMap["tracesDailyIngestionBudgetInGB"])
+    data.TracesIngestionRateLimitInMbPerSecond = NumberFromAPI(data.TracesIngestionRateLimitInMbPerSecond, dataMap["tracesIngestionRateLimitInMBPerSecond"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -2277,50 +2294,6 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2366,6 +2339,94 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -2376,50 +2437,6 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2465,6 +2482,50 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -2508,50 +2569,6 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := dataMap["createdByUserId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByUserId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByUserId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := dataMap["secretKey"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2612,6 +2629,12 @@ func (r *TelemetryIngestionKeyResource) Update(ctx context.Context, req resource
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, &req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *TelemetryIngestionKeyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -2641,6 +2664,9 @@ func (r *TelemetryIngestionKeyResource) Delete(ctx context.Context, req resource
     if httpResp.Body != nil {
         httpResp.Body.Close()
     }
+
+    // Nothing is remembered of a record that is gone (see spelling.go).
+    ForgetSpellings(data.Id.ValueString())
 }
 
 
@@ -2660,56 +2686,56 @@ func (r *TelemetryIngestionKeyResource) ImportState(ctx context.Context, req res
 // "Provider produced inconsistent result after apply". The next refresh reads
 // the server's value, which is never a diff for an attribute nobody configured.
 func (r *TelemetryIngestionKeyResource) keepPlannedValues(data *TelemetryIngestionKeyResourceModel, plan *TelemetryIngestionKeyResourceModel, config *TelemetryIngestionKeyResourceModel) {
-    if config.Description.IsNull() && !plan.Description.IsUnknown() {
-        data.Description = plan.Description
-    }
-    if config.KeyType.IsNull() && !plan.KeyType.IsUnknown() {
-        data.KeyType = plan.KeyType
-    }
     if config.AllowedOrigins.IsNull() && !plan.AllowedOrigins.IsUnknown() {
         data.AllowedOrigins = plan.AllowedOrigins
     }
-    if config.PinnedServiceName.IsNull() && !plan.PinnedServiceName.IsUnknown() {
-        data.PinnedServiceName = plan.PinnedServiceName
-    }
-    if config.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
-        data.IsEnabled = plan.IsEnabled
+    if config.Description.IsNull() && !plan.Description.IsUnknown() {
+        data.Description = plan.Description
     }
     if config.ExpiresAt.IsNull() && !plan.ExpiresAt.IsUnknown() {
         data.ExpiresAt = plan.ExpiresAt
     }
-    if config.RequestsPerMinuteLimit.IsNull() && !plan.RequestsPerMinuteLimit.IsUnknown() {
-        data.RequestsPerMinuteLimit = plan.RequestsPerMinuteLimit
+    if config.IsEnabled.IsNull() && !plan.IsEnabled.IsUnknown() {
+        data.IsEnabled = plan.IsEnabled
+    }
+    if config.KeyType.IsNull() && !plan.KeyType.IsUnknown() {
+        data.KeyType = plan.KeyType
     }
     if config.LogsDailyIngestionBudgetInGb.IsNull() && !plan.LogsDailyIngestionBudgetInGb.IsUnknown() {
         data.LogsDailyIngestionBudgetInGb = plan.LogsDailyIngestionBudgetInGb
     }
-    if config.TracesDailyIngestionBudgetInGb.IsNull() && !plan.TracesDailyIngestionBudgetInGb.IsUnknown() {
-        data.TracesDailyIngestionBudgetInGb = plan.TracesDailyIngestionBudgetInGb
+    if config.LogsIngestionRateLimitInMbPerSecond.IsNull() && !plan.LogsIngestionRateLimitInMbPerSecond.IsUnknown() {
+        data.LogsIngestionRateLimitInMbPerSecond = plan.LogsIngestionRateLimitInMbPerSecond
     }
     if config.MetricsDailyIngestionBudgetInGb.IsNull() && !plan.MetricsDailyIngestionBudgetInGb.IsUnknown() {
         data.MetricsDailyIngestionBudgetInGb = plan.MetricsDailyIngestionBudgetInGb
     }
-    if config.ProfilesDailyIngestionBudgetInGb.IsNull() && !plan.ProfilesDailyIngestionBudgetInGb.IsUnknown() {
-        data.ProfilesDailyIngestionBudgetInGb = plan.ProfilesDailyIngestionBudgetInGb
-    }
-    if config.SecurityEventsDailyIngestionBudgetInGb.IsNull() && !plan.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
-        data.SecurityEventsDailyIngestionBudgetInGb = plan.SecurityEventsDailyIngestionBudgetInGb
-    }
-    if config.LogsIngestionRateLimitInMbPerSecond.IsNull() && !plan.LogsIngestionRateLimitInMbPerSecond.IsUnknown() {
-        data.LogsIngestionRateLimitInMbPerSecond = plan.LogsIngestionRateLimitInMbPerSecond
-    }
-    if config.TracesIngestionRateLimitInMbPerSecond.IsNull() && !plan.TracesIngestionRateLimitInMbPerSecond.IsUnknown() {
-        data.TracesIngestionRateLimitInMbPerSecond = plan.TracesIngestionRateLimitInMbPerSecond
-    }
     if config.MetricsIngestionRateLimitInMbPerSecond.IsNull() && !plan.MetricsIngestionRateLimitInMbPerSecond.IsUnknown() {
         data.MetricsIngestionRateLimitInMbPerSecond = plan.MetricsIngestionRateLimitInMbPerSecond
+    }
+    if config.PinnedServiceName.IsNull() && !plan.PinnedServiceName.IsUnknown() {
+        data.PinnedServiceName = plan.PinnedServiceName
+    }
+    if config.ProfilesDailyIngestionBudgetInGb.IsNull() && !plan.ProfilesDailyIngestionBudgetInGb.IsUnknown() {
+        data.ProfilesDailyIngestionBudgetInGb = plan.ProfilesDailyIngestionBudgetInGb
     }
     if config.ProfilesIngestionRateLimitInMbPerSecond.IsNull() && !plan.ProfilesIngestionRateLimitInMbPerSecond.IsUnknown() {
         data.ProfilesIngestionRateLimitInMbPerSecond = plan.ProfilesIngestionRateLimitInMbPerSecond
     }
+    if config.RequestsPerMinuteLimit.IsNull() && !plan.RequestsPerMinuteLimit.IsUnknown() {
+        data.RequestsPerMinuteLimit = plan.RequestsPerMinuteLimit
+    }
+    if config.SecurityEventsDailyIngestionBudgetInGb.IsNull() && !plan.SecurityEventsDailyIngestionBudgetInGb.IsUnknown() {
+        data.SecurityEventsDailyIngestionBudgetInGb = plan.SecurityEventsDailyIngestionBudgetInGb
+    }
     if config.SecurityEventsIngestionRateLimitInMbPerSecond.IsNull() && !plan.SecurityEventsIngestionRateLimitInMbPerSecond.IsUnknown() {
         data.SecurityEventsIngestionRateLimitInMbPerSecond = plan.SecurityEventsIngestionRateLimitInMbPerSecond
+    }
+    if config.TracesDailyIngestionBudgetInGb.IsNull() && !plan.TracesDailyIngestionBudgetInGb.IsUnknown() {
+        data.TracesDailyIngestionBudgetInGb = plan.TracesDailyIngestionBudgetInGb
+    }
+    if config.TracesIngestionRateLimitInMbPerSecond.IsNull() && !plan.TracesIngestionRateLimitInMbPerSecond.IsUnknown() {
+        data.TracesIngestionRateLimitInMbPerSecond = plan.TracesIngestionRateLimitInMbPerSecond
     }
 }
 

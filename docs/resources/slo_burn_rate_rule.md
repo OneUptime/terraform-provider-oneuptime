@@ -13,10 +13,10 @@ Configure multi-window burn rate rules that raise alerts and/or declare incident
 
 ```terraform
 resource "oneuptime_slo_burn_rate_rule" "example" {
-  service_level_objective_id = oneuptime_service_level_objective.example.id
-  name                       = "Example slo burn rate rule"
   burn_rate_threshold        = 42
   long_window_in_minutes     = 42
+  name                       = "Example slo burn rate rule"
+  service_level_objective_id = oneuptime_service_level_objective.example.id
   short_window_in_minutes    = 42
 }
 ```
@@ -28,7 +28,7 @@ resource "oneuptime_slo_burn_rate_rule" "example" {
 - `burn_rate_threshold` (Number) Alert when the burn rate in both the long and short windows is at or above this threshold (e.g. 14.4).
 - `long_window_in_minutes` (Number) Length of the long lookback window in minutes (e.g. 60). The alert fires when both windows exceed the threshold and resolves when the long window drops below it.
 - `name` (String) Name of this burn rate rule.
-- `service_level_objective_id` (String) ID of the Service Level Objective this burn rate rule belongs to. The ID of a `oneuptime_service_level_objective`.
+- `service_level_objective_id` (String) ID of the Service Level Objective this burn rate rule belongs to. The ID of a `oneuptime_service_level_objective`. Changing it makes Terraform replace the resource.
 - `short_window_in_minutes` (Number) Length of the short lookback window in minutes (e.g. 5). Guards against alerting on burn that has already stopped.
 
 ### Optional

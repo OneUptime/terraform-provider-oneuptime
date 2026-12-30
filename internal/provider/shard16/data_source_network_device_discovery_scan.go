@@ -28,45 +28,45 @@ type NetworkDeviceDiscoveryScanDataSource struct {
 // NetworkDeviceDiscoveryScanDataSourceModel describes the data source data model.
 type NetworkDeviceDiscoveryScanDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    ProbeId types.String `tfsdk:"probe_id"`
-    Name types.String `tfsdk:"name"`
-    Cidr types.String `tfsdk:"cidr"`
-    SnmpConfigs types.String `tfsdk:"snmp_configs"`
-    IsSnmpEnabled types.Bool `tfsdk:"is_snmp_enabled"`
-    UseShortDeviceNames types.Bool `tfsdk:"use_short_device_names"`
-    SnmpVersion types.String `tfsdk:"snmp_version"`
-    SnmpCommunityString types.String `tfsdk:"snmp_community_string"`
-    SnmpPort types.Number `tfsdk:"snmp_port"`
-    SnmpV3SecurityLevel types.String `tfsdk:"snmp_v3_security_level"`
-    SnmpV3Username types.String `tfsdk:"snmp_v3_username"`
-    SnmpV3AuthProtocol types.String `tfsdk:"snmp_v3_auth_protocol"`
-    SnmpV3AuthKey types.String `tfsdk:"snmp_v3_auth_key"`
-    SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
-    SnmpV3PrivKey types.String `tfsdk:"snmp_v3_priv_key"`
-    Status types.String `tfsdk:"status"`
-    StatusMessage types.String `tfsdk:"status_message"`
-    IsNetbiosLookupEnabled types.Bool `tfsdk:"is_netbios_lookup_enabled"`
-    DiscoveredDevices types.String `tfsdk:"discovered_devices"`
-    ScannedHostCount types.Number `tfsdk:"scanned_host_count"`
-    RespondedHostCount types.Number `tfsdk:"responded_host_count"`
-    StartedAt types.String `tfsdk:"started_at"`
-    CompletedAt types.String `tfsdk:"completed_at"`
-    IsRecurring types.Bool `tfsdk:"is_recurring"`
-    RescanIntervalInMinutes types.Number `tfsdk:"rescan_interval_in_minutes"`
-    NextScanAt types.String `tfsdk:"next_scan_at"`
     AutoImportProcessedAt types.String `tfsdk:"auto_import_processed_at"`
+    Cidr types.String `tfsdk:"cidr"`
+    CompletedAt types.String `tfsdk:"completed_at"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    DiscoveredDevices types.String `tfsdk:"discovered_devices"`
+    IsNetbiosLookupEnabled types.Bool `tfsdk:"is_netbios_lookup_enabled"`
+    IsRecurring types.Bool `tfsdk:"is_recurring"`
+    IsSnmpEnabled types.Bool `tfsdk:"is_snmp_enabled"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Name types.String `tfsdk:"name"`
+    NextScanAt types.String `tfsdk:"next_scan_at"`
+    ProbeId types.String `tfsdk:"probe_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RescanIntervalInMinutes types.Number `tfsdk:"rescan_interval_in_minutes"`
+    RespondedHostCount types.Number `tfsdk:"responded_host_count"`
     RunRequestedAt types.String `tfsdk:"run_requested_at"`
     RunRequestedByUserId types.String `tfsdk:"run_requested_by_user_id"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    ScannedHostCount types.Number `tfsdk:"scanned_host_count"`
+    SnmpCommunityString types.String `tfsdk:"snmp_community_string"`
+    SnmpConfigs types.String `tfsdk:"snmp_configs"`
+    SnmpPort types.Number `tfsdk:"snmp_port"`
+    SnmpV3AuthKey types.String `tfsdk:"snmp_v3_auth_key"`
+    SnmpV3AuthProtocol types.String `tfsdk:"snmp_v3_auth_protocol"`
+    SnmpV3PrivKey types.String `tfsdk:"snmp_v3_priv_key"`
+    SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
+    SnmpV3SecurityLevel types.String `tfsdk:"snmp_v3_security_level"`
+    SnmpV3Username types.String `tfsdk:"snmp_v3_username"`
+    SnmpVersion types.String `tfsdk:"snmp_version"`
+    StartedAt types.String `tfsdk:"started_at"`
+    Status types.String `tfsdk:"status"`
+    StatusMessage types.String `tfsdk:"status_message"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UseShortDeviceNames types.Bool `tfsdk:"use_short_device_names"`
 }
 
 func (d *NetworkDeviceDiscoveryScanDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -83,17 +83,21 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Optional: true,
                 Computed: true,
             },
+            "auto_import_processed_at": schema.StringAttribute{
+                MarkdownDescription: "When auto-import rules last processed this scan's results. Managed by the server: cleared when new results arrive, stamped by the worker that evaluates the rules. NULL means the current results have not been processed yet.",
+                Computed: true,
+            },
+            "cidr": schema.StringAttribute{
+                MarkdownDescription: "Address space to scan, either in CIDR notation (192.168.1.0/24) or octet-range notation where any octet may be an inclusive low-high range (10.16-22.0-255.51-66).",
+                Optional: true,
+                Computed: true,
+            },
+            "completed_at": schema.StringAttribute{
+                MarkdownDescription: "When the scanning probe completed (or failed) this scan. Managed by the scanning probe.",
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -101,17 +105,47 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "discovered_devices": schema.StringAttribute{
+                MarkdownDescription: "Devices found by this scan: array of {ipAddress, sysName, sysDescr, ...}, as the scanning probe reported them. On a read, each host also carries isAlreadyRegistered, registeredDeviceId and sharedAddress, worked out from the project's devices at that moment and never stored. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "is_netbios_lookup_enabled": schema.BoolAttribute{
+                MarkdownDescription: "Whether hosts with no SNMP name are asked for their NetBIOS name over UDP 137, including hosts reverse DNS already named. A NetBIOS name is the name the host reports for itself, so it names the device ahead of its reverse DNS name. Best-effort: Windows/Samba hosts that allow UDP 137 from the probe. Private addresses only; never done by global probes.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_recurring": schema.BoolAttribute{
+                MarkdownDescription: "Re-run this scan automatically every Rescan Interval minutes to keep discovery continuous.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_snmp_enabled": schema.BoolAttribute{
+                MarkdownDescription: "The scan method: true for an SNMP scan (the default), which also asks each host that answers ping for its name and vendor over SNMP; false for an ICMP scan, which only pings.",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -121,8 +155,13 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Optional name for this scan, so it can be told apart from other scans at a glance. Falls back to the scan target when empty.",
+                Optional: true,
+                Computed: true,
+            },
+            "next_scan_at": schema.StringAttribute{
+                MarkdownDescription: "When a recurring scan is next due to run. Managed by the server.",
                 Computed: true,
             },
             "probe_id": schema.StringAttribute{
@@ -131,33 +170,32 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_probe"),
             },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Optional name for this scan, so it can be told apart from other scans at a glance. Falls back to the scan target when empty.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "rescan_interval_in_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How often a recurring scan re-runs, in minutes: at least 15. Ignored unless Is Recurring is on.",
                 Optional: true,
                 Computed: true,
             },
-            "cidr": schema.StringAttribute{
-                MarkdownDescription: "Address space to scan, either in CIDR notation (192.168.1.0/24) or octet-range notation where any octet may be an inclusive low-high range (10.16-22.0-255.51-66).",
+            "responded_host_count": schema.NumberAttribute{
+                MarkdownDescription: "Number of hosts that answered the check this scan performed: SNMP responders on an SNMP scan, hosts that answered the ping sweep on an ICMP scan. Managed by the scanning probe.",
                 Optional: true,
                 Computed: true,
             },
-            "snmp_configs": schema.StringAttribute{
-                MarkdownDescription: "Ordered list of SNMP credential sets tried against every host in the subnet, first match wins. Each entry carries an id, an optional name, a version, a community string or the v3 credentials, and a port. When empty, the scan uses the single flattened SNMP configuration on this row. Each entry's community string and v3 keys are kept encrypted at rest. A JSON value: read it with `jsondecode()`.",
+            "run_requested_at": schema.StringAttribute{
+                MarkdownDescription: "When someone last ran this scan again on demand (Run Again), for the run it is on now or ran last. Empty when that run started by itself: when the scan was created, on its schedule, or after a settings change. Managed by the server.",
                 Computed: true,
-                Sensitive: true,
             },
-            "is_snmp_enabled": schema.BoolAttribute{
-                MarkdownDescription: "The scan method: true for an SNMP scan (the default), which also asks each host that answers ping for its name and vendor over SNMP; false for an ICMP scan, which only pings.",
+            "run_requested_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the User who last ran this scan again on demand, for the run it is on now or ran last. Empty when that run started by itself, when an API key asked for it, or once the user is deleted. Managed by the server. The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
                 Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "use_short_device_names": schema.BoolAttribute{
-                MarkdownDescription: "Name imported devices by their short hostname (the first label of a fully qualified name, e.g. 'core-sw-01' rather than 'core-sw-01.corp.example.com'). The full reverse-DNS name is still stored on the device as its DNS Name.",
-                Optional: true,
-                Computed: true,
-            },
-            "snmp_version": schema.StringAttribute{
-                MarkdownDescription: "SNMP version tried against every host in the subnet (V1, V2c, V3). Ignored on an ICMP scan.",
+            "scanned_host_count": schema.NumberAttribute{
+                MarkdownDescription: "Total number of host addresses swept in the subnet. Managed by the scanning probe.",
                 Optional: true,
                 Computed: true,
             },
@@ -166,8 +204,33 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Computed: true,
                 Sensitive: true,
             },
+            "snmp_configs": schema.StringAttribute{
+                MarkdownDescription: "Ordered list of SNMP credential sets tried against every host in the subnet, first match wins. Each entry carries an id, an optional name, a version, a community string or the v3 credentials, and a port. When empty, the scan uses the single flattened SNMP configuration on this row. Each entry's community string and v3 keys are kept encrypted at rest. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+                Sensitive: true,
+            },
             "snmp_port": schema.NumberAttribute{
                 MarkdownDescription: "UDP port tried against every host in the subnet. Ignored on an ICMP scan.",
+                Optional: true,
+                Computed: true,
+            },
+            "snmp_v3_auth_key": schema.StringAttribute{
+                MarkdownDescription: "SNMP v3 authentication passphrase tried against every host. Ignored on an ICMP scan. Kept encrypted at rest.",
+                Computed: true,
+                Sensitive: true,
+            },
+            "snmp_v3_auth_protocol": schema.StringAttribute{
+                MarkdownDescription: "SNMP v3 authentication protocol: MD5, SHA, SHA256, or SHA512. Ignored on an ICMP scan.",
+                Optional: true,
+                Computed: true,
+            },
+            "snmp_v3_priv_key": schema.StringAttribute{
+                MarkdownDescription: "SNMP v3 privacy (encryption) passphrase tried against every host. Ignored on an ICMP scan. Kept encrypted at rest.",
+                Computed: true,
+                Sensitive: true,
+            },
+            "snmp_v3_priv_protocol": schema.StringAttribute{
+                MarkdownDescription: "SNMP v3 privacy (encryption) protocol: DES, AES, or AES256. Ignored on an ICMP scan.",
                 Optional: true,
                 Computed: true,
             },
@@ -181,25 +244,14 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Optional: true,
                 Computed: true,
             },
-            "snmp_v3_auth_protocol": schema.StringAttribute{
-                MarkdownDescription: "SNMP v3 authentication protocol: MD5, SHA, SHA256, or SHA512. Ignored on an ICMP scan.",
+            "snmp_version": schema.StringAttribute{
+                MarkdownDescription: "SNMP version tried against every host in the subnet (V1, V2c, V3). Ignored on an ICMP scan.",
                 Optional: true,
                 Computed: true,
             },
-            "snmp_v3_auth_key": schema.StringAttribute{
-                MarkdownDescription: "SNMP v3 authentication passphrase tried against every host. Ignored on an ICMP scan. Kept encrypted at rest.",
+            "started_at": schema.StringAttribute{
+                MarkdownDescription: "When the scanning probe started this scan. Managed by the scanning probe.",
                 Computed: true,
-                Sensitive: true,
-            },
-            "snmp_v3_priv_protocol": schema.StringAttribute{
-                MarkdownDescription: "SNMP v3 privacy (encryption) protocol: DES, AES, or AES256. Ignored on an ICMP scan.",
-                Optional: true,
-                Computed: true,
-            },
-            "snmp_v3_priv_key": schema.StringAttribute{
-                MarkdownDescription: "SNMP v3 privacy (encryption) passphrase tried against every host. Ignored on an ICMP scan. Kept encrypted at rest.",
-                Computed: true,
-                Sensitive: true,
             },
             "status": schema.StringAttribute{
                 MarkdownDescription: "Status of this discovery scan: \"Pending\", \"In Progress\", \"Completed\" or \"Failed\". Managed by the scanning probe.",
@@ -211,66 +263,14 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Schema(ctx context.Context, req d
                 Optional: true,
                 Computed: true,
             },
-            "is_netbios_lookup_enabled": schema.BoolAttribute{
-                MarkdownDescription: "Whether hosts with no SNMP name are asked for their NetBIOS name over UDP 137, including hosts reverse DNS already named. A NetBIOS name is the name the host reports for itself, so it names the device ahead of its reverse DNS name. Best-effort: Windows/Samba hosts that allow UDP 137 from the probe. Private addresses only; never done by global probes.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "use_short_device_names": schema.BoolAttribute{
+                MarkdownDescription: "Name imported devices by their short hostname (the first label of a fully qualified name, e.g. 'core-sw-01' rather than 'core-sw-01.corp.example.com'). The full reverse-DNS name is still stored on the device as its DNS Name.",
                 Optional: true,
                 Computed: true,
-            },
-            "discovered_devices": schema.StringAttribute{
-                MarkdownDescription: "Devices found by this scan: array of {ipAddress, sysName, sysDescr, ...}, as the scanning probe reported them. On a read, each host also carries isAlreadyRegistered, registeredDeviceId and sharedAddress, worked out from the project's devices at that moment and never stored. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "scanned_host_count": schema.NumberAttribute{
-                MarkdownDescription: "Total number of host addresses swept in the subnet. Managed by the scanning probe.",
-                Optional: true,
-                Computed: true,
-            },
-            "responded_host_count": schema.NumberAttribute{
-                MarkdownDescription: "Number of hosts that answered the check this scan performed: SNMP responders on an SNMP scan, hosts that answered the ping sweep on an ICMP scan. Managed by the scanning probe.",
-                Optional: true,
-                Computed: true,
-            },
-            "started_at": schema.StringAttribute{
-                MarkdownDescription: "When the scanning probe started this scan. Managed by the scanning probe.",
-                Computed: true,
-            },
-            "completed_at": schema.StringAttribute{
-                MarkdownDescription: "When the scanning probe completed (or failed) this scan. Managed by the scanning probe.",
-                Computed: true,
-            },
-            "is_recurring": schema.BoolAttribute{
-                MarkdownDescription: "Re-run this scan automatically every Rescan Interval minutes to keep discovery continuous.",
-                Optional: true,
-                Computed: true,
-            },
-            "rescan_interval_in_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How often a recurring scan re-runs, in minutes. Ignored unless Is Recurring is on.",
-                Optional: true,
-                Computed: true,
-            },
-            "next_scan_at": schema.StringAttribute{
-                MarkdownDescription: "When a recurring scan is next due to run. Managed by the server.",
-                Computed: true,
-            },
-            "auto_import_processed_at": schema.StringAttribute{
-                MarkdownDescription: "When auto-import rules last processed this scan's results. Managed by the server: cleared when new results arrive, stamped by the worker that evaluates the rules. NULL means the current results have not been processed yet.",
-                Computed: true,
-            },
-            "run_requested_at": schema.StringAttribute{
-                MarkdownDescription: "When someone last ran this scan again on demand (Run Again), for the run it is on now or ran last. Empty when that run started by itself: when the scan was created, on its schedule, or after a settings change. Managed by the server.",
-                Computed: true,
-            },
-            "run_requested_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the User who last ran this scan again on demand, for the run it is on now or ran last. Empty when that run started by itself, when an API key asked for it, or once the user is deleted. Managed by the server. The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
         },
     }
@@ -311,61 +311,73 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.Cidr.IsNull() && !data.Cidr.IsUnknown() {
+        filters["cidr"] = data.Cidr.ValueString()
+        filterNames = append(filterNames, "cidr = "+fmt.Sprintf("%q", data.Cidr.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    if !data.IsNetbiosLookupEnabled.IsNull() && !data.IsNetbiosLookupEnabled.IsUnknown() {
+        filters["isNetbiosLookupEnabled"] = data.IsNetbiosLookupEnabled.ValueBool()
+        filterNames = append(filterNames, "is_netbios_lookup_enabled = "+fmt.Sprintf("%t", data.IsNetbiosLookupEnabled.ValueBool()))
     }
-    if !data.ProbeId.IsNull() && !data.ProbeId.IsUnknown() {
-        filters["probeId"] = data.ProbeId.ValueString()
-        filterNames = append(filterNames, "probe_id = "+fmt.Sprintf("%q", data.ProbeId.ValueString()))
-    }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
-    }
-    if !data.Cidr.IsNull() && !data.Cidr.IsUnknown() {
-        filters["cidr"] = data.Cidr.ValueString()
-        filterNames = append(filterNames, "cidr = "+fmt.Sprintf("%q", data.Cidr.ValueString()))
+    if !data.IsRecurring.IsNull() && !data.IsRecurring.IsUnknown() {
+        filters["isRecurring"] = data.IsRecurring.ValueBool()
+        filterNames = append(filterNames, "is_recurring = "+fmt.Sprintf("%t", data.IsRecurring.ValueBool()))
     }
     if !data.IsSnmpEnabled.IsNull() && !data.IsSnmpEnabled.IsUnknown() {
         filters["isSnmpEnabled"] = data.IsSnmpEnabled.ValueBool()
         filterNames = append(filterNames, "is_snmp_enabled = "+fmt.Sprintf("%t", data.IsSnmpEnabled.ValueBool()))
     }
-    if !data.UseShortDeviceNames.IsNull() && !data.UseShortDeviceNames.IsUnknown() {
-        filters["useShortDeviceNames"] = data.UseShortDeviceNames.ValueBool()
-        filterNames = append(filterNames, "use_short_device_names = "+fmt.Sprintf("%t", data.UseShortDeviceNames.ValueBool()))
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
-    if !data.SnmpVersion.IsNull() && !data.SnmpVersion.IsUnknown() {
-        filters["snmpVersion"] = data.SnmpVersion.ValueString()
-        filterNames = append(filterNames, "snmp_version = "+fmt.Sprintf("%q", data.SnmpVersion.ValueString()))
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    }
+    if !data.ProbeId.IsNull() && !data.ProbeId.IsUnknown() {
+        filters["probeId"] = data.ProbeId.ValueString()
+        filterNames = append(filterNames, "probe_id = "+fmt.Sprintf("%q", data.ProbeId.ValueString()))
+    }
+    if !data.RescanIntervalInMinutes.IsNull() && !data.RescanIntervalInMinutes.IsUnknown() {
+        filters["rescanIntervalInMinutes"] = LookupNumber(data.RescanIntervalInMinutes)
+        filterNames = append(filterNames, "rescan_interval_in_minutes = "+data.RescanIntervalInMinutes.ValueBigFloat().String())
+    }
+    if !data.RespondedHostCount.IsNull() && !data.RespondedHostCount.IsUnknown() {
+        filters["respondedHostCount"] = LookupNumber(data.RespondedHostCount)
+        filterNames = append(filterNames, "responded_host_count = "+data.RespondedHostCount.ValueBigFloat().String())
+    }
+    if !data.RunRequestedByUserId.IsNull() && !data.RunRequestedByUserId.IsUnknown() {
+        filters["runRequestedByUserId"] = data.RunRequestedByUserId.ValueString()
+        filterNames = append(filterNames, "run_requested_by_user_id = "+fmt.Sprintf("%q", data.RunRequestedByUserId.ValueString()))
+    }
+    if !data.ScannedHostCount.IsNull() && !data.ScannedHostCount.IsUnknown() {
+        filters["scannedHostCount"] = LookupNumber(data.ScannedHostCount)
+        filterNames = append(filterNames, "scanned_host_count = "+data.ScannedHostCount.ValueBigFloat().String())
     }
     if !data.SnmpPort.IsNull() && !data.SnmpPort.IsUnknown() {
         filters["snmpPort"] = LookupNumber(data.SnmpPort)
         filterNames = append(filterNames, "snmp_port = "+data.SnmpPort.ValueBigFloat().String())
-    }
-    if !data.SnmpV3SecurityLevel.IsNull() && !data.SnmpV3SecurityLevel.IsUnknown() {
-        filters["snmpV3SecurityLevel"] = data.SnmpV3SecurityLevel.ValueString()
-        filterNames = append(filterNames, "snmp_v3_security_level = "+fmt.Sprintf("%q", data.SnmpV3SecurityLevel.ValueString()))
-    }
-    if !data.SnmpV3Username.IsNull() && !data.SnmpV3Username.IsUnknown() {
-        filters["snmpV3Username"] = data.SnmpV3Username.ValueString()
-        filterNames = append(filterNames, "snmp_v3_username = "+fmt.Sprintf("%q", data.SnmpV3Username.ValueString()))
     }
     if !data.SnmpV3AuthProtocol.IsNull() && !data.SnmpV3AuthProtocol.IsUnknown() {
         filters["snmpV3AuthProtocol"] = data.SnmpV3AuthProtocol.ValueString()
@@ -375,6 +387,18 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
         filters["snmpV3PrivProtocol"] = data.SnmpV3PrivProtocol.ValueString()
         filterNames = append(filterNames, "snmp_v3_priv_protocol = "+fmt.Sprintf("%q", data.SnmpV3PrivProtocol.ValueString()))
     }
+    if !data.SnmpV3SecurityLevel.IsNull() && !data.SnmpV3SecurityLevel.IsUnknown() {
+        filters["snmpV3SecurityLevel"] = data.SnmpV3SecurityLevel.ValueString()
+        filterNames = append(filterNames, "snmp_v3_security_level = "+fmt.Sprintf("%q", data.SnmpV3SecurityLevel.ValueString()))
+    }
+    if !data.SnmpV3Username.IsNull() && !data.SnmpV3Username.IsUnknown() {
+        filters["snmpV3Username"] = data.SnmpV3Username.ValueString()
+        filterNames = append(filterNames, "snmp_v3_username = "+fmt.Sprintf("%q", data.SnmpV3Username.ValueString()))
+    }
+    if !data.SnmpVersion.IsNull() && !data.SnmpVersion.IsUnknown() {
+        filters["snmpVersion"] = data.SnmpVersion.ValueString()
+        filterNames = append(filterNames, "snmp_version = "+fmt.Sprintf("%q", data.SnmpVersion.ValueString()))
+    }
     if !data.Status.IsNull() && !data.Status.IsUnknown() {
         filters["status"] = data.Status.ValueString()
         filterNames = append(filterNames, "status = "+fmt.Sprintf("%q", data.Status.ValueString()))
@@ -383,33 +407,9 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
         filters["statusMessage"] = data.StatusMessage.ValueString()
         filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
     }
-    if !data.IsNetbiosLookupEnabled.IsNull() && !data.IsNetbiosLookupEnabled.IsUnknown() {
-        filters["isNetbiosLookupEnabled"] = data.IsNetbiosLookupEnabled.ValueBool()
-        filterNames = append(filterNames, "is_netbios_lookup_enabled = "+fmt.Sprintf("%t", data.IsNetbiosLookupEnabled.ValueBool()))
-    }
-    if !data.ScannedHostCount.IsNull() && !data.ScannedHostCount.IsUnknown() {
-        filters["scannedHostCount"] = LookupNumber(data.ScannedHostCount)
-        filterNames = append(filterNames, "scanned_host_count = "+data.ScannedHostCount.ValueBigFloat().String())
-    }
-    if !data.RespondedHostCount.IsNull() && !data.RespondedHostCount.IsUnknown() {
-        filters["respondedHostCount"] = LookupNumber(data.RespondedHostCount)
-        filterNames = append(filterNames, "responded_host_count = "+data.RespondedHostCount.ValueBigFloat().String())
-    }
-    if !data.IsRecurring.IsNull() && !data.IsRecurring.IsUnknown() {
-        filters["isRecurring"] = data.IsRecurring.ValueBool()
-        filterNames = append(filterNames, "is_recurring = "+fmt.Sprintf("%t", data.IsRecurring.ValueBool()))
-    }
-    if !data.RescanIntervalInMinutes.IsNull() && !data.RescanIntervalInMinutes.IsUnknown() {
-        filters["rescanIntervalInMinutes"] = LookupNumber(data.RescanIntervalInMinutes)
-        filterNames = append(filterNames, "rescan_interval_in_minutes = "+data.RescanIntervalInMinutes.ValueBigFloat().String())
-    }
-    if !data.RunRequestedByUserId.IsNull() && !data.RunRequestedByUserId.IsUnknown() {
-        filters["runRequestedByUserId"] = data.RunRequestedByUserId.ValueString()
-        filterNames = append(filterNames, "run_requested_by_user_id = "+fmt.Sprintf("%q", data.RunRequestedByUserId.ValueString()))
-    }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.UseShortDeviceNames.IsNull() && !data.UseShortDeviceNames.IsUnknown() {
+        filters["useShortDeviceNames"] = data.UseShortDeviceNames.ValueBool()
+        filterNames = append(filterNames, "use_short_device_names = "+fmt.Sprintf("%t", data.UseShortDeviceNames.ValueBool()))
     }
 
     if hasId && len(filters) > 0 {
@@ -428,45 +428,45 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "probeId": true,
-        "name": true,
-        "cidr": true,
-        "snmpConfigs": true,
-        "isSnmpEnabled": true,
-        "useShortDeviceNames": true,
-        "snmpVersion": true,
-        "snmpCommunityString": true,
-        "snmpPort": true,
-        "snmpV3SecurityLevel": true,
-        "snmpV3Username": true,
-        "snmpV3AuthProtocol": true,
-        "snmpV3AuthKey": true,
-        "snmpV3PrivProtocol": true,
-        "snmpV3PrivKey": true,
-        "status": true,
-        "statusMessage": true,
-        "isNetbiosLookupEnabled": true,
-        "discoveredDevices": true,
-        "scannedHostCount": true,
-        "respondedHostCount": true,
-        "startedAt": true,
-        "completedAt": true,
-        "isRecurring": true,
-        "rescanIntervalInMinutes": true,
-        "nextScanAt": true,
         "autoImportProcessedAt": true,
+        "cidr": true,
+        "completedAt": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "discoveredDevices": true,
+        "isNetbiosLookupEnabled": true,
+        "isRecurring": true,
+        "isSnmpEnabled": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "name": true,
+        "nextScanAt": true,
+        "probeId": true,
+        "projectId": true,
+        "rescanIntervalInMinutes": true,
+        "respondedHostCount": true,
         "runRequestedAt": true,
         "runRequestedByUserId": true,
-        "createdByUserId": true,
+        "scannedHostCount": true,
+        "snmpCommunityString": true,
+        "snmpConfigs": true,
+        "snmpPort": true,
+        "snmpV3AuthKey": true,
+        "snmpV3AuthProtocol": true,
+        "snmpV3PrivKey": true,
+        "snmpV3PrivProtocol": true,
+        "snmpV3SecurityLevel": true,
+        "snmpV3Username": true,
+        "snmpVersion": true,
+        "startedAt": true,
+        "status": true,
+        "statusMessage": true,
+        "updatedAt": true,
+        "useShortDeviceNames": true,
         "_id": true,
     }
 
@@ -552,269 +552,29 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
+    if obj, ok := item["autoImportProcessedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedAt = types.StringValue(val)
+            data.AutoImportProcessedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedAt = types.StringValue(val)
+            data.AutoImportProcessedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.AutoImportProcessedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
+            data.AutoImportProcessedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedAt = types.StringNull()
+            data.AutoImportProcessedAt = types.StringNull()
         }
-    } else if arr, ok := item["createdAt"].([]interface{}); ok {
+    } else if arr, ok := item["autoImportProcessedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
+            data.AutoImportProcessedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedAt = types.StringNull()
+            data.AutoImportProcessedAt = types.StringNull()
         }
-    } else if val, ok := item["createdAt"].(string); ok {
-        data.CreatedAt = types.StringValue(val)
+    } else if val, ok := item["autoImportProcessedAt"].(string); ok {
+        data.AutoImportProcessedAt = types.StringValue(val)
     } else {
-        data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
-    }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
-    } else {
-        data.CreatedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
-    } else {
-        data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["probeId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if arr, ok := item["probeId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if val, ok := item["probeId"].(string); ok {
-        data.ProbeId = types.StringValue(val)
-    } else {
-        data.ProbeId = types.StringNull()
-    }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
+        data.AutoImportProcessedAt = types.StringNull()
     }
     if obj, ok := item["cidr"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -840,64 +600,408 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     } else {
         data.Cidr = types.StringNull()
     }
-    if obj, ok := item["snmpConfigs"].(map[string]interface{}); ok {
+    if obj, ok := item["completedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpConfigs = types.StringValue(val)
+            data.CompletedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.SnmpConfigs = types.StringValue(val)
+            data.CompletedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpConfigs = types.StringValue(fmt.Sprintf("%v", val))
+            data.CompletedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpConfigs = types.StringValue(string(jsonBytes))
+            data.CompletedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpConfigs = types.StringNull()
+            data.CompletedAt = types.StringNull()
         }
-    } else if arr, ok := item["snmpConfigs"].([]interface{}); ok {
+    } else if arr, ok := item["completedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpConfigs = types.StringValue(string(jsonBytes))
+            data.CompletedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpConfigs = types.StringNull()
+            data.CompletedAt = types.StringNull()
         }
-    } else if val, ok := item["snmpConfigs"].(string); ok {
-        data.SnmpConfigs = types.StringValue(val)
+    } else if val, ok := item["completedAt"].(string); ok {
+        data.CompletedAt = types.StringValue(val)
     } else {
-        data.SnmpConfigs = types.StringNull()
+        data.CompletedAt = types.StringNull()
+    }
+    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["createdAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedAt = types.StringNull()
+        }
+    } else if val, ok := item["createdAt"].(string); ok {
+        data.CreatedAt = types.StringValue(val)
+    } else {
+        data.CreatedAt = types.StringNull()
+    }
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
+    } else {
+        data.CreatedByActorId = types.StringNull()
+    }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
+    if obj, ok := item["discoveredDevices"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DiscoveredDevices = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.DiscoveredDevices = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.DiscoveredDevices = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.DiscoveredDevices = types.StringValue(string(jsonBytes))
+        } else {
+            data.DiscoveredDevices = types.StringNull()
+        }
+    } else if arr, ok := item["discoveredDevices"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.DiscoveredDevices = types.StringValue(string(jsonBytes))
+        } else {
+            data.DiscoveredDevices = types.StringNull()
+        }
+    } else if val, ok := item["discoveredDevices"].(string); ok {
+        data.DiscoveredDevices = types.StringValue(val)
+    } else {
+        data.DiscoveredDevices = types.StringNull()
+    }
+    if val, ok := item["isNetbiosLookupEnabled"].(bool); ok {
+        data.IsNetbiosLookupEnabled = types.BoolValue(val)
+    } else {
+        data.IsNetbiosLookupEnabled = types.BoolNull()
+    }
+    if val, ok := item["isRecurring"].(bool); ok {
+        data.IsRecurring = types.BoolValue(val)
+    } else {
+        data.IsRecurring = types.BoolNull()
     }
     if val, ok := item["isSnmpEnabled"].(bool); ok {
         data.IsSnmpEnabled = types.BoolValue(val)
     } else {
         data.IsSnmpEnabled = types.BoolNull()
     }
-    if val, ok := item["useShortDeviceNames"].(bool); ok {
-        data.UseShortDeviceNames = types.BoolValue(val)
-    } else {
-        data.UseShortDeviceNames = types.BoolNull()
-    }
-    if obj, ok := item["snmpVersion"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpVersion = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.SnmpVersion = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpVersion = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpVersion = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpVersion = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if arr, ok := item["snmpVersion"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpVersion = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpVersion = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if val, ok := item["snmpVersion"].(string); ok {
-        data.SnmpVersion = types.StringValue(val)
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
     } else {
-        data.SnmpVersion = types.StringNull()
+        data.LastModifiedAt = types.StringNull()
     }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["name"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := item["name"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
+    if obj, ok := item["nextScanAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.NextScanAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.NextScanAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.NextScanAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.NextScanAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextScanAt = types.StringNull()
+        }
+    } else if arr, ok := item["nextScanAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.NextScanAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.NextScanAt = types.StringNull()
+        }
+    } else if val, ok := item["nextScanAt"].(string); ok {
+        data.NextScanAt = types.StringValue(val)
+    } else {
+        data.NextScanAt = types.StringNull()
+    }
+    if obj, ok := item["probeId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProbeId = types.StringNull()
+        }
+    } else if arr, ok := item["probeId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProbeId = types.StringNull()
+        }
+    } else if val, ok := item["probeId"].(string); ok {
+        data.ProbeId = types.StringValue(val)
+    } else {
+        data.ProbeId = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    data.RescanIntervalInMinutes = NumberFromAPI(data.RescanIntervalInMinutes, item["rescanIntervalInMinutes"])
+    data.RespondedHostCount = NumberFromAPI(data.RespondedHostCount, item["respondedHostCount"])
+    if obj, ok := item["runRequestedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunRequestedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RunRequestedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RunRequestedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RunRequestedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunRequestedAt = types.StringNull()
+        }
+    } else if arr, ok := item["runRequestedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RunRequestedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunRequestedAt = types.StringNull()
+        }
+    } else if val, ok := item["runRequestedAt"].(string); ok {
+        data.RunRequestedAt = types.StringValue(val)
+    } else {
+        data.RunRequestedAt = types.StringNull()
+    }
+    if obj, ok := item["runRequestedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunRequestedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RunRequestedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RunRequestedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RunRequestedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunRequestedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["runRequestedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RunRequestedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunRequestedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["runRequestedByUserId"].(string); ok {
+        data.RunRequestedByUserId = types.StringValue(val)
+    } else {
+        data.RunRequestedByUserId = types.StringNull()
+    }
+    data.ScannedHostCount = NumberFromAPI(data.ScannedHostCount, item["scannedHostCount"])
     if obj, ok := item["snmpCommunityString"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.SnmpCommunityString = types.StringValue(val)
@@ -922,7 +1026,127 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     } else {
         data.SnmpCommunityString = types.StringNull()
     }
+    if obj, ok := item["snmpConfigs"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpConfigs = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpConfigs = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpConfigs = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpConfigs = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpConfigs = types.StringNull()
+        }
+    } else if arr, ok := item["snmpConfigs"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpConfigs = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpConfigs = types.StringNull()
+        }
+    } else if val, ok := item["snmpConfigs"].(string); ok {
+        data.SnmpConfigs = types.StringValue(val)
+    } else {
+        data.SnmpConfigs = types.StringNull()
+    }
     data.SnmpPort = NumberFromAPI(data.SnmpPort, item["snmpPort"])
+    if obj, ok := item["snmpV3AuthKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3AuthKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3AuthKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3AuthKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3AuthKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3AuthKey = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3AuthKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3AuthKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3AuthKey = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3AuthKey"].(string); ok {
+        data.SnmpV3AuthKey = types.StringValue(val)
+    } else {
+        data.SnmpV3AuthKey = types.StringNull()
+    }
+    if obj, ok := item["snmpV3AuthProtocol"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3AuthProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3AuthProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3AuthProtocol = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3AuthProtocol = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3AuthProtocol"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3AuthProtocol = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3AuthProtocol"].(string); ok {
+        data.SnmpV3AuthProtocol = types.StringValue(val)
+    } else {
+        data.SnmpV3AuthProtocol = types.StringNull()
+    }
+    if obj, ok := item["snmpV3PrivKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3PrivKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3PrivKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3PrivKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3PrivKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivKey = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3PrivKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3PrivKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivKey = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3PrivKey"].(string); ok {
+        data.SnmpV3PrivKey = types.StringValue(val)
+    } else {
+        data.SnmpV3PrivKey = types.StringNull()
+    }
+    if obj, ok := item["snmpV3PrivProtocol"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3PrivProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3PrivProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3PrivProtocol = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivProtocol = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3PrivProtocol"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivProtocol = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3PrivProtocol"].(string); ok {
+        data.SnmpV3PrivProtocol = types.StringValue(val)
+    } else {
+        data.SnmpV3PrivProtocol = types.StringNull()
+    }
     if obj, ok := item["snmpV3SecurityLevel"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.SnmpV3SecurityLevel = types.StringValue(val)
@@ -971,101 +1195,53 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     } else {
         data.SnmpV3Username = types.StringNull()
     }
-    if obj, ok := item["snmpV3AuthProtocol"].(map[string]interface{}); ok {
+    if obj, ok := item["snmpVersion"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3AuthProtocol = types.StringValue(val)
+            data.SnmpVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3AuthProtocol = types.StringValue(val)
+            data.SnmpVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3AuthProtocol = types.StringValue(fmt.Sprintf("%v", val))
+            data.SnmpVersion = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
+            data.SnmpVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpV3AuthProtocol = types.StringNull()
+            data.SnmpVersion = types.StringNull()
         }
-    } else if arr, ok := item["snmpV3AuthProtocol"].([]interface{}); ok {
+    } else if arr, ok := item["snmpVersion"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
+            data.SnmpVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpV3AuthProtocol = types.StringNull()
+            data.SnmpVersion = types.StringNull()
         }
-    } else if val, ok := item["snmpV3AuthProtocol"].(string); ok {
-        data.SnmpV3AuthProtocol = types.StringValue(val)
+    } else if val, ok := item["snmpVersion"].(string); ok {
+        data.SnmpVersion = types.StringValue(val)
     } else {
-        data.SnmpV3AuthProtocol = types.StringNull()
+        data.SnmpVersion = types.StringNull()
     }
-    if obj, ok := item["snmpV3AuthKey"].(map[string]interface{}); ok {
+    if obj, ok := item["startedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3AuthKey = types.StringValue(val)
+            data.StartedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3AuthKey = types.StringValue(val)
+            data.StartedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3AuthKey = types.StringValue(fmt.Sprintf("%v", val))
+            data.StartedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3AuthKey = types.StringValue(string(jsonBytes))
+            data.StartedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpV3AuthKey = types.StringNull()
+            data.StartedAt = types.StringNull()
         }
-    } else if arr, ok := item["snmpV3AuthKey"].([]interface{}); ok {
+    } else if arr, ok := item["startedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3AuthKey = types.StringValue(string(jsonBytes))
+            data.StartedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.SnmpV3AuthKey = types.StringNull()
+            data.StartedAt = types.StringNull()
         }
-    } else if val, ok := item["snmpV3AuthKey"].(string); ok {
-        data.SnmpV3AuthKey = types.StringValue(val)
+    } else if val, ok := item["startedAt"].(string); ok {
+        data.StartedAt = types.StringValue(val)
     } else {
-        data.SnmpV3AuthKey = types.StringNull()
-    }
-    if obj, ok := item["snmpV3PrivProtocol"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3PrivProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3PrivProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3PrivProtocol = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivProtocol = types.StringNull()
-        }
-    } else if arr, ok := item["snmpV3PrivProtocol"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivProtocol = types.StringNull()
-        }
-    } else if val, ok := item["snmpV3PrivProtocol"].(string); ok {
-        data.SnmpV3PrivProtocol = types.StringValue(val)
-    } else {
-        data.SnmpV3PrivProtocol = types.StringNull()
-    }
-    if obj, ok := item["snmpV3PrivKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3PrivKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3PrivKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3PrivKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3PrivKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivKey = types.StringNull()
-        }
-    } else if arr, ok := item["snmpV3PrivKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3PrivKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivKey = types.StringNull()
-        }
-    } else if val, ok := item["snmpV3PrivKey"].(string); ok {
-        data.SnmpV3PrivKey = types.StringValue(val)
-    } else {
-        data.SnmpV3PrivKey = types.StringNull()
+        data.StartedAt = types.StringNull()
     }
     if obj, ok := item["status"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1115,210 +1291,34 @@ func (d *NetworkDeviceDiscoveryScanDataSource) Read(ctx context.Context, req dat
     } else {
         data.StatusMessage = types.StringNull()
     }
-    if val, ok := item["isNetbiosLookupEnabled"].(bool); ok {
-        data.IsNetbiosLookupEnabled = types.BoolValue(val)
-    } else {
-        data.IsNetbiosLookupEnabled = types.BoolNull()
-    }
-    if obj, ok := item["discoveredDevices"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.DiscoveredDevices = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.DiscoveredDevices = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.DiscoveredDevices = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.DiscoveredDevices = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.DiscoveredDevices = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["discoveredDevices"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.DiscoveredDevices = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.DiscoveredDevices = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["discoveredDevices"].(string); ok {
-        data.DiscoveredDevices = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.DiscoveredDevices = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
-    data.ScannedHostCount = NumberFromAPI(data.ScannedHostCount, item["scannedHostCount"])
-    data.RespondedHostCount = NumberFromAPI(data.RespondedHostCount, item["respondedHostCount"])
-    if obj, ok := item["startedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StartedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.StartedAt = types.StringNull()
-        }
-    } else if arr, ok := item["startedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.StartedAt = types.StringNull()
-        }
-    } else if val, ok := item["startedAt"].(string); ok {
-        data.StartedAt = types.StringValue(val)
+    if val, ok := item["useShortDeviceNames"].(bool); ok {
+        data.UseShortDeviceNames = types.BoolValue(val)
     } else {
-        data.StartedAt = types.StringNull()
-    }
-    if obj, ok := item["completedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CompletedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CompletedAt = types.StringNull()
-        }
-    } else if arr, ok := item["completedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CompletedAt = types.StringNull()
-        }
-    } else if val, ok := item["completedAt"].(string); ok {
-        data.CompletedAt = types.StringValue(val)
-    } else {
-        data.CompletedAt = types.StringNull()
-    }
-    if val, ok := item["isRecurring"].(bool); ok {
-        data.IsRecurring = types.BoolValue(val)
-    } else {
-        data.IsRecurring = types.BoolNull()
-    }
-    data.RescanIntervalInMinutes = NumberFromAPI(data.RescanIntervalInMinutes, item["rescanIntervalInMinutes"])
-    if obj, ok := item["nextScanAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.NextScanAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.NextScanAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.NextScanAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.NextScanAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextScanAt = types.StringNull()
-        }
-    } else if arr, ok := item["nextScanAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.NextScanAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.NextScanAt = types.StringNull()
-        }
-    } else if val, ok := item["nextScanAt"].(string); ok {
-        data.NextScanAt = types.StringValue(val)
-    } else {
-        data.NextScanAt = types.StringNull()
-    }
-    if obj, ok := item["autoImportProcessedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AutoImportProcessedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AutoImportProcessedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AutoImportProcessedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AutoImportProcessedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.AutoImportProcessedAt = types.StringNull()
-        }
-    } else if arr, ok := item["autoImportProcessedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AutoImportProcessedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.AutoImportProcessedAt = types.StringNull()
-        }
-    } else if val, ok := item["autoImportProcessedAt"].(string); ok {
-        data.AutoImportProcessedAt = types.StringValue(val)
-    } else {
-        data.AutoImportProcessedAt = types.StringNull()
-    }
-    if obj, ok := item["runRequestedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RunRequestedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RunRequestedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RunRequestedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RunRequestedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RunRequestedAt = types.StringNull()
-        }
-    } else if arr, ok := item["runRequestedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RunRequestedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RunRequestedAt = types.StringNull()
-        }
-    } else if val, ok := item["runRequestedAt"].(string); ok {
-        data.RunRequestedAt = types.StringValue(val)
-    } else {
-        data.RunRequestedAt = types.StringNull()
-    }
-    if obj, ok := item["runRequestedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RunRequestedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RunRequestedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RunRequestedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RunRequestedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.RunRequestedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["runRequestedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RunRequestedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.RunRequestedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["runRequestedByUserId"].(string); ok {
-        data.RunRequestedByUserId = types.StringValue(val)
-    } else {
-        data.RunRequestedByUserId = types.StringNull()
-    }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
+        data.UseShortDeviceNames = types.BoolNull()
     }
 
     // Write logs using the tflog package

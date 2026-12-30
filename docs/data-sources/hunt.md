@@ -44,7 +44,7 @@ data "oneuptime_hunt" "by_id" {
 - `schedule` (String) How often the hunt runs on its own and tells people what it found: Not Scheduled, Every Hour, Every 6 Hours, Every Day or Every Week. Each run searches the events that arrived since the run before.
 - `scheduled_by_user_id` (String) ID of the person the hunt's scheduled runs run as. The ID of a `oneuptime_user` (see the data source).
 - `search_query` (String) What the hunt searches for, in the Events search bar's language: words a message contains, fields such as severity:High or user:alice, and source attributes such as @threat.matched:true. At most 2,000 characters.
-- `time_range` (String) How far back the hunt searches when it is opened, as the Events time picker names it: Past 1 Hour, Past 1 Day, Past 1 Week, Past 1 Month and the rest.
+- `time_range` (String) How far back the hunt searches when it is opened, as the Events time picker names it: Past 5 Mins, Past 15 Mins, Past 30 Mins, Past 1 Hour, Past 2 Hours, Past 3 Hours, Past 1 Day, Past 2 Days, Past 1 Week, Past 2 Weeks, Past 1 Month or Past 3 Months.
 
 ### Read-Only
 

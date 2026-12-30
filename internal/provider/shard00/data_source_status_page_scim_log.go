@@ -28,25 +28,25 @@ type StatusPageScimLogDataSource struct {
 // StatusPageScimLogDataSourceModel describes the data source data model.
 type StatusPageScimLogDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AffectedUserEmail types.String `tfsdk:"affected_user_email"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    HttpMethod types.String `tfsdk:"http_method"`
+    HttpStatusCode types.Number `tfsdk:"http_status_code"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    StatusPageId types.String `tfsdk:"status_page_id"`
-    StatusPageScimId types.String `tfsdk:"status_page_scim_id"`
+    LogBody types.String `tfsdk:"log_body"`
     OperationType types.String `tfsdk:"operation_type"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RequestPath types.String `tfsdk:"request_path"`
     Status types.String `tfsdk:"status"`
     StatusMessage types.String `tfsdk:"status_message"`
-    LogBody types.String `tfsdk:"log_body"`
-    HttpMethod types.String `tfsdk:"http_method"`
-    RequestPath types.String `tfsdk:"request_path"`
-    HttpStatusCode types.Number `tfsdk:"http_status_code"`
-    AffectedUserEmail types.String `tfsdk:"affected_user_email"`
+    StatusPageId types.String `tfsdk:"status_page_id"`
+    StatusPageScimId types.String `tfsdk:"status_page_scim_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *StatusPageScimLogDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -55,7 +55,7 @@ func (d *StatusPageScimLogDataSource) Metadata(ctx context.Context, req datasour
 
 func (d *StatusPageScimLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Logs of all SCIM provisioning operations for status pages. Look up an existing status page scim log by `id`, or by any of its other arguments (`created_by_actor_id`, `created_by_actor_type`, `http_method`, ...): each one set must match, and exactly one status page scim log may match them all.",
+        MarkdownDescription: "Logs of all SCIM provisioning operations for status pages. Look up an existing status page scim log by `id`, or by any of its other arguments (`affected_user_email`, `created_by_actor_id`, `created_by_actor_type`, ...): each one set must match, and exactly one status page scim log may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -63,17 +63,13 @@ func (d *StatusPageScimLogDataSource) Schema(ctx context.Context, req datasource
                 Optional: true,
                 Computed: true,
             },
+            "affected_user_email": schema.StringAttribute{
+                MarkdownDescription: "Email of the user affected by this operation.",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -81,17 +77,32 @@ func (d *StatusPageScimLogDataSource) Schema(ctx context.Context, req datasource
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "http_method": schema.StringAttribute{
+                MarkdownDescription: "HTTP method used (GET, POST, PUT, PATCH, DELETE).",
+                Optional: true,
+                Computed: true,
+            },
+            "http_status_code": schema.NumberAttribute{
+                MarkdownDescription: "Response HTTP status code.",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -101,8 +112,33 @@ func (d *StatusPageScimLogDataSource) Schema(ctx context.Context, req datasource
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
+            "log_body": schema.StringAttribute{
+                MarkdownDescription: "Detailed JSON with request/response data.",
+                Optional: true,
+                Computed: true,
+            },
+            "operation_type": schema.StringAttribute{
+                MarkdownDescription: "Type of SCIM operation (e.g., CreateUser, UpdateUser, DeleteUser, ListUsers, GetUser, BulkOperation).",
+                Optional: true,
+                Computed: true,
+            },
             "project_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "request_path": schema.StringAttribute{
+                MarkdownDescription: "The SCIM endpoint path.",
+                Optional: true,
+                Computed: true,
+            },
+            "status": schema.StringAttribute{
+                MarkdownDescription: "Status of the SCIM operation.",
+                Optional: true,
+                Computed: true,
+            },
+            "status_message": schema.StringAttribute{
+                MarkdownDescription: "Short error or status description.",
+                Optional: true,
                 Computed: true,
             },
             "status_page_id": schema.StringAttribute{
@@ -117,43 +153,8 @@ func (d *StatusPageScimLogDataSource) Schema(ctx context.Context, req datasource
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_status_page_scim"),
             },
-            "operation_type": schema.StringAttribute{
-                MarkdownDescription: "Type of SCIM operation (e.g., CreateUser, UpdateUser, DeleteUser, ListUsers, GetUser, BulkOperation).",
-                Optional: true,
-                Computed: true,
-            },
-            "status": schema.StringAttribute{
-                MarkdownDescription: "Status of the SCIM operation.",
-                Optional: true,
-                Computed: true,
-            },
-            "status_message": schema.StringAttribute{
-                MarkdownDescription: "Short error or status description.",
-                Optional: true,
-                Computed: true,
-            },
-            "log_body": schema.StringAttribute{
-                MarkdownDescription: "Detailed JSON with request/response data.",
-                Optional: true,
-                Computed: true,
-            },
-            "http_method": schema.StringAttribute{
-                MarkdownDescription: "HTTP method used (GET, POST, PUT, PATCH, DELETE).",
-                Optional: true,
-                Computed: true,
-            },
-            "request_path": schema.StringAttribute{
-                MarkdownDescription: "The SCIM endpoint path.",
-                Optional: true,
-                Computed: true,
-            },
-            "http_status_code": schema.NumberAttribute{
-                MarkdownDescription: "Response HTTP status code.",
-                Optional: true,
-                Computed: true,
-            },
-            "affected_user_email": schema.StringAttribute{
-                MarkdownDescription: "Email of the user affected by this operation.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -195,37 +196,49 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AffectedUserEmail.IsNull() && !data.AffectedUserEmail.IsUnknown() {
+        filters["affectedUserEmail"] = data.AffectedUserEmail.ValueString()
+        filterNames = append(filterNames, "affected_user_email = "+fmt.Sprintf("%q", data.AffectedUserEmail.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.HttpMethod.IsNull() && !data.HttpMethod.IsUnknown() {
+        filters["httpMethod"] = data.HttpMethod.ValueString()
+        filterNames = append(filterNames, "http_method = "+fmt.Sprintf("%q", data.HttpMethod.ValueString()))
+    }
+    if !data.HttpStatusCode.IsNull() && !data.HttpStatusCode.IsUnknown() {
+        filters["httpStatusCode"] = LookupNumber(data.HttpStatusCode)
+        filterNames = append(filterNames, "http_status_code = "+data.HttpStatusCode.ValueBigFloat().String())
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
         filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
-    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
-        filters["statusPageId"] = data.StatusPageId.ValueString()
-        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
-    }
-    if !data.StatusPageScimId.IsNull() && !data.StatusPageScimId.IsUnknown() {
-        filters["statusPageScimId"] = data.StatusPageScimId.ValueString()
-        filterNames = append(filterNames, "status_page_scim_id = "+fmt.Sprintf("%q", data.StatusPageScimId.ValueString()))
+    if !data.LogBody.IsNull() && !data.LogBody.IsUnknown() {
+        filters["logBody"] = data.LogBody.ValueString()
+        filterNames = append(filterNames, "log_body = "+fmt.Sprintf("%q", data.LogBody.ValueString()))
     }
     if !data.OperationType.IsNull() && !data.OperationType.IsUnknown() {
         filters["operationType"] = data.OperationType.ValueString()
         filterNames = append(filterNames, "operation_type = "+fmt.Sprintf("%q", data.OperationType.ValueString()))
+    }
+    if !data.RequestPath.IsNull() && !data.RequestPath.IsUnknown() {
+        filters["requestPath"] = data.RequestPath.ValueString()
+        filterNames = append(filterNames, "request_path = "+fmt.Sprintf("%q", data.RequestPath.ValueString()))
     }
     if !data.Status.IsNull() && !data.Status.IsUnknown() {
         filters["status"] = data.Status.ValueString()
@@ -235,21 +248,13 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
         filters["statusMessage"] = data.StatusMessage.ValueString()
         filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
     }
-    if !data.LogBody.IsNull() && !data.LogBody.IsUnknown() {
-        filters["logBody"] = data.LogBody.ValueString()
-        filterNames = append(filterNames, "log_body = "+fmt.Sprintf("%q", data.LogBody.ValueString()))
+    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
+        filters["statusPageId"] = data.StatusPageId.ValueString()
+        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
     }
-    if !data.HttpMethod.IsNull() && !data.HttpMethod.IsUnknown() {
-        filters["httpMethod"] = data.HttpMethod.ValueString()
-        filterNames = append(filterNames, "http_method = "+fmt.Sprintf("%q", data.HttpMethod.ValueString()))
-    }
-    if !data.RequestPath.IsNull() && !data.RequestPath.IsUnknown() {
-        filters["requestPath"] = data.RequestPath.ValueString()
-        filterNames = append(filterNames, "request_path = "+fmt.Sprintf("%q", data.RequestPath.ValueString()))
-    }
-    if !data.HttpStatusCode.IsNull() && !data.HttpStatusCode.IsUnknown() {
-        filters["httpStatusCode"] = LookupNumber(data.HttpStatusCode)
-        filterNames = append(filterNames, "http_status_code = "+data.HttpStatusCode.ValueBigFloat().String())
+    if !data.StatusPageScimId.IsNull() && !data.StatusPageScimId.IsUnknown() {
+        filters["statusPageScimId"] = data.StatusPageScimId.ValueString()
+        filterNames = append(filterNames, "status_page_scim_id = "+fmt.Sprintf("%q", data.StatusPageScimId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -268,25 +273,25 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     }
 
     selectParam := map[string]interface{}{
+        "affectedUserEmail": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "httpMethod": true,
+        "httpStatusCode": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
-        "projectId": true,
-        "statusPageId": true,
-        "statusPageScimId": true,
+        "logBody": true,
         "operationType": true,
+        "projectId": true,
+        "requestPath": true,
         "status": true,
         "statusMessage": true,
-        "logBody": true,
-        "httpMethod": true,
-        "requestPath": true,
-        "httpStatusCode": true,
-        "affectedUserEmail": true,
+        "statusPageId": true,
+        "statusPageScimId": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -372,6 +377,30 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["affectedUserEmail"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AffectedUserEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AffectedUserEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AffectedUserEmail = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AffectedUserEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.AffectedUserEmail = types.StringNull()
+        }
+    } else if arr, ok := item["affectedUserEmail"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AffectedUserEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.AffectedUserEmail = types.StringNull()
+        }
+    } else if val, ok := item["affectedUserEmail"].(string); ok {
+        data.AffectedUserEmail = types.StringValue(val)
+    } else {
+        data.AffectedUserEmail = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -395,54 +424,6 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -468,6 +449,55 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["httpMethod"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HttpMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.HttpMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.HttpMethod = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.HttpMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.HttpMethod = types.StringNull()
+        }
+    } else if arr, ok := item["httpMethod"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.HttpMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.HttpMethod = types.StringNull()
+        }
+    } else if val, ok := item["httpMethod"].(string); ok {
+        data.HttpMethod = types.StringValue(val)
+    } else {
+        data.HttpMethod = types.StringNull()
+    }
+    data.HttpStatusCode = NumberFromAPI(data.HttpStatusCode, item["httpStatusCode"])
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -491,30 +521,6 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
         data.LastModifiedAt = types.StringValue(val)
     } else {
         data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -540,6 +546,30 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByUserId = types.StringValue(val)
@@ -563,6 +593,54 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["logBody"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LogBody = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LogBody = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LogBody = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LogBody = types.StringValue(string(jsonBytes))
+        } else {
+            data.LogBody = types.StringNull()
+        }
+    } else if arr, ok := item["logBody"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LogBody = types.StringValue(string(jsonBytes))
+        } else {
+            data.LogBody = types.StringNull()
+        }
+    } else if val, ok := item["logBody"].(string); ok {
+        data.LogBody = types.StringValue(val)
+    } else {
+        data.LogBody = types.StringNull()
+    }
+    if obj, ok := item["operationType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OperationType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OperationType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OperationType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OperationType = types.StringValue(string(jsonBytes))
+        } else {
+            data.OperationType = types.StringNull()
+        }
+    } else if arr, ok := item["operationType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OperationType = types.StringValue(string(jsonBytes))
+        } else {
+            data.OperationType = types.StringNull()
+        }
+    } else if val, ok := item["operationType"].(string); ok {
+        data.OperationType = types.StringValue(val)
+    } else {
+        data.OperationType = types.StringNull()
     }
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -588,77 +666,29 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
+    if obj, ok := item["requestPath"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusPageId = types.StringValue(val)
+            data.RequestPath = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.StatusPageId = types.StringValue(val)
+            data.RequestPath = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.StatusPageId = types.StringValue(fmt.Sprintf("%v", val))
+            data.RequestPath = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusPageId = types.StringValue(string(jsonBytes))
+            data.RequestPath = types.StringValue(string(jsonBytes))
         } else {
-            data.StatusPageId = types.StringNull()
+            data.RequestPath = types.StringNull()
         }
-    } else if arr, ok := item["statusPageId"].([]interface{}); ok {
+    } else if arr, ok := item["requestPath"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusPageId = types.StringValue(string(jsonBytes))
+            data.RequestPath = types.StringValue(string(jsonBytes))
         } else {
-            data.StatusPageId = types.StringNull()
+            data.RequestPath = types.StringNull()
         }
-    } else if val, ok := item["statusPageId"].(string); ok {
-        data.StatusPageId = types.StringValue(val)
+    } else if val, ok := item["requestPath"].(string); ok {
+        data.RequestPath = types.StringValue(val)
     } else {
-        data.StatusPageId = types.StringNull()
-    }
-    if obj, ok := item["statusPageScimId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusPageScimId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StatusPageScimId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StatusPageScimId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusPageScimId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageScimId = types.StringNull()
-        }
-    } else if arr, ok := item["statusPageScimId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusPageScimId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageScimId = types.StringNull()
-        }
-    } else if val, ok := item["statusPageScimId"].(string); ok {
-        data.StatusPageScimId = types.StringValue(val)
-    } else {
-        data.StatusPageScimId = types.StringNull()
-    }
-    if obj, ok := item["operationType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OperationType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.OperationType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.OperationType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OperationType = types.StringValue(string(jsonBytes))
-        } else {
-            data.OperationType = types.StringNull()
-        }
-    } else if arr, ok := item["operationType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OperationType = types.StringValue(string(jsonBytes))
-        } else {
-            data.OperationType = types.StringNull()
-        }
-    } else if val, ok := item["operationType"].(string); ok {
-        data.OperationType = types.StringValue(val)
-    } else {
-        data.OperationType = types.StringNull()
+        data.RequestPath = types.StringNull()
     }
     if obj, ok := item["status"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -708,102 +738,77 @@ func (d *StatusPageScimLogDataSource) Read(ctx context.Context, req datasource.R
     } else {
         data.StatusMessage = types.StringNull()
     }
-    if obj, ok := item["logBody"].(map[string]interface{}); ok {
+    if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LogBody = types.StringValue(val)
+            data.StatusPageId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LogBody = types.StringValue(val)
+            data.StatusPageId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LogBody = types.StringValue(fmt.Sprintf("%v", val))
+            data.StatusPageId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LogBody = types.StringValue(string(jsonBytes))
+            data.StatusPageId = types.StringValue(string(jsonBytes))
         } else {
-            data.LogBody = types.StringNull()
+            data.StatusPageId = types.StringNull()
         }
-    } else if arr, ok := item["logBody"].([]interface{}); ok {
+    } else if arr, ok := item["statusPageId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LogBody = types.StringValue(string(jsonBytes))
+            data.StatusPageId = types.StringValue(string(jsonBytes))
         } else {
-            data.LogBody = types.StringNull()
+            data.StatusPageId = types.StringNull()
         }
-    } else if val, ok := item["logBody"].(string); ok {
-        data.LogBody = types.StringValue(val)
+    } else if val, ok := item["statusPageId"].(string); ok {
+        data.StatusPageId = types.StringValue(val)
     } else {
-        data.LogBody = types.StringNull()
+        data.StatusPageId = types.StringNull()
     }
-    if obj, ok := item["httpMethod"].(map[string]interface{}); ok {
+    if obj, ok := item["statusPageScimId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.HttpMethod = types.StringValue(val)
+            data.StatusPageScimId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.HttpMethod = types.StringValue(val)
+            data.StatusPageScimId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.HttpMethod = types.StringValue(fmt.Sprintf("%v", val))
+            data.StatusPageScimId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.HttpMethod = types.StringValue(string(jsonBytes))
+            data.StatusPageScimId = types.StringValue(string(jsonBytes))
         } else {
-            data.HttpMethod = types.StringNull()
+            data.StatusPageScimId = types.StringNull()
         }
-    } else if arr, ok := item["httpMethod"].([]interface{}); ok {
+    } else if arr, ok := item["statusPageScimId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.HttpMethod = types.StringValue(string(jsonBytes))
+            data.StatusPageScimId = types.StringValue(string(jsonBytes))
         } else {
-            data.HttpMethod = types.StringNull()
+            data.StatusPageScimId = types.StringNull()
         }
-    } else if val, ok := item["httpMethod"].(string); ok {
-        data.HttpMethod = types.StringValue(val)
+    } else if val, ok := item["statusPageScimId"].(string); ok {
+        data.StatusPageScimId = types.StringValue(val)
     } else {
-        data.HttpMethod = types.StringNull()
+        data.StatusPageScimId = types.StringNull()
     }
-    if obj, ok := item["requestPath"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RequestPath = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.RequestPath = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.RequestPath = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RequestPath = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.RequestPath = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["requestPath"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RequestPath = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.RequestPath = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["requestPath"].(string); ok {
-        data.RequestPath = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.RequestPath = types.StringNull()
-    }
-    data.HttpStatusCode = NumberFromAPI(data.HttpStatusCode, item["httpStatusCode"])
-    if obj, ok := item["affectedUserEmail"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AffectedUserEmail = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AffectedUserEmail = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AffectedUserEmail = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AffectedUserEmail = types.StringValue(string(jsonBytes))
-        } else {
-            data.AffectedUserEmail = types.StringNull()
-        }
-    } else if arr, ok := item["affectedUserEmail"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AffectedUserEmail = types.StringValue(string(jsonBytes))
-        } else {
-            data.AffectedUserEmail = types.StringNull()
-        }
-    } else if val, ok := item["affectedUserEmail"].(string); ok {
-        data.AffectedUserEmail = types.StringValue(val)
-    } else {
-        data.AffectedUserEmail = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

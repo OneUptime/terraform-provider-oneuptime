@@ -13,8 +13,8 @@ Manage groups on your status page and categorize resources like monitors into th
 
 ```terraform
 resource "oneuptime_status_page_group" "example" {
-  status_page_id = oneuptime_status_page.example.id
   name           = "Example status page group"
+  status_page_id = oneuptime_status_page.example.id
   description    = "Managed by Terraform"
 }
 ```
@@ -39,7 +39,7 @@ order = index(local.groups, each.key) + 1
 ### Required
 
 - `name` (String) Name of the Group.
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

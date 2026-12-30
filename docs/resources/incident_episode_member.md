@@ -22,13 +22,13 @@ resource "oneuptime_incident_episode_member" "example" {
 
 ### Required
 
-- `incident_episode_id` (String) ID of the Incident Episode that this incident belongs to. The ID of a `oneuptime_incident_episode`.
-- `incident_id` (String) ID of the Incident that is a member of this episode. The ID of a `oneuptime_incident`.
+- `incident_episode_id` (String) ID of the Incident Episode that this incident belongs to. The ID of a `oneuptime_incident_episode`. Changing it makes Terraform replace the resource.
+- `incident_id` (String) ID of the Incident that is a member of this episode. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `added_at` (String) When this incident was added to the episode.
-- `added_by` (String) How this incident was added to the episode (rule, manual, or api). Allowed values: `rule`, `manual`, `api`. Defaults to `rule`.
+- `added_at` (String) When this incident was added to the episode. Changing it makes Terraform replace the resource.
+- `added_by` (String) How this incident was added to the episode (rule, manual, or api). Allowed values: `rule`, `manual`, `api`. Defaults to `rule`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

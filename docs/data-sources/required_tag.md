@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_required_tag" "example" {
-  created_by_actor_type = "User"
+  cloud_account_id = oneuptime_cloud_account.example.id
 }
 
 # Or by id:
@@ -41,7 +41,7 @@ data "oneuptime_required_tag" "by_id" {
 
 ### Read-Only
 
-- `allowed_values` (String) The values the tag may take, whatever their case. An entry with * or ? in it is a pattern: prod-* takes prod-eu and prod-us. Empty: any value but an empty one. A JSON value: read it with `jsondecode()`.
+- `allowed_values` (String) The values the tag may take, whatever their case. An entry with * or ? in it is a pattern: prod-* takes prod-eu and prod-us. Empty: any value but an empty one. At most 100, each of at most 256 characters. A JSON value: read it with `jsondecode()`.
 - `created_at` (String) Date and Time when the object was created.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.

@@ -21,7 +21,7 @@ resource "oneuptime_alert_episode_internal_note" "example" {
 
 ### Required
 
-- `alert_episode_id` (String) Relation to Alert Episode ID in which this resource belongs. The ID of a `oneuptime_alert_episode`.
+- `alert_episode_id` (String) Relation to Alert Episode ID in which this resource belongs. The ID of a `oneuptime_alert_episode`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

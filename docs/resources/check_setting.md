@@ -21,7 +21,7 @@ resource "oneuptime_check_setting" "example" {
 
 ### Required
 
-- `check_id` (String) The built-in check this setting changes.
+- `check_id` (String) The built-in check this setting changes. Changing it makes Terraform replace the resource.
 
 ### Optional
 

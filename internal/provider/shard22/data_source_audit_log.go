@@ -30,29 +30,29 @@ type AuditLogDataSource struct {
 // AuditLogDataSourceModel describes the data source data model.
 type AuditLogDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    ResourceType types.String `tfsdk:"resource_type"`
-    ResourceId types.String `tfsdk:"resource_id"`
-    ResourceName types.String `tfsdk:"resource_name"`
-    RootResourceType types.String `tfsdk:"root_resource_type"`
-    RootResourceId types.String `tfsdk:"root_resource_id"`
     Action types.String `tfsdk:"action"`
-    UserId types.String `tfsdk:"user_id"`
-    UserName types.String `tfsdk:"user_name"`
-    UserEmail types.String `tfsdk:"user_email"`
-    UserType types.String `tfsdk:"user_type"`
     ApiKeyId types.String `tfsdk:"api_key_id"`
     ApiKeyName types.String `tfsdk:"api_key_name"`
-    McpOAuthGrantId types.String `tfsdk:"mcp_o_auth_grant_id"`
+    Changes types.Set `tfsdk:"changes"`
     McpClientName types.String `tfsdk:"mcp_client_name"`
+    McpOAuthGrantId types.String `tfsdk:"mcp_o_auth_grant_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ResourceId types.String `tfsdk:"resource_id"`
+    ResourceName types.String `tfsdk:"resource_name"`
+    ResourceType types.String `tfsdk:"resource_type"`
+    RootResourceId types.String `tfsdk:"root_resource_id"`
+    RootResourceType types.String `tfsdk:"root_resource_type"`
+    UserEmail types.String `tfsdk:"user_email"`
+    UserId types.String `tfsdk:"user_id"`
+    UserName types.String `tfsdk:"user_name"`
+    UserType types.String `tfsdk:"user_type"`
     WorkflowId types.String `tfsdk:"workflow_id"`
     WorkflowName types.String `tfsdk:"workflow_name"`
     WorkflowRunAs types.String `tfsdk:"workflow_run_as"`
     WorkflowRunAsCustomRoleName types.String `tfsdk:"workflow_run_as_custom_role_name"`
-    WorkflowRunAsGiverUserId types.String `tfsdk:"workflow_run_as_giver_user_id"`
     WorkflowRunAsGiverApiKeyId types.String `tfsdk:"workflow_run_as_giver_api_key_id"`
     WorkflowRunAsGiverName types.String `tfsdk:"workflow_run_as_giver_name"`
-    Changes types.Set `tfsdk:"changes"`
+    WorkflowRunAsGiverUserId types.String `tfsdk:"workflow_run_as_giver_user_id"`
 }
 
 func (d *AuditLogDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -69,57 +69,8 @@ func (d *AuditLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
-                Computed: true,
-            },
-            "resource_type": schema.StringAttribute{
-                MarkdownDescription: "Resource Type.",
-                Optional: true,
-                Computed: true,
-            },
-            "resource_id": schema.StringAttribute{
-                MarkdownDescription: "Resource ID.",
-                Optional: true,
-                Computed: true,
-            },
-            "resource_name": schema.StringAttribute{
-                MarkdownDescription: "Resource Name.",
-                Optional: true,
-                Computed: true,
-            },
-            "root_resource_type": schema.StringAttribute{
-                MarkdownDescription: "Root Resource Type.",
-                Optional: true,
-                Computed: true,
-            },
-            "root_resource_id": schema.StringAttribute{
-                MarkdownDescription: "Root Resource ID.",
-                Optional: true,
-                Computed: true,
-            },
             "action": schema.StringAttribute{
                 MarkdownDescription: "Action.",
-                Optional: true,
-                Computed: true,
-            },
-            "user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID.",
-                Optional: true,
-                Computed: true,
-            },
-            "user_name": schema.StringAttribute{
-                MarkdownDescription: "User Name.",
-                Optional: true,
-                Computed: true,
-            },
-            "user_email": schema.StringAttribute{
-                MarkdownDescription: "User Email.",
-                Optional: true,
-                Computed: true,
-            },
-            "user_type": schema.StringAttribute{
-                MarkdownDescription: "User Type.",
                 Optional: true,
                 Computed: true,
             },
@@ -133,13 +84,67 @@ func (d *AuditLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
             },
+            "changes": schema.SetAttribute{
+                MarkdownDescription: "Changes.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "mcp_client_name": schema.StringAttribute{
+                MarkdownDescription: "MCP Client Name.",
+                Optional: true,
+                Computed: true,
+            },
             "mcp_o_auth_grant_id": schema.StringAttribute{
                 MarkdownDescription: "MCP Client Authorization ID.",
                 Optional: true,
                 Computed: true,
             },
-            "mcp_client_name": schema.StringAttribute{
-                MarkdownDescription: "MCP Client Name.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "resource_id": schema.StringAttribute{
+                MarkdownDescription: "Resource ID.",
+                Optional: true,
+                Computed: true,
+            },
+            "resource_name": schema.StringAttribute{
+                MarkdownDescription: "Resource Name.",
+                Optional: true,
+                Computed: true,
+            },
+            "resource_type": schema.StringAttribute{
+                MarkdownDescription: "Resource Type.",
+                Optional: true,
+                Computed: true,
+            },
+            "root_resource_id": schema.StringAttribute{
+                MarkdownDescription: "Root Resource ID.",
+                Optional: true,
+                Computed: true,
+            },
+            "root_resource_type": schema.StringAttribute{
+                MarkdownDescription: "Root Resource Type.",
+                Optional: true,
+                Computed: true,
+            },
+            "user_email": schema.StringAttribute{
+                MarkdownDescription: "User Email.",
+                Optional: true,
+                Computed: true,
+            },
+            "user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID.",
+                Optional: true,
+                Computed: true,
+            },
+            "user_name": schema.StringAttribute{
+                MarkdownDescription: "User Name.",
+                Optional: true,
+                Computed: true,
+            },
+            "user_type": schema.StringAttribute{
+                MarkdownDescription: "User Type.",
                 Optional: true,
                 Computed: true,
             },
@@ -163,11 +168,6 @@ func (d *AuditLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
             },
-            "workflow_run_as_giver_user_id": schema.StringAttribute{
-                MarkdownDescription: "Workflow Permissions Given by User ID.",
-                Optional: true,
-                Computed: true,
-            },
             "workflow_run_as_giver_api_key_id": schema.StringAttribute{
                 MarkdownDescription: "Workflow Permissions Given by API Key ID.",
                 Optional: true,
@@ -178,10 +178,10 @@ func (d *AuditLogDataSource) Schema(ctx context.Context, req datasource.SchemaRe
                 Optional: true,
                 Computed: true,
             },
-            "changes": schema.SetAttribute{
-                MarkdownDescription: "Changes.",
+            "workflow_run_as_giver_user_id": schema.StringAttribute{
+                MarkdownDescription: "Workflow Permissions Given by User ID.",
+                Optional: true,
                 Computed: true,
-                ElementType: types.StringType,
             },
         },
     }
@@ -222,45 +222,9 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.ResourceType.IsNull() && !data.ResourceType.IsUnknown() {
-        filters["resourceType"] = data.ResourceType.ValueString()
-        filterNames = append(filterNames, "resource_type = "+fmt.Sprintf("%q", data.ResourceType.ValueString()))
-    }
-    if !data.ResourceId.IsNull() && !data.ResourceId.IsUnknown() {
-        filters["resourceId"] = data.ResourceId.ValueString()
-        filterNames = append(filterNames, "resource_id = "+fmt.Sprintf("%q", data.ResourceId.ValueString()))
-    }
-    if !data.ResourceName.IsNull() && !data.ResourceName.IsUnknown() {
-        filters["resourceName"] = data.ResourceName.ValueString()
-        filterNames = append(filterNames, "resource_name = "+fmt.Sprintf("%q", data.ResourceName.ValueString()))
-    }
-    if !data.RootResourceType.IsNull() && !data.RootResourceType.IsUnknown() {
-        filters["rootResourceType"] = data.RootResourceType.ValueString()
-        filterNames = append(filterNames, "root_resource_type = "+fmt.Sprintf("%q", data.RootResourceType.ValueString()))
-    }
-    if !data.RootResourceId.IsNull() && !data.RootResourceId.IsUnknown() {
-        filters["rootResourceId"] = data.RootResourceId.ValueString()
-        filterNames = append(filterNames, "root_resource_id = "+fmt.Sprintf("%q", data.RootResourceId.ValueString()))
-    }
     if !data.Action.IsNull() && !data.Action.IsUnknown() {
         filters["action"] = data.Action.ValueString()
         filterNames = append(filterNames, "action = "+fmt.Sprintf("%q", data.Action.ValueString()))
-    }
-    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
-        filters["userId"] = data.UserId.ValueString()
-        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
-    }
-    if !data.UserName.IsNull() && !data.UserName.IsUnknown() {
-        filters["userName"] = data.UserName.ValueString()
-        filterNames = append(filterNames, "user_name = "+fmt.Sprintf("%q", data.UserName.ValueString()))
-    }
-    if !data.UserEmail.IsNull() && !data.UserEmail.IsUnknown() {
-        filters["userEmail"] = data.UserEmail.ValueString()
-        filterNames = append(filterNames, "user_email = "+fmt.Sprintf("%q", data.UserEmail.ValueString()))
-    }
-    if !data.UserType.IsNull() && !data.UserType.IsUnknown() {
-        filters["userType"] = data.UserType.ValueString()
-        filterNames = append(filterNames, "user_type = "+fmt.Sprintf("%q", data.UserType.ValueString()))
     }
     if !data.ApiKeyId.IsNull() && !data.ApiKeyId.IsUnknown() {
         filters["apiKeyId"] = data.ApiKeyId.ValueString()
@@ -270,13 +234,49 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["apiKeyName"] = data.ApiKeyName.ValueString()
         filterNames = append(filterNames, "api_key_name = "+fmt.Sprintf("%q", data.ApiKeyName.ValueString()))
     }
+    if !data.McpClientName.IsNull() && !data.McpClientName.IsUnknown() {
+        filters["mcpClientName"] = data.McpClientName.ValueString()
+        filterNames = append(filterNames, "mcp_client_name = "+fmt.Sprintf("%q", data.McpClientName.ValueString()))
+    }
     if !data.McpOAuthGrantId.IsNull() && !data.McpOAuthGrantId.IsUnknown() {
         filters["mcpOAuthGrantId"] = data.McpOAuthGrantId.ValueString()
         filterNames = append(filterNames, "mcp_o_auth_grant_id = "+fmt.Sprintf("%q", data.McpOAuthGrantId.ValueString()))
     }
-    if !data.McpClientName.IsNull() && !data.McpClientName.IsUnknown() {
-        filters["mcpClientName"] = data.McpClientName.ValueString()
-        filterNames = append(filterNames, "mcp_client_name = "+fmt.Sprintf("%q", data.McpClientName.ValueString()))
+    if !data.ResourceId.IsNull() && !data.ResourceId.IsUnknown() {
+        filters["resourceId"] = data.ResourceId.ValueString()
+        filterNames = append(filterNames, "resource_id = "+fmt.Sprintf("%q", data.ResourceId.ValueString()))
+    }
+    if !data.ResourceName.IsNull() && !data.ResourceName.IsUnknown() {
+        filters["resourceName"] = data.ResourceName.ValueString()
+        filterNames = append(filterNames, "resource_name = "+fmt.Sprintf("%q", data.ResourceName.ValueString()))
+    }
+    if !data.ResourceType.IsNull() && !data.ResourceType.IsUnknown() {
+        filters["resourceType"] = data.ResourceType.ValueString()
+        filterNames = append(filterNames, "resource_type = "+fmt.Sprintf("%q", data.ResourceType.ValueString()))
+    }
+    if !data.RootResourceId.IsNull() && !data.RootResourceId.IsUnknown() {
+        filters["rootResourceId"] = data.RootResourceId.ValueString()
+        filterNames = append(filterNames, "root_resource_id = "+fmt.Sprintf("%q", data.RootResourceId.ValueString()))
+    }
+    if !data.RootResourceType.IsNull() && !data.RootResourceType.IsUnknown() {
+        filters["rootResourceType"] = data.RootResourceType.ValueString()
+        filterNames = append(filterNames, "root_resource_type = "+fmt.Sprintf("%q", data.RootResourceType.ValueString()))
+    }
+    if !data.UserEmail.IsNull() && !data.UserEmail.IsUnknown() {
+        filters["userEmail"] = data.UserEmail.ValueString()
+        filterNames = append(filterNames, "user_email = "+fmt.Sprintf("%q", data.UserEmail.ValueString()))
+    }
+    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
+        filters["userId"] = data.UserId.ValueString()
+        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
+    }
+    if !data.UserName.IsNull() && !data.UserName.IsUnknown() {
+        filters["userName"] = data.UserName.ValueString()
+        filterNames = append(filterNames, "user_name = "+fmt.Sprintf("%q", data.UserName.ValueString()))
+    }
+    if !data.UserType.IsNull() && !data.UserType.IsUnknown() {
+        filters["userType"] = data.UserType.ValueString()
+        filterNames = append(filterNames, "user_type = "+fmt.Sprintf("%q", data.UserType.ValueString()))
     }
     if !data.WorkflowId.IsNull() && !data.WorkflowId.IsUnknown() {
         filters["workflowId"] = data.WorkflowId.ValueString()
@@ -294,10 +294,6 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         filters["workflowRunAsCustomRoleName"] = data.WorkflowRunAsCustomRoleName.ValueString()
         filterNames = append(filterNames, "workflow_run_as_custom_role_name = "+fmt.Sprintf("%q", data.WorkflowRunAsCustomRoleName.ValueString()))
     }
-    if !data.WorkflowRunAsGiverUserId.IsNull() && !data.WorkflowRunAsGiverUserId.IsUnknown() {
-        filters["workflowRunAsGiverUserId"] = data.WorkflowRunAsGiverUserId.ValueString()
-        filterNames = append(filterNames, "workflow_run_as_giver_user_id = "+fmt.Sprintf("%q", data.WorkflowRunAsGiverUserId.ValueString()))
-    }
     if !data.WorkflowRunAsGiverApiKeyId.IsNull() && !data.WorkflowRunAsGiverApiKeyId.IsUnknown() {
         filters["workflowRunAsGiverApiKeyId"] = data.WorkflowRunAsGiverApiKeyId.ValueString()
         filterNames = append(filterNames, "workflow_run_as_giver_api_key_id = "+fmt.Sprintf("%q", data.WorkflowRunAsGiverApiKeyId.ValueString()))
@@ -305,6 +301,10 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     if !data.WorkflowRunAsGiverName.IsNull() && !data.WorkflowRunAsGiverName.IsUnknown() {
         filters["workflowRunAsGiverName"] = data.WorkflowRunAsGiverName.ValueString()
         filterNames = append(filterNames, "workflow_run_as_giver_name = "+fmt.Sprintf("%q", data.WorkflowRunAsGiverName.ValueString()))
+    }
+    if !data.WorkflowRunAsGiverUserId.IsNull() && !data.WorkflowRunAsGiverUserId.IsUnknown() {
+        filters["workflowRunAsGiverUserId"] = data.WorkflowRunAsGiverUserId.ValueString()
+        filterNames = append(filterNames, "workflow_run_as_giver_user_id = "+fmt.Sprintf("%q", data.WorkflowRunAsGiverUserId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -323,29 +323,29 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "resourceType": true,
-        "resourceId": true,
-        "resourceName": true,
-        "rootResourceType": true,
-        "rootResourceId": true,
         "action": true,
-        "userId": true,
-        "userName": true,
-        "userEmail": true,
-        "userType": true,
         "apiKeyId": true,
         "apiKeyName": true,
-        "mcpOAuthGrantId": true,
+        "changes": true,
         "mcpClientName": true,
+        "mcpOAuthGrantId": true,
+        "projectId": true,
+        "resourceId": true,
+        "resourceName": true,
+        "resourceType": true,
+        "rootResourceId": true,
+        "rootResourceType": true,
+        "userEmail": true,
+        "userId": true,
+        "userName": true,
+        "userType": true,
         "workflowId": true,
         "workflowName": true,
         "workflowRunAs": true,
         "workflowRunAsCustomRoleName": true,
-        "workflowRunAsGiverUserId": true,
         "workflowRunAsGiverApiKeyId": true,
         "workflowRunAsGiverName": true,
-        "changes": true,
+        "workflowRunAsGiverUserId": true,
         "_id": true,
     }
 
@@ -431,150 +431,6 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["resourceType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ResourceType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ResourceType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ResourceType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ResourceType = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceType = types.StringNull()
-        }
-    } else if arr, ok := item["resourceType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ResourceType = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceType = types.StringNull()
-        }
-    } else if val, ok := item["resourceType"].(string); ok {
-        data.ResourceType = types.StringValue(val)
-    } else {
-        data.ResourceType = types.StringNull()
-    }
-    if obj, ok := item["resourceId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ResourceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ResourceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ResourceId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ResourceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceId = types.StringNull()
-        }
-    } else if arr, ok := item["resourceId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ResourceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceId = types.StringNull()
-        }
-    } else if val, ok := item["resourceId"].(string); ok {
-        data.ResourceId = types.StringValue(val)
-    } else {
-        data.ResourceId = types.StringNull()
-    }
-    if obj, ok := item["resourceName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ResourceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ResourceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ResourceName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ResourceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceName = types.StringNull()
-        }
-    } else if arr, ok := item["resourceName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ResourceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResourceName = types.StringNull()
-        }
-    } else if val, ok := item["resourceName"].(string); ok {
-        data.ResourceName = types.StringValue(val)
-    } else {
-        data.ResourceName = types.StringNull()
-    }
-    if obj, ok := item["rootResourceType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RootResourceType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RootResourceType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RootResourceType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RootResourceType = types.StringValue(string(jsonBytes))
-        } else {
-            data.RootResourceType = types.StringNull()
-        }
-    } else if arr, ok := item["rootResourceType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RootResourceType = types.StringValue(string(jsonBytes))
-        } else {
-            data.RootResourceType = types.StringNull()
-        }
-    } else if val, ok := item["rootResourceType"].(string); ok {
-        data.RootResourceType = types.StringValue(val)
-    } else {
-        data.RootResourceType = types.StringNull()
-    }
-    if obj, ok := item["rootResourceId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RootResourceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RootResourceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RootResourceId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RootResourceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.RootResourceId = types.StringNull()
-        }
-    } else if arr, ok := item["rootResourceId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RootResourceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.RootResourceId = types.StringNull()
-        }
-    } else if val, ok := item["rootResourceId"].(string); ok {
-        data.RootResourceId = types.StringValue(val)
-    } else {
-        data.RootResourceId = types.StringNull()
-    }
     if obj, ok := item["action"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Action = types.StringValue(val)
@@ -598,102 +454,6 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.Action = types.StringValue(val)
     } else {
         data.Action = types.StringNull()
-    }
-    if obj, ok := item["userId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if arr, ok := item["userId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if val, ok := item["userId"].(string); ok {
-        data.UserId = types.StringValue(val)
-    } else {
-        data.UserId = types.StringNull()
-    }
-    if obj, ok := item["userName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserName = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserName = types.StringNull()
-        }
-    } else if arr, ok := item["userName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserName = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserName = types.StringNull()
-        }
-    } else if val, ok := item["userName"].(string); ok {
-        data.UserName = types.StringValue(val)
-    } else {
-        data.UserName = types.StringNull()
-    }
-    if obj, ok := item["userEmail"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserEmail = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserEmail = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserEmail = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserEmail = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserEmail = types.StringNull()
-        }
-    } else if arr, ok := item["userEmail"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserEmail = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserEmail = types.StringNull()
-        }
-    } else if val, ok := item["userEmail"].(string); ok {
-        data.UserEmail = types.StringValue(val)
-    } else {
-        data.UserEmail = types.StringNull()
-    }
-    if obj, ok := item["userType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserType = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserType = types.StringNull()
-        }
-    } else if arr, ok := item["userType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserType = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserType = types.StringNull()
-        }
-    } else if val, ok := item["userType"].(string); ok {
-        data.UserType = types.StringValue(val)
-    } else {
-        data.UserType = types.StringNull()
     }
     if obj, ok := item["apiKeyId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -743,29 +503,29 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.ApiKeyName = types.StringNull()
     }
-    if obj, ok := item["mcpOAuthGrantId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.McpOAuthGrantId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.McpOAuthGrantId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.McpOAuthGrantId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.McpOAuthGrantId = types.StringValue(string(jsonBytes))
-        } else {
-            data.McpOAuthGrantId = types.StringNull()
+    if val, ok := item["changes"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
         }
-    } else if arr, ok := item["mcpOAuthGrantId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.McpOAuthGrantId = types.StringValue(string(jsonBytes))
-        } else {
-            data.McpOAuthGrantId = types.StringNull()
-        }
-    } else if val, ok := item["mcpOAuthGrantId"].(string); ok {
-        data.McpOAuthGrantId = types.StringValue(val)
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.Changes = types.SetValueMust(types.StringType, setItems)
     } else {
-        data.McpOAuthGrantId = types.StringNull()
+        data.Changes = types.SetNull(types.StringType)
     }
     if obj, ok := item["mcpClientName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -790,6 +550,270 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.McpClientName = types.StringValue(val)
     } else {
         data.McpClientName = types.StringNull()
+    }
+    if obj, ok := item["mcpOAuthGrantId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.McpOAuthGrantId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.McpOAuthGrantId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.McpOAuthGrantId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.McpOAuthGrantId = types.StringValue(string(jsonBytes))
+        } else {
+            data.McpOAuthGrantId = types.StringNull()
+        }
+    } else if arr, ok := item["mcpOAuthGrantId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.McpOAuthGrantId = types.StringValue(string(jsonBytes))
+        } else {
+            data.McpOAuthGrantId = types.StringNull()
+        }
+    } else if val, ok := item["mcpOAuthGrantId"].(string); ok {
+        data.McpOAuthGrantId = types.StringValue(val)
+    } else {
+        data.McpOAuthGrantId = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["resourceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ResourceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ResourceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ResourceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ResourceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceId = types.StringNull()
+        }
+    } else if arr, ok := item["resourceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ResourceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceId = types.StringNull()
+        }
+    } else if val, ok := item["resourceId"].(string); ok {
+        data.ResourceId = types.StringValue(val)
+    } else {
+        data.ResourceId = types.StringNull()
+    }
+    if obj, ok := item["resourceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ResourceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ResourceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ResourceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ResourceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceName = types.StringNull()
+        }
+    } else if arr, ok := item["resourceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ResourceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceName = types.StringNull()
+        }
+    } else if val, ok := item["resourceName"].(string); ok {
+        data.ResourceName = types.StringValue(val)
+    } else {
+        data.ResourceName = types.StringNull()
+    }
+    if obj, ok := item["resourceType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ResourceType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ResourceType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ResourceType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ResourceType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceType = types.StringNull()
+        }
+    } else if arr, ok := item["resourceType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ResourceType = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResourceType = types.StringNull()
+        }
+    } else if val, ok := item["resourceType"].(string); ok {
+        data.ResourceType = types.StringValue(val)
+    } else {
+        data.ResourceType = types.StringNull()
+    }
+    if obj, ok := item["rootResourceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RootResourceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RootResourceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RootResourceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RootResourceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.RootResourceId = types.StringNull()
+        }
+    } else if arr, ok := item["rootResourceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RootResourceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.RootResourceId = types.StringNull()
+        }
+    } else if val, ok := item["rootResourceId"].(string); ok {
+        data.RootResourceId = types.StringValue(val)
+    } else {
+        data.RootResourceId = types.StringNull()
+    }
+    if obj, ok := item["rootResourceType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RootResourceType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RootResourceType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RootResourceType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RootResourceType = types.StringValue(string(jsonBytes))
+        } else {
+            data.RootResourceType = types.StringNull()
+        }
+    } else if arr, ok := item["rootResourceType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RootResourceType = types.StringValue(string(jsonBytes))
+        } else {
+            data.RootResourceType = types.StringNull()
+        }
+    } else if val, ok := item["rootResourceType"].(string); ok {
+        data.RootResourceType = types.StringValue(val)
+    } else {
+        data.RootResourceType = types.StringNull()
+    }
+    if obj, ok := item["userEmail"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserEmail = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserEmail = types.StringNull()
+        }
+    } else if arr, ok := item["userEmail"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserEmail = types.StringNull()
+        }
+    } else if val, ok := item["userEmail"].(string); ok {
+        data.UserEmail = types.StringValue(val)
+    } else {
+        data.UserEmail = types.StringNull()
+    }
+    if obj, ok := item["userId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if arr, ok := item["userId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if val, ok := item["userId"].(string); ok {
+        data.UserId = types.StringValue(val)
+    } else {
+        data.UserId = types.StringNull()
+    }
+    if obj, ok := item["userName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserName = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserName = types.StringNull()
+        }
+    } else if arr, ok := item["userName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserName = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserName = types.StringNull()
+        }
+    } else if val, ok := item["userName"].(string); ok {
+        data.UserName = types.StringValue(val)
+    } else {
+        data.UserName = types.StringNull()
+    }
+    if obj, ok := item["userType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserType = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserType = types.StringNull()
+        }
+    } else if arr, ok := item["userType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserType = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserType = types.StringNull()
+        }
+    } else if val, ok := item["userType"].(string); ok {
+        data.UserType = types.StringValue(val)
+    } else {
+        data.UserType = types.StringNull()
     }
     if obj, ok := item["workflowId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -887,30 +911,6 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.WorkflowRunAsCustomRoleName = types.StringNull()
     }
-    if obj, ok := item["workflowRunAsGiverUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.WorkflowRunAsGiverUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.WorkflowRunAsGiverUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.WorkflowRunAsGiverUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.WorkflowRunAsGiverUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WorkflowRunAsGiverUserId = types.StringNull()
-        }
-    } else if arr, ok := item["workflowRunAsGiverUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.WorkflowRunAsGiverUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WorkflowRunAsGiverUserId = types.StringNull()
-        }
-    } else if val, ok := item["workflowRunAsGiverUserId"].(string); ok {
-        data.WorkflowRunAsGiverUserId = types.StringValue(val)
-    } else {
-        data.WorkflowRunAsGiverUserId = types.StringNull()
-    }
     if obj, ok := item["workflowRunAsGiverApiKeyId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.WorkflowRunAsGiverApiKeyId = types.StringValue(val)
@@ -959,29 +959,29 @@ func (d *AuditLogDataSource) Read(ctx context.Context, req datasource.ReadReques
     } else {
         data.WorkflowRunAsGiverName = types.StringNull()
     }
-    if val, ok := item["changes"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
+    if obj, ok := item["workflowRunAsGiverUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkflowRunAsGiverUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WorkflowRunAsGiverUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WorkflowRunAsGiverUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WorkflowRunAsGiverUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkflowRunAsGiverUserId = types.StringNull()
         }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.Changes = types.SetValueMust(types.StringType, setItems)
+    } else if arr, ok := item["workflowRunAsGiverUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WorkflowRunAsGiverUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkflowRunAsGiverUserId = types.StringNull()
+        }
+    } else if val, ok := item["workflowRunAsGiverUserId"].(string); ok {
+        data.WorkflowRunAsGiverUserId = types.StringValue(val)
     } else {
-        data.Changes = types.SetNull(types.StringType)
+        data.WorkflowRunAsGiverUserId = types.StringNull()
     }
 
     // Write logs using the tflog package

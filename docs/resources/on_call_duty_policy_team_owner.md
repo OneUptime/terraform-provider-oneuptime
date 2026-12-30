@@ -13,8 +13,8 @@ Add teams as owners to your on-call policies.
 
 ```terraform
 resource "oneuptime_on_call_duty_policy_team_owner" "example" {
-  team_id                = oneuptime_team.example.id
   on_call_duty_policy_id = oneuptime_on_call_policy.example.id
+  team_id                = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_on_call_duty_policy_team_owner" "example" {
 
 ### Required
 
-- `on_call_duty_policy_id` (String) ID of the on-call policy the team owns. The ID of a `oneuptime_on_call_policy`.
-- `team_id` (String) ID of the team that owns the on-call policy. The ID of a `oneuptime_team`.
+- `on_call_duty_policy_id` (String) ID of the on-call policy the team owns. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the on-call policy. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

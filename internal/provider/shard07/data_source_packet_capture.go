@@ -28,32 +28,32 @@ type PacketCaptureDataSource struct {
 // PacketCaptureDataSourceModel describes the data source data model.
 type PacketCaptureDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    ProbeId types.String `tfsdk:"probe_id"`
-    NetworkDeviceId types.String `tfsdk:"network_device_id"`
-    Name types.String `tfsdk:"name"`
-    InterfaceName types.String `tfsdk:"interface_name"`
     BpfFilter types.String `tfsdk:"bpf_filter"`
+    CompletedAt types.String `tfsdk:"completed_at"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    EndReason types.String `tfsdk:"end_reason"`
+    FileSizeInBytes types.Number `tfsdk:"file_size_in_bytes"`
+    InterfaceName types.String `tfsdk:"interface_name"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     MaxDurationInSeconds types.Number `tfsdk:"max_duration_in_seconds"`
-    MaxPackets types.Number `tfsdk:"max_packets"`
     MaxFileSizeInMb types.Number `tfsdk:"max_file_size_in_mb"`
+    MaxPackets types.Number `tfsdk:"max_packets"`
+    Name types.String `tfsdk:"name"`
+    NetworkDeviceId types.String `tfsdk:"network_device_id"`
+    PacketCount types.Number `tfsdk:"packet_count"`
+    ProbeId types.String `tfsdk:"probe_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    StartedAt types.String `tfsdk:"started_at"`
     Status types.String `tfsdk:"status"`
     StatusMessage types.String `tfsdk:"status_message"`
-    EndReason types.String `tfsdk:"end_reason"`
-    StartedAt types.String `tfsdk:"started_at"`
-    CompletedAt types.String `tfsdk:"completed_at"`
     StopRequestedAt types.String `tfsdk:"stop_requested_at"`
-    PacketCount types.Number `tfsdk:"packet_count"`
-    FileSizeInBytes types.Number `tfsdk:"file_size_in_bytes"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *PacketCaptureDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -70,17 +70,17 @@ func (d *PacketCaptureDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
+            "bpf_filter": schema.StringAttribute{
+                MarkdownDescription: "A BPF filter expression - the capture-filter language of tcpdump and Wireshark - that decides which packets are kept: host 10.0.0.5 and tcp port 443. Empty keeps every packet.",
+                Optional: true,
+                Computed: true,
+            },
+            "completed_at": schema.StringAttribute{
+                MarkdownDescription: "When the capture completed or failed. Managed by OneUptime.",
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -88,17 +88,43 @@ func (d *PacketCaptureDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "end_reason": schema.StringAttribute{
+                MarkdownDescription: "Why a completed capture stopped: \"DurationReached\", \"PacketLimitReached\", \"FileSizeLimitReached\", \"StoppedFromDashboard\" or \"CaptureToolStopped\". Managed by the probe.",
+                Optional: true,
+                Computed: true,
+            },
+            "file_size_in_bytes": schema.NumberAttribute{
+                MarkdownDescription: "The size of the pcap file in bytes. Managed by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "interface_name": schema.StringAttribute{
+                MarkdownDescription: "The network interface the probe captures on, as the probe reported it: \"eth0\", or \"any\" for every interface at once.",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -108,39 +134,13 @@ func (d *PacketCaptureDataSource) Schema(ctx context.Context, req datasource.Sch
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "probe_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the probe that runs the capture: one of the project's own probes, with packet capture turned on. The ID of a `oneuptime_probe`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_probe"),
-            },
-            "network_device_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the network device the capture was started from, if it was started from a device's page. The ID of a `oneuptime_network_device`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_network_device"),
-            },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "The interface and the filter of the capture, written by OneUptime: eth0: host 10.0.0.5.",
-                Optional: true,
-                Computed: true,
-            },
-            "interface_name": schema.StringAttribute{
-                MarkdownDescription: "The network interface the probe captures on, as the probe reported it: \"eth0\", or \"any\" for every interface at once.",
-                Optional: true,
-                Computed: true,
-            },
-            "bpf_filter": schema.StringAttribute{
-                MarkdownDescription: "A BPF filter expression - the capture-filter language of tcpdump and Wireshark - that decides which packets are kept: host 10.0.0.5 and tcp port 443. Empty keeps every packet.",
-                Optional: true,
-                Computed: true,
-            },
             "max_duration_in_seconds": schema.NumberAttribute{
                 MarkdownDescription: "How long the capture runs, in seconds, at most: from 5 seconds to 30 minutes, and no longer than the probe allows. It stops earlier when it reaches its packet or file size limit.",
+                Optional: true,
+                Computed: true,
+            },
+            "max_file_size_in_mb": schema.NumberAttribute{
+                MarkdownDescription: "The capture stops when its file reaches this many megabytes: from 1 to 25, and no more than the probe allows. The file is cut at the last whole packet.",
                 Optional: true,
                 Computed: true,
             },
@@ -149,9 +149,34 @@ func (d *PacketCaptureDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
-            "max_file_size_in_mb": schema.NumberAttribute{
-                MarkdownDescription: "The capture stops when its file reaches this many megabytes: from 1 to 25, and no more than the probe allows. The file is cut at the last whole packet.",
+            "name": schema.StringAttribute{
+                MarkdownDescription: "The interface and the filter of the capture, written by OneUptime: eth0: host 10.0.0.5.",
                 Optional: true,
+                Computed: true,
+            },
+            "network_device_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the network device the capture was started from, if it was started from a device's page. The ID of a `oneuptime_network_device`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_network_device"),
+            },
+            "packet_count": schema.NumberAttribute{
+                MarkdownDescription: "How many packets the file holds, counted by OneUptime from the file. Managed by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "probe_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the probe that runs the capture: one of the project's own probes, with packet capture turned on. The ID of a `oneuptime_probe`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_probe"),
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "started_at": schema.StringAttribute{
+                MarkdownDescription: "When the probe started capturing. Managed by OneUptime.",
                 Computed: true,
             },
             "status": schema.StringAttribute{
@@ -164,38 +189,13 @@ func (d *PacketCaptureDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
-            "end_reason": schema.StringAttribute{
-                MarkdownDescription: "Why a completed capture stopped: \"DurationReached\", \"PacketLimitReached\", \"FileSizeLimitReached\", \"StoppedFromDashboard\" or \"CaptureToolStopped\". Managed by the probe.",
-                Optional: true,
-                Computed: true,
-            },
-            "started_at": schema.StringAttribute{
-                MarkdownDescription: "When the probe started capturing. Managed by OneUptime.",
-                Computed: true,
-            },
-            "completed_at": schema.StringAttribute{
-                MarkdownDescription: "When the capture completed or failed. Managed by OneUptime.",
-                Computed: true,
-            },
             "stop_requested_at": schema.StringAttribute{
                 MarkdownDescription: "When someone pressed Stop on the running capture. The probe stops at its next check, within about ten seconds, and uploads what it captured. Managed by OneUptime.",
                 Computed: true,
             },
-            "packet_count": schema.NumberAttribute{
-                MarkdownDescription: "How many packets the file holds, counted by OneUptime from the file. Managed by OneUptime.",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
-            },
-            "file_size_in_bytes": schema.NumberAttribute{
-                MarkdownDescription: "The size of the pcap file in bytes. Managed by OneUptime.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
         },
     }
@@ -236,57 +236,73 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.BpfFilter.IsNull() && !data.BpfFilter.IsUnknown() {
+        filters["bpfFilter"] = data.BpfFilter.ValueString()
+        filterNames = append(filterNames, "bpf_filter = "+fmt.Sprintf("%q", data.BpfFilter.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    if !data.EndReason.IsNull() && !data.EndReason.IsUnknown() {
+        filters["endReason"] = data.EndReason.ValueString()
+        filterNames = append(filterNames, "end_reason = "+fmt.Sprintf("%q", data.EndReason.ValueString()))
     }
-    if !data.ProbeId.IsNull() && !data.ProbeId.IsUnknown() {
-        filters["probeId"] = data.ProbeId.ValueString()
-        filterNames = append(filterNames, "probe_id = "+fmt.Sprintf("%q", data.ProbeId.ValueString()))
-    }
-    if !data.NetworkDeviceId.IsNull() && !data.NetworkDeviceId.IsUnknown() {
-        filters["networkDeviceId"] = data.NetworkDeviceId.ValueString()
-        filterNames = append(filterNames, "network_device_id = "+fmt.Sprintf("%q", data.NetworkDeviceId.ValueString()))
-    }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    if !data.FileSizeInBytes.IsNull() && !data.FileSizeInBytes.IsUnknown() {
+        filters["fileSizeInBytes"] = LookupNumber(data.FileSizeInBytes)
+        filterNames = append(filterNames, "file_size_in_bytes = "+data.FileSizeInBytes.ValueBigFloat().String())
     }
     if !data.InterfaceName.IsNull() && !data.InterfaceName.IsUnknown() {
         filters["interfaceName"] = data.InterfaceName.ValueString()
         filterNames = append(filterNames, "interface_name = "+fmt.Sprintf("%q", data.InterfaceName.ValueString()))
     }
-    if !data.BpfFilter.IsNull() && !data.BpfFilter.IsUnknown() {
-        filters["bpfFilter"] = data.BpfFilter.ValueString()
-        filterNames = append(filterNames, "bpf_filter = "+fmt.Sprintf("%q", data.BpfFilter.ValueString()))
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
     if !data.MaxDurationInSeconds.IsNull() && !data.MaxDurationInSeconds.IsUnknown() {
         filters["maxDurationInSeconds"] = LookupNumber(data.MaxDurationInSeconds)
         filterNames = append(filterNames, "max_duration_in_seconds = "+data.MaxDurationInSeconds.ValueBigFloat().String())
     }
+    if !data.MaxFileSizeInMb.IsNull() && !data.MaxFileSizeInMb.IsUnknown() {
+        filters["maxFileSizeInMB"] = LookupNumber(data.MaxFileSizeInMb)
+        filterNames = append(filterNames, "max_file_size_in_mb = "+data.MaxFileSizeInMb.ValueBigFloat().String())
+    }
     if !data.MaxPackets.IsNull() && !data.MaxPackets.IsUnknown() {
         filters["maxPackets"] = LookupNumber(data.MaxPackets)
         filterNames = append(filterNames, "max_packets = "+data.MaxPackets.ValueBigFloat().String())
     }
-    if !data.MaxFileSizeInMb.IsNull() && !data.MaxFileSizeInMb.IsUnknown() {
-        filters["maxFileSizeInMB"] = LookupNumber(data.MaxFileSizeInMb)
-        filterNames = append(filterNames, "max_file_size_in_mb = "+data.MaxFileSizeInMb.ValueBigFloat().String())
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    }
+    if !data.NetworkDeviceId.IsNull() && !data.NetworkDeviceId.IsUnknown() {
+        filters["networkDeviceId"] = data.NetworkDeviceId.ValueString()
+        filterNames = append(filterNames, "network_device_id = "+fmt.Sprintf("%q", data.NetworkDeviceId.ValueString()))
+    }
+    if !data.PacketCount.IsNull() && !data.PacketCount.IsUnknown() {
+        filters["packetCount"] = LookupNumber(data.PacketCount)
+        filterNames = append(filterNames, "packet_count = "+data.PacketCount.ValueBigFloat().String())
+    }
+    if !data.ProbeId.IsNull() && !data.ProbeId.IsUnknown() {
+        filters["probeId"] = data.ProbeId.ValueString()
+        filterNames = append(filterNames, "probe_id = "+fmt.Sprintf("%q", data.ProbeId.ValueString()))
     }
     if !data.Status.IsNull() && !data.Status.IsUnknown() {
         filters["status"] = data.Status.ValueString()
@@ -295,22 +311,6 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     if !data.StatusMessage.IsNull() && !data.StatusMessage.IsUnknown() {
         filters["statusMessage"] = data.StatusMessage.ValueString()
         filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
-    }
-    if !data.EndReason.IsNull() && !data.EndReason.IsUnknown() {
-        filters["endReason"] = data.EndReason.ValueString()
-        filterNames = append(filterNames, "end_reason = "+fmt.Sprintf("%q", data.EndReason.ValueString()))
-    }
-    if !data.PacketCount.IsNull() && !data.PacketCount.IsUnknown() {
-        filters["packetCount"] = LookupNumber(data.PacketCount)
-        filterNames = append(filterNames, "packet_count = "+data.PacketCount.ValueBigFloat().String())
-    }
-    if !data.FileSizeInBytes.IsNull() && !data.FileSizeInBytes.IsUnknown() {
-        filters["fileSizeInBytes"] = LookupNumber(data.FileSizeInBytes)
-        filterNames = append(filterNames, "file_size_in_bytes = "+data.FileSizeInBytes.ValueBigFloat().String())
-    }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -329,32 +329,32 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "probeId": true,
-        "networkDeviceId": true,
-        "name": true,
-        "interfaceName": true,
         "bpfFilter": true,
+        "completedAt": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "endReason": true,
+        "fileSizeInBytes": true,
+        "interfaceName": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
         "maxDurationInSeconds": true,
-        "maxPackets": true,
         "maxFileSizeInMB": true,
+        "maxPackets": true,
+        "name": true,
+        "networkDeviceId": true,
+        "packetCount": true,
+        "probeId": true,
+        "projectId": true,
+        "startedAt": true,
         "status": true,
         "statusMessage": true,
-        "endReason": true,
-        "startedAt": true,
-        "completedAt": true,
         "stopRequestedAt": true,
-        "packetCount": true,
-        "fileSizeInBytes": true,
-        "createdByUserId": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -440,6 +440,54 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["bpfFilter"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.BpfFilter = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.BpfFilter = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.BpfFilter = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.BpfFilter = types.StringValue(string(jsonBytes))
+        } else {
+            data.BpfFilter = types.StringNull()
+        }
+    } else if arr, ok := item["bpfFilter"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.BpfFilter = types.StringValue(string(jsonBytes))
+        } else {
+            data.BpfFilter = types.StringNull()
+        }
+    } else if val, ok := item["bpfFilter"].(string); ok {
+        data.BpfFilter = types.StringValue(val)
+    } else {
+        data.BpfFilter = types.StringNull()
+    }
+    if obj, ok := item["completedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CompletedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CompletedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CompletedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CompletedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CompletedAt = types.StringNull()
+        }
+    } else if arr, ok := item["completedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CompletedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CompletedAt = types.StringNull()
+        }
+    } else if val, ok := item["completedAt"].(string); ok {
+        data.CompletedAt = types.StringValue(val)
+    } else {
+        data.CompletedAt = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -463,54 +511,6 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -536,6 +536,103 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
+    if obj, ok := item["endReason"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.EndReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.EndReason = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.EndReason = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.EndReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.EndReason = types.StringNull()
+        }
+    } else if arr, ok := item["endReason"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.EndReason = types.StringValue(string(jsonBytes))
+        } else {
+            data.EndReason = types.StringNull()
+        }
+    } else if val, ok := item["endReason"].(string); ok {
+        data.EndReason = types.StringValue(val)
+    } else {
+        data.EndReason = types.StringNull()
+    }
+    data.FileSizeInBytes = NumberFromAPI(data.FileSizeInBytes, item["fileSizeInBytes"])
+    if obj, ok := item["interfaceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InterfaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.InterfaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.InterfaceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.InterfaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InterfaceName = types.StringNull()
+        }
+    } else if arr, ok := item["interfaceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.InterfaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.InterfaceName = types.StringNull()
+        }
+    } else if val, ok := item["interfaceName"].(string); ok {
+        data.InterfaceName = types.StringValue(val)
+    } else {
+        data.InterfaceName = types.StringNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -559,30 +656,6 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
         data.LastModifiedAt = types.StringValue(val)
     } else {
         data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -608,6 +681,30 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByUserId = types.StringValue(val)
@@ -632,53 +729,32 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+    data.MaxDurationInSeconds = NumberFromAPI(data.MaxDurationInSeconds, item["maxDurationInSeconds"])
+    data.MaxFileSizeInMb = NumberFromAPI(data.MaxFileSizeInMb, item["maxFileSizeInMB"])
+    data.MaxPackets = NumberFromAPI(data.MaxPackets, item["maxPackets"])
+    if obj, ok := item["name"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.Name = types.StringNull()
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+    } else if arr, ok := item["name"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.Name = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["probeId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if arr, ok := item["probeId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if val, ok := item["probeId"].(string); ok {
-        data.ProbeId = types.StringValue(val)
-    } else {
-        data.ProbeId = types.StringNull()
+        data.Name = types.StringNull()
     }
     if obj, ok := item["networkDeviceId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -704,81 +780,79 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.NetworkDeviceId = types.StringNull()
     }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
+    data.PacketCount = NumberFromAPI(data.PacketCount, item["packetCount"])
+    if obj, ok := item["probeId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
+            data.ProbeId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
+            data.ProbeId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
+            data.ProbeId = types.StringValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.ProbeId = types.StringNull()
         }
-    } else if arr, ok := item["name"].([]interface{}); ok {
+    } else if arr, ok := item["probeId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
+            data.ProbeId = types.StringValue(string(jsonBytes))
         } else {
-            data.Name = types.StringNull()
+            data.ProbeId = types.StringNull()
         }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
+    } else if val, ok := item["probeId"].(string); ok {
+        data.ProbeId = types.StringValue(val)
     } else {
-        data.Name = types.StringNull()
+        data.ProbeId = types.StringNull()
     }
-    if obj, ok := item["interfaceName"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InterfaceName = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.InterfaceName = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.InterfaceName = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.InterfaceName = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.InterfaceName = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["interfaceName"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.InterfaceName = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.InterfaceName = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["interfaceName"].(string); ok {
-        data.InterfaceName = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.InterfaceName = types.StringNull()
+        data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["bpfFilter"].(map[string]interface{}); ok {
+    if obj, ok := item["startedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.BpfFilter = types.StringValue(val)
+            data.StartedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.BpfFilter = types.StringValue(val)
+            data.StartedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.BpfFilter = types.StringValue(fmt.Sprintf("%v", val))
+            data.StartedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.BpfFilter = types.StringValue(string(jsonBytes))
+            data.StartedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.BpfFilter = types.StringNull()
+            data.StartedAt = types.StringNull()
         }
-    } else if arr, ok := item["bpfFilter"].([]interface{}); ok {
+    } else if arr, ok := item["startedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.BpfFilter = types.StringValue(string(jsonBytes))
+            data.StartedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.BpfFilter = types.StringNull()
+            data.StartedAt = types.StringNull()
         }
-    } else if val, ok := item["bpfFilter"].(string); ok {
-        data.BpfFilter = types.StringValue(val)
+    } else if val, ok := item["startedAt"].(string); ok {
+        data.StartedAt = types.StringValue(val)
     } else {
-        data.BpfFilter = types.StringNull()
+        data.StartedAt = types.StringNull()
     }
-    data.MaxDurationInSeconds = NumberFromAPI(data.MaxDurationInSeconds, item["maxDurationInSeconds"])
-    data.MaxPackets = NumberFromAPI(data.MaxPackets, item["maxPackets"])
-    data.MaxFileSizeInMb = NumberFromAPI(data.MaxFileSizeInMb, item["maxFileSizeInMB"])
     if obj, ok := item["status"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Status = types.StringValue(val)
@@ -827,78 +901,6 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.StatusMessage = types.StringNull()
     }
-    if obj, ok := item["endReason"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EndReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.EndReason = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.EndReason = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.EndReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.EndReason = types.StringNull()
-        }
-    } else if arr, ok := item["endReason"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.EndReason = types.StringValue(string(jsonBytes))
-        } else {
-            data.EndReason = types.StringNull()
-        }
-    } else if val, ok := item["endReason"].(string); ok {
-        data.EndReason = types.StringValue(val)
-    } else {
-        data.EndReason = types.StringNull()
-    }
-    if obj, ok := item["startedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StartedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.StartedAt = types.StringNull()
-        }
-    } else if arr, ok := item["startedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.StartedAt = types.StringNull()
-        }
-    } else if val, ok := item["startedAt"].(string); ok {
-        data.StartedAt = types.StringValue(val)
-    } else {
-        data.StartedAt = types.StringNull()
-    }
-    if obj, ok := item["completedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CompletedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CompletedAt = types.StringNull()
-        }
-    } else if arr, ok := item["completedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CompletedAt = types.StringNull()
-        }
-    } else if val, ok := item["completedAt"].(string); ok {
-        data.CompletedAt = types.StringValue(val)
-    } else {
-        data.CompletedAt = types.StringNull()
-    }
     if obj, ok := item["stopRequestedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.StopRequestedAt = types.StringValue(val)
@@ -923,31 +925,29 @@ func (d *PacketCaptureDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.StopRequestedAt = types.StringNull()
     }
-    data.PacketCount = NumberFromAPI(data.PacketCount, item["packetCount"])
-    data.FileSizeInBytes = NumberFromAPI(data.FileSizeInBytes, item["fileSizeInBytes"])
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

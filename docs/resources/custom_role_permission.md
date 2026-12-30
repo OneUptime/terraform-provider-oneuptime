@@ -22,7 +22,7 @@ resource "oneuptime_custom_role_permission" "example" {
 
 ### Required
 
-- `custom_role_id` (String) ID of the custom role this permission is part of. The ID of a `oneuptime_custom_role`.
+- `custom_role_id` (String) ID of the custom role this permission is part of. The ID of a `oneuptime_custom_role`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

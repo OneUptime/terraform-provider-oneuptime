@@ -15,8 +15,8 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_alert_episode" "example" {
-  last_modified_by_user_id = data.oneuptime_user.example.id
-  assigned_to_user_email   = "alice@example.com"
+  alert_grouping_rule_id = oneuptime_alert_grouping_rule.example.id
+  assigned_to_user_email = "alice@example.com"
 }
 
 # Or by id:
@@ -43,7 +43,7 @@ data "oneuptime_alert_episode" "by_id" {
 - `description_template` (String) Template used to generate the episode description. Stored for dynamic variable updates.
 - `episode_number` (Number) Auto-incrementing episode number per project.
 - `episode_number_with_prefix` (String) Episode number with prefix (e.g., 'AE-42' or '#42').
-- `grouping_key` (String) Key used for grouping alerts into this episode. Generated from groupByFields of the matching rule. When a private alert opened the episode, its title is in the key only as a keyed hash.
+- `grouping_key` (String) Key used for grouping alerts into this episode. Generated from the Group By settings of the matching rule. When a private alert opened the episode, its title is in the key only as a keyed hash.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_flapping` (Boolean) True when this episode has been detected as flapping (repeated alerts or reopens within its rule's flapping window). Auto-resolve is delayed by the rule's flapping cooldown until alerts stabilize.
 - `is_manually_created` (Boolean) Whether this episode was manually created vs auto-created by a rule.

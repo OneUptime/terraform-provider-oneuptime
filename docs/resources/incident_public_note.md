@@ -21,14 +21,14 @@ resource "oneuptime_incident_public_note" "example" {
 
 ### Required
 
-- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`.
+- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `attachments` (Set of String) Files attached to this note. IDs of `oneuptime_file` resources.
 - `note` (String) Notes in markdown.
 - `posted_at` (String) Date and time when the note was posted.
-- `should_status_page_subscribers_be_notified_on_note_created` (Boolean) Should subscribers be notified about this note? If left out, this follows the incident: true when subscribers were notified that the incident was declared, false when it was declared without notifying them.
+- `should_status_page_subscribers_be_notified_on_note_created` (Boolean) Should subscribers be notified about this note? If left out, this follows the incident: true when subscribers were notified that the incident was declared, false when it was declared without notifying them. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

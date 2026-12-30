@@ -13,8 +13,8 @@ Add teams as owners to your monitor groups.
 
 ```terraform
 resource "oneuptime_monitor_group_team_owner" "example" {
-  team_id          = oneuptime_team.example.id
   monitor_group_id = oneuptime_monitor_group.example.id
+  team_id          = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_monitor_group_team_owner" "example" {
 
 ### Required
 
-- `monitor_group_id` (String) ID of the monitor group the team owns. The ID of a `oneuptime_monitor_group`.
-- `team_id` (String) ID of the team that owns the monitor group. The ID of a `oneuptime_team`.
+- `monitor_group_id` (String) ID of the monitor group the team owns. The ID of a `oneuptime_monitor_group`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the monitor group. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

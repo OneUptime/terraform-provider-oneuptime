@@ -37,35 +37,35 @@ type WhatsappLogDataSource struct {
 // WhatsappLogDataSourceModel describes the data source data model.
 type WhatsappLogDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    ToNumber types.String `tfsdk:"to_number"`
-    FromNumber types.String `tfsdk:"from_number"`
-    MessageText types.String `tfsdk:"message_text"`
-    StatusMessage types.String `tfsdk:"status_message"`
-    WhatsAppMessageId types.String `tfsdk:"whats_app_message_id"`
-    Status types.String `tfsdk:"status"`
-    WhatsAppCostInUsdCents types.Number `tfsdk:"whats_app_cost_in_usd_cents"`
-    Attempts types.Number `tfsdk:"attempts"`
-    IncidentId types.String `tfsdk:"incident_id"`
-    UserId types.String `tfsdk:"user_id"`
     AlertId types.String `tfsdk:"alert_id"`
+    Attempts types.Number `tfsdk:"attempts"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    FromNumber types.String `tfsdk:"from_number"`
+    IncidentId types.String `tfsdk:"incident_id"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    MessageText types.String `tfsdk:"message_text"`
     MonitorId types.String `tfsdk:"monitor_id"`
-    ScheduledMaintenanceId types.String `tfsdk:"scheduled_maintenance_id"`
-    StatusPageId types.String `tfsdk:"status_page_id"`
-    StatusPageAnnouncementId types.String `tfsdk:"status_page_announcement_id"`
-    TeamId types.String `tfsdk:"team_id"`
-    OnCallDutyPolicyId types.String `tfsdk:"on_call_duty_policy_id"`
     OnCallDutyPolicyEscalationRuleId types.String `tfsdk:"on_call_duty_policy_escalation_rule_id"`
+    OnCallDutyPolicyId types.String `tfsdk:"on_call_duty_policy_id"`
     OnCallDutyPolicyScheduleId types.String `tfsdk:"on_call_duty_policy_schedule_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ScheduledMaintenanceId types.String `tfsdk:"scheduled_maintenance_id"`
+    Status types.String `tfsdk:"status"`
+    StatusMessage types.String `tfsdk:"status_message"`
+    StatusPageAnnouncementId types.String `tfsdk:"status_page_announcement_id"`
+    StatusPageId types.String `tfsdk:"status_page_id"`
+    TeamId types.String `tfsdk:"team_id"`
+    ToNumber types.String `tfsdk:"to_number"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UserId types.String `tfsdk:"user_id"`
     UserOnCallLogTimelineId types.String `tfsdk:"user_on_call_log_timeline_id"`
+    WhatsAppCostInUsdCents types.Number `tfsdk:"whats_app_cost_in_usd_cents"`
+    WhatsAppMessageId types.String `tfsdk:"whats_app_message_id"`
 }
 
 func (d *WhatsappLogDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -86,17 +86,19 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
+            "alert_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Alert associated with this message (if any). The ID of a `oneuptime_alert`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_alert"),
+            },
+            "attempts": schema.NumberAttribute{
+                MarkdownDescription: "How many times this message was sent to WhatsApp. One that never reached WhatsApp - its address did not resolve, or its connection was refused - is sent again, at most twice.",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -104,17 +106,32 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "from_number": schema.StringAttribute{
+                MarkdownDescription: "Phone Number WhatsApp message was sent from (Business Number ID).",
+                Computed: true,
+            },
+            "incident_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Incident associated with this message (if any). The ID of a `oneuptime_incident`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_incident"),
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -124,20 +141,47 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
+            "message_text": schema.StringAttribute{
+                MarkdownDescription: "Text content of the WhatsApp message.",
+                Optional: true,
+                Computed: true,
+            },
+            "monitor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Monitor associated with this message (if any). The ID of a `oneuptime_monitor`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_monitor"),
+            },
+            "on_call_duty_policy_escalation_rule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of On-Call Policy Escalation Rule associated with this message (if any). The ID of a `oneuptime_escalation_rule`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_escalation_rule"),
+            },
+            "on_call_duty_policy_id": schema.StringAttribute{
+                MarkdownDescription: "ID of On-Call Policy associated with this message (if any). The ID of a `oneuptime_on_call_policy`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "on_call_duty_policy_schedule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of On-Call Schedule associated with this message (if any). The ID of a `oneuptime_on_call_policy_schedule`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_on_call_policy_schedule"),
+            },
             "project_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "to_number": schema.StringAttribute{
-                MarkdownDescription: "Phone Number WhatsApp message was sent to.",
+            "scheduled_maintenance_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Scheduled Maintenance associated with this message (if any). The ID of a `oneuptime_scheduled_maintenance_event`.",
+                Optional: true,
                 Computed: true,
+                Validators: RecordIDValidators("oneuptime_scheduled_maintenance_event"),
             },
-            "from_number": schema.StringAttribute{
-                MarkdownDescription: "Phone Number WhatsApp message was sent from (Business Number ID).",
-                Computed: true,
-            },
-            "message_text": schema.StringAttribute{
-                MarkdownDescription: "Text content of the WhatsApp message.",
+            "status": schema.StringAttribute{
+                MarkdownDescription: "Status of the WhatsApp message sent.",
                 Optional: true,
                 Computed: true,
             },
@@ -146,55 +190,11 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "whats_app_message_id": schema.StringAttribute{
-                MarkdownDescription: "Message ID returned by Meta's API.",
+            "status_page_announcement_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Status Page Announcement associated with this message (if any). The ID of a `oneuptime_status_page_announcement`.",
                 Optional: true,
                 Computed: true,
-            },
-            "status": schema.StringAttribute{
-                MarkdownDescription: "Status of the WhatsApp message sent.",
-                Optional: true,
-                Computed: true,
-            },
-            "whats_app_cost_in_usd_cents": schema.NumberAttribute{
-                MarkdownDescription: "WhatsApp Message Cost in USD Cents.",
-                Optional: true,
-                Computed: true,
-            },
-            "attempts": schema.NumberAttribute{
-                MarkdownDescription: "How many times this message was sent to WhatsApp. One that never reached WhatsApp - its address did not resolve, or its connection was refused - is sent again, at most twice.",
-                Optional: true,
-                Computed: true,
-            },
-            "incident_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Incident associated with this message (if any). The ID of a `oneuptime_incident`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_incident"),
-            },
-            "user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of User who initiated this message (if any). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "alert_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Alert associated with this message (if any). The ID of a `oneuptime_alert`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_alert"),
-            },
-            "monitor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Monitor associated with this message (if any). The ID of a `oneuptime_monitor`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_monitor"),
-            },
-            "scheduled_maintenance_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Scheduled Maintenance associated with this message (if any). The ID of a `oneuptime_scheduled_maintenance_event`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_scheduled_maintenance_event"),
+                Validators: RecordIDValidators("oneuptime_status_page_announcement"),
             },
             "status_page_id": schema.StringAttribute{
                 MarkdownDescription: "ID of Status Page associated with this message (if any). The ID of a `oneuptime_status_page`.",
@@ -202,41 +202,41 @@ func (d *WhatsappLogDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_status_page"),
             },
-            "status_page_announcement_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Status Page Announcement associated with this message (if any). The ID of a `oneuptime_status_page_announcement`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_status_page_announcement"),
-            },
             "team_id": schema.StringAttribute{
                 MarkdownDescription: "ID of Team associated with this message (if any). The ID of a `oneuptime_team`.",
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_team"),
             },
-            "on_call_duty_policy_id": schema.StringAttribute{
-                MarkdownDescription: "ID of On-Call Policy associated with this message (if any). The ID of a `oneuptime_on_call_policy`.",
-                Optional: true,
+            "to_number": schema.StringAttribute{
+                MarkdownDescription: "Phone Number WhatsApp message was sent to.",
                 Computed: true,
-                Validators: RecordIDValidators("oneuptime_on_call_policy"),
             },
-            "on_call_duty_policy_escalation_rule_id": schema.StringAttribute{
-                MarkdownDescription: "ID of On-Call Policy Escalation Rule associated with this message (if any). The ID of a `oneuptime_escalation_rule`.",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
-                Validators: RecordIDValidators("oneuptime_escalation_rule"),
             },
-            "on_call_duty_policy_schedule_id": schema.StringAttribute{
-                MarkdownDescription: "ID of On-Call Schedule associated with this message (if any). The ID of a `oneuptime_on_call_policy_schedule`.",
+            "user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of User who initiated this message (if any). The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
                 Computed: true,
-                Validators: RecordIDValidators("oneuptime_on_call_policy_schedule"),
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
             "user_on_call_log_timeline_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the on-call notification timeline entry this WhatsApp message was sent for (if any). The ID of a `oneuptime_user_on_call_log_timeline` (see the data source).",
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user_on_call_log_timeline"),
+            },
+            "whats_app_cost_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "WhatsApp Message Cost in USD Cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "whats_app_message_id": schema.StringAttribute{
+                MarkdownDescription: "Message ID returned by Meta's API.",
+                Optional: true,
+                Computed: true,
             },
         },
     }
@@ -280,21 +280,33 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
+        filters["alertId"] = data.AlertId.ValueString()
+        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
+    }
+    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
+        filters["attempts"] = LookupNumber(data.Attempts)
+        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
+        filters["incidentId"] = data.IncidentId.ValueString()
+        filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -304,73 +316,61 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["messageText"] = data.MessageText.ValueString()
         filterNames = append(filterNames, "message_text = "+fmt.Sprintf("%q", data.MessageText.ValueString()))
     }
-    if !data.StatusMessage.IsNull() && !data.StatusMessage.IsUnknown() {
-        filters["statusMessage"] = data.StatusMessage.ValueString()
-        filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
-    }
-    if !data.WhatsAppMessageId.IsNull() && !data.WhatsAppMessageId.IsUnknown() {
-        filters["whatsAppMessageId"] = data.WhatsAppMessageId.ValueString()
-        filterNames = append(filterNames, "whats_app_message_id = "+fmt.Sprintf("%q", data.WhatsAppMessageId.ValueString()))
-    }
-    if !data.Status.IsNull() && !data.Status.IsUnknown() {
-        filters["status"] = data.Status.ValueString()
-        filterNames = append(filterNames, "status = "+fmt.Sprintf("%q", data.Status.ValueString()))
-    }
-    if !data.WhatsAppCostInUsdCents.IsNull() && !data.WhatsAppCostInUsdCents.IsUnknown() {
-        filters["whatsAppCostInUSDCents"] = LookupNumber(data.WhatsAppCostInUsdCents)
-        filterNames = append(filterNames, "whats_app_cost_in_usd_cents = "+data.WhatsAppCostInUsdCents.ValueBigFloat().String())
-    }
-    if !data.Attempts.IsNull() && !data.Attempts.IsUnknown() {
-        filters["attempts"] = LookupNumber(data.Attempts)
-        filterNames = append(filterNames, "attempts = "+data.Attempts.ValueBigFloat().String())
-    }
-    if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
-        filters["incidentId"] = data.IncidentId.ValueString()
-        filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
-    }
-    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
-        filters["userId"] = data.UserId.ValueString()
-        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
-    }
-    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
-        filters["alertId"] = data.AlertId.ValueString()
-        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
-    }
     if !data.MonitorId.IsNull() && !data.MonitorId.IsUnknown() {
         filters["monitorId"] = data.MonitorId.ValueString()
         filterNames = append(filterNames, "monitor_id = "+fmt.Sprintf("%q", data.MonitorId.ValueString()))
-    }
-    if !data.ScheduledMaintenanceId.IsNull() && !data.ScheduledMaintenanceId.IsUnknown() {
-        filters["scheduledMaintenanceId"] = data.ScheduledMaintenanceId.ValueString()
-        filterNames = append(filterNames, "scheduled_maintenance_id = "+fmt.Sprintf("%q", data.ScheduledMaintenanceId.ValueString()))
-    }
-    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
-        filters["statusPageId"] = data.StatusPageId.ValueString()
-        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
-    }
-    if !data.StatusPageAnnouncementId.IsNull() && !data.StatusPageAnnouncementId.IsUnknown() {
-        filters["statusPageAnnouncementId"] = data.StatusPageAnnouncementId.ValueString()
-        filterNames = append(filterNames, "status_page_announcement_id = "+fmt.Sprintf("%q", data.StatusPageAnnouncementId.ValueString()))
-    }
-    if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
-        filters["teamId"] = data.TeamId.ValueString()
-        filterNames = append(filterNames, "team_id = "+fmt.Sprintf("%q", data.TeamId.ValueString()))
-    }
-    if !data.OnCallDutyPolicyId.IsNull() && !data.OnCallDutyPolicyId.IsUnknown() {
-        filters["onCallDutyPolicyId"] = data.OnCallDutyPolicyId.ValueString()
-        filterNames = append(filterNames, "on_call_duty_policy_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyId.ValueString()))
     }
     if !data.OnCallDutyPolicyEscalationRuleId.IsNull() && !data.OnCallDutyPolicyEscalationRuleId.IsUnknown() {
         filters["onCallDutyPolicyEscalationRuleId"] = data.OnCallDutyPolicyEscalationRuleId.ValueString()
         filterNames = append(filterNames, "on_call_duty_policy_escalation_rule_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyEscalationRuleId.ValueString()))
     }
+    if !data.OnCallDutyPolicyId.IsNull() && !data.OnCallDutyPolicyId.IsUnknown() {
+        filters["onCallDutyPolicyId"] = data.OnCallDutyPolicyId.ValueString()
+        filterNames = append(filterNames, "on_call_duty_policy_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyId.ValueString()))
+    }
     if !data.OnCallDutyPolicyScheduleId.IsNull() && !data.OnCallDutyPolicyScheduleId.IsUnknown() {
         filters["onCallDutyPolicyScheduleId"] = data.OnCallDutyPolicyScheduleId.ValueString()
         filterNames = append(filterNames, "on_call_duty_policy_schedule_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyScheduleId.ValueString()))
     }
+    if !data.ScheduledMaintenanceId.IsNull() && !data.ScheduledMaintenanceId.IsUnknown() {
+        filters["scheduledMaintenanceId"] = data.ScheduledMaintenanceId.ValueString()
+        filterNames = append(filterNames, "scheduled_maintenance_id = "+fmt.Sprintf("%q", data.ScheduledMaintenanceId.ValueString()))
+    }
+    if !data.Status.IsNull() && !data.Status.IsUnknown() {
+        filters["status"] = data.Status.ValueString()
+        filterNames = append(filterNames, "status = "+fmt.Sprintf("%q", data.Status.ValueString()))
+    }
+    if !data.StatusMessage.IsNull() && !data.StatusMessage.IsUnknown() {
+        filters["statusMessage"] = data.StatusMessage.ValueString()
+        filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
+    }
+    if !data.StatusPageAnnouncementId.IsNull() && !data.StatusPageAnnouncementId.IsUnknown() {
+        filters["statusPageAnnouncementId"] = data.StatusPageAnnouncementId.ValueString()
+        filterNames = append(filterNames, "status_page_announcement_id = "+fmt.Sprintf("%q", data.StatusPageAnnouncementId.ValueString()))
+    }
+    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
+        filters["statusPageId"] = data.StatusPageId.ValueString()
+        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
+    }
+    if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
+        filters["teamId"] = data.TeamId.ValueString()
+        filterNames = append(filterNames, "team_id = "+fmt.Sprintf("%q", data.TeamId.ValueString()))
+    }
+    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
+        filters["userId"] = data.UserId.ValueString()
+        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
+    }
     if !data.UserOnCallLogTimelineId.IsNull() && !data.UserOnCallLogTimelineId.IsUnknown() {
         filters["userOnCallLogTimelineId"] = data.UserOnCallLogTimelineId.ValueString()
         filterNames = append(filterNames, "user_on_call_log_timeline_id = "+fmt.Sprintf("%q", data.UserOnCallLogTimelineId.ValueString()))
+    }
+    if !data.WhatsAppCostInUsdCents.IsNull() && !data.WhatsAppCostInUsdCents.IsUnknown() {
+        filters["whatsAppCostInUSDCents"] = LookupNumber(data.WhatsAppCostInUsdCents)
+        filterNames = append(filterNames, "whats_app_cost_in_usd_cents = "+data.WhatsAppCostInUsdCents.ValueBigFloat().String())
+    }
+    if !data.WhatsAppMessageId.IsNull() && !data.WhatsAppMessageId.IsUnknown() {
+        filters["whatsAppMessageId"] = data.WhatsAppMessageId.ValueString()
+        filterNames = append(filterNames, "whats_app_message_id = "+fmt.Sprintf("%q", data.WhatsAppMessageId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -389,35 +389,35 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "toNumber": true,
-        "fromNumber": true,
-        "messageText": true,
-        "statusMessage": true,
-        "whatsAppMessageId": true,
-        "status": true,
-        "whatsAppCostInUSDCents": true,
-        "attempts": true,
-        "incidentId": true,
-        "userId": true,
         "alertId": true,
+        "attempts": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "fromNumber": true,
+        "incidentId": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "messageText": true,
         "monitorId": true,
-        "scheduledMaintenanceId": true,
-        "statusPageId": true,
-        "statusPageAnnouncementId": true,
-        "teamId": true,
-        "onCallDutyPolicyId": true,
         "onCallDutyPolicyEscalationRuleId": true,
+        "onCallDutyPolicyId": true,
         "onCallDutyPolicyScheduleId": true,
+        "projectId": true,
+        "scheduledMaintenanceId": true,
+        "status": true,
+        "statusMessage": true,
+        "statusPageAnnouncementId": true,
+        "statusPageId": true,
+        "teamId": true,
+        "toNumber": true,
+        "updatedAt": true,
+        "userId": true,
         "userOnCallLogTimelineId": true,
+        "whatsAppCostInUSDCents": true,
+        "whatsAppMessageId": true,
         "_id": true,
     }
 
@@ -503,6 +503,31 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["alertId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if arr, ok := item["alertId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if val, ok := item["alertId"].(string); ok {
+        data.AlertId = types.StringValue(val)
+    } else {
+        data.AlertId = types.StringNull()
+    }
+    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -526,54 +551,6 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -599,149 +576,29 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.CreatedByActorId = types.StringNull()
     }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
     } else {
-        data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["toNumber"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ToNumber = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ToNumber = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ToNumber = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ToNumber = types.StringValue(string(jsonBytes))
-        } else {
-            data.ToNumber = types.StringNull()
-        }
-    } else if arr, ok := item["toNumber"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ToNumber = types.StringValue(string(jsonBytes))
-        } else {
-            data.ToNumber = types.StringNull()
-        }
-    } else if val, ok := item["toNumber"].(string); ok {
-        data.ToNumber = types.StringValue(val)
-    } else {
-        data.ToNumber = types.StringNull()
+        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["fromNumber"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -767,104 +624,6 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.FromNumber = types.StringNull()
     }
-    if obj, ok := item["messageText"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.MessageText = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.MessageText = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.MessageText = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.MessageText = types.StringValue(string(jsonBytes))
-        } else {
-            data.MessageText = types.StringNull()
-        }
-    } else if arr, ok := item["messageText"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.MessageText = types.StringValue(string(jsonBytes))
-        } else {
-            data.MessageText = types.StringNull()
-        }
-    } else if val, ok := item["messageText"].(string); ok {
-        data.MessageText = types.StringValue(val)
-    } else {
-        data.MessageText = types.StringNull()
-    }
-    if obj, ok := item["statusMessage"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StatusMessage = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StatusMessage = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusMessage = types.StringNull()
-        }
-    } else if arr, ok := item["statusMessage"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusMessage = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusMessage = types.StringNull()
-        }
-    } else if val, ok := item["statusMessage"].(string); ok {
-        data.StatusMessage = types.StringValue(val)
-    } else {
-        data.StatusMessage = types.StringNull()
-    }
-    if obj, ok := item["whatsAppMessageId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.WhatsAppMessageId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.WhatsAppMessageId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.WhatsAppMessageId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.WhatsAppMessageId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WhatsAppMessageId = types.StringNull()
-        }
-    } else if arr, ok := item["whatsAppMessageId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.WhatsAppMessageId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WhatsAppMessageId = types.StringNull()
-        }
-    } else if val, ok := item["whatsAppMessageId"].(string); ok {
-        data.WhatsAppMessageId = types.StringValue(val)
-    } else {
-        data.WhatsAppMessageId = types.StringNull()
-    }
-    if obj, ok := item["status"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Status = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Status = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Status = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Status = types.StringValue(string(jsonBytes))
-        } else {
-            data.Status = types.StringNull()
-        }
-    } else if arr, ok := item["status"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Status = types.StringValue(string(jsonBytes))
-        } else {
-            data.Status = types.StringNull()
-        }
-    } else if val, ok := item["status"].(string); ok {
-        data.Status = types.StringValue(val)
-    } else {
-        data.Status = types.StringNull()
-    }
-    data.WhatsAppCostInUsdCents = NumberFromAPI(data.WhatsAppCostInUsdCents, item["whatsAppCostInUSDCents"])
-    data.Attempts = NumberFromAPI(data.Attempts, item["attempts"])
     if obj, ok := item["incidentId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.IncidentId = types.StringValue(val)
@@ -889,53 +648,125 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.IncidentId = types.StringNull()
     }
-    if obj, ok := item["userId"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserId = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UserId = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.UserId = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if arr, ok := item["userId"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.UserId = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if val, ok := item["userId"].(string); ok {
-        data.UserId = types.StringValue(val)
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
     } else {
-        data.UserId = types.StringNull()
+        data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["alertId"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertId = types.StringValue(val)
+            data.LastModifiedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.AlertId = types.StringValue(val)
+            data.LastModifiedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.AlertId = types.StringNull()
+            data.LastModifiedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["alertId"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.AlertId = types.StringNull()
+            data.LastModifiedByActorId = types.StringNull()
         }
-    } else if val, ok := item["alertId"].(string); ok {
-        data.AlertId = types.StringValue(val)
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
     } else {
-        data.AlertId = types.StringNull()
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["messageText"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MessageText = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MessageText = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MessageText = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MessageText = types.StringValue(string(jsonBytes))
+        } else {
+            data.MessageText = types.StringNull()
+        }
+    } else if arr, ok := item["messageText"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MessageText = types.StringValue(string(jsonBytes))
+        } else {
+            data.MessageText = types.StringNull()
+        }
+    } else if val, ok := item["messageText"].(string); ok {
+        data.MessageText = types.StringValue(val)
+    } else {
+        data.MessageText = types.StringNull()
     }
     if obj, ok := item["monitorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -961,101 +792,29 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.MonitorId = types.StringNull()
     }
-    if obj, ok := item["scheduledMaintenanceId"].(map[string]interface{}); ok {
+    if obj, ok := item["onCallDutyPolicyEscalationRuleId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ScheduledMaintenanceId = types.StringValue(val)
+            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ScheduledMaintenanceId = types.StringValue(val)
+            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ScheduledMaintenanceId = types.StringValue(fmt.Sprintf("%v", val))
+            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(string(jsonBytes))
         } else {
-            data.ScheduledMaintenanceId = types.StringNull()
+            data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
         }
-    } else if arr, ok := item["scheduledMaintenanceId"].([]interface{}); ok {
+    } else if arr, ok := item["onCallDutyPolicyEscalationRuleId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(string(jsonBytes))
         } else {
-            data.ScheduledMaintenanceId = types.StringNull()
+            data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
         }
-    } else if val, ok := item["scheduledMaintenanceId"].(string); ok {
-        data.ScheduledMaintenanceId = types.StringValue(val)
+    } else if val, ok := item["onCallDutyPolicyEscalationRuleId"].(string); ok {
+        data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
     } else {
-        data.ScheduledMaintenanceId = types.StringNull()
-    }
-    if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusPageId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StatusPageId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StatusPageId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusPageId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageId = types.StringNull()
-        }
-    } else if arr, ok := item["statusPageId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusPageId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageId = types.StringNull()
-        }
-    } else if val, ok := item["statusPageId"].(string); ok {
-        data.StatusPageId = types.StringValue(val)
-    } else {
-        data.StatusPageId = types.StringNull()
-    }
-    if obj, ok := item["statusPageAnnouncementId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusPageAnnouncementId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StatusPageAnnouncementId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StatusPageAnnouncementId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusPageAnnouncementId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageAnnouncementId = types.StringNull()
-        }
-    } else if arr, ok := item["statusPageAnnouncementId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusPageAnnouncementId = types.StringValue(string(jsonBytes))
-        } else {
-            data.StatusPageAnnouncementId = types.StringNull()
-        }
-    } else if val, ok := item["statusPageAnnouncementId"].(string); ok {
-        data.StatusPageAnnouncementId = types.StringValue(val)
-    } else {
-        data.StatusPageAnnouncementId = types.StringNull()
-    }
-    if obj, ok := item["teamId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TeamId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.TeamId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.TeamId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TeamId = types.StringValue(string(jsonBytes))
-        } else {
-            data.TeamId = types.StringNull()
-        }
-    } else if arr, ok := item["teamId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TeamId = types.StringValue(string(jsonBytes))
-        } else {
-            data.TeamId = types.StringNull()
-        }
-    } else if val, ok := item["teamId"].(string); ok {
-        data.TeamId = types.StringValue(val)
-    } else {
-        data.TeamId = types.StringNull()
+        data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
     }
     if obj, ok := item["onCallDutyPolicyId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1081,30 +840,6 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.OnCallDutyPolicyId = types.StringNull()
     }
-    if obj, ok := item["onCallDutyPolicyEscalationRuleId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(string(jsonBytes))
-        } else {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
-        }
-    } else if arr, ok := item["onCallDutyPolicyEscalationRuleId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringValue(string(jsonBytes))
-        } else {
-            data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
-        }
-    } else if val, ok := item["onCallDutyPolicyEscalationRuleId"].(string); ok {
-        data.OnCallDutyPolicyEscalationRuleId = types.StringValue(val)
-    } else {
-        data.OnCallDutyPolicyEscalationRuleId = types.StringNull()
-    }
     if obj, ok := item["onCallDutyPolicyScheduleId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.OnCallDutyPolicyScheduleId = types.StringValue(val)
@@ -1129,6 +864,246 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.OnCallDutyPolicyScheduleId = types.StringNull()
     }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["scheduledMaintenanceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ScheduledMaintenanceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ScheduledMaintenanceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ScheduledMaintenanceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ScheduledMaintenanceId = types.StringNull()
+        }
+    } else if arr, ok := item["scheduledMaintenanceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ScheduledMaintenanceId = types.StringNull()
+        }
+    } else if val, ok := item["scheduledMaintenanceId"].(string); ok {
+        data.ScheduledMaintenanceId = types.StringValue(val)
+    } else {
+        data.ScheduledMaintenanceId = types.StringNull()
+    }
+    if obj, ok := item["status"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Status = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Status = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Status = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Status = types.StringValue(string(jsonBytes))
+        } else {
+            data.Status = types.StringNull()
+        }
+    } else if arr, ok := item["status"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Status = types.StringValue(string(jsonBytes))
+        } else {
+            data.Status = types.StringNull()
+        }
+    } else if val, ok := item["status"].(string); ok {
+        data.Status = types.StringValue(val)
+    } else {
+        data.Status = types.StringNull()
+    }
+    if obj, ok := item["statusMessage"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusMessage = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusMessage = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusMessage = types.StringNull()
+        }
+    } else if arr, ok := item["statusMessage"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusMessage = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusMessage = types.StringNull()
+        }
+    } else if val, ok := item["statusMessage"].(string); ok {
+        data.StatusMessage = types.StringValue(val)
+    } else {
+        data.StatusMessage = types.StringNull()
+    }
+    if obj, ok := item["statusPageAnnouncementId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageAnnouncementId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusPageAnnouncementId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusPageAnnouncementId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusPageAnnouncementId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageAnnouncementId = types.StringNull()
+        }
+    } else if arr, ok := item["statusPageAnnouncementId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusPageAnnouncementId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageAnnouncementId = types.StringNull()
+        }
+    } else if val, ok := item["statusPageAnnouncementId"].(string); ok {
+        data.StatusPageAnnouncementId = types.StringValue(val)
+    } else {
+        data.StatusPageAnnouncementId = types.StringNull()
+    }
+    if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusPageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusPageId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusPageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageId = types.StringNull()
+        }
+    } else if arr, ok := item["statusPageId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusPageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageId = types.StringNull()
+        }
+    } else if val, ok := item["statusPageId"].(string); ok {
+        data.StatusPageId = types.StringValue(val)
+    } else {
+        data.StatusPageId = types.StringNull()
+    }
+    if obj, ok := item["teamId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TeamId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TeamId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TeamId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TeamId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TeamId = types.StringNull()
+        }
+    } else if arr, ok := item["teamId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TeamId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TeamId = types.StringNull()
+        }
+    } else if val, ok := item["teamId"].(string); ok {
+        data.TeamId = types.StringValue(val)
+    } else {
+        data.TeamId = types.StringNull()
+    }
+    if obj, ok := item["toNumber"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ToNumber = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ToNumber = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ToNumber = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ToNumber = types.StringValue(string(jsonBytes))
+        } else {
+            data.ToNumber = types.StringNull()
+        }
+    } else if arr, ok := item["toNumber"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ToNumber = types.StringValue(string(jsonBytes))
+        } else {
+            data.ToNumber = types.StringNull()
+        }
+    } else if val, ok := item["toNumber"].(string); ok {
+        data.ToNumber = types.StringValue(val)
+    } else {
+        data.ToNumber = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    if obj, ok := item["userId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if arr, ok := item["userId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if val, ok := item["userId"].(string); ok {
+        data.UserId = types.StringValue(val)
+    } else {
+        data.UserId = types.StringNull()
+    }
     if obj, ok := item["userOnCallLogTimelineId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.UserOnCallLogTimelineId = types.StringValue(val)
@@ -1152,6 +1127,31 @@ func (d *WhatsappLogDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.UserOnCallLogTimelineId = types.StringValue(val)
     } else {
         data.UserOnCallLogTimelineId = types.StringNull()
+    }
+    data.WhatsAppCostInUsdCents = NumberFromAPI(data.WhatsAppCostInUsdCents, item["whatsAppCostInUSDCents"])
+    if obj, ok := item["whatsAppMessageId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WhatsAppMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WhatsAppMessageId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WhatsAppMessageId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WhatsAppMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WhatsAppMessageId = types.StringNull()
+        }
+    } else if arr, ok := item["whatsAppMessageId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WhatsAppMessageId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WhatsAppMessageId = types.StringNull()
+        }
+    } else if val, ok := item["whatsAppMessageId"].(string); ok {
+        data.WhatsAppMessageId = types.StringValue(val)
+    } else {
+        data.WhatsAppMessageId = types.StringNull()
     }
 
     // Write logs using the tflog package

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_ai_agent_task_pull_request" "example" {
-  created_by_actor_type = "User"
+  ai_agent_id = oneuptime_ai_agent.example.id
 }
 
 # Or by id:
@@ -35,7 +35,7 @@ data "oneuptime_ai_agent_task_pull_request" "by_id" {
 - `code_repository_id` (String) ID of the Code Repository this pull request was created in. The ID of a `oneuptime_code_repository`.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
-- `created_by_user_id` (String) User ID who created this object (if this object was created by a User).
+- `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `deployed_commit_sha` (String) The commit that deploy ran: the fix's merge commit or a later one. Written by the server.
 - `deployed_version` (String) The version that deploy reported, when it reported one. Written by the server.
 - `description` (String) Description/body of the pull request.

@@ -13,8 +13,8 @@ Kubernetes Clusters that are being monitored in this project. Each cluster is au
 
 ```terraform
 resource "oneuptime_kubernetes_cluster" "example" {
-  name               = "Example kubernetes cluster"
   cluster_identifier = "production-us-east-1"
+  name               = "Example kubernetes cluster"
   description        = "Managed by Terraform"
 }
 ```
@@ -24,7 +24,6 @@ resource "oneuptime_kubernetes_cluster" "example" {
 ### Required
 
 - `cluster_identifier` (String) Unique identifier for this cluster, sourced from the k8s.cluster.name OTel resource attribute.
-- `name` (String) Friendly name for this Kubernetes cluster.
 
 ### Optional
 
@@ -35,6 +34,7 @@ resource "oneuptime_kubernetes_cluster" "example" {
 - `is_ai_investigation_enabled` (Boolean) When on, OneUptime AI runs read-only kubectl commands (get, describe, logs, events, top, rollout status) on this cluster, through the cluster's Kubernetes AI agent, while investigating incidents and alerts linked to it, and uses their output, with secret values redacted, as evidence. Nothing is ever changed by an investigation. On by default. Anyone who may edit the cluster can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `true`.
 - `is_archived` (Boolean) Is this Kubernetes cluster archived? Archived Kubernetes clusters are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Friendly name for this Kubernetes cluster.
 - `provider_value` (String) Cloud provider or platform running this cluster (EKS, GKE, AKS, self-managed, unknown). OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this Kubernetes cluster. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this Kubernetes cluster (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the cluster default, then the project's retention settings. A JSON value: write it with `jsonencode()`.

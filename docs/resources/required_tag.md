@@ -26,7 +26,7 @@ resource "oneuptime_required_tag" "example" {
 
 ### Optional
 
-- `allowed_values` (String) The values the tag may take, whatever their case. An entry with * or ? in it is a pattern: prod-* takes prod-eu and prod-us. Empty: any value but an empty one. A JSON value: write it with `jsonencode()`.
+- `allowed_values` (String) The values the tag may take, whatever their case. An entry with * or ? in it is a pattern: prod-* takes prod-eu and prod-us. Empty: any value but an empty one. At most 100, each of at most 256 characters. A JSON value: write it with `jsonencode()`.
 - `cloud_account_id` (String) ID of the account the tag is required in. Empty: every account of the project. The ID of a `oneuptime_cloud_account`.
 - `description` (String) What the tag is for, said to the people told about a resource without it.
 

@@ -53,11 +53,11 @@ data "oneuptime_cloud_budget" "by_id" {
 - `plan_split` (String) How a yearly budget's amount is spread: none (the whole year), equal (twelve equal months) or byMonth (the Monthly Plan's amounts). A split budget is checked month by month against each month's share.
 - `projected_this_month` (Number) What the accounts are on course to cost this month, at the pace of the last full week, when last checked.
 - `projected_this_period` (Number) What the budget's scope is on course to cost by the end of its period, when last checked: the rest of this month at the pace of the last full week, and the period's later months as forecast.
-- `scope` (String) What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match).
+- `scope` (String) What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match). When a write leaves it out, what the write gives the budget decides: a cost group, else a filter, else an account. An update that gives none of them leaves it as it is.
 - `spent_this_month` (Number) What the accounts cost this month so far, when last checked.
 - `spent_this_period` (Number) What the budget's scope cost in its current period so far (its month, quarter or year), when last checked.
-- `unusual_day_threshold` (Number) How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times).
-- `unusual_day_threshold_unit` (String) What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, with at least 10 more than usual).
+- `unusual_day_threshold` (Number) How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times). Changed on its own, it stays in the unit it is in. Emptied, it takes the unit along.
+- `unusual_day_threshold_unit` (String) What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, up to 1000, with at least 10 more than usual). When a write leaves it out, the threshold keeps the unit it has, and a new one is an amount. A budget without a threshold has no unit.
 
 ### Read-Only
 

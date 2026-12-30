@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_team_or_label_budget" "example" {
-  created_by_actor_type = "User"
+  created_by_actor_id = "example-created-by-actor-id"
 }
 
 # Or by id:
@@ -36,11 +36,11 @@ data "oneuptime_team_or_label_budget" "by_id" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `logs_daily_ingestion_budget_in_gb` (Number) The most logs the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their logs are dropped until the budget resets. At most the project's own budget. Empty: no logs budget of their own (the project's still applies).
-- `metrics_daily_ingestion_budget_in_gb` (Number) The most metrics the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their metrics are dropped until the budget resets. At most the project's own budget. Empty: no metrics budget of their own (the project's still applies).
-- `profiles_daily_ingestion_budget_in_gb` (Number) The most profiles the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their profiles are dropped until the budget resets. At most the project's own budget. Empty: no profiles budget of their own (the project's still applies).
+- `logs_daily_ingestion_budget_in_gb` (Number) The most logs the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their logs are dropped until the budget resets. At most the project's own budget. Empty: no logs budget of their own (the project's still applies).
+- `metrics_daily_ingestion_budget_in_gb` (Number) The most metrics the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their metrics are dropped until the budget resets. At most the project's own budget. Empty: no metrics budget of their own (the project's still applies).
+- `profiles_daily_ingestion_budget_in_gb` (Number) The most profiles the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their profiles are dropped until the budget resets. At most the project's own budget. Empty: no profiles budget of their own (the project's still applies).
 - `team_id` (String) ID of the team the budget is for: every service, host and other resource it owns. Empty for a label's budget. The ID of a `oneuptime_team`.
-- `traces_daily_ingestion_budget_in_gb` (Number) The most traces the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their traces are dropped until the budget resets. At most the project's own budget. Empty: no traces budget of their own (the project's still applies).
+- `traces_daily_ingestion_budget_in_gb` (Number) The most traces the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their traces are dropped until the budget resets. At most the project's own budget. Empty: no traces budget of their own (the project's still applies).
 
 ### Read-Only
 

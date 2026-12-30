@@ -39,7 +39,7 @@ data "oneuptime_call_and_sms_config" "by_id" {
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
-- `name` (String) Permissions - Create: [Project Owner, Project Admin, Create Call and SMS], Read: [Project Owner, Project Admin, Project Member, Viewer, Settings Admin, Settings Member, Settings Viewer, Read Call and SMS], Update: [Project Owner, Project Admin, Edit Call and SMS]
+- `name` (String)
 - `provider_type` (String) The SMS or voice call provider used by this configuration (for example Twilio, Telnyx, Vonage, AWS End User Messaging, SMPP, HTTP Template, or SIP Voice Gateway).
 - `slug` (String) Friendly globally unique name for your object.
 - `twilio_account_sid` (String) Account SID for your Twilio Account.

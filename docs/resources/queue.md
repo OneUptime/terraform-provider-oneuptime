@@ -13,9 +13,9 @@ Message queues, topics and subscriptions this project's applications publish to 
 
 ```terraform
 resource "oneuptime_queue" "example" {
-  name             = "Example queue"
-  messaging_system = "kafka"
   destination_name = "orders.created"
+  messaging_system = "kafka"
+  name             = "Example queue"
   description      = "Managed by Terraform"
 }
 ```
@@ -24,16 +24,16 @@ resource "oneuptime_queue" "example" {
 
 ### Required
 
-- `destination_name` (String) The queue, topic or subscription name as applications and the broker name it (the OpenTelemetry messaging.destination.name value), normalized the way discovery normalizes it: an SQS queue URL or an SNS topic ARN becomes its name, a Pub/Sub resource path its id, a Pulsar short name its persistent://public/default/ topic, and each UUID {uuid}.
+- `destination_name` (String) The queue, topic or subscription name as applications and the broker name it (the OpenTelemetry messaging.destination.name value), normalized the way discovery normalizes it: an SQS queue URL or an SNS topic ARN becomes its name, a Pub/Sub resource path its id, a Pulsar short name its persistent://public/default/ topic, and each UUID {uuid}. Changing it makes Terraform replace the resource.
 - `messaging_system` (String) The broker this queue lives on, as an OpenTelemetry messaging.system value, e.g. kafka, rabbitmq, activemq, jms, aws_sqs, aws.sns, gcp_pubsub, servicebus, eventhubs, pulsar, rocketmq, nats or bullmq. A queue first seen through JMS is refined to its broker (activemq) once that broker's metrics are seen. OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `name` (String) Name of this queue. Discovered queues are named after their destination, e.g. orders.created. Not unique - two brokers may each have a queue of the same name. Rename freely.
 
 ### Optional
 
-- `broker_scope` (String) The Azure Service Bus or Event Hubs namespace this queue lives in, lowercased (the first part of <namespace>.servicebus.windows.net). Part of the queue's identity, because two namespaces can each hold a queue of the same name. Empty for every other messaging system.
+- `broker_scope` (String) The Azure Service Bus or Event Hubs namespace this queue lives in, lowercased (the first part of <namespace>.servicebus.windows.net). Part of the queue's identity, because two namespaces can each hold a queue of the same name. Empty for every other messaging system. Changing it makes Terraform replace the resource.
 - `description` (String) Friendly description for this queue.
 - `is_archived` (Boolean) Is this queue archived? Archived queues are hidden from lists but their telemetry is still collected. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Name of this queue. Discovered queues are named after their destination, e.g. orders.created. Not unique - two brokers may each have a queue of the same name. Rename freely.
 
 ### Read-Only
 

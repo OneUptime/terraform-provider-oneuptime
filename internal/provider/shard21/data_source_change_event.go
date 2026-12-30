@@ -30,15 +30,15 @@ type ChangeEventDataSource struct {
 // ChangeEventDataSourceModel describes the data source data model.
 type ChangeEventDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
+    AttributeKeys types.Set `tfsdk:"attribute_keys"`
+    Attributes types.String `tfsdk:"attributes"`
+    Description types.String `tfsdk:"description"`
+    EventType types.String `tfsdk:"event_type"`
     PrimaryEntityId types.String `tfsdk:"primary_entity_id"`
     PrimaryEntityType types.String `tfsdk:"primary_entity_type"`
+    ProjectId types.String `tfsdk:"project_id"`
     Time types.String `tfsdk:"time"`
-    EventType types.String `tfsdk:"event_type"`
     Title types.String `tfsdk:"title"`
-    Description types.String `tfsdk:"description"`
-    Attributes types.String `tfsdk:"attributes"`
-    AttributeKeys types.Set `tfsdk:"attribute_keys"`
 }
 
 func (d *ChangeEventDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -55,8 +55,24 @@ func (d *ChangeEventDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
+            "attribute_keys": schema.SetAttribute{
+                MarkdownDescription: "Attribute Keys.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "attributes": schema.StringAttribute{
+                MarkdownDescription: "Attributes.",
+                Optional: true,
+                Computed: true,
+            },
+            "description": schema.StringAttribute{
+                MarkdownDescription: "Description.",
+                Optional: true,
+                Computed: true,
+            },
+            "event_type": schema.StringAttribute{
+                MarkdownDescription: "Event Type.",
+                Optional: true,
                 Computed: true,
             },
             "primary_entity_id": schema.StringAttribute{
@@ -69,13 +85,12 @@ func (d *ChangeEventDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "time": schema.StringAttribute{
-                MarkdownDescription: "Time.",
-                Optional: true,
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
                 Computed: true,
             },
-            "event_type": schema.StringAttribute{
-                MarkdownDescription: "Event Type.",
+            "time": schema.StringAttribute{
+                MarkdownDescription: "Time.",
                 Optional: true,
                 Computed: true,
             },
@@ -83,21 +98,6 @@ func (d *ChangeEventDataSource) Schema(ctx context.Context, req datasource.Schem
                 MarkdownDescription: "Title.",
                 Optional: true,
                 Computed: true,
-            },
-            "description": schema.StringAttribute{
-                MarkdownDescription: "Description.",
-                Optional: true,
-                Computed: true,
-            },
-            "attributes": schema.StringAttribute{
-                MarkdownDescription: "Attributes.",
-                Optional: true,
-                Computed: true,
-            },
-            "attribute_keys": schema.SetAttribute{
-                MarkdownDescription: "Attribute Keys.",
-                Computed: true,
-                ElementType: types.StringType,
             },
         },
     }
@@ -138,6 +138,18 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
+    if !data.Attributes.IsNull() && !data.Attributes.IsUnknown() {
+        filters["attributes"] = data.Attributes.ValueString()
+        filterNames = append(filterNames, "attributes = "+fmt.Sprintf("%q", data.Attributes.ValueString()))
+    }
+    if !data.Description.IsNull() && !data.Description.IsUnknown() {
+        filters["description"] = data.Description.ValueString()
+        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
+    }
+    if !data.EventType.IsNull() && !data.EventType.IsUnknown() {
+        filters["eventType"] = data.EventType.ValueString()
+        filterNames = append(filterNames, "event_type = "+fmt.Sprintf("%q", data.EventType.ValueString()))
+    }
     if !data.PrimaryEntityId.IsNull() && !data.PrimaryEntityId.IsUnknown() {
         filters["primaryEntityId"] = data.PrimaryEntityId.ValueString()
         filterNames = append(filterNames, "primary_entity_id = "+fmt.Sprintf("%q", data.PrimaryEntityId.ValueString()))
@@ -150,21 +162,9 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
         filters["time"] = data.Time.ValueString()
         filterNames = append(filterNames, "time = "+fmt.Sprintf("%q", data.Time.ValueString()))
     }
-    if !data.EventType.IsNull() && !data.EventType.IsUnknown() {
-        filters["eventType"] = data.EventType.ValueString()
-        filterNames = append(filterNames, "event_type = "+fmt.Sprintf("%q", data.EventType.ValueString()))
-    }
     if !data.Title.IsNull() && !data.Title.IsUnknown() {
         filters["title"] = data.Title.ValueString()
         filterNames = append(filterNames, "title = "+fmt.Sprintf("%q", data.Title.ValueString()))
-    }
-    if !data.Description.IsNull() && !data.Description.IsUnknown() {
-        filters["description"] = data.Description.ValueString()
-        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
-    }
-    if !data.Attributes.IsNull() && !data.Attributes.IsUnknown() {
-        filters["attributes"] = data.Attributes.ValueString()
-        filterNames = append(filterNames, "attributes = "+fmt.Sprintf("%q", data.Attributes.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -183,15 +183,15 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "attributeKeys": true,
+        "attributes": true,
+        "description": true,
+        "eventType": true,
         "primaryEntityId": true,
         "primaryEntityType": true,
+        "projectId": true,
         "time": true,
-        "eventType": true,
         "title": true,
-        "description": true,
-        "attributes": true,
-        "attributeKeys": true,
         "_id": true,
     }
 
@@ -277,29 +277,101 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
+    if val, ok := item["attributeKeys"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.AttributeKeys = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.AttributeKeys = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["attributes"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Attributes = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Attributes = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Attributes = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Attributes = types.StringValue(string(jsonBytes))
+        } else {
+            data.Attributes = types.StringNull()
+        }
+    } else if arr, ok := item["attributes"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.Attributes = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.Attributes = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["attributes"].(string); ok {
+        data.Attributes = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
+        data.Attributes = types.StringNull()
+    }
+    if obj, ok := item["description"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Description = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Description = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Description = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Description = types.StringValue(string(jsonBytes))
+        } else {
+            data.Description = types.StringNull()
+        }
+    } else if arr, ok := item["description"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Description = types.StringValue(string(jsonBytes))
+        } else {
+            data.Description = types.StringNull()
+        }
+    } else if val, ok := item["description"].(string); ok {
+        data.Description = types.StringValue(val)
+    } else {
+        data.Description = types.StringNull()
+    }
+    if obj, ok := item["eventType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.EventType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.EventType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.EventType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.EventType = types.StringValue(string(jsonBytes))
+        } else {
+            data.EventType = types.StringNull()
+        }
+    } else if arr, ok := item["eventType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.EventType = types.StringValue(string(jsonBytes))
+        } else {
+            data.EventType = types.StringNull()
+        }
+    } else if val, ok := item["eventType"].(string); ok {
+        data.EventType = types.StringValue(val)
+    } else {
+        data.EventType = types.StringNull()
     }
     if obj, ok := item["primaryEntityId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -349,6 +421,30 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.PrimaryEntityType = types.StringNull()
     }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := item["time"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Time = types.StringValue(val)
@@ -373,30 +469,6 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.Time = types.StringNull()
     }
-    if obj, ok := item["eventType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EventType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.EventType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.EventType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.EventType = types.StringValue(string(jsonBytes))
-        } else {
-            data.EventType = types.StringNull()
-        }
-    } else if arr, ok := item["eventType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.EventType = types.StringValue(string(jsonBytes))
-        } else {
-            data.EventType = types.StringNull()
-        }
-    } else if val, ok := item["eventType"].(string); ok {
-        data.EventType = types.StringValue(val)
-    } else {
-        data.EventType = types.StringNull()
-    }
     if obj, ok := item["title"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Title = types.StringValue(val)
@@ -420,78 +492,6 @@ func (d *ChangeEventDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.Title = types.StringValue(val)
     } else {
         data.Title = types.StringNull()
-    }
-    if obj, ok := item["description"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Description = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if arr, ok := item["description"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if val, ok := item["description"].(string); ok {
-        data.Description = types.StringValue(val)
-    } else {
-        data.Description = types.StringNull()
-    }
-    if obj, ok := item["attributes"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Attributes = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Attributes = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Attributes = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Attributes = types.StringValue(string(jsonBytes))
-        } else {
-            data.Attributes = types.StringNull()
-        }
-    } else if arr, ok := item["attributes"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Attributes = types.StringValue(string(jsonBytes))
-        } else {
-            data.Attributes = types.StringNull()
-        }
-    } else if val, ok := item["attributes"].(string); ok {
-        data.Attributes = types.StringValue(val)
-    } else {
-        data.Attributes = types.StringNull()
-    }
-    if val, ok := item["attributeKeys"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.AttributeKeys = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.AttributeKeys = types.SetNull(types.StringType)
     }
 
     // Write logs using the tflog package

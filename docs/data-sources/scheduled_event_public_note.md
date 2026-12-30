@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_scheduled_event_public_note" "example" {
-  created_by_actor_type = "User"
+  approval_status = "WaitingForApproval"
 }
 
 # Or by id:

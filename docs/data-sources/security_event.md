@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_security_event" "example" {
-  primary_entity_id = "example-primary-entity-id"
+  activity_name = "example-activity-name"
 }
 
 # Or by id:

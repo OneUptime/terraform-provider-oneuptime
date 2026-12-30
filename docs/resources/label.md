@@ -13,8 +13,8 @@ Organize resources for your project by using labels / tags.
 
 ```terraform
 resource "oneuptime_label" "example" {
-  name        = "Example label"
   color       = "#ff0000"
+  name        = "Example label"
   description = "Managed by Terraform"
 }
 ```

@@ -13,8 +13,8 @@ An on-demand ping, traceroute or SNMP walk run against a Network Device from its
 
 ```terraform
 resource "oneuptime_network_device_diagnostic" "example" {
-  network_device_id = oneuptime_network_device.example.id
   diagnostic_type   = "Ping"
+  network_device_id = oneuptime_network_device.example.id
 }
 ```
 
@@ -22,14 +22,14 @@ resource "oneuptime_network_device_diagnostic" "example" {
 
 ### Required
 
-- `diagnostic_type` (String) What to run against the device: "Ping" (ICMP echo: reachability, round-trip time, jitter, packet loss), "Traceroute" (the hop-by-hop path from the probe to the device) or "SNMP Walk" (every OID the device answers under a starting OID, read with its SNMP credentials).
-- `network_device_id` (String) ID of the Network Device this diagnostic runs against. The ID of a `oneuptime_network_device`.
+- `diagnostic_type` (String) What to run against the device: "Ping" (ICMP echo: reachability, round-trip time, jitter, packet loss), "Traceroute" (the hop-by-hop path from the probe to the device) or "SNMP Walk" (every OID the device answers under a starting OID, read with its SNMP credentials). Changing it makes Terraform replace the resource.
+- `network_device_id` (String) ID of the Network Device this diagnostic runs against. The ID of a `oneuptime_network_device`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `probe_id` (String) ID of the Probe that runs this diagnostic. Defaults to the device's assigned probe. The ID of a `oneuptime_probe`.
-- `snmp_walk_after_oid` (String) For an SNMP Walk that continues an earlier one: the last OID the earlier walk read. The walk reads what follows it under the start OID.
-- `snmp_walk_root_oid` (String) For an SNMP Walk: the OID whose subtree is walked, such as 1.3.6.1.2.1.2 for the interfaces. Defaults to 1.3.6.1, everything the device exposes.
+- `probe_id` (String) ID of the Probe that runs this diagnostic. Defaults to the device's assigned probe. The ID of a `oneuptime_probe`. Changing it makes Terraform replace the resource.
+- `snmp_walk_after_oid` (String) For an SNMP Walk that continues an earlier one: the last OID the earlier walk read. The walk reads what follows it under the start OID. Changing it makes Terraform replace the resource.
+- `snmp_walk_root_oid` (String) For an SNMP Walk: the OID whose subtree is walked, such as 1.3.6.1.2.1.2 for the interfaces. Defaults to 1.3.6.1, everything the device exposes. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -9,17 +9,17 @@ import (
 // shards.go).
 func init() {
     RegisterDataSources("shard04", []OrderedDataSource{
-        {Order: 46, New: NewDataStoreFindingDataSource},
-        {Order: 186, New: NewAlertPrivacyRuleDataSource},
-        {Order: 251, New: NewPodmanHostLabelRuleDataSource},
-        {Order: 281, New: NewStatusPageGroupDataSource},
-        {Order: 313, New: NewAutoRemediationDecisionDataSource},
-        {Order: 318, New: NewRunnerUserOwnerDataSource},
-        {Order: 379, New: NewAiAgentDataSource},
-        {Order: 425, New: NewStorageArrayFeedDataSource},
-        {Order: 446, New: NewNetworkDeviceOwnerRuleDataSource},
-        {Order: 472, New: NewPodmanHostDataSource},
-        {Order: 530, New: NewCloudResourceUserOwnerDataSource},
-        {Order: 549, New: NewRumApplicationOwnerRuleDataSource},
+        {Order: 0, New: NewAiAgentDataSource},
+        {Order: 37, New: NewAlertPrivacyRuleDataSource},
+        {Order: 48, New: NewAutoRemediationDecisionDataSource},
+        {Order: 79, New: NewCloudResourceUserOwnerDataSource},
+        {Order: 135, New: NewDataStoreFindingDataSource},
+        {Order: 311, New: NewNetworkDeviceOwnerRuleDataSource},
+        {Order: 356, New: NewPodmanHostDataSource},
+        {Order: 358, New: NewPodmanHostLabelRuleDataSource},
+        {Order: 381, New: NewRumApplicationOwnerRuleDataSource},
+        {Order: 395, New: NewRunnerUserOwnerDataSource},
+        {Order: 481, New: NewStatusPageGroupDataSource},
+        {Order: 500, New: NewStorageArrayFeedDataSource},
     }, nil)
 }

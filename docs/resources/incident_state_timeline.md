@@ -22,14 +22,14 @@ resource "oneuptime_incident_state_timeline" "example" {
 
 ### Required
 
-- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`.
+- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 - `incident_state_id` (String) Incident State ID Relation. Which incident state does this incident change to? The ID of a `oneuptime_incident_state`.
 
 ### Optional
 
 - `ends_at` (String) When did this status change end? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `root_cause` (String) What is the root cause of this status change?
-- `should_status_page_subscribers_be_notified` (Boolean) Should subscribers be notified about this state change? Defaults to `true`.
+- `root_cause` (String) What is the root cause of this status change? Changing it makes Terraform replace the resource.
+- `should_status_page_subscribers_be_notified` (Boolean) Should subscribers be notified about this state change? Defaults to `true`. Changing it makes Terraform replace the resource.
 - `starts_at` (String) When did this status change? Correct this when the recorded time is wrong - every measurement derived from this timeline is recomputed from the corrected value.
 
 ### Read-Only

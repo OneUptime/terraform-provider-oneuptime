@@ -13,8 +13,8 @@ Add teams as owners to your dashboards.
 
 ```terraform
 resource "oneuptime_dashboard_team_owner" "example" {
-  team_id      = oneuptime_team.example.id
   dashboard_id = oneuptime_dashboard.example.id
+  team_id      = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_dashboard_team_owner" "example" {
 
 ### Required
 
-- `dashboard_id` (String) ID of the dashboard the team owns. The ID of a `oneuptime_dashboard`.
-- `team_id` (String) ID of the team that owns the dashboard. The ID of a `oneuptime_team`.
+- `dashboard_id` (String) ID of the dashboard the team owns. The ID of a `oneuptime_dashboard`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the dashboard. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

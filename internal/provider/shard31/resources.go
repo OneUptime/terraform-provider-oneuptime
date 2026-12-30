@@ -9,16 +9,16 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard31", []OrderedResource{
-        {Order: 48, New: NewResidencyRuleResource},
-        {Order: 77, New: NewLlmCostBudgetResource},
-        {Order: 78, New: NewLlmModelPriceResource},
-        {Order: 103, New: NewIncomingRequestSecretResource},
-        {Order: 110, New: NewIncidentCustomFieldResource},
-        {Order: 203, New: NewPublicNoteApprovalStepResource},
-        {Order: 357, New: NewWorkspaceNotificationRuleOwningTeamResource},
-        {Order: 375, New: NewCloudResourceFeedResource},
-        {Order: 379, New: NewOnCallTimeLogResource},
-        {Order: 447, New: NewServerlessFunctionUserOwnerResource},
-        {Order: 453, New: NewCloudCostGroupResource},
+        {Order: 53, New: NewCloudCostGroupResource},
+        {Order: 61, New: NewCloudResourceFeedResource},
+        {Order: 99, New: NewResidencyRuleResource},
+        {Order: 150, New: NewIncidentCustomFieldResource},
+        {Order: 203, New: NewIncomingRequestSecretResource},
+        {Order: 220, New: NewLlmCostBudgetResource},
+        {Order: 221, New: NewLlmModelPriceResource},
+        {Order: 296, New: NewOnCallTimeLogResource},
+        {Order: 325, New: NewPublicNoteApprovalStepResource},
+        {Order: 389, New: NewServerlessFunctionUserOwnerResource},
+        {Order: 475, New: NewWorkspaceNotificationRuleOwningTeamResource},
     }, nil)
 }

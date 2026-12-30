@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_status_page_resource" "example" {
-  created_by_actor_type = "User"
+  column_axis_value = "example-column-axis-value"
 }
 
 # Or by id:

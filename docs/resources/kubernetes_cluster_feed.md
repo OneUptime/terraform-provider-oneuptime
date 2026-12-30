@@ -9,14 +9,16 @@ description: |-
 
 Log of everything that happened to this Kubernetes cluster - creation, updates, owner changes and the rules that made them.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_kubernetes_cluster_feed" "example" {
-  kubernetes_cluster_id              = oneuptime_kubernetes_cluster.example.id
+  display_color                      = "#ff0000"
   feed_info_in_markdown              = "# Heading\n\nThis is **markdown** content"
   kubernetes_cluster_feed_event_type = "KubernetesClusterCreated"
-  display_color                      = "#ff0000"
+  kubernetes_cluster_id              = oneuptime_kubernetes_cluster.example.id
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_kubernetes_cluster_feed" "example" {
 
 ### Required
 
-- `display_color` (String) Display color for this feed item.
-- `feed_info_in_markdown` (String) Log of the Kubernetes cluster change in Markdown.
-- `kubernetes_cluster_feed_event_type` (String) Kubernetes Cluster Feed Event. Allowed values: `KubernetesClusterCreated`, `KubernetesClusterUpdated`, `KubernetesClusterArchived`, `KubernetesClusterRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`.
-- `kubernetes_cluster_id` (String) Relation to Kubernetes Cluster ID in which this resource belongs. The ID of a `oneuptime_kubernetes_cluster`.
+- `display_color` (String) Display color for this feed item. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) Log of the Kubernetes cluster change in Markdown. Changing it makes Terraform replace the resource.
+- `kubernetes_cluster_feed_event_type` (String) Kubernetes Cluster Feed Event. Allowed values: `KubernetesClusterCreated`, `KubernetesClusterUpdated`, `KubernetesClusterArchived`, `KubernetesClusterRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`. Changing it makes Terraform replace the resource.
+- `kubernetes_cluster_id` (String) Relation to Kubernetes Cluster ID in which this resource belongs. The ID of a `oneuptime_kubernetes_cluster`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

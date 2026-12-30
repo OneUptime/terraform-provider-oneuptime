@@ -13,8 +13,8 @@ Add teams as owners to your Status Page.
 
 ```terraform
 resource "oneuptime_status_page_team_owner" "example" {
-  team_id        = oneuptime_team.example.id
   status_page_id = oneuptime_status_page.example.id
+  team_id        = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_status_page_team_owner" "example" {
 
 ### Required
 
-- `status_page_id` (String) ID of the status page the team owns. The ID of a `oneuptime_status_page`.
-- `team_id` (String) ID of the team that owns the status page. The ID of a `oneuptime_team`.
+- `status_page_id` (String) ID of the status page the team owns. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the status page. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

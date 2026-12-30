@@ -43,17 +43,17 @@ priority = length(local.network_device_naming_rules) - index(local.network_devic
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) What this rule is for.
-- `discovered_name_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against the name discovery found for the device. Leave empty to match any name.
-- `ip_match_target` (String) Only devices whose IP address is in this range: a CIDR such as 10.48.145.0/24, or octet ranges such as 10.0-255.0-255.150-159, where * is any number (10.*.*.51). Leave empty to match any address.
+- `discovered_name_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against the name discovery found for the device. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `ip_match_target` (String) Only devices whose IP address is in this range: a CIDR such as 10.48.145.0/24, or octet ranges such as 10.0-255.0-255.150-159, where * is any number (10.*.*.51). Leave empty to match any address. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `is_enabled` (Boolean) Whether this rule names devices. A disabled rule is skipped and the next one is tried. Defaults to `true`.
 - `lookup_entries` (String) Rows of a key and the value it stands for, put where the name pattern says {lookup}. A device whose key has no row is left to the next rule. A JSON value: write it with `jsonencode()`.
 - `lookup_key` (String) What the rows of the lookup table are keyed by: lastIpOctet (the last part of the device's IP address), ipAddress, macAddress or discoveredName.
-- `mac_address_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against the device's MAC address, in any spelling: 00:05:0b*, 00-05-0B* and 00050b* match the same devices. Leave empty to match any MAC address.
+- `mac_address_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against the device's MAC address, in any spelling: 00:05:0b*, 00-05-0B* and 00050b* match the same devices. Leave empty to match any MAC address. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `priority` (Number) Where this rule sits in the list: the first enabled rule from the top that matches a device, and has every value its name pattern needs, names it. The rule at the top has the highest number. A new rule is added to the end of the list, with the lowest number. Setting a number places this rule there and moves no other rule: two rules at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
-- `sites` (Set of String) Only devices in one of these sites, or in a site below one of them. Leave empty to match devices in any site, or in none. IDs of `oneuptime_network_site` resources.
-- `vendor_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against who made the device. Leave empty to match any vendor.
+- `sites` (Set of String) Only devices in one of these sites, or in a site below one of them. Leave empty to match devices in any site, or in none. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_network_site` resources.
+- `vendor_pattern` (String) Regex or * wildcard pattern (case-insensitive) matched against who made the device. Leave empty to match any vendor. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 
 ### Read-Only
 

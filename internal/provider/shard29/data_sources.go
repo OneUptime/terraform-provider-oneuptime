@@ -9,14 +9,14 @@ import (
 // shards.go).
 func init() {
     RegisterDataSources("shard29", []OrderedDataSource{
-        {Order: 96, New: NewEntityRiskDataSource},
-        {Order: 104, New: NewLlmCostBudgetDataSource},
-        {Order: 135, New: NewMonitorCustomFieldDataSource},
-        {Order: 195, New: NewIncidentAlertDataSource},
-        {Order: 287, New: NewStatusPageSubscriberDataSource},
-        {Order: 436, New: NewOnCallTimeLogDataSource},
-        {Order: 493, New: NewStorageArrayUserOwnerDataSource},
-        {Order: 508, New: NewServerlessFunctionUserOwnerDataSource},
-        {Order: 538, New: NewDatabaseLabelRuleDataSource},
+        {Order: 144, New: NewDatabaseLabelRuleDataSource},
+        {Order: 186, New: NewIncidentAlertDataSource},
+        {Order: 261, New: NewLlmCostBudgetDataSource},
+        {Order: 284, New: NewMonitorCustomFieldDataSource},
+        {Order: 344, New: NewOnCallTimeLogDataSource},
+        {Order: 435, New: NewEntityRiskDataSource},
+        {Order: 453, New: NewServerlessFunctionUserOwnerDataSource},
+        {Order: 496, New: NewStatusPageSubscriberDataSource},
+        {Order: 504, New: NewStorageArrayUserOwnerDataSource},
     }, nil)
 }

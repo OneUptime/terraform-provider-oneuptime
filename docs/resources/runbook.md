@@ -35,7 +35,7 @@ resource "oneuptime_runbook" "example" {
 - `schedule_missed_run_policy` (String) What happens to scheduled times OneUptime could not start a run at, because it was down: "RunOnce" (the default) starts one run when it is back, "Skip" starts none. Allowed values: `RunOnce`, `Skip`.
 - `schedule_overlap_policy` (String) What a scheduled time does while a run of the runbook is still queued, running or waiting for someone: "Skip" (the default) starts nothing for that time, "RunAfter" starts one run as soon as the current run ends. Allowed values: `Skip`, `RunAfter`.
 - `schedule_timezone` (String) The IANA time zone the schedule is read in, such as Europe/London or America/New_York. A 09:00 schedule runs at 09:00 there all year, also after the clocks change for daylight saving time. Left out, it is UTC.
-- `steps` (String) Ordered list of steps to run for this runbook: Manual, JavaScript, HTTP request, Bash, SSH, kubectl or AI steps, each with its settings in its config. A JSON value: write it with `jsonencode()`.
+- `steps` (String) Ordered list of steps to run for this runbook: Manual, JavaScript, HTTP request, Bash, SSH, kubectl or AI steps, each with its settings in its config. No two steps have the same id; a step sent without one is given one. A JSON value: write it with `jsonencode()`.
 
 ### Read-Only
 

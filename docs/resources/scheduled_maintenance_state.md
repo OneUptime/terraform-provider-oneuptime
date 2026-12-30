@@ -13,8 +13,8 @@ Manage different scheduled maintenance state to your project (Scheduled, Ongoing
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_state" "example" {
-  name        = "Example scheduled maintenance state"
   color       = "#ff0000"
+  name        = "Example scheduled maintenance state"
   description = "Managed by Terraform"
 }
 ```
@@ -46,10 +46,10 @@ order = index(local.scheduled_maintenance_states, each.key) + 1
 
 - `description` (String) Friendly description that will help you remember.
 - `is_archived` (Boolean) Archived states stay on the maintenance events that are in them, but can't be picked again. The scheduled, ongoing, ended and completed states can't be archived. Defaults to `false`.
-- `is_ended_state` (Boolean) Is this state a ended state? Defaults to `false`.
-- `is_ongoing_state` (Boolean) Is this state a ongoing state? Defaults to `false`.
-- `is_resolved_state` (Boolean) Is this state a resolved state? Defaults to `false`.
-- `is_scheduled_state` (Boolean) Is this state a scheduled state? Defaults to `false`.
+- `is_ended_state` (Boolean) Is it the state an event moves to when its maintenance ends? A project has one, and it can't be deleted or archived. Defaults to `false`.
+- `is_ongoing_state` (Boolean) Is it the state an event moves to when its maintenance starts? A project has one, and it can't be deleted or archived. Defaults to `false`.
+- `is_resolved_state` (Boolean) Is it the state completing an event moves it to? From it down, an event counts as completed. A project has one, and it can't be deleted or archived. Defaults to `false`.
+- `is_scheduled_state` (Boolean) Is it the state new maintenance events start in? A project has one, and it can't be deleted or archived. Defaults to `false`.
 - `order` (Number) Where this state sits in the project's list of scheduled maintenance states: 1 is the top. Events only ever move down the list, so the scheduled, ongoing, ended and completed states have to stay in that order. A new state without a number goes just above the completed state. Setting a number places the state there and moves no other: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 
 ### Read-Only

@@ -39,7 +39,7 @@ data "oneuptime_scheduled_maintenance_measurement" "by_id" {
 - `end_scheduled_maintenance_state_role` (String) The role of the state that ends this measurement (Scheduled, Ongoing, Ended or Resolved), when the end anchor is a state role. Resolving by role keeps working when a project renames or replaces the state.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - the first time it was entered, or the last.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
-- `is_enabled` (Boolean) Whether this measurement is computed for maintenance events.
+- `is_enabled` (Boolean) Whether maintenance events are measured by it. While it is off, its numbers are neither on charts nor on the events' pages, past ones included. They come back when it is on again.
 - `is_system_defined` (Boolean) Whether this measurement was created by OneUptime rather than by your team.
 - `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Start becomes time-to-start, with -2, -3 and so on added when another measurement already has it. It is part of the metric name, so it cannot be changed once the measurement is created; to rename a measurement, change the Name instead.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.

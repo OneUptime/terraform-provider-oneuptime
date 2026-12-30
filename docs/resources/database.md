@@ -13,8 +13,8 @@ Database servers this project runs or talks to. Each database is discovered from
 
 ```terraform
 resource "oneuptime_database" "example" {
-  name        = "Example database"
   db_system   = "postgresql"
+  name        = "Example database"
   description = "Managed by Terraform"
 }
 ```
@@ -23,8 +23,7 @@ resource "oneuptime_database" "example" {
 
 ### Required
 
-- `db_system` (String) Database engine family as an OpenTelemetry db.system.name value, e.g. postgresql, mysql, redis, mongodb, microsoft.sql_server.
-- `name` (String) Name of this database. Discovered databases are named after their engine and endpoint, e.g. PostgreSQL orders-db.internal:5432. Not unique - rename freely.
+- `db_system` (String) Database engine family as an OpenTelemetry db.system.name value, e.g. postgresql, mysql, redis, mongodb, microsoft.sql_server. Changing it makes Terraform replace the resource.
 
 ### Optional
 
@@ -34,9 +33,10 @@ resource "oneuptime_database" "example" {
 - `is_ai_investigation_enabled` (Boolean) When on, OneUptime AI runs read-only commands (db diagnostics from a fixed catalog such as ping, version and sessions; never free-form SQL) on this database server, through its Database AI agent, while investigating incidents and alerts linked to it, and uses their output, with secret values redacted, as evidence. Nothing is ever changed by an investigation. On by default. Anyone who may edit the database server can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `true`.
 - `is_archived` (Boolean) Is this database archived? Archived databases are hidden from lists but keep collecting telemetry. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Name of this database. Discovered databases are named after their engine and endpoint, e.g. PostgreSQL orders-db.internal:5432. Not unique - rename freely.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry collected from this database by a collector / agent. Leave blank to use the project-wide default.
-- `server_address` (String) Host name or IP address of the primary endpoint of this database (the OpenTelemetry server.address attribute).
-- `server_port` (Number) Port of the primary endpoint of this database (the OpenTelemetry server.port attribute). Defaults to the engine's standard port when not given.
+- `server_address` (String) Host name or IP address of the primary endpoint of this database (the OpenTelemetry server.address attribute). Changing it makes Terraform replace the resource.
+- `server_port` (Number) Port of the primary endpoint of this database (the OpenTelemetry server.port attribute). Defaults to the engine's standard port when not given. Changing it makes Terraform replace the resource.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for telemetry collected from this database by a collector / agent (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the database default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
 
 ### Read-Only

@@ -41,18 +41,18 @@ order = index(local.postmortem_rules, each.key) + 1
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this postmortem rule.
-- `description_pattern` (String) Case-insensitive regex matched against the incident's description. Leave empty to match any description.
-- `incident_severities` (Set of String) Match only incidents with these severities. Leave empty to match any severity. IDs of `oneuptime_incident_severity` resources.
+- `description_pattern` (String) Case-insensitive regex matched against the incident's description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `incident_severities` (Set of String) Match only incidents with these severities. Leave empty to match any severity. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_incident_severity` resources.
 - `is_enabled` (Boolean) Whether this rule is enabled. A disabled rule is skipped, as if it were not there. Defaults to `true`.
-- `labels` (Set of String) Match only incidents that carry at least one of these labels. Leave empty to match any label. IDs of `oneuptime_label` resources.
+- `labels` (Set of String) Match only incidents that carry at least one of these labels. Leave empty to match any label. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
 - `llm_provider_id` (String) ID of the LLM provider OneUptime AI uses for everything this rule drafts. Empty: the project's default provider, else the global one. The ID of a `oneuptime_llm_provider`.
-- `monitor_labels` (Set of String) Match only when one of the incident's monitors carries at least one of these labels - the natural way to scope rules to environments (e.g. staging vs production). Leave empty to match any monitor label. IDs of `oneuptime_label` resources.
-- `monitors` (Set of String) Match only incidents from these monitors. Leave empty to match any monitor. IDs of `oneuptime_monitor` resources.
+- `monitor_labels` (Set of String) Match only when one of the incident's monitors carries at least one of these labels - the natural way to scope rules to environments (e.g. staging vs production). Leave empty to match any monitor label. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `monitors` (Set of String) Match only incidents from these monitors. Leave empty to match any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_monitor` resources.
 - `order` (Number) Where this rule sits in the list. Rules are evaluated from the top of the list down, lowest number first, and the first one that matches wins. A new rule is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 - `postmortem_templates` (Set of String) The postmortem templates a draft for the incidents this rule matches may follow. Leave empty for OneUptime AI's standard outline. With more than one, OneUptime AI picks the one that fits the incident best. At most 10. IDs of `oneuptime_incident_postmortem_template` resources.
-- `title_pattern` (String) Case-insensitive regex matched against the incident's title. Leave empty to match any title.
+- `title_pattern` (String) Case-insensitive regex matched against the incident's title. Leave empty to match any title. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 
 ### Read-Only
 

@@ -25,7 +25,7 @@ resource "oneuptime_domain" "example" {
 
 ### Optional
 
-- `is_verified` (Boolean) Is this domain verified? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent. Defaults to `false`.
+- `is_verified` (Boolean) Is this domain verified? It can become true without this too, and then stays true: a false given here is only what the record starts with, and never sets it back. Defaults to `false`.
 
 ### Read-Only
 

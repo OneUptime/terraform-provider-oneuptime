@@ -13,8 +13,8 @@ Names for IP addresses and subnets that your inventory and DNS do not name. The 
 
 ```terraform
 resource "oneuptime_address_name" "example" {
-  name    = "Example address name"
   address = "10.18.167.0/24"
+  name    = "Example address name"
 }
 ```
 

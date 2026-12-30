@@ -45,14 +45,13 @@ data "oneuptime_service" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `lifecycle_value` (String) Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).
-- `metric_cardinality_budget` (Number) Max number of distinct metric series this service may emit per metric. When exceeded, the highest-cardinality attribute is auto-bucketed. Null inherits the project default.
+- `metric_cardinality_budget` (Number) Not enforced: OneUptime does not limit how many series a service sends of one metric. Use metric pipeline rules to remove an attribute that has too many values, or to drop a metric.
 - `name` (String) Any friendly name of this object.
 - `repository_url` (String) Link to the source code repository for this service.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this service. Leave blank to use the project-wide default.
 - `runbook_url` (String) Link to the primary operational runbook for this service.
 - `runtime_name` (String) Last-seen value of the process.runtime.name OpenTelemetry resource attribute, e.g. nodejs, go, OpenJDK Runtime Environment.
 - `runtime_version` (String) Last-seen value of the process.runtime.version OpenTelemetry resource attribute.
-- `service_language` (String) Language in which this service is written.
 - `service_namespace` (String) Last-seen value of the service.namespace OpenTelemetry resource attribute.
 - `service_tier` (String) Business criticality tier of this service.
 - `service_version` (String) Last-seen value of the service.version OpenTelemetry resource attribute.
@@ -68,7 +67,7 @@ data "oneuptime_service" "by_id" {
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_seen_at` (String) When telemetry was last received for this service.
-- `metric_downsampling_retention_days` (String) Per-tier retention override (raw, 1m, 5m, 1h, 1d) in days. Null fields inherit the project default. A JSON value: read it with `jsondecode()`.
+- `metric_downsampling_retention_days` (String) Not enforced: every resolution of this service's metrics (raw, 1m, 5m, 1h, 1d) is kept equally long. Use Telemetry Data Retention Overrides or Retain Telemetry Data For Days to set how long. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
 - `service_color` (String) Color for this service.
 - `tech_stack` (String) Tech stack used in the service. This will help other developers understand the service better. A JSON value: read it with `jsondecode()`.

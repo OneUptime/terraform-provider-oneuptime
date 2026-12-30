@@ -28,23 +28,23 @@ type CloudCostDataSource struct {
 // CloudCostDataSourceModel describes the data source data model.
 type CloudCostDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
+    AccountId types.String `tfsdk:"account_id"`
+    AmortizedCost types.Number `tfsdk:"amortized_cost"`
+    AmortizedCostInUsd types.Number `tfsdk:"amortized_cost_in_usd"`
     CloudAccountId types.String `tfsdk:"cloud_account_id"`
     CloudConnectionId types.String `tfsdk:"cloud_connection_id"`
-    ProviderValue types.String `tfsdk:"provider_value"`
-    AccountId types.String `tfsdk:"account_id"`
+    Cost types.Number `tfsdk:"cost"`
+    CostInUsd types.Number `tfsdk:"cost_in_usd"`
+    Currency types.String `tfsdk:"currency"`
     Day types.String `tfsdk:"day"`
-    Service types.String `tfsdk:"service"`
+    NetCost types.Number `tfsdk:"net_cost"`
+    NetCostInUsd types.Number `tfsdk:"net_cost_in_usd"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ProviderValue types.String `tfsdk:"provider_value"`
+    ReadAt types.String `tfsdk:"read_at"`
     Region types.String `tfsdk:"region"`
     ResourceId types.String `tfsdk:"resource_id"`
-    Cost types.Number `tfsdk:"cost"`
-    AmortizedCost types.Number `tfsdk:"amortized_cost"`
-    NetCost types.Number `tfsdk:"net_cost"`
-    Currency types.String `tfsdk:"currency"`
-    CostInUsd types.Number `tfsdk:"cost_in_usd"`
-    AmortizedCostInUsd types.Number `tfsdk:"amortized_cost_in_usd"`
-    NetCostInUsd types.Number `tfsdk:"net_cost_in_usd"`
-    ReadAt types.String `tfsdk:"read_at"`
+    Service types.String `tfsdk:"service"`
     Tags types.String `tfsdk:"tags"`
 }
 
@@ -62,8 +62,19 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
+            "account_id": schema.StringAttribute{
+                MarkdownDescription: "Account.",
+                Optional: true,
+                Computed: true,
+            },
+            "amortized_cost": schema.NumberAttribute{
+                MarkdownDescription: "Amortized Cost.",
+                Optional: true,
+                Computed: true,
+            },
+            "amortized_cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Amortized Cost in USD.",
+                Optional: true,
                 Computed: true,
             },
             "cloud_account_id": schema.StringAttribute{
@@ -76,13 +87,18 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
-            "provider_value": schema.StringAttribute{
-                MarkdownDescription: "Cloud Provider.",
+            "cost": schema.NumberAttribute{
+                MarkdownDescription: "Cost.",
                 Optional: true,
                 Computed: true,
             },
-            "account_id": schema.StringAttribute{
-                MarkdownDescription: "Account.",
+            "cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Cost in USD.",
+                Optional: true,
+                Computed: true,
+            },
+            "currency": schema.StringAttribute{
+                MarkdownDescription: "Currency.",
                 Optional: true,
                 Computed: true,
             },
@@ -90,9 +106,27 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 MarkdownDescription: "Day.",
                 Computed: true,
             },
-            "service": schema.StringAttribute{
-                MarkdownDescription: "Service.",
+            "net_cost": schema.NumberAttribute{
+                MarkdownDescription: "Net Cost.",
                 Optional: true,
+                Computed: true,
+            },
+            "net_cost_in_usd": schema.NumberAttribute{
+                MarkdownDescription: "Net Cost in USD.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "provider_value": schema.StringAttribute{
+                MarkdownDescription: "Cloud Provider.",
+                Optional: true,
+                Computed: true,
+            },
+            "read_at": schema.StringAttribute{
+                MarkdownDescription: "Read At.",
                 Computed: true,
             },
             "region": schema.StringAttribute{
@@ -105,43 +139,9 @@ func (d *CloudCostDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
-            "cost": schema.NumberAttribute{
-                MarkdownDescription: "Cost.",
+            "service": schema.StringAttribute{
+                MarkdownDescription: "Service.",
                 Optional: true,
-                Computed: true,
-            },
-            "amortized_cost": schema.NumberAttribute{
-                MarkdownDescription: "Amortized Cost.",
-                Optional: true,
-                Computed: true,
-            },
-            "net_cost": schema.NumberAttribute{
-                MarkdownDescription: "Net Cost.",
-                Optional: true,
-                Computed: true,
-            },
-            "currency": schema.StringAttribute{
-                MarkdownDescription: "Currency.",
-                Optional: true,
-                Computed: true,
-            },
-            "cost_in_usd": schema.NumberAttribute{
-                MarkdownDescription: "Cost in USD.",
-                Optional: true,
-                Computed: true,
-            },
-            "amortized_cost_in_usd": schema.NumberAttribute{
-                MarkdownDescription: "Amortized Cost in USD.",
-                Optional: true,
-                Computed: true,
-            },
-            "net_cost_in_usd": schema.NumberAttribute{
-                MarkdownDescription: "Net Cost in USD.",
-                Optional: true,
-                Computed: true,
-            },
-            "read_at": schema.StringAttribute{
-                MarkdownDescription: "Read At.",
                 Computed: true,
             },
             "tags": schema.StringAttribute{
@@ -188,6 +188,18 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
+    if !data.AccountId.IsNull() && !data.AccountId.IsUnknown() {
+        filters["accountId"] = data.AccountId.ValueString()
+        filterNames = append(filterNames, "account_id = "+fmt.Sprintf("%q", data.AccountId.ValueString()))
+    }
+    if !data.AmortizedCost.IsNull() && !data.AmortizedCost.IsUnknown() {
+        filters["amortizedCost"] = LookupNumber(data.AmortizedCost)
+        filterNames = append(filterNames, "amortized_cost = "+data.AmortizedCost.ValueBigFloat().String())
+    }
+    if !data.AmortizedCostInUsd.IsNull() && !data.AmortizedCostInUsd.IsUnknown() {
+        filters["amortizedCostInUsd"] = LookupNumber(data.AmortizedCostInUsd)
+        filterNames = append(filterNames, "amortized_cost_in_usd = "+data.AmortizedCostInUsd.ValueBigFloat().String())
+    }
     if !data.CloudAccountId.IsNull() && !data.CloudAccountId.IsUnknown() {
         filters["cloudAccountId"] = data.CloudAccountId.ValueString()
         filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
@@ -196,17 +208,29 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["cloudConnectionId"] = data.CloudConnectionId.ValueString()
         filterNames = append(filterNames, "cloud_connection_id = "+fmt.Sprintf("%q", data.CloudConnectionId.ValueString()))
     }
+    if !data.Cost.IsNull() && !data.Cost.IsUnknown() {
+        filters["cost"] = LookupNumber(data.Cost)
+        filterNames = append(filterNames, "cost = "+data.Cost.ValueBigFloat().String())
+    }
+    if !data.CostInUsd.IsNull() && !data.CostInUsd.IsUnknown() {
+        filters["costInUsd"] = LookupNumber(data.CostInUsd)
+        filterNames = append(filterNames, "cost_in_usd = "+data.CostInUsd.ValueBigFloat().String())
+    }
+    if !data.Currency.IsNull() && !data.Currency.IsUnknown() {
+        filters["currency"] = data.Currency.ValueString()
+        filterNames = append(filterNames, "currency = "+fmt.Sprintf("%q", data.Currency.ValueString()))
+    }
+    if !data.NetCost.IsNull() && !data.NetCost.IsUnknown() {
+        filters["netCost"] = LookupNumber(data.NetCost)
+        filterNames = append(filterNames, "net_cost = "+data.NetCost.ValueBigFloat().String())
+    }
+    if !data.NetCostInUsd.IsNull() && !data.NetCostInUsd.IsUnknown() {
+        filters["netCostInUsd"] = LookupNumber(data.NetCostInUsd)
+        filterNames = append(filterNames, "net_cost_in_usd = "+data.NetCostInUsd.ValueBigFloat().String())
+    }
     if !data.ProviderValue.IsNull() && !data.ProviderValue.IsUnknown() {
         filters["provider"] = data.ProviderValue.ValueString()
         filterNames = append(filterNames, "provider_value = "+fmt.Sprintf("%q", data.ProviderValue.ValueString()))
-    }
-    if !data.AccountId.IsNull() && !data.AccountId.IsUnknown() {
-        filters["accountId"] = data.AccountId.ValueString()
-        filterNames = append(filterNames, "account_id = "+fmt.Sprintf("%q", data.AccountId.ValueString()))
-    }
-    if !data.Service.IsNull() && !data.Service.IsUnknown() {
-        filters["service"] = data.Service.ValueString()
-        filterNames = append(filterNames, "service = "+fmt.Sprintf("%q", data.Service.ValueString()))
     }
     if !data.Region.IsNull() && !data.Region.IsUnknown() {
         filters["region"] = data.Region.ValueString()
@@ -216,33 +240,9 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["resourceId"] = data.ResourceId.ValueString()
         filterNames = append(filterNames, "resource_id = "+fmt.Sprintf("%q", data.ResourceId.ValueString()))
     }
-    if !data.Cost.IsNull() && !data.Cost.IsUnknown() {
-        filters["cost"] = LookupNumber(data.Cost)
-        filterNames = append(filterNames, "cost = "+data.Cost.ValueBigFloat().String())
-    }
-    if !data.AmortizedCost.IsNull() && !data.AmortizedCost.IsUnknown() {
-        filters["amortizedCost"] = LookupNumber(data.AmortizedCost)
-        filterNames = append(filterNames, "amortized_cost = "+data.AmortizedCost.ValueBigFloat().String())
-    }
-    if !data.NetCost.IsNull() && !data.NetCost.IsUnknown() {
-        filters["netCost"] = LookupNumber(data.NetCost)
-        filterNames = append(filterNames, "net_cost = "+data.NetCost.ValueBigFloat().String())
-    }
-    if !data.Currency.IsNull() && !data.Currency.IsUnknown() {
-        filters["currency"] = data.Currency.ValueString()
-        filterNames = append(filterNames, "currency = "+fmt.Sprintf("%q", data.Currency.ValueString()))
-    }
-    if !data.CostInUsd.IsNull() && !data.CostInUsd.IsUnknown() {
-        filters["costInUsd"] = LookupNumber(data.CostInUsd)
-        filterNames = append(filterNames, "cost_in_usd = "+data.CostInUsd.ValueBigFloat().String())
-    }
-    if !data.AmortizedCostInUsd.IsNull() && !data.AmortizedCostInUsd.IsUnknown() {
-        filters["amortizedCostInUsd"] = LookupNumber(data.AmortizedCostInUsd)
-        filterNames = append(filterNames, "amortized_cost_in_usd = "+data.AmortizedCostInUsd.ValueBigFloat().String())
-    }
-    if !data.NetCostInUsd.IsNull() && !data.NetCostInUsd.IsUnknown() {
-        filters["netCostInUsd"] = LookupNumber(data.NetCostInUsd)
-        filterNames = append(filterNames, "net_cost_in_usd = "+data.NetCostInUsd.ValueBigFloat().String())
+    if !data.Service.IsNull() && !data.Service.IsUnknown() {
+        filters["service"] = data.Service.ValueString()
+        filterNames = append(filterNames, "service = "+fmt.Sprintf("%q", data.Service.ValueString()))
     }
     if !data.Tags.IsNull() && !data.Tags.IsUnknown() {
         filters["tags"] = data.Tags.ValueString()
@@ -265,23 +265,23 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "accountId": true,
+        "amortizedCost": true,
+        "amortizedCostInUsd": true,
         "cloudAccountId": true,
         "cloudConnectionId": true,
-        "provider": true,
-        "accountId": true,
+        "cost": true,
+        "costInUsd": true,
+        "currency": true,
         "day": true,
-        "service": true,
+        "netCost": true,
+        "netCostInUsd": true,
+        "projectId": true,
+        "provider": true,
+        "readAt": true,
         "region": true,
         "resourceId": true,
-        "cost": true,
-        "amortizedCost": true,
-        "netCost": true,
-        "currency": true,
-        "costInUsd": true,
-        "amortizedCostInUsd": true,
-        "netCostInUsd": true,
-        "readAt": true,
+        "service": true,
         "tags": true,
         "_id": true,
     }
@@ -368,30 +368,32 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+    if obj, ok := item["accountId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
+            data.AccountId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
+            data.AccountId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+            data.AccountId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.AccountId = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.AccountId = types.StringNull()
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+    } else if arr, ok := item["accountId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.AccountId = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.AccountId = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["accountId"].(string); ok {
+        data.AccountId = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
+        data.AccountId = types.StringNull()
     }
+    data.AmortizedCost = NumberFromAPI(data.AmortizedCost, item["amortizedCost"])
+    data.AmortizedCostInUsd = NumberFromAPI(data.AmortizedCostInUsd, item["amortizedCostInUsd"])
     if obj, ok := item["cloudAccountId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CloudAccountId = types.StringValue(val)
@@ -440,53 +442,31 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.CloudConnectionId = types.StringNull()
     }
-    if obj, ok := item["provider"].(map[string]interface{}); ok {
+    data.Cost = NumberFromAPI(data.Cost, item["cost"])
+    data.CostInUsd = NumberFromAPI(data.CostInUsd, item["costInUsd"])
+    if obj, ok := item["currency"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProviderValue = types.StringValue(val)
+            data.Currency = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProviderValue = types.StringValue(val)
+            data.Currency = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProviderValue = types.StringValue(fmt.Sprintf("%v", val))
+            data.Currency = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProviderValue = types.StringValue(string(jsonBytes))
+            data.Currency = types.StringValue(string(jsonBytes))
         } else {
-            data.ProviderValue = types.StringNull()
+            data.Currency = types.StringNull()
         }
-    } else if arr, ok := item["provider"].([]interface{}); ok {
+    } else if arr, ok := item["currency"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProviderValue = types.StringValue(string(jsonBytes))
+            data.Currency = types.StringValue(string(jsonBytes))
         } else {
-            data.ProviderValue = types.StringNull()
+            data.Currency = types.StringNull()
         }
-    } else if val, ok := item["provider"].(string); ok {
-        data.ProviderValue = types.StringValue(val)
+    } else if val, ok := item["currency"].(string); ok {
+        data.Currency = types.StringValue(val)
     } else {
-        data.ProviderValue = types.StringNull()
-    }
-    if obj, ok := item["accountId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AccountId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AccountId = types.StringNull()
-        }
-    } else if arr, ok := item["accountId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AccountId = types.StringNull()
-        }
-    } else if val, ok := item["accountId"].(string); ok {
-        data.AccountId = types.StringValue(val)
-    } else {
-        data.AccountId = types.StringNull()
+        data.Currency = types.StringNull()
     }
     if obj, ok := item["day"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -512,29 +492,79 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.Day = types.StringNull()
     }
-    if obj, ok := item["service"].(map[string]interface{}); ok {
+    data.NetCost = NumberFromAPI(data.NetCost, item["netCost"])
+    data.NetCostInUsd = NumberFromAPI(data.NetCostInUsd, item["netCostInUsd"])
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Service = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.Service = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.Service = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Service = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.Service = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["service"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Service = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.Service = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["service"].(string); ok {
-        data.Service = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.Service = types.StringNull()
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["provider"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProviderValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProviderValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProviderValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProviderValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderValue = types.StringNull()
+        }
+    } else if arr, ok := item["provider"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProviderValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProviderValue = types.StringNull()
+        }
+    } else if val, ok := item["provider"].(string); ok {
+        data.ProviderValue = types.StringValue(val)
+    } else {
+        data.ProviderValue = types.StringNull()
+    }
+    if obj, ok := item["readAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ReadAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ReadAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ReadAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ReadAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReadAt = types.StringNull()
+        }
+    } else if arr, ok := item["readAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ReadAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ReadAt = types.StringNull()
+        }
+    } else if val, ok := item["readAt"].(string); ok {
+        data.ReadAt = types.StringValue(val)
+    } else {
+        data.ReadAt = types.StringNull()
     }
     if obj, ok := item["region"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -584,59 +614,29 @@ func (d *CloudCostDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.ResourceId = types.StringNull()
     }
-    data.Cost = NumberFromAPI(data.Cost, item["cost"])
-    data.AmortizedCost = NumberFromAPI(data.AmortizedCost, item["amortizedCost"])
-    data.NetCost = NumberFromAPI(data.NetCost, item["netCost"])
-    if obj, ok := item["currency"].(map[string]interface{}); ok {
+    if obj, ok := item["service"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Currency = types.StringValue(val)
+            data.Service = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.Currency = types.StringValue(val)
+            data.Service = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.Currency = types.StringValue(fmt.Sprintf("%v", val))
+            data.Service = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Currency = types.StringValue(string(jsonBytes))
+            data.Service = types.StringValue(string(jsonBytes))
         } else {
-            data.Currency = types.StringNull()
+            data.Service = types.StringNull()
         }
-    } else if arr, ok := item["currency"].([]interface{}); ok {
+    } else if arr, ok := item["service"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Currency = types.StringValue(string(jsonBytes))
+            data.Service = types.StringValue(string(jsonBytes))
         } else {
-            data.Currency = types.StringNull()
+            data.Service = types.StringNull()
         }
-    } else if val, ok := item["currency"].(string); ok {
-        data.Currency = types.StringValue(val)
+    } else if val, ok := item["service"].(string); ok {
+        data.Service = types.StringValue(val)
     } else {
-        data.Currency = types.StringNull()
-    }
-    data.CostInUsd = NumberFromAPI(data.CostInUsd, item["costInUsd"])
-    data.AmortizedCostInUsd = NumberFromAPI(data.AmortizedCostInUsd, item["amortizedCostInUsd"])
-    data.NetCostInUsd = NumberFromAPI(data.NetCostInUsd, item["netCostInUsd"])
-    if obj, ok := item["readAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ReadAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ReadAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ReadAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ReadAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ReadAt = types.StringNull()
-        }
-    } else if arr, ok := item["readAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ReadAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ReadAt = types.StringNull()
-        }
-    } else if val, ok := item["readAt"].(string); ok {
-        data.ReadAt = types.StringValue(val)
-    } else {
-        data.ReadAt = types.StringNull()
+        data.Service = types.StringNull()
     }
     if obj, ok := item["tags"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

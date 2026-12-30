@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_api_key_custom_role" "example" {
-  created_by_actor_type = "User"
+  api_key_id = oneuptime_api_key.example.id
 }
 
 # Or by id:

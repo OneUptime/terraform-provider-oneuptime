@@ -13,8 +13,8 @@ How much an incident matters. A new project starts with Critical Incident, Major
 
 ```terraform
 resource "oneuptime_incident_severity" "example" {
-  name        = "Example incident severity"
   color       = "#ff0000"
+  name        = "Example incident severity"
   description = "Managed by Terraform"
 }
 ```

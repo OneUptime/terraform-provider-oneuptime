@@ -22,8 +22,8 @@ resource "oneuptime_team_team_owner" "example" {
 
 ### Required
 
-- `owned_team_id` (String) ID of the team the owning team owns. The ID of a `oneuptime_team`.
-- `team_id` (String) ID of the team that owns the team. The ID of a `oneuptime_team`.
+- `owned_team_id` (String) ID of the team the owning team owns. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the team. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

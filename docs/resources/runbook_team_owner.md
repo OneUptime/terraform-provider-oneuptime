@@ -13,8 +13,8 @@ Add teams as owners to your runbooks.
 
 ```terraform
 resource "oneuptime_runbook_team_owner" "example" {
-  team_id    = oneuptime_team.example.id
   runbook_id = oneuptime_runbook.example.id
+  team_id    = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_runbook_team_owner" "example" {
 
 ### Required
 
-- `runbook_id` (String) ID of the runbook the team owns. The ID of a `oneuptime_runbook`.
-- `team_id` (String) ID of the team that owns the runbook. The ID of a `oneuptime_team`.
+- `runbook_id` (String) ID of the runbook the team owns. The ID of a `oneuptime_runbook`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the runbook. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

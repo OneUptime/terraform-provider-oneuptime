@@ -38,7 +38,7 @@ order = index(local.cloud_cost_groups, each.key) + 1
 
 ### Required
 
-- `cloud_cost_view_id` (String) The view the group is one of. The ID of a `oneuptime_cloud_cost_view`.
+- `cloud_cost_view_id` (String) The view the group is one of. The ID of a `oneuptime_cloud_cost_view`. Changing it makes Terraform replace the resource.
 - `name` (String) The team, product or cost center the group is.
 
 ### Optional
@@ -54,7 +54,7 @@ order = index(local.cloud_cost_groups, each.key) + 1
 
 ### Read-Only
 
-- `automatic_key` (String) In a view made per tag value or per owner team: the tag value or the team's ID OneUptime made the group for. Empty for a group written by hand.
+- `automatic_key` (String) In a view made per tag value or per owner team: the tag value or the team's ID OneUptime made the group for. Empty for a group that a person wrote, or gave other rules.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.

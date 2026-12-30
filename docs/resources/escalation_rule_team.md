@@ -22,8 +22,9 @@ moved {
 
 ```terraform
 resource "oneuptime_escalation_rule_team" "example" {
-  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
   on_call_duty_policy_escalation_rule_id = oneuptime_escalation_rule.example.id
+  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
+  team_id                                = oneuptime_team.example.id
 }
 ```
 
@@ -31,12 +32,9 @@ resource "oneuptime_escalation_rule_team" "example" {
 
 ### Required
 
-- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the team. The ID of a `oneuptime_escalation_rule`.
-- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`.
-
-### Optional
-
-- `team_id` (String) ID of the team the escalation rule pages. The ID of a `oneuptime_team`.
+- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the team. The ID of a `oneuptime_escalation_rule`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team the escalation rule pages. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

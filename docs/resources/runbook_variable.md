@@ -28,8 +28,8 @@ resource "oneuptime_runbook_variable" "example" {
 
 - `description` (String) Friendly description that will help you remember.
 - `is_available_to_global_runners` (Boolean) Whether steps of this project that run on a global Runner get this secret. Global Runners are the ones OneUptime runs for every project; a step of another project never gets it. Defaults to `false`.
-- `is_secret` (Boolean) A secret is encrypted, can never be read back, and is hidden in step output. It cannot be changed later. Defaults to `false`.
-- `runbook_id` (String) ID of the runbook this variable belongs to. Empty for a global variable, which every runbook of the project can use. The ID of a `oneuptime_runbook`.
+- `is_secret` (Boolean) A secret is encrypted, can never be read back, and is hidden in step output. It cannot be changed later. Defaults to `false`. Changing it makes Terraform replace the resource.
+- `runbook_id` (String) ID of the runbook this variable belongs to. Empty for a global variable, which every runbook of the project can use. The ID of a `oneuptime_runbook`. Changing it makes Terraform replace the resource.
 - `runners` (Set of String) The Runners of your own that may use this secret. A step that names it must run on one of them. IDs of `oneuptime_runner` resources.
 - `secret_value` (String, Sensitive) The value of a secret variable. Encrypted at rest and never returned by the API.
 - `value` (String) The value of a variable that is not a secret. A secret's value is Secret Value.

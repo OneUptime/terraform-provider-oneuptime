@@ -13,8 +13,8 @@ Add teams as owners to your storage arrays.
 
 ```terraform
 resource "oneuptime_storage_array_team_owner" "example" {
-  team_id          = oneuptime_team.example.id
   storage_array_id = oneuptime_storage_array.example.id
+  team_id          = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_storage_array_team_owner" "example" {
 
 ### Required
 
-- `storage_array_id` (String) ID of the storage array the team owns. The ID of a `oneuptime_storage_array`.
-- `team_id` (String) ID of the team that owns the storage array. The ID of a `oneuptime_team`.
+- `storage_array_id` (String) ID of the storage array the team owns. The ID of a `oneuptime_storage_array`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the storage array. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

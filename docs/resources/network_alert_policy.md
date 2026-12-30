@@ -13,8 +13,8 @@ Alert on a set of network devices at once: every device matching the policy's si
 
 ```terraform
 resource "oneuptime_network_alert_policy" "example" {
-  name                = "Example network alert policy"
   monitor_template_id = oneuptime_monitor_template.example.id
+  name                = "Example network alert policy"
   description         = "Managed by Terraform"
 }
 ```

@@ -22,8 +22,8 @@ resource "oneuptime_workflow_team_owner" "example" {
 
 ### Required
 
-- `team_id` (String) ID of the team that owns the workflow. The ID of a `oneuptime_team`.
-- `workflow_id` (String) ID of the workflow the team owns. The ID of a `oneuptime_workflow`.
+- `team_id` (String) ID of the team that owns the workflow. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `workflow_id` (String) ID of the workflow the team owns. The ID of a `oneuptime_workflow`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,8 +13,8 @@ Recommendations your team has dismissed. Dismissing hides a recommendation for e
 
 ```terraform
 resource "oneuptime_recommendation_dismissal" "example" {
-  recommendation_type = "Monitor"
   recommendation_id   = "Kubernetes:k8s-hpa-at-max-replicas"
+  recommendation_type = "Monitor"
 }
 ```
 
@@ -22,14 +22,14 @@ resource "oneuptime_recommendation_dismissal" "example" {
 
 ### Required
 
-- `recommendation_id` (String) The catalog-wide id of the dismissed recommendation, for example Kubernetes:k8s-hpa-at-max-replicas.
-- `recommendation_type` (String) Which family of recommendation this dismissal belongs to. See the RecommendationType enum.
+- `recommendation_id` (String) The catalog-wide id of the dismissed recommendation, for example Kubernetes:k8s-hpa-at-max-replicas. Changing it makes Terraform replace the resource.
+- `recommendation_type` (String) Which family of recommendation this dismissal belongs to. See the RecommendationType enum. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `dismissal_reason` (String) Optional note explaining why this recommendation was dismissed, shown to whoever finds it in the dismissed list later.
-- `resource_id` (String) ID of the resource this recommendation was shown on. Polymorphic — it points at whichever table Resource Type names — so it carries no foreign key.
-- `resource_type` (String) The kind of resource this recommendation was shown on, for example Kubernetes or Docker. Empty for recommendations that are not scoped to a resource.
+- `resource_id` (String) ID of the resource this recommendation was shown on. Polymorphic — it points at whichever table Resource Type names — so it carries no foreign key. Changing it makes Terraform replace the resource.
+- `resource_type` (String) The kind of resource this recommendation was shown on, for example Kubernetes or Docker. Empty for recommendations that are not scoped to a resource. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

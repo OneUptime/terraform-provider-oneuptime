@@ -13,8 +13,8 @@ Add teams as owners to your alerts.
 
 ```terraform
 resource "oneuptime_alert_team_owner" "example" {
-  team_id  = oneuptime_team.example.id
   alert_id = oneuptime_alert.example.id
+  team_id  = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_alert_team_owner" "example" {
 
 ### Required
 
-- `alert_id` (String) ID of the alert the team owns. The ID of a `oneuptime_alert`.
-- `team_id` (String) ID of the team that owns the alert. The ID of a `oneuptime_team`.
+- `alert_id` (String) ID of the alert the team owns. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the alert. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

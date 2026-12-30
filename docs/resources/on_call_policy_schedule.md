@@ -29,7 +29,7 @@ resource "oneuptime_on_call_policy_schedule" "example" {
 - `covers_only_active_hours` (Boolean) Whether somebody is meant to be on call only during the active hours of the schedule's layers. Outside them are off hours: not coverage gaps, and a page that finds nobody on call then waits until on-call hours begin. Off by default: the schedule covers around the clock. Defaults to `false`.
 - `description` (String) Friendly description that will help you remember.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
-- `timezone` (String) IANA timezone this schedule's restriction and hand-off wall-clock times are interpreted in. When empty, times are interpreted in the server's local timezone (legacy behavior).
+- `timezone` (String) IANA timezone this schedule's restriction and hand-off wall-clock times are interpreted in. When empty, times are interpreted in UTC.
 
 ### Read-Only
 

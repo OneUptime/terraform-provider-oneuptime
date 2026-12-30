@@ -13,9 +13,9 @@ A named duration between two points in an incident's life, computed automaticall
 
 ```terraform
 resource "oneuptime_incident_measurement" "example" {
+  end_anchor_type   = "Impact Started At"
   name              = "Example incident measurement"
   start_anchor_type = "Impact Started At"
-  end_anchor_type   = "Impact Started At"
   description       = "Managed by Terraform"
 }
 ```
@@ -50,8 +50,8 @@ order = index(local.incident_measurements, each.key) + 1
 - `end_incident_state_id` (String) ID of the incident state this measurement ends at. Required only when the End Anchor Type is State Entered. Cleared if that state is deleted, at which point the measurement reports Not Applicable rather than a wrong number. The ID of a `oneuptime_incident_state`.
 - `end_incident_state_role` (String) The role of the state this measurement ends at - Created, Acknowledged or Resolved. Used when the End Anchor Type is State Role Entered. Allowed values: `Created`, `Acknowledged`, `Resolved`.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - First or Last. First matches the built-in incident metrics; Last follows a reopened incident to its final pass through that state. Allowed values: `First`, `Last`. Defaults to `First`.
-- `is_enabled` (Boolean) Whether this measurement is computed for new and updated incidents. Defaults to `true`.
-- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Detect becomes time-to-detect, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead.
+- `is_enabled` (Boolean) Whether incidents are measured by it. While it is off, its numbers are neither on charts nor on the incidents' pages, past ones included. They come back when it is on again. Defaults to `true`.
+- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Detect becomes time-to-detect, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead. Changing it makes Terraform replace the resource.
 - `order` (Number) Where this measurement appears in the list of measurements, lowest number first. A new measurement is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 - `show_on_incident_view` (Boolean) Whether this measurement is shown on the incident page alongside the incident's other timings. Defaults to `true`.
 - `start_incident_state_id` (String) ID of the incident state this measurement starts at. Required only when the Start Anchor Type is State Entered. Cleared if that state is deleted, at which point the measurement reports Not Applicable rather than a wrong number. The ID of a `oneuptime_incident_state`.

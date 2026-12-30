@@ -13,8 +13,8 @@ Add teams as owners to your Kubernetes clusters.
 
 ```terraform
 resource "oneuptime_kubernetes_cluster_team_owner" "example" {
-  team_id               = oneuptime_team.example.id
   kubernetes_cluster_id = oneuptime_kubernetes_cluster.example.id
+  team_id               = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_kubernetes_cluster_team_owner" "example" {
 
 ### Required
 
-- `kubernetes_cluster_id` (String) ID of the Kubernetes cluster the team owns. The ID of a `oneuptime_kubernetes_cluster`.
-- `team_id` (String) ID of the team that owns the Kubernetes cluster. The ID of a `oneuptime_team`.
+- `kubernetes_cluster_id` (String) ID of the Kubernetes cluster the team owns. The ID of a `oneuptime_kubernetes_cluster`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Kubernetes cluster. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

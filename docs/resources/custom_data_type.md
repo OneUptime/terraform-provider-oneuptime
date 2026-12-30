@@ -13,8 +13,8 @@ Your own kinds of sensitive data, such as employee IDs or policy numbers: a patt
 
 ```terraform
 resource "oneuptime_custom_data_type" "example" {
-  name        = "Example custom data type"
   category    = "Contact and identity"
+  name        = "Example custom data type"
   sensitivity = "Restricted"
   description = "Managed by Terraform"
 }

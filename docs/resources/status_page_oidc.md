@@ -13,15 +13,15 @@ Manage OpenID Connect (OIDC) authentication for your status page
 
 ```terraform
 resource "oneuptime_status_page_oidc" "example" {
-  status_page_id   = oneuptime_status_page.example.id
-  name             = "Example status page oidc"
-  description      = "Managed by Terraform"
-  discovery_url    = "https://www.example.com/path/to/resource?param=value"
-  issuer_url       = "https://accounts.google.com"
   client_id        = "1234567890-abcdefgh.apps.googleusercontent.com"
   client_secret    = "This is an example of longer text content that might be stored in this field."
-  scopes           = "openid email profile"
+  description      = "Managed by Terraform"
+  discovery_url    = "https://www.example.com/path/to/resource?param=value"
   email_claim_name = "email"
+  issuer_url       = "https://accounts.google.com"
+  name             = "Example status page oidc"
+  scopes           = "openid email profile"
+  status_page_id   = oneuptime_status_page.example.id
 }
 ```
 
@@ -37,12 +37,12 @@ resource "oneuptime_status_page_oidc" "example" {
 - `issuer_url` (String) Expected OIDC issuer URL. Must match the 'iss' claim in the ID token returned by the identity provider.
 - `name` (String) Any friendly name of this object.
 - `scopes` (String) Space-separated list of OIDC scopes to request. Must include 'openid'.
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `is_enabled` (Boolean) When on, visitors of a private status page can sign in with this provider. Defaults to `false`.
-- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`.
+- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`. Changing it makes Terraform replace the resource.
 - `name_claim_name` (String) Claim name in the ID token (or userinfo response) that contains the user's display name.
 
 ### Read-Only

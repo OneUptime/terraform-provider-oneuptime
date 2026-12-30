@@ -13,8 +13,8 @@ How urgent a security case is, most urgent first (Critical, High, Medium, Low, I
 
 ```terraform
 resource "oneuptime_security_case_priority" "example" {
-  name        = "Example security case priority"
   color       = "#ff0000"
+  name        = "Example security case priority"
   description = "Managed by Terraform"
 }
 ```

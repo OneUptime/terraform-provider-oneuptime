@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_escalation_rule_user" "example" {
-  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
   on_call_duty_policy_escalation_rule_id = oneuptime_escalation_rule.example.id
+  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
   user_email                             = "alice@example.com"
 }
 ```
@@ -32,13 +32,13 @@ resource "oneuptime_escalation_rule_user" "example" {
 
 ### Required
 
-- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the person. The ID of a `oneuptime_escalation_rule`.
-- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`.
+- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the person. The ID of a `oneuptime_escalation_rule`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) ID of the person this escalation rule pages. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) ID of the person this escalation rule pages. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

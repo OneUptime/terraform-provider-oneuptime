@@ -38,7 +38,7 @@ order = index(local.incoming_call_policy_escalation_rules, each.key) + 1
 
 ### Required
 
-- `incoming_call_policy_id` (String) ID of the parent Incoming Call Policy. The ID of a `oneuptime_incoming_call_policy`.
+- `incoming_call_policy_id` (String) ID of the parent Incoming Call Policy. The ID of a `oneuptime_incoming_call_policy`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

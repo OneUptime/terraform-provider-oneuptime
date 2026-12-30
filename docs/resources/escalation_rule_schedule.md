@@ -22,8 +22,9 @@ moved {
 
 ```terraform
 resource "oneuptime_escalation_rule_schedule" "example" {
-  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
   on_call_duty_policy_escalation_rule_id = oneuptime_escalation_rule.example.id
+  on_call_duty_policy_id                 = oneuptime_on_call_policy.example.id
+  on_call_duty_policy_schedule_id        = oneuptime_on_call_policy_schedule.example.id
 }
 ```
 
@@ -31,13 +32,13 @@ resource "oneuptime_escalation_rule_schedule" "example" {
 
 ### Required
 
-- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the schedule. The ID of a `oneuptime_escalation_rule`.
-- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`.
+- `on_call_duty_policy_escalation_rule_id` (String) ID of the escalation rule that pages the schedule. The ID of a `oneuptime_escalation_rule`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the on-call policy the escalation rule is in. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the escalation rule pages: whoever is on call in it. The ID of a `oneuptime_on_call_policy_schedule`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the escalation rule pages: whoever is on call in it. The ID of a `oneuptime_on_call_policy_schedule`.
-- `page_next_in_rotation` (Boolean) When true, the escalation rule pages the next person in this schedule's rotation - the person after whoever is on call, passing over anyone who is away - instead of whoever is on call. Use it on the level after the one that pages the schedule, so a page nobody acknowledges goes to the backup from the same rotation. Defaults to `false`.
+- `page_next_in_rotation` (Boolean) When true, the escalation rule pages the next person in this schedule's rotation - the person after whoever is on call, passing over anyone who is away - instead of whoever is on call. Use it on the level after the one that pages the schedule, so a page nobody acknowledges goes to the backup from the same rotation. Defaults to `false`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -15,8 +15,8 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incident_episode" "example" {
-  last_modified_by_user_id = data.oneuptime_user.example.id
-  assigned_to_user_email   = "alice@example.com"
+  assigned_to_team_id    = oneuptime_team.example.id
+  assigned_to_user_email = "alice@example.com"
 }
 
 # Or by id:
@@ -40,7 +40,7 @@ data "oneuptime_incident_episode" "by_id" {
 - `description_template` (String) Template used to generate the episode description. Stored for dynamic variable updates.
 - `episode_number` (Number) Auto-incrementing episode number per project.
 - `episode_number_with_prefix` (String) Episode number with prefix (e.g., 'IE-42' or '#42').
-- `grouping_key` (String) Key used for grouping incidents into this episode. Generated from groupByFields of the matching rule. When a private incident opened the episode, its title is in the key only as a keyed hash.
+- `grouping_key` (String) Key used for grouping incidents into this episode. Generated from the Group By settings of the matching rule. When a private incident opened the episode, its title is in the key only as a keyed hash.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `incident_count` (Number) Denormalized count of incidents in this episode.
 - `incident_grouping_rule_id` (String) ID of the Incident Grouping Rule that created this episode (if applicable). The ID of a `oneuptime_incident_grouping_rule`.

@@ -22,17 +22,17 @@ resource "oneuptime_incoming_call_log_item" "example" {
 
 ### Required
 
-- `incoming_call_log_id` (String) ID of the parent Incoming Call Log. The ID of a `oneuptime_incoming_call_log` (see the data source).
-- `incoming_call_policy_id` (String) ID of the incoming call policy whose number took the call this attempt is part of. The ID of a `oneuptime_incoming_call_policy`.
+- `incoming_call_log_id` (String) ID of the parent Incoming Call Log. The ID of a `oneuptime_incoming_call_log` (see the data source). Changing it makes Terraform replace the resource.
+- `incoming_call_policy_id` (String) ID of the incoming call policy whose number took the call this attempt is part of. The ID of a `oneuptime_incoming_call_policy`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `call_cost_in_usd_cents` (Number) Cost for this dial attempt in USD cents.
-- `incoming_call_policy_escalation_rule_id` (String) ID of the escalation rule used. The ID of a `oneuptime_incoming_call_policy_escalation_rule`.
+- `incoming_call_policy_escalation_rule_id` (String) ID of the escalation rule used. The ID of a `oneuptime_incoming_call_policy_escalation_rule`. Changing it makes Terraform replace the resource.
 - `status_message` (String) Additional status information.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User ID who was called. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
-- `user_phone_number` (String) Phone number that was dialed.
+- `user_id` (String) User ID who was called. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
+- `user_phone_number` (String) Phone number that was dialed. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

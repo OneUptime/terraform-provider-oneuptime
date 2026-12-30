@@ -29,30 +29,30 @@ type WorkflowVariableDataSource struct {
 type WorkflowVariableDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    WorkflowId types.String `tfsdk:"workflow_id"`
-    Name types.String `tfsdk:"name"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     Description types.String `tfsdk:"description"`
     IsSecret types.Bool `tfsdk:"is_secret"`
-    VariableType types.String `tfsdk:"variable_type"`
-    OauthGrantType types.String `tfsdk:"oauth_grant_type"`
-    OauthTokenUrl types.String `tfsdk:"oauth_token_url"`
-    OauthClientId types.String `tfsdk:"oauth_client_id"`
-    OauthScope types.String `tfsdk:"oauth_scope"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Name types.String `tfsdk:"name"`
+    OauthAccessTokenExpiresAt types.String `tfsdk:"oauth_access_token_expires_at"`
     OauthAdditionalParameters types.String `tfsdk:"oauth_additional_parameters"`
     OauthClientAuthenticationMethod types.String `tfsdk:"oauth_client_authentication_method"`
-    OauthAccessTokenExpiresAt types.String `tfsdk:"oauth_access_token_expires_at"`
-    OauthLastRefreshedAt types.String `tfsdk:"oauth_last_refreshed_at"`
+    OauthClientId types.String `tfsdk:"oauth_client_id"`
+    OauthGrantType types.String `tfsdk:"oauth_grant_type"`
     OauthLastRefreshError types.String `tfsdk:"oauth_last_refresh_error"`
     OauthLastRefreshErrorAt types.String `tfsdk:"oauth_last_refresh_error_at"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    OauthLastRefreshedAt types.String `tfsdk:"oauth_last_refreshed_at"`
+    OauthScope types.String `tfsdk:"oauth_scope"`
+    OauthTokenUrl types.String `tfsdk:"oauth_token_url"`
+    ProjectId types.String `tfsdk:"project_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    VariableType types.String `tfsdk:"variable_type"`
+    WorkflowId types.String `tfsdk:"workflow_id"`
 }
 
 func (d *WorkflowVariableDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -73,8 +73,9 @@ func (d *WorkflowVariableDataSource) Schema(ctx context.Context, req datasource.
                 MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
                 Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
@@ -82,45 +83,11 @@ func (d *WorkflowVariableDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_at": schema.StringAttribute{
-                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
-                Computed: true,
-            },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "workflow_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Workflow this variable belong to. If this is null then this variable will be a global variable. The ID of a `oneuptime_workflow`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_workflow"),
-            },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Variable Name.",
-                Optional: true,
-                Computed: true,
             },
             "description": schema.StringAttribute{
                 MarkdownDescription: "Friendly description that will help you remember.",
@@ -132,18 +99,41 @@ func (d *WorkflowVariableDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
-            "variable_type": schema.StringAttribute{
-                MarkdownDescription: "Static: the content you save is used as is. OAuth 2.0: OneUptime fetches an access token from your identity provider and refreshes it automatically when a workflow uses it after it has expired.",
+            "last_modified_at": schema.StringAttribute{
+                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
+                Computed: true,
+            },
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "oauth_grant_type": schema.StringAttribute{
-                MarkdownDescription: "OAuth 2.0 variables only. Client Credentials for machine-to-machine access, or Refresh Token to keep delegated access alive with a refresh token you obtained once.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
-            "oauth_token_url": schema.StringAttribute{
-                MarkdownDescription: "OAuth 2.0 variables only. The token endpoint of your identity provider.",
+            "last_modified_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Variable Name.",
+                Optional: true,
+                Computed: true,
+            },
+            "oauth_access_token_expires_at": schema.StringAttribute{
+                MarkdownDescription: "When the cached access token expires, as reported by the identity provider (expires_in) or by the token itself (the JWT exp claim). Empty when neither says.",
+                Computed: true,
+            },
+            "oauth_additional_parameters": schema.StringAttribute{
+                MarkdownDescription: "OAuth 2.0 variables only. Extra form parameters sent with every token request, such as audience for Auth0 or resource for Azure AD v1. Readable by anyone who can read the variable, so do not put secrets here. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "oauth_client_authentication_method": schema.StringAttribute{
+                MarkdownDescription: "OAuth 2.0 variables only. How the client ID and secret are sent: HTTP Basic Header (the default, client_secret_basic in OAuth) or Request Body (client_secret_post).",
                 Optional: true,
                 Computed: true,
             },
@@ -152,26 +142,9 @@ func (d *WorkflowVariableDataSource) Schema(ctx context.Context, req datasource.
                 Optional: true,
                 Computed: true,
             },
-            "oauth_scope": schema.StringAttribute{
-                MarkdownDescription: "OAuth 2.0 variables only. Space-separated scopes to request. Leave empty to use the scopes your identity provider grants by default.",
+            "oauth_grant_type": schema.StringAttribute{
+                MarkdownDescription: "OAuth 2.0 variables only. Client Credentials for machine-to-machine access, or Refresh Token to keep delegated access alive with a refresh token you obtained once.",
                 Optional: true,
-                Computed: true,
-            },
-            "oauth_additional_parameters": schema.StringAttribute{
-                MarkdownDescription: "OAuth 2.0 variables only. Extra form parameters sent with every token request, such as audience for Auth0 or resource for Azure AD v1. Readable by anyone who can read the variable, so do not put secrets here. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "oauth_client_authentication_method": schema.StringAttribute{
-                MarkdownDescription: "OAuth 2.0 variables only. How the client ID and secret are sent: in an HTTP Basic header (client_secret_basic, the default) or in the request body (client_secret_post).",
-                Optional: true,
-                Computed: true,
-            },
-            "oauth_access_token_expires_at": schema.StringAttribute{
-                MarkdownDescription: "When the cached access token expires, as reported by the identity provider (expires_in) or by the token itself (the JWT exp claim). Empty when neither says.",
-                Computed: true,
-            },
-            "oauth_last_refreshed_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last fetched an access token for this variable. Cleared when the OAuth settings change.",
                 Computed: true,
             },
             "oauth_last_refresh_error": schema.StringAttribute{
@@ -183,11 +156,38 @@ func (d *WorkflowVariableDataSource) Schema(ctx context.Context, req datasource.
                 MarkdownDescription: "When the last failed attempt to fetch an access token happened.",
                 Computed: true,
             },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+            "oauth_last_refreshed_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime last fetched an access token for this variable. Cleared when the OAuth settings change.",
+                Computed: true,
+            },
+            "oauth_scope": schema.StringAttribute{
+                MarkdownDescription: "OAuth 2.0 variables only. Space-separated scopes to request. Leave empty to use the scopes your identity provider grants by default.",
                 Optional: true,
                 Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "oauth_token_url": schema.StringAttribute{
+                MarkdownDescription: "OAuth 2.0 variables only. The token endpoint of your identity provider.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "variable_type": schema.StringAttribute{
+                MarkdownDescription: "Static: the content you save is used as is. OAuth 2.0: OneUptime fetches an access token from your identity provider and refreshes it automatically when a workflow uses it after it has expired.",
+                Optional: true,
+                Computed: true,
+            },
+            "workflow_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Workflow this variable belong to. If this is null then this variable will be a global variable. The ID of a `oneuptime_workflow`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_workflow"),
             },
         },
     }
@@ -228,33 +228,17 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.WorkflowId.IsNull() && !data.WorkflowId.IsUnknown() {
-        filters["workflowId"] = data.WorkflowId.ValueString()
-        filterNames = append(filterNames, "workflow_id = "+fmt.Sprintf("%q", data.WorkflowId.ValueString()))
-    }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
     if !data.Description.IsNull() && !data.Description.IsUnknown() {
         filters["description"] = data.Description.ValueString()
@@ -264,37 +248,53 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
         filters["isSecret"] = data.IsSecret.ValueBool()
         filterNames = append(filterNames, "is_secret = "+fmt.Sprintf("%t", data.IsSecret.ValueBool()))
     }
-    if !data.VariableType.IsNull() && !data.VariableType.IsUnknown() {
-        filters["variableType"] = data.VariableType.ValueString()
-        filterNames = append(filterNames, "variable_type = "+fmt.Sprintf("%q", data.VariableType.ValueString()))
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
-    if !data.OauthGrantType.IsNull() && !data.OauthGrantType.IsUnknown() {
-        filters["oauthGrantType"] = data.OauthGrantType.ValueString()
-        filterNames = append(filterNames, "oauth_grant_type = "+fmt.Sprintf("%q", data.OauthGrantType.ValueString()))
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
-    if !data.OauthTokenUrl.IsNull() && !data.OauthTokenUrl.IsUnknown() {
-        filters["oauthTokenUrl"] = data.OauthTokenUrl.ValueString()
-        filterNames = append(filterNames, "oauth_token_url = "+fmt.Sprintf("%q", data.OauthTokenUrl.ValueString()))
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
-    if !data.OauthClientId.IsNull() && !data.OauthClientId.IsUnknown() {
-        filters["oauthClientId"] = data.OauthClientId.ValueString()
-        filterNames = append(filterNames, "oauth_client_id = "+fmt.Sprintf("%q", data.OauthClientId.ValueString()))
-    }
-    if !data.OauthScope.IsNull() && !data.OauthScope.IsUnknown() {
-        filters["oauthScope"] = data.OauthScope.ValueString()
-        filterNames = append(filterNames, "oauth_scope = "+fmt.Sprintf("%q", data.OauthScope.ValueString()))
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
     }
     if !data.OauthClientAuthenticationMethod.IsNull() && !data.OauthClientAuthenticationMethod.IsUnknown() {
         filters["oauthClientAuthenticationMethod"] = data.OauthClientAuthenticationMethod.ValueString()
         filterNames = append(filterNames, "oauth_client_authentication_method = "+fmt.Sprintf("%q", data.OauthClientAuthenticationMethod.ValueString()))
     }
+    if !data.OauthClientId.IsNull() && !data.OauthClientId.IsUnknown() {
+        filters["oauthClientId"] = data.OauthClientId.ValueString()
+        filterNames = append(filterNames, "oauth_client_id = "+fmt.Sprintf("%q", data.OauthClientId.ValueString()))
+    }
+    if !data.OauthGrantType.IsNull() && !data.OauthGrantType.IsUnknown() {
+        filters["oauthGrantType"] = data.OauthGrantType.ValueString()
+        filterNames = append(filterNames, "oauth_grant_type = "+fmt.Sprintf("%q", data.OauthGrantType.ValueString()))
+    }
     if !data.OauthLastRefreshError.IsNull() && !data.OauthLastRefreshError.IsUnknown() {
         filters["oauthLastRefreshError"] = data.OauthLastRefreshError.ValueString()
         filterNames = append(filterNames, "oauth_last_refresh_error = "+fmt.Sprintf("%q", data.OauthLastRefreshError.ValueString()))
     }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.OauthScope.IsNull() && !data.OauthScope.IsUnknown() {
+        filters["oauthScope"] = data.OauthScope.ValueString()
+        filterNames = append(filterNames, "oauth_scope = "+fmt.Sprintf("%q", data.OauthScope.ValueString()))
+    }
+    if !data.OauthTokenUrl.IsNull() && !data.OauthTokenUrl.IsUnknown() {
+        filters["oauthTokenUrl"] = data.OauthTokenUrl.ValueString()
+        filterNames = append(filterNames, "oauth_token_url = "+fmt.Sprintf("%q", data.OauthTokenUrl.ValueString()))
+    }
+    if !data.VariableType.IsNull() && !data.VariableType.IsUnknown() {
+        filters["variableType"] = data.VariableType.ValueString()
+        filterNames = append(filterNames, "variable_type = "+fmt.Sprintf("%q", data.VariableType.ValueString()))
+    }
+    if !data.WorkflowId.IsNull() && !data.WorkflowId.IsUnknown() {
+        filters["workflowId"] = data.WorkflowId.ValueString()
+        filterNames = append(filterNames, "workflow_id = "+fmt.Sprintf("%q", data.WorkflowId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -314,30 +314,30 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
 
     selectParam := map[string]interface{}{
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "workflowId": true,
-        "name": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
         "description": true,
         "isSecret": true,
-        "variableType": true,
-        "oauthGrantType": true,
-        "oauthTokenUrl": true,
-        "oauthClientId": true,
-        "oauthScope": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "name": true,
+        "oauthAccessTokenExpiresAt": true,
         "oauthAdditionalParameters": true,
         "oauthClientAuthenticationMethod": true,
-        "oauthAccessTokenExpiresAt": true,
-        "oauthLastRefreshedAt": true,
+        "oauthClientId": true,
+        "oauthGrantType": true,
         "oauthLastRefreshError": true,
         "oauthLastRefreshErrorAt": true,
-        "createdByUserId": true,
+        "oauthLastRefreshedAt": true,
+        "oauthScope": true,
+        "oauthTokenUrl": true,
+        "projectId": true,
+        "updatedAt": true,
+        "variableType": true,
+        "workflowId": true,
         "_id": true,
     }
 
@@ -447,29 +447,29 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
     } else {
-        data.UpdatedAt = types.StringNull()
+        data.CreatedByActorId = types.StringNull()
     }
     if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -495,197 +495,29 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     } else {
         data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByActorId = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByActorId = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
     } else {
-        data.CreatedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
-    } else {
-        data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["workflowId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.WorkflowId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.WorkflowId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.WorkflowId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.WorkflowId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WorkflowId = types.StringNull()
-        }
-    } else if arr, ok := item["workflowId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.WorkflowId = types.StringValue(string(jsonBytes))
-        } else {
-            data.WorkflowId = types.StringNull()
-        }
-    } else if val, ok := item["workflowId"].(string); ok {
-        data.WorkflowId = types.StringValue(val)
-    } else {
-        data.WorkflowId = types.StringNull()
-    }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
+        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := item["description"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -716,125 +548,149 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     } else {
         data.IsSecret = types.BoolNull()
     }
-    if obj, ok := item["variableType"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.VariableType = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.VariableType = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.VariableType = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.VariableType = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.VariableType = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if arr, ok := item["variableType"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.VariableType = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.VariableType = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if val, ok := item["variableType"].(string); ok {
-        data.VariableType = types.StringValue(val)
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
     } else {
-        data.VariableType = types.StringNull()
+        data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["oauthGrantType"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthGrantType = types.StringValue(val)
+            data.LastModifiedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthGrantType = types.StringValue(val)
+            data.LastModifiedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthGrantType = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthGrantType = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthGrantType = types.StringNull()
+            data.LastModifiedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["oauthGrantType"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthGrantType = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthGrantType = types.StringNull()
+            data.LastModifiedByActorId = types.StringNull()
         }
-    } else if val, ok := item["oauthGrantType"].(string); ok {
-        data.OauthGrantType = types.StringValue(val)
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
     } else {
-        data.OauthGrantType = types.StringNull()
+        data.LastModifiedByActorId = types.StringNull()
     }
-    if obj, ok := item["oauthTokenUrl"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthTokenUrl = types.StringValue(val)
+            data.LastModifiedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthTokenUrl = types.StringValue(val)
+            data.LastModifiedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthTokenUrl = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthTokenUrl = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthTokenUrl = types.StringNull()
+            data.LastModifiedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["oauthTokenUrl"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthTokenUrl = types.StringValue(string(jsonBytes))
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthTokenUrl = types.StringNull()
+            data.LastModifiedByActorType = types.StringNull()
         }
-    } else if val, ok := item["oauthTokenUrl"].(string); ok {
-        data.OauthTokenUrl = types.StringValue(val)
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
     } else {
-        data.OauthTokenUrl = types.StringNull()
+        data.LastModifiedByActorType = types.StringNull()
     }
-    if obj, ok := item["oauthClientId"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthClientId = types.StringValue(val)
+            data.LastModifiedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthClientId = types.StringValue(val)
+            data.LastModifiedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthClientId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthClientId = types.StringValue(string(jsonBytes))
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthClientId = types.StringNull()
+            data.LastModifiedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["oauthClientId"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthClientId = types.StringValue(string(jsonBytes))
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthClientId = types.StringNull()
+            data.LastModifiedByUserId = types.StringNull()
         }
-    } else if val, ok := item["oauthClientId"].(string); ok {
-        data.OauthClientId = types.StringValue(val)
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
     } else {
-        data.OauthClientId = types.StringNull()
+        data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := item["oauthScope"].(map[string]interface{}); ok {
+    if obj, ok := item["name"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthScope = types.StringValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthScope = types.StringValue(val)
+            data.Name = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthScope = types.StringValue(fmt.Sprintf("%v", val))
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthScope = types.StringValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthScope = types.StringNull()
+            data.Name = types.StringNull()
         }
-    } else if arr, ok := item["oauthScope"].([]interface{}); ok {
+    } else if arr, ok := item["name"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthScope = types.StringValue(string(jsonBytes))
+            data.Name = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthScope = types.StringNull()
+            data.Name = types.StringNull()
         }
-    } else if val, ok := item["oauthScope"].(string); ok {
-        data.OauthScope = types.StringValue(val)
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
     } else {
-        data.OauthScope = types.StringNull()
+        data.Name = types.StringNull()
+    }
+    if obj, ok := item["oauthAccessTokenExpiresAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OauthAccessTokenExpiresAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OauthAccessTokenExpiresAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OauthAccessTokenExpiresAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OauthAccessTokenExpiresAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthAccessTokenExpiresAt = types.StringNull()
+        }
+    } else if arr, ok := item["oauthAccessTokenExpiresAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OauthAccessTokenExpiresAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthAccessTokenExpiresAt = types.StringNull()
+        }
+    } else if val, ok := item["oauthAccessTokenExpiresAt"].(string); ok {
+        data.OauthAccessTokenExpiresAt = types.StringValue(val)
+    } else {
+        data.OauthAccessTokenExpiresAt = types.StringNull()
     }
     if obj, ok := item["oauthAdditionalParameters"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -884,53 +740,53 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     } else {
         data.OauthClientAuthenticationMethod = types.StringNull()
     }
-    if obj, ok := item["oauthAccessTokenExpiresAt"].(map[string]interface{}); ok {
+    if obj, ok := item["oauthClientId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthAccessTokenExpiresAt = types.StringValue(val)
+            data.OauthClientId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthAccessTokenExpiresAt = types.StringValue(val)
+            data.OauthClientId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthAccessTokenExpiresAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.OauthClientId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthAccessTokenExpiresAt = types.StringValue(string(jsonBytes))
+            data.OauthClientId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthAccessTokenExpiresAt = types.StringNull()
+            data.OauthClientId = types.StringNull()
         }
-    } else if arr, ok := item["oauthAccessTokenExpiresAt"].([]interface{}); ok {
+    } else if arr, ok := item["oauthClientId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthAccessTokenExpiresAt = types.StringValue(string(jsonBytes))
+            data.OauthClientId = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthAccessTokenExpiresAt = types.StringNull()
+            data.OauthClientId = types.StringNull()
         }
-    } else if val, ok := item["oauthAccessTokenExpiresAt"].(string); ok {
-        data.OauthAccessTokenExpiresAt = types.StringValue(val)
+    } else if val, ok := item["oauthClientId"].(string); ok {
+        data.OauthClientId = types.StringValue(val)
     } else {
-        data.OauthAccessTokenExpiresAt = types.StringNull()
+        data.OauthClientId = types.StringNull()
     }
-    if obj, ok := item["oauthLastRefreshedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["oauthGrantType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.OauthLastRefreshedAt = types.StringValue(val)
+            data.OauthGrantType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.OauthLastRefreshedAt = types.StringValue(val)
+            data.OauthGrantType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.OauthLastRefreshedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.OauthGrantType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.OauthLastRefreshedAt = types.StringValue(string(jsonBytes))
+            data.OauthGrantType = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthLastRefreshedAt = types.StringNull()
+            data.OauthGrantType = types.StringNull()
         }
-    } else if arr, ok := item["oauthLastRefreshedAt"].([]interface{}); ok {
+    } else if arr, ok := item["oauthGrantType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.OauthLastRefreshedAt = types.StringValue(string(jsonBytes))
+            data.OauthGrantType = types.StringValue(string(jsonBytes))
         } else {
-            data.OauthLastRefreshedAt = types.StringNull()
+            data.OauthGrantType = types.StringNull()
         }
-    } else if val, ok := item["oauthLastRefreshedAt"].(string); ok {
-        data.OauthLastRefreshedAt = types.StringValue(val)
+    } else if val, ok := item["oauthGrantType"].(string); ok {
+        data.OauthGrantType = types.StringValue(val)
     } else {
-        data.OauthLastRefreshedAt = types.StringNull()
+        data.OauthGrantType = types.StringNull()
     }
     if obj, ok := item["oauthLastRefreshError"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -980,29 +836,173 @@ func (d *WorkflowVariableDataSource) Read(ctx context.Context, req datasource.Re
     } else {
         data.OauthLastRefreshErrorAt = types.StringNull()
     }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["oauthLastRefreshedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.OauthLastRefreshedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.OauthLastRefreshedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.OauthLastRefreshedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.OauthLastRefreshedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.OauthLastRefreshedAt = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["oauthLastRefreshedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.OauthLastRefreshedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.OauthLastRefreshedAt = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["oauthLastRefreshedAt"].(string); ok {
+        data.OauthLastRefreshedAt = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.OauthLastRefreshedAt = types.StringNull()
+    }
+    if obj, ok := item["oauthScope"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OauthScope = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OauthScope = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OauthScope = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OauthScope = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthScope = types.StringNull()
+        }
+    } else if arr, ok := item["oauthScope"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OauthScope = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthScope = types.StringNull()
+        }
+    } else if val, ok := item["oauthScope"].(string); ok {
+        data.OauthScope = types.StringValue(val)
+    } else {
+        data.OauthScope = types.StringNull()
+    }
+    if obj, ok := item["oauthTokenUrl"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OauthTokenUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OauthTokenUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OauthTokenUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OauthTokenUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthTokenUrl = types.StringNull()
+        }
+    } else if arr, ok := item["oauthTokenUrl"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OauthTokenUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.OauthTokenUrl = types.StringNull()
+        }
+    } else if val, ok := item["oauthTokenUrl"].(string); ok {
+        data.OauthTokenUrl = types.StringValue(val)
+    } else {
+        data.OauthTokenUrl = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    if obj, ok := item["variableType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.VariableType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.VariableType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.VariableType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.VariableType = types.StringValue(string(jsonBytes))
+        } else {
+            data.VariableType = types.StringNull()
+        }
+    } else if arr, ok := item["variableType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.VariableType = types.StringValue(string(jsonBytes))
+        } else {
+            data.VariableType = types.StringNull()
+        }
+    } else if val, ok := item["variableType"].(string); ok {
+        data.VariableType = types.StringValue(val)
+    } else {
+        data.VariableType = types.StringNull()
+    }
+    if obj, ok := item["workflowId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WorkflowId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WorkflowId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WorkflowId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WorkflowId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkflowId = types.StringNull()
+        }
+    } else if arr, ok := item["workflowId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WorkflowId = types.StringValue(string(jsonBytes))
+        } else {
+            data.WorkflowId = types.StringNull()
+        }
+    } else if val, ok := item["workflowId"].(string); ok {
+        data.WorkflowId = types.StringValue(val)
+    } else {
+        data.WorkflowId = types.StringNull()
     }
 
     // Write logs using the tflog package

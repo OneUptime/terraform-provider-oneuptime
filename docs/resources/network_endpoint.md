@@ -21,7 +21,7 @@ resource "oneuptime_network_endpoint" "example" {
 
 ### Required
 
-- `mac_address` (String) MAC address of this endpoint, colon-separated hex. One row per MAC per project.
+- `mac_address` (String) MAC address of this endpoint, colon-separated hex. One row per MAC per project. Changing it makes Terraform replace the resource.
 
 ### Optional
 

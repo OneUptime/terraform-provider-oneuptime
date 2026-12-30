@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_cloud_cost" "example" {
-  cloud_account_id = "example-cloud-account-id"
+  account_id = "example-account-id"
 }
 
 # Or by id:

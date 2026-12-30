@@ -28,17 +28,17 @@ type AiRunEventDataSource struct {
 // AiRunEventDataSourceModel describes the data source data model.
 type AiRunEventDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    ProjectId types.String `tfsdk:"project_id"`
     AiRunId types.String `tfsdk:"ai_run_id"`
-    UserId types.String `tfsdk:"user_id"`
-    Sequence types.Number `tfsdk:"sequence"`
-    EventType types.String `tfsdk:"event_type"`
-    ToolName types.String `tfsdk:"tool_name"`
-    ToolArguments types.String `tfsdk:"tool_arguments"`
-    ResultSummary types.String `tfsdk:"result_summary"`
     CitationId types.String `tfsdk:"citation_id"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    EventType types.String `tfsdk:"event_type"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ResultSummary types.String `tfsdk:"result_summary"`
+    Sequence types.Number `tfsdk:"sequence"`
+    ToolArguments types.String `tfsdk:"tool_arguments"`
+    ToolName types.String `tfsdk:"tool_name"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UserId types.String `tfsdk:"user_id"`
 }
 
 func (d *AiRunEventDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -55,33 +55,19 @@ func (d *AiRunEventDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
-            "created_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the project this event belongs to. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
             "ai_run_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the run this event belongs to. The ID of a `oneuptime_ai_run` (see the data source).",
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_ai_run"),
             },
-            "user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the user whose run this event belongs to. The ID of a `oneuptime_user` (see the data source).",
+            "citation_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the citation this event minted (e.g. C1), if it produced one.",
                 Optional: true,
                 Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "sequence": schema.NumberAttribute{
-                MarkdownDescription: "Order of this event within the run.",
-                Optional: true,
+            "created_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
             "event_type": schema.StringAttribute{
@@ -89,8 +75,16 @@ func (d *AiRunEventDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
-            "tool_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the tool for tool-call events.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the project this event belongs to. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "result_summary": schema.StringAttribute{
+                MarkdownDescription: "Summary of the result: row count, duration, truncation and bytes sent to the LLM. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "sequence": schema.NumberAttribute{
+                MarkdownDescription: "Order of this event within the run.",
                 Optional: true,
                 Computed: true,
             },
@@ -98,14 +92,20 @@ func (d *AiRunEventDataSource) Schema(ctx context.Context, req datasource.Schema
                 MarkdownDescription: "Validated tool arguments as executed. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
-            "result_summary": schema.StringAttribute{
-                MarkdownDescription: "Summary of the result: row count, duration, truncation and bytes sent to the LLM. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "citation_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the citation this event minted (e.g. C1), if it produced one.",
+            "tool_name": schema.StringAttribute{
+                MarkdownDescription: "Name of the tool for tool-call events.",
                 Optional: true,
                 Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the user whose run this event belongs to. The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
         },
     }
@@ -150,25 +150,25 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
         filters["aiRunId"] = data.AiRunId.ValueString()
         filterNames = append(filterNames, "ai_run_id = "+fmt.Sprintf("%q", data.AiRunId.ValueString()))
     }
-    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
-        filters["userId"] = data.UserId.ValueString()
-        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
-    }
-    if !data.Sequence.IsNull() && !data.Sequence.IsUnknown() {
-        filters["sequence"] = LookupNumber(data.Sequence)
-        filterNames = append(filterNames, "sequence = "+data.Sequence.ValueBigFloat().String())
+    if !data.CitationId.IsNull() && !data.CitationId.IsUnknown() {
+        filters["citationId"] = data.CitationId.ValueString()
+        filterNames = append(filterNames, "citation_id = "+fmt.Sprintf("%q", data.CitationId.ValueString()))
     }
     if !data.EventType.IsNull() && !data.EventType.IsUnknown() {
         filters["eventType"] = data.EventType.ValueString()
         filterNames = append(filterNames, "event_type = "+fmt.Sprintf("%q", data.EventType.ValueString()))
     }
+    if !data.Sequence.IsNull() && !data.Sequence.IsUnknown() {
+        filters["sequence"] = LookupNumber(data.Sequence)
+        filterNames = append(filterNames, "sequence = "+data.Sequence.ValueBigFloat().String())
+    }
     if !data.ToolName.IsNull() && !data.ToolName.IsUnknown() {
         filters["toolName"] = data.ToolName.ValueString()
         filterNames = append(filterNames, "tool_name = "+fmt.Sprintf("%q", data.ToolName.ValueString()))
     }
-    if !data.CitationId.IsNull() && !data.CitationId.IsUnknown() {
-        filters["citationId"] = data.CitationId.ValueString()
-        filterNames = append(filterNames, "citation_id = "+fmt.Sprintf("%q", data.CitationId.ValueString()))
+    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
+        filters["userId"] = data.UserId.ValueString()
+        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -187,17 +187,17 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "projectId": true,
         "aiRunId": true,
-        "userId": true,
-        "sequence": true,
-        "eventType": true,
-        "toolName": true,
-        "toolArguments": true,
-        "resultSummary": true,
         "citationId": true,
+        "createdAt": true,
+        "eventType": true,
+        "projectId": true,
+        "resultSummary": true,
+        "sequence": true,
+        "toolArguments": true,
+        "toolName": true,
+        "updatedAt": true,
+        "userId": true,
         "_id": true,
     }
 
@@ -283,6 +283,54 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["aiRunId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AiRunId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AiRunId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AiRunId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AiRunId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AiRunId = types.StringNull()
+        }
+    } else if arr, ok := item["aiRunId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AiRunId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AiRunId = types.StringNull()
+        }
+    } else if val, ok := item["aiRunId"].(string); ok {
+        data.AiRunId = types.StringValue(val)
+    } else {
+        data.AiRunId = types.StringNull()
+    }
+    if obj, ok := item["citationId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CitationId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CitationId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CitationId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CitationId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CitationId = types.StringNull()
+        }
+    } else if arr, ok := item["citationId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CitationId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CitationId = types.StringNull()
+        }
+    } else if val, ok := item["citationId"].(string); ok {
+        data.CitationId = types.StringValue(val)
+    } else {
+        data.CitationId = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -307,29 +355,29 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["eventType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
+            data.EventType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
+            data.EventType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.EventType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.EventType = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.EventType = types.StringNull()
         }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+    } else if arr, ok := item["eventType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.EventType = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.EventType = types.StringNull()
         }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
+    } else if val, ok := item["eventType"].(string); ok {
+        data.EventType = types.StringValue(val)
     } else {
-        data.UpdatedAt = types.StringNull()
+        data.EventType = types.StringNull()
     }
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -355,78 +403,54 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["aiRunId"].(map[string]interface{}); ok {
+    if obj, ok := item["resultSummary"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiRunId = types.StringValue(val)
+            data.ResultSummary = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.AiRunId = types.StringValue(val)
+            data.ResultSummary = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.AiRunId = types.StringValue(fmt.Sprintf("%v", val))
+            data.ResultSummary = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AiRunId = types.StringValue(string(jsonBytes))
+            data.ResultSummary = types.StringValue(string(jsonBytes))
         } else {
-            data.AiRunId = types.StringNull()
+            data.ResultSummary = types.StringNull()
         }
-    } else if arr, ok := item["aiRunId"].([]interface{}); ok {
+    } else if arr, ok := item["resultSummary"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AiRunId = types.StringValue(string(jsonBytes))
+            data.ResultSummary = types.StringValue(string(jsonBytes))
         } else {
-            data.AiRunId = types.StringNull()
+            data.ResultSummary = types.StringNull()
         }
-    } else if val, ok := item["aiRunId"].(string); ok {
-        data.AiRunId = types.StringValue(val)
+    } else if val, ok := item["resultSummary"].(string); ok {
+        data.ResultSummary = types.StringValue(val)
     } else {
-        data.AiRunId = types.StringNull()
-    }
-    if obj, ok := item["userId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if arr, ok := item["userId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if val, ok := item["userId"].(string); ok {
-        data.UserId = types.StringValue(val)
-    } else {
-        data.UserId = types.StringNull()
+        data.ResultSummary = types.StringNull()
     }
     data.Sequence = NumberFromAPI(data.Sequence, item["sequence"])
-    if obj, ok := item["eventType"].(map[string]interface{}); ok {
+    if obj, ok := item["toolArguments"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.EventType = types.StringValue(val)
+            data.ToolArguments = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.EventType = types.StringValue(val)
+            data.ToolArguments = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.EventType = types.StringValue(fmt.Sprintf("%v", val))
+            data.ToolArguments = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.EventType = types.StringValue(string(jsonBytes))
+            data.ToolArguments = types.StringValue(string(jsonBytes))
         } else {
-            data.EventType = types.StringNull()
+            data.ToolArguments = types.StringNull()
         }
-    } else if arr, ok := item["eventType"].([]interface{}); ok {
+    } else if arr, ok := item["toolArguments"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.EventType = types.StringValue(string(jsonBytes))
+            data.ToolArguments = types.StringValue(string(jsonBytes))
         } else {
-            data.EventType = types.StringNull()
+            data.ToolArguments = types.StringNull()
         }
-    } else if val, ok := item["eventType"].(string); ok {
-        data.EventType = types.StringValue(val)
+    } else if val, ok := item["toolArguments"].(string); ok {
+        data.ToolArguments = types.StringValue(val)
     } else {
-        data.EventType = types.StringNull()
+        data.ToolArguments = types.StringNull()
     }
     if obj, ok := item["toolName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -452,77 +476,53 @@ func (d *AiRunEventDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.ToolName = types.StringNull()
     }
-    if obj, ok := item["toolArguments"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ToolArguments = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ToolArguments = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ToolArguments = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ToolArguments = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.ToolArguments = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["toolArguments"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ToolArguments = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.ToolArguments = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["toolArguments"].(string); ok {
-        data.ToolArguments = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.ToolArguments = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
-    if obj, ok := item["resultSummary"].(map[string]interface{}); ok {
+    if obj, ok := item["userId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ResultSummary = types.StringValue(val)
+            data.UserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ResultSummary = types.StringValue(val)
+            data.UserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ResultSummary = types.StringValue(fmt.Sprintf("%v", val))
+            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ResultSummary = types.StringValue(string(jsonBytes))
+            data.UserId = types.StringValue(string(jsonBytes))
         } else {
-            data.ResultSummary = types.StringNull()
+            data.UserId = types.StringNull()
         }
-    } else if arr, ok := item["resultSummary"].([]interface{}); ok {
+    } else if arr, ok := item["userId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ResultSummary = types.StringValue(string(jsonBytes))
+            data.UserId = types.StringValue(string(jsonBytes))
         } else {
-            data.ResultSummary = types.StringNull()
+            data.UserId = types.StringNull()
         }
-    } else if val, ok := item["resultSummary"].(string); ok {
-        data.ResultSummary = types.StringValue(val)
+    } else if val, ok := item["userId"].(string); ok {
+        data.UserId = types.StringValue(val)
     } else {
-        data.ResultSummary = types.StringNull()
-    }
-    if obj, ok := item["citationId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CitationId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CitationId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CitationId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CitationId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CitationId = types.StringNull()
-        }
-    } else if arr, ok := item["citationId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CitationId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CitationId = types.StringNull()
-        }
-    } else if val, ok := item["citationId"].(string); ok {
-        data.CitationId = types.StringValue(val)
-    } else {
-        data.CitationId = types.StringNull()
+        data.UserId = types.StringNull()
     }
 
     // Write logs using the tflog package

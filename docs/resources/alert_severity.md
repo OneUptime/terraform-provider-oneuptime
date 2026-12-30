@@ -13,8 +13,8 @@ How much an alert matters. A new project starts with High and Low: rename them, 
 
 ```terraform
 resource "oneuptime_alert_severity" "example" {
-  name        = "Example alert severity"
   color       = "#ff0000"
+  name        = "Example alert severity"
   description = "Managed by Terraform"
 }
 ```

@@ -33,7 +33,7 @@ resource "oneuptime_status_page_subscriber_notification_template" "example" {
 
 ### Required
 
-- `status_page_id` (String) ID of the Status Page this template is linked to. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of the Status Page this template is linked to. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 - `status_page_subscriber_notification_template_id` (String) ID of the notification template linked to this status page. The ID of a `oneuptime_subscriber_notification_template`.
 
 ### Read-Only

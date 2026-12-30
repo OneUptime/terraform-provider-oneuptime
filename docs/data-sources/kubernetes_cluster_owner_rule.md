@@ -34,8 +34,8 @@ data "oneuptime_kubernetes_cluster_owner_rule" "by_id" {
 - `description` (String) Description of this Kubernetes cluster owner rule.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_enabled` (Boolean) Whether this rule is enabled.
-- `kubernetes_cluster_description_pattern` (String) Regex (case-insensitive) matched against the Kubernetes cluster description. Leave empty to match any description.
-- `kubernetes_cluster_name_pattern` (String) Regex (case-insensitive) matched against the Kubernetes cluster name. Leave empty to match any name.
+- `kubernetes_cluster_description_pattern` (String) Regex (case-insensitive) matched against the Kubernetes cluster description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `kubernetes_cluster_name_pattern` (String) Regex (case-insensitive) matched against the Kubernetes cluster name. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
@@ -45,9 +45,9 @@ data "oneuptime_kubernetes_cluster_owner_rule" "by_id" {
 ### Read-Only
 
 - `created_at` (String) Date and Time when the object was created.
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: read it with `jsondecode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: read it with `jsondecode()`.
 - `emptied_limits` (String) The lists this rule was limited to whose every record was deleted since: each list, the deleted records' names, how many and when. Deleting the last record a list held would make the rule match every record instead, so OneUptime switched the rule off and wrote this. It is cleared when the rule is switched on again; until a list named here holds a record again, switching the rule on must say what the list holds in the same update. Written by OneUptime; any value sent for it is refused. A JSON value: read it with `jsondecode()`.
-- `kubernetes_cluster_labels` (Set of String) Only trigger for Kubernetes clusters that have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
+- `kubernetes_cluster_labels` (Set of String) Only trigger for Kubernetes clusters that have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `owner_teams` (Set of String) Teams to add as owners on the Kubernetes cluster when this rule matches. IDs of `oneuptime_team` resources.
 - `owner_users` (Set of String) Users to add as owners on the Kubernetes cluster when this rule matches. IDs of `oneuptime_user` records.

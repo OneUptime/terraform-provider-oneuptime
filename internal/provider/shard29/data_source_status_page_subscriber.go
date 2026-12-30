@@ -31,32 +31,32 @@ type StatusPageSubscriberDataSource struct {
 type StatusPageSubscriberDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    InternalNote types.String `tfsdk:"internal_note"`
+    IsAddedByTeam types.Bool `tfsdk:"is_added_by_team"`
+    IsSubscribedToAllEventTypes types.Bool `tfsdk:"is_subscribed_to_all_event_types"`
+    IsSubscribedToAllResources types.Bool `tfsdk:"is_subscribed_to_all_resources"`
+    IsSubscriptionConfirmed types.Bool `tfsdk:"is_subscription_confirmed"`
+    IsUnsubscribed types.Bool `tfsdk:"is_unsubscribed"`
+    Language types.String `tfsdk:"language"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    MicrosoftTeamsWorkspaceName types.String `tfsdk:"microsoft_teams_workspace_name"`
     ProjectId types.String `tfsdk:"project_id"`
+    SendYouHaveSubscribedMessage types.Bool `tfsdk:"send_you_have_subscribed_message"`
+    SlackWorkspaceName types.String `tfsdk:"slack_workspace_name"`
+    StatusPageEventTypes types.String `tfsdk:"status_page_event_types"`
     StatusPageId types.String `tfsdk:"status_page_id"`
+    StatusPageResources types.Set `tfsdk:"status_page_resources"`
     SubscriberEmail types.String `tfsdk:"subscriber_email"`
     SubscriberPhone types.String `tfsdk:"subscriber_phone"`
     SubscriberWebhook types.String `tfsdk:"subscriber_webhook"`
-    SlackWorkspaceName types.String `tfsdk:"slack_workspace_name"`
-    MicrosoftTeamsWorkspaceName types.String `tfsdk:"microsoft_teams_workspace_name"`
-    Language types.String `tfsdk:"language"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    IsSubscriptionConfirmed types.Bool `tfsdk:"is_subscription_confirmed"`
-    IsUnsubscribed types.Bool `tfsdk:"is_unsubscribed"`
     UnsubscribedAt types.String `tfsdk:"unsubscribed_at"`
-    IsAddedByTeam types.Bool `tfsdk:"is_added_by_team"`
-    SendYouHaveSubscribedMessage types.Bool `tfsdk:"send_you_have_subscribed_message"`
-    IsSubscribedToAllResources types.Bool `tfsdk:"is_subscribed_to_all_resources"`
-    IsSubscribedToAllEventTypes types.Bool `tfsdk:"is_subscribed_to_all_event_types"`
-    StatusPageResources types.Set `tfsdk:"status_page_resources"`
-    StatusPageEventTypes types.String `tfsdk:"status_page_event_types"`
-    InternalNote types.String `tfsdk:"internal_note"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *StatusPageSubscriberDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -77,8 +77,9 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
                 Computed: true,
             },
             "created_by_actor_type": schema.StringAttribute{
@@ -86,8 +87,44 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "internal_note": schema.StringAttribute{
+                MarkdownDescription: "Any notes or text you would like to add to this subscriber object. This is for internal use only.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_added_by_team": schema.BoolAttribute{
+                MarkdownDescription: "Whether your team added this subscriber (from the dashboard, with an API key or by a workflow) rather than the subscriber signing up on the status page. Set by OneUptime when the subscriber is created; any value sent for it is ignored.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_subscribed_to_all_event_types": schema.BoolAttribute{
+                MarkdownDescription: "Is Subscriber Subscribed to All Event Types (like Incidents, Maintenance Events, Announcements) on this status page?",
+                Optional: true,
+                Computed: true,
+            },
+            "is_subscribed_to_all_resources": schema.BoolAttribute{
+                MarkdownDescription: "Is Subscriber Subscribed to All Resources on this status page?",
+                Optional: true,
+                Computed: true,
+            },
+            "is_subscription_confirmed": schema.BoolAttribute{
+                MarkdownDescription: "Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email).",
+                Optional: true,
+                Computed: true,
+            },
+            "is_unsubscribed": schema.BoolAttribute{
+                MarkdownDescription: "Is Subscriber Unsubscribed?",
+                Optional: true,
+                Computed: true,
+            },
+            "language": schema.StringAttribute{
+                MarkdownDescription: "The language this subscriber is notified in. Empty means the status page's default language.",
                 Optional: true,
                 Computed: true,
             },
@@ -95,13 +132,13 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -111,8 +148,27 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
+            "microsoft_teams_workspace_name": schema.StringAttribute{
+                MarkdownDescription: "Name of the Microsoft Teams workspace for validation and identification.",
+                Optional: true,
+                Computed: true,
+            },
             "project_id": schema.StringAttribute{
                 MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "send_you_have_subscribed_message": schema.BoolAttribute{
+                MarkdownDescription: "Send You Have Subscribed Message when subscriber is created?",
+                Optional: true,
+                Computed: true,
+            },
+            "slack_workspace_name": schema.StringAttribute{
+                MarkdownDescription: "Name of the Slack workspace for validation and identification.",
+                Optional: true,
+                Computed: true,
+            },
+            "status_page_event_types": schema.StringAttribute{
+                MarkdownDescription: "The kinds of events the subscriber hears of, by name: \"Incident\", \"Announcement\" and \"Scheduled Event\" (a maintenance event). Used while Is Subscribed to All Event Types is off, on a status page that lets subscribers choose. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
             "status_page_id": schema.StringAttribute{
@@ -120,6 +176,11 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_status_page"),
+            },
+            "status_page_resources": schema.SetAttribute{
+                MarkdownDescription: "Relation to Status Page Resources where this subscriber is subscribed to. IDs of `oneuptime_status_page_resource` resources.",
+                Computed: true,
+                ElementType: types.StringType,
             },
             "subscriber_email": schema.StringAttribute{
                 MarkdownDescription: "Email address of the subscriber.",
@@ -134,73 +195,12 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
                 Computed: true,
                 Sensitive: true,
             },
-            "slack_workspace_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the Slack workspace for validation and identification.",
-                Optional: true,
-                Computed: true,
-            },
-            "microsoft_teams_workspace_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the Microsoft Teams workspace for validation and identification.",
-                Optional: true,
-                Computed: true,
-            },
-            "language": schema.StringAttribute{
-                MarkdownDescription: "The language this subscriber is notified in. Empty means the status page's default language.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "is_subscription_confirmed": schema.BoolAttribute{
-                MarkdownDescription: "Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email).",
-                Optional: true,
-                Computed: true,
-            },
-            "is_unsubscribed": schema.BoolAttribute{
-                MarkdownDescription: "Is Subscriber Unsubscribed?",
-                Optional: true,
-                Computed: true,
-            },
             "unsubscribed_at": schema.StringAttribute{
                 MarkdownDescription: "When this subscriber unsubscribed. Set by OneUptime when Is Unsubscribed is turned on, and cleared when it is turned off; any value sent for it is ignored.",
                 Computed: true,
             },
-            "is_added_by_team": schema.BoolAttribute{
-                MarkdownDescription: "Whether your team added this subscriber (from the dashboard, with an API key or by a workflow) rather than the subscriber signing up on the status page. Set by OneUptime when the subscriber is created; any value sent for it is ignored.",
-                Optional: true,
-                Computed: true,
-            },
-            "send_you_have_subscribed_message": schema.BoolAttribute{
-                MarkdownDescription: "Send You Have Subscribed Message when subscriber is created?",
-                Optional: true,
-                Computed: true,
-            },
-            "is_subscribed_to_all_resources": schema.BoolAttribute{
-                MarkdownDescription: "Is Subscriber Subscribed to All Resources on this status page?",
-                Optional: true,
-                Computed: true,
-            },
-            "is_subscribed_to_all_event_types": schema.BoolAttribute{
-                MarkdownDescription: "Is Subscriber Subscribed to All Event Types (like Incidents, Maintenance Events, Announcements) on this status page?",
-                Optional: true,
-                Computed: true,
-            },
-            "status_page_resources": schema.SetAttribute{
-                MarkdownDescription: "Relation to Status Page Resources where this subscriber is subscribed to. IDs of `oneuptime_status_page_resource` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "status_page_event_types": schema.StringAttribute{
-                MarkdownDescription: "Which event types is the subscriber subscribed to (like Incidents, Maintenance Events, Announcements). A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "internal_note": schema.StringAttribute{
-                MarkdownDescription: "Any notes or text you would like to add to this subscriber object. This is for internal use only.",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -242,45 +242,33 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
-    }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
-        filters["statusPageId"] = data.StatusPageId.ValueString()
-        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
-    }
-    if !data.SlackWorkspaceName.IsNull() && !data.SlackWorkspaceName.IsUnknown() {
-        filters["slackWorkspaceName"] = data.SlackWorkspaceName.ValueString()
-        filterNames = append(filterNames, "slack_workspace_name = "+fmt.Sprintf("%q", data.SlackWorkspaceName.ValueString()))
-    }
-    if !data.MicrosoftTeamsWorkspaceName.IsNull() && !data.MicrosoftTeamsWorkspaceName.IsUnknown() {
-        filters["microsoftTeamsWorkspaceName"] = data.MicrosoftTeamsWorkspaceName.ValueString()
-        filterNames = append(filterNames, "microsoft_teams_workspace_name = "+fmt.Sprintf("%q", data.MicrosoftTeamsWorkspaceName.ValueString()))
-    }
-    if !data.Language.IsNull() && !data.Language.IsUnknown() {
-        filters["language"] = data.Language.ValueString()
-        filterNames = append(filterNames, "language = "+fmt.Sprintf("%q", data.Language.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
         filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    }
+    if !data.InternalNote.IsNull() && !data.InternalNote.IsUnknown() {
+        filters["internalNote"] = data.InternalNote.ValueString()
+        filterNames = append(filterNames, "internal_note = "+fmt.Sprintf("%q", data.InternalNote.ValueString()))
+    }
+    if !data.IsAddedByTeam.IsNull() && !data.IsAddedByTeam.IsUnknown() {
+        filters["isAddedByTeam"] = data.IsAddedByTeam.ValueBool()
+        filterNames = append(filterNames, "is_added_by_team = "+fmt.Sprintf("%t", data.IsAddedByTeam.ValueBool()))
+    }
+    if !data.IsSubscribedToAllEventTypes.IsNull() && !data.IsSubscribedToAllEventTypes.IsUnknown() {
+        filters["isSubscribedToAllEventTypes"] = data.IsSubscribedToAllEventTypes.ValueBool()
+        filterNames = append(filterNames, "is_subscribed_to_all_event_types = "+fmt.Sprintf("%t", data.IsSubscribedToAllEventTypes.ValueBool()))
+    }
+    if !data.IsSubscribedToAllResources.IsNull() && !data.IsSubscribedToAllResources.IsUnknown() {
+        filters["isSubscribedToAllResources"] = data.IsSubscribedToAllResources.ValueBool()
+        filterNames = append(filterNames, "is_subscribed_to_all_resources = "+fmt.Sprintf("%t", data.IsSubscribedToAllResources.ValueBool()))
     }
     if !data.IsSubscriptionConfirmed.IsNull() && !data.IsSubscriptionConfirmed.IsUnknown() {
         filters["isSubscriptionConfirmed"] = data.IsSubscriptionConfirmed.ValueBool()
@@ -290,25 +278,37 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         filters["isUnsubscribed"] = data.IsUnsubscribed.ValueBool()
         filterNames = append(filterNames, "is_unsubscribed = "+fmt.Sprintf("%t", data.IsUnsubscribed.ValueBool()))
     }
-    if !data.IsAddedByTeam.IsNull() && !data.IsAddedByTeam.IsUnknown() {
-        filters["isAddedByTeam"] = data.IsAddedByTeam.ValueBool()
-        filterNames = append(filterNames, "is_added_by_team = "+fmt.Sprintf("%t", data.IsAddedByTeam.ValueBool()))
+    if !data.Language.IsNull() && !data.Language.IsUnknown() {
+        filters["language"] = data.Language.ValueString()
+        filterNames = append(filterNames, "language = "+fmt.Sprintf("%q", data.Language.ValueString()))
+    }
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.MicrosoftTeamsWorkspaceName.IsNull() && !data.MicrosoftTeamsWorkspaceName.IsUnknown() {
+        filters["microsoftTeamsWorkspaceName"] = data.MicrosoftTeamsWorkspaceName.ValueString()
+        filterNames = append(filterNames, "microsoft_teams_workspace_name = "+fmt.Sprintf("%q", data.MicrosoftTeamsWorkspaceName.ValueString()))
     }
     if !data.SendYouHaveSubscribedMessage.IsNull() && !data.SendYouHaveSubscribedMessage.IsUnknown() {
         filters["sendYouHaveSubscribedMessage"] = data.SendYouHaveSubscribedMessage.ValueBool()
         filterNames = append(filterNames, "send_you_have_subscribed_message = "+fmt.Sprintf("%t", data.SendYouHaveSubscribedMessage.ValueBool()))
     }
-    if !data.IsSubscribedToAllResources.IsNull() && !data.IsSubscribedToAllResources.IsUnknown() {
-        filters["isSubscribedToAllResources"] = data.IsSubscribedToAllResources.ValueBool()
-        filterNames = append(filterNames, "is_subscribed_to_all_resources = "+fmt.Sprintf("%t", data.IsSubscribedToAllResources.ValueBool()))
+    if !data.SlackWorkspaceName.IsNull() && !data.SlackWorkspaceName.IsUnknown() {
+        filters["slackWorkspaceName"] = data.SlackWorkspaceName.ValueString()
+        filterNames = append(filterNames, "slack_workspace_name = "+fmt.Sprintf("%q", data.SlackWorkspaceName.ValueString()))
     }
-    if !data.IsSubscribedToAllEventTypes.IsNull() && !data.IsSubscribedToAllEventTypes.IsUnknown() {
-        filters["isSubscribedToAllEventTypes"] = data.IsSubscribedToAllEventTypes.ValueBool()
-        filterNames = append(filterNames, "is_subscribed_to_all_event_types = "+fmt.Sprintf("%t", data.IsSubscribedToAllEventTypes.ValueBool()))
-    }
-    if !data.InternalNote.IsNull() && !data.InternalNote.IsUnknown() {
-        filters["internalNote"] = data.InternalNote.ValueString()
-        filterNames = append(filterNames, "internal_note = "+fmt.Sprintf("%q", data.InternalNote.ValueString()))
+    if !data.StatusPageId.IsNull() && !data.StatusPageId.IsUnknown() {
+        filters["statusPageId"] = data.StatusPageId.ValueString()
+        filterNames = append(filterNames, "status_page_id = "+fmt.Sprintf("%q", data.StatusPageId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -328,32 +328,32 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
 
     selectParam := map[string]interface{}{
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "internalNote": true,
+        "isAddedByTeam": true,
+        "isSubscribedToAllEventTypes": true,
+        "isSubscribedToAllResources": true,
+        "isSubscriptionConfirmed": true,
+        "isUnsubscribed": true,
+        "language": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
+        "microsoftTeamsWorkspaceName": true,
         "projectId": true,
+        "sendYouHaveSubscribedMessage": true,
+        "slackWorkspaceName": true,
+        "statusPageEventTypes": true,
         "statusPageId": true,
+        "statusPageResources": true,
         "subscriberEmail": true,
         "subscriberPhone": true,
         "subscriberWebhook": true,
-        "slackWorkspaceName": true,
-        "microsoftTeamsWorkspaceName": true,
-        "language": true,
-        "createdByUserId": true,
-        "isSubscriptionConfirmed": true,
-        "isUnsubscribed": true,
         "unsubscribedAt": true,
-        "isAddedByTeam": true,
-        "sendYouHaveSubscribedMessage": true,
-        "isSubscribedToAllResources": true,
-        "isSubscribedToAllEventTypes": true,
-        "statusPageResources": true,
-        "statusPageEventTypes": true,
-        "internalNote": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -463,29 +463,29 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.UpdatedAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
     } else {
-        data.UpdatedAt = types.StringNull()
+        data.CreatedByActorId = types.StringNull()
     }
     if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -511,29 +511,102 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByActorId = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByActorId = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
     } else {
-        data.CreatedByActorId = types.StringNull()
+        data.CreatedByUserId = types.StringNull()
+    }
+    if obj, ok := item["internalNote"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InternalNote = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.InternalNote = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.InternalNote = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.InternalNote = types.StringValue(string(jsonBytes))
+        } else {
+            data.InternalNote = types.StringNull()
+        }
+    } else if arr, ok := item["internalNote"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.InternalNote = types.StringValue(string(jsonBytes))
+        } else {
+            data.InternalNote = types.StringNull()
+        }
+    } else if val, ok := item["internalNote"].(string); ok {
+        data.InternalNote = types.StringValue(val)
+    } else {
+        data.InternalNote = types.StringNull()
+    }
+    if val, ok := item["isAddedByTeam"].(bool); ok {
+        data.IsAddedByTeam = types.BoolValue(val)
+    } else {
+        data.IsAddedByTeam = types.BoolNull()
+    }
+    if val, ok := item["isSubscribedToAllEventTypes"].(bool); ok {
+        data.IsSubscribedToAllEventTypes = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToAllEventTypes = types.BoolNull()
+    }
+    if val, ok := item["isSubscribedToAllResources"].(bool); ok {
+        data.IsSubscribedToAllResources = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToAllResources = types.BoolNull()
+    }
+    if val, ok := item["isSubscriptionConfirmed"].(bool); ok {
+        data.IsSubscriptionConfirmed = types.BoolValue(val)
+    } else {
+        data.IsSubscriptionConfirmed = types.BoolNull()
+    }
+    if val, ok := item["isUnsubscribed"].(bool); ok {
+        data.IsUnsubscribed = types.BoolValue(val)
+    } else {
+        data.IsUnsubscribed = types.BoolNull()
+    }
+    if obj, ok := item["language"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Language = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Language = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Language = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Language = types.StringValue(string(jsonBytes))
+        } else {
+            data.Language = types.StringNull()
+        }
+    } else if arr, ok := item["language"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Language = types.StringValue(string(jsonBytes))
+        } else {
+            data.Language = types.StringNull()
+        }
+    } else if val, ok := item["language"].(string); ok {
+        data.Language = types.StringValue(val)
+    } else {
+        data.Language = types.StringNull()
     }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -559,30 +632,6 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -606,6 +655,30 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -631,6 +704,30 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
+    if obj, ok := item["microsoftTeamsWorkspaceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MicrosoftTeamsWorkspaceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MicrosoftTeamsWorkspaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.MicrosoftTeamsWorkspaceName = types.StringNull()
+        }
+    } else if arr, ok := item["microsoftTeamsWorkspaceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MicrosoftTeamsWorkspaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.MicrosoftTeamsWorkspaceName = types.StringNull()
+        }
+    } else if val, ok := item["microsoftTeamsWorkspaceName"].(string); ok {
+        data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
+    } else {
+        data.MicrosoftTeamsWorkspaceName = types.StringNull()
+    }
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ProjectId = types.StringValue(val)
@@ -655,6 +752,59 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.ProjectId = types.StringNull()
     }
+    if val, ok := item["sendYouHaveSubscribedMessage"].(bool); ok {
+        data.SendYouHaveSubscribedMessage = types.BoolValue(val)
+    } else {
+        data.SendYouHaveSubscribedMessage = types.BoolNull()
+    }
+    if obj, ok := item["slackWorkspaceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SlackWorkspaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SlackWorkspaceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SlackWorkspaceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SlackWorkspaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SlackWorkspaceName = types.StringNull()
+        }
+    } else if arr, ok := item["slackWorkspaceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SlackWorkspaceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SlackWorkspaceName = types.StringNull()
+        }
+    } else if val, ok := item["slackWorkspaceName"].(string); ok {
+        data.SlackWorkspaceName = types.StringValue(val)
+    } else {
+        data.SlackWorkspaceName = types.StringNull()
+    }
+    if obj, ok := item["statusPageEventTypes"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StatusPageEventTypes = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StatusPageEventTypes = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StatusPageEventTypes = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StatusPageEventTypes = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageEventTypes = types.StringNull()
+        }
+    } else if arr, ok := item["statusPageEventTypes"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StatusPageEventTypes = types.StringValue(string(jsonBytes))
+        } else {
+            data.StatusPageEventTypes = types.StringNull()
+        }
+    } else if val, ok := item["statusPageEventTypes"].(string); ok {
+        data.StatusPageEventTypes = types.StringValue(val)
+    } else {
+        data.StatusPageEventTypes = types.StringNull()
+    }
     if obj, ok := item["statusPageId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.StatusPageId = types.StringValue(val)
@@ -678,6 +828,30 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         data.StatusPageId = types.StringValue(val)
     } else {
         data.StatusPageId = types.StringNull()
+    }
+    if val, ok := item["statusPageResources"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.StatusPageResources = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.StatusPageResources = types.SetNull(types.StringType)
     }
     if obj, ok := item["subscriberEmail"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -751,112 +925,6 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.SubscriberWebhook = types.StringNull()
     }
-    if obj, ok := item["slackWorkspaceName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SlackWorkspaceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SlackWorkspaceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SlackWorkspaceName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SlackWorkspaceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.SlackWorkspaceName = types.StringNull()
-        }
-    } else if arr, ok := item["slackWorkspaceName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SlackWorkspaceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.SlackWorkspaceName = types.StringNull()
-        }
-    } else if val, ok := item["slackWorkspaceName"].(string); ok {
-        data.SlackWorkspaceName = types.StringValue(val)
-    } else {
-        data.SlackWorkspaceName = types.StringNull()
-    }
-    if obj, ok := item["microsoftTeamsWorkspaceName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.MicrosoftTeamsWorkspaceName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.MicrosoftTeamsWorkspaceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.MicrosoftTeamsWorkspaceName = types.StringNull()
-        }
-    } else if arr, ok := item["microsoftTeamsWorkspaceName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.MicrosoftTeamsWorkspaceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.MicrosoftTeamsWorkspaceName = types.StringNull()
-        }
-    } else if val, ok := item["microsoftTeamsWorkspaceName"].(string); ok {
-        data.MicrosoftTeamsWorkspaceName = types.StringValue(val)
-    } else {
-        data.MicrosoftTeamsWorkspaceName = types.StringNull()
-    }
-    if obj, ok := item["language"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Language = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Language = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Language = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Language = types.StringValue(string(jsonBytes))
-        } else {
-            data.Language = types.StringNull()
-        }
-    } else if arr, ok := item["language"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Language = types.StringValue(string(jsonBytes))
-        } else {
-            data.Language = types.StringNull()
-        }
-    } else if val, ok := item["language"].(string); ok {
-        data.Language = types.StringValue(val)
-    } else {
-        data.Language = types.StringNull()
-    }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
-    }
-    if val, ok := item["isSubscriptionConfirmed"].(bool); ok {
-        data.IsSubscriptionConfirmed = types.BoolValue(val)
-    } else {
-        data.IsSubscriptionConfirmed = types.BoolNull()
-    }
-    if val, ok := item["isUnsubscribed"].(bool); ok {
-        data.IsUnsubscribed = types.BoolValue(val)
-    } else {
-        data.IsUnsubscribed = types.BoolNull()
-    }
     if obj, ok := item["unsubscribedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.UnsubscribedAt = types.StringValue(val)
@@ -881,97 +949,29 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.UnsubscribedAt = types.StringNull()
     }
-    if val, ok := item["isAddedByTeam"].(bool); ok {
-        data.IsAddedByTeam = types.BoolValue(val)
-    } else {
-        data.IsAddedByTeam = types.BoolNull()
-    }
-    if val, ok := item["sendYouHaveSubscribedMessage"].(bool); ok {
-        data.SendYouHaveSubscribedMessage = types.BoolValue(val)
-    } else {
-        data.SendYouHaveSubscribedMessage = types.BoolNull()
-    }
-    if val, ok := item["isSubscribedToAllResources"].(bool); ok {
-        data.IsSubscribedToAllResources = types.BoolValue(val)
-    } else {
-        data.IsSubscribedToAllResources = types.BoolNull()
-    }
-    if val, ok := item["isSubscribedToAllEventTypes"].(bool); ok {
-        data.IsSubscribedToAllEventTypes = types.BoolValue(val)
-    } else {
-        data.IsSubscribedToAllEventTypes = types.BoolNull()
-    }
-    if val, ok := item["statusPageResources"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.StatusPageResources = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.StatusPageResources = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["statusPageEventTypes"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StatusPageEventTypes = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.StatusPageEventTypes = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.StatusPageEventTypes = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StatusPageEventTypes = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.StatusPageEventTypes = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["statusPageEventTypes"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StatusPageEventTypes = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.StatusPageEventTypes = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["statusPageEventTypes"].(string); ok {
-        data.StatusPageEventTypes = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.StatusPageEventTypes = types.StringNull()
-    }
-    if obj, ok := item["internalNote"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InternalNote = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.InternalNote = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.InternalNote = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.InternalNote = types.StringValue(string(jsonBytes))
-        } else {
-            data.InternalNote = types.StringNull()
-        }
-    } else if arr, ok := item["internalNote"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.InternalNote = types.StringValue(string(jsonBytes))
-        } else {
-            data.InternalNote = types.StringNull()
-        }
-    } else if val, ok := item["internalNote"].(string); ok {
-        data.InternalNote = types.StringValue(val)
-    } else {
-        data.InternalNote = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

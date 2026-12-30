@@ -30,49 +30,49 @@ type StorageArrayDataSource struct {
 // StorageArrayDataSourceModel describes the data source data model.
 type StorageArrayDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AgentVersion types.String `tfsdk:"agent_version"`
+    ArchivedAt types.String `tfsdk:"archived_at"`
+    ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
+    BucketCount types.Number `tfsdk:"bucket_count"`
+    CapacityBytes types.Number `tfsdk:"capacity_bytes"`
+    CapacityUsedPercent types.Number `tfsdk:"capacity_used_percent"`
+    CountsByKind types.String `tfsdk:"counts_by_kind"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    Name types.String `tfsdk:"name"`
-    Slug types.String `tfsdk:"slug"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    CriticalAlertCount types.Number `tfsdk:"critical_alert_count"`
+    DataReductionRatio types.Number `tfsdk:"data_reduction_ratio"`
     Description types.String `tfsdk:"description"`
-    StorageSystem types.String `tfsdk:"storage_system"`
-    ReportedName types.String `tfsdk:"reported_name"`
-    SystemId types.String `tfsdk:"system_id"`
+    FileSystemCount types.Number `tfsdk:"file_system_count"`
+    HardwareComponentCount types.Number `tfsdk:"hardware_component_count"`
+    HealthStatus types.Number `tfsdk:"health_status"`
+    HostCount types.Number `tfsdk:"host_count"`
+    IsArchived types.Bool `tfsdk:"is_archived"`
+    Labels types.Set `tfsdk:"labels"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    LastSeenAt types.String `tfsdk:"last_seen_at"`
+    Name types.String `tfsdk:"name"`
+    OpenAlertCount types.Number `tfsdk:"open_alert_count"`
     OsName types.String `tfsdk:"os_name"`
     OsVersion types.String `tfsdk:"os_version"`
     OtelCollectorStatus types.String `tfsdk:"otel_collector_status"`
-    AgentVersion types.String `tfsdk:"agent_version"`
-    LastSeenAt types.String `tfsdk:"last_seen_at"`
-    CapacityBytes types.Number `tfsdk:"capacity_bytes"`
-    UsedBytes types.Number `tfsdk:"used_bytes"`
-    CapacityUsedPercent types.Number `tfsdk:"capacity_used_percent"`
-    DataReductionRatio types.Number `tfsdk:"data_reduction_ratio"`
-    OpenAlertCount types.Number `tfsdk:"open_alert_count"`
-    CriticalAlertCount types.Number `tfsdk:"critical_alert_count"`
-    WarningAlertCount types.Number `tfsdk:"warning_alert_count"`
-    VolumeCount types.Number `tfsdk:"volume_count"`
-    HostCount types.Number `tfsdk:"host_count"`
     PodCount types.Number `tfsdk:"pod_count"`
-    FileSystemCount types.Number `tfsdk:"file_system_count"`
-    BucketCount types.Number `tfsdk:"bucket_count"`
-    HardwareComponentCount types.Number `tfsdk:"hardware_component_count"`
-    UnhealthyHardwareCount types.Number `tfsdk:"unhealthy_hardware_count"`
-    CountsByKind types.String `tfsdk:"counts_by_kind"`
-    HealthStatus types.Number `tfsdk:"health_status"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    IsArchived types.Bool `tfsdk:"is_archived"`
-    ArchivedAt types.String `tfsdk:"archived_at"`
-    ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
-    Labels types.Set `tfsdk:"labels"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ReportedName types.String `tfsdk:"reported_name"`
     RetainTelemetryDataForDays types.Number `tfsdk:"retain_telemetry_data_for_days"`
+    Slug types.String `tfsdk:"slug"`
+    StorageSystem types.String `tfsdk:"storage_system"`
+    SystemId types.String `tfsdk:"system_id"`
     TelemetryRetentionConfig types.String `tfsdk:"telemetry_retention_config"`
+    UnhealthyHardwareCount types.Number `tfsdk:"unhealthy_hardware_count"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UsedBytes types.Number `tfsdk:"used_bytes"`
+    VolumeCount types.Number `tfsdk:"volume_count"`
+    WarningAlertCount types.Number `tfsdk:"warning_alert_count"`
 }
 
 func (d *StorageArrayDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -89,17 +89,42 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
+            "agent_version": schema.StringAttribute{
+                MarkdownDescription: "Version of the OneUptime Storage Array Agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
+                Optional: true,
+                Computed: true,
+            },
+            "archived_at": schema.StringAttribute{
+                MarkdownDescription: "When was this storage array archived?",
+                Computed: true,
+            },
+            "archived_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "bucket_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of object store buckets on the array (FlashBlade).",
+                Optional: true,
+                Computed: true,
+            },
+            "capacity_bytes": schema.NumberAttribute{
+                MarkdownDescription: "Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.",
+                Optional: true,
+                Computed: true,
+            },
+            "capacity_used_percent": schema.NumberAttribute{
+                MarkdownDescription: "Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
+                Optional: true,
+                Computed: true,
+            },
+            "counts_by_kind": schema.StringAttribute{
+                MarkdownDescription: "Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {\"Volume\": 120, \"Host\": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -107,17 +132,73 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "critical_alert_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of open array alerts with critical severity.",
+                Optional: true,
+                Computed: true,
+            },
+            "data_reduction_ratio": schema.NumberAttribute{
+                MarkdownDescription: "Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
+                Optional: true,
+                Computed: true,
+            },
+            "description": schema.StringAttribute{
+                MarkdownDescription: "Friendly description for this storage array.",
+                Optional: true,
+                Computed: true,
+            },
+            "file_system_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of file systems on the array (FlashBlade).",
+                Optional: true,
+                Computed: true,
+            },
+            "hardware_component_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of hardware components the array reports (chassis, controllers, drive bays, power supplies, fans, ports, blades...).",
+                Optional: true,
+                Computed: true,
+            },
+            "health_status": schema.NumberAttribute{
+                MarkdownDescription: "Cached array health derived from the array's open alerts and hardware state: 0 = OK, 1 = Warning (a warning alert, or a degraded or unknown component), 2 = Critical (a critical alert, or a failed or critical component). Rendered as the health pill. Null until the first metric batch arrives.",
+                Optional: true,
+                Computed: true,
+            },
+            "host_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of hosts defined on the array (FlashArray).",
+                Optional: true,
+                Computed: true,
+            },
+            "is_archived": schema.BoolAttribute{
+                MarkdownDescription: "Is this storage array archived? Archived storage arrays are hidden from lists but keep collecting telemetry.",
+                Optional: true,
+                Computed: true,
+            },
+            "labels": schema.SetAttribute{
+                MarkdownDescription: "Labels to group and filter by. IDs of `oneuptime_label` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -127,8 +208,8 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+            "last_seen_at": schema.StringAttribute{
+                MarkdownDescription: "When metrics were last received from this storage array.",
                 Computed: true,
             },
             "name": schema.StringAttribute{
@@ -136,28 +217,8 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
-            "slug": schema.StringAttribute{
-                MarkdownDescription: "Friendly globally unique name for your object.",
-                Optional: true,
-                Computed: true,
-            },
-            "description": schema.StringAttribute{
-                MarkdownDescription: "Friendly description for this storage array.",
-                Optional: true,
-                Computed: true,
-            },
-            "storage_system": schema.StringAttribute{
-                MarkdownDescription: "The storage platform this array runs, normalized from the storage.system OTel resource attribute (or detected from the metric names): purestorage.flasharray or purestorage.flashblade.",
-                Optional: true,
-                Computed: true,
-            },
-            "reported_name": schema.StringAttribute{
-                MarkdownDescription: "The name the array reports for itself (the array name on its platform's identity series). Can differ from the OneUptime name, which comes from the agent configuration.",
-                Optional: true,
-                Computed: true,
-            },
-            "system_id": schema.StringAttribute{
-                MarkdownDescription: "The array's own system identifier, as its platform's identity series reports it.",
+            "open_alert_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).",
                 Optional: true,
                 Computed: true,
             },
@@ -176,47 +237,55 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
-            "agent_version": schema.StringAttribute{
-                MarkdownDescription: "Version of the OneUptime Storage Array Agent reporting telemetry, as self-reported via the oneuptime.agent.version resource attribute.",
+            "pod_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of pods (ActiveCluster / ActiveDR replication containers) on the array (FlashArray).",
                 Optional: true,
                 Computed: true,
             },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When metrics were last received from this storage array.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "capacity_bytes": schema.NumberAttribute{
-                MarkdownDescription: "Cached usable capacity of the array in bytes, from its platform's array capacity series. Null until the first array metric batch arrives.",
+            "reported_name": schema.StringAttribute{
+                MarkdownDescription: "The name the array reports for itself (the array name on its platform's identity series). Can differ from the OneUptime name, which comes from the agent configuration.",
                 Optional: true,
+                Computed: true,
+            },
+            "retain_telemetry_data_for_days": schema.NumberAttribute{
+                MarkdownDescription: "Number of days to retain telemetry data for this storage array. Leave blank to use the project-wide default.",
+                Optional: true,
+                Computed: true,
+            },
+            "slug": schema.StringAttribute{
+                MarkdownDescription: "Friendly globally unique name for your object.",
+                Optional: true,
+                Computed: true,
+            },
+            "storage_system": schema.StringAttribute{
+                MarkdownDescription: "The storage platform this array runs, normalized from the storage.system OTel resource attribute (or detected from the metric names): purestorage.flasharray or purestorage.flashblade.",
+                Optional: true,
+                Computed: true,
+            },
+            "system_id": schema.StringAttribute{
+                MarkdownDescription: "The array's own system identifier, as its platform's identity series reports it.",
+                Optional: true,
+                Computed: true,
+            },
+            "telemetry_retention_config": schema.StringAttribute{
+                MarkdownDescription: "Per-pillar retention overrides for this storage array (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the storage array default, then the project's retention settings. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "unhealthy_hardware_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.",
+                Optional: true,
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
             "used_bytes": schema.NumberAttribute{
                 MarkdownDescription: "Cached physical space used on the array in bytes: capacity minus empty space, or capacity times utilization when the empty series is missing. Null until the first array metric batch arrives.",
-                Optional: true,
-                Computed: true,
-            },
-            "capacity_used_percent": schema.NumberAttribute{
-                MarkdownDescription: "Cached array space utilization in percent, from its platform's capacity series. Stored as decimal so sub-percent precision survives the round trip. Null until the first array metric batch arrives.",
-                Optional: true,
-                Computed: true,
-            },
-            "data_reduction_ratio": schema.NumberAttribute{
-                MarkdownDescription: "Cached data reduction ratio of the array, from its platform's capacity series, for example 4.2 for 4.2:1. Null until the first array metric batch arrives.",
-                Optional: true,
-                Computed: true,
-            },
-            "open_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of alerts open on the array itself (its platform's open alert series, hidden alerts excluded).",
-                Optional: true,
-                Computed: true,
-            },
-            "critical_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of open array alerts with critical severity.",
-                Optional: true,
-                Computed: true,
-            },
-            "warning_alert_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of open array alerts with warning severity.",
                 Optional: true,
                 Computed: true,
             },
@@ -225,78 +294,9 @@ func (d *StorageArrayDataSource) Schema(ctx context.Context, req datasource.Sche
                 Optional: true,
                 Computed: true,
             },
-            "host_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hosts defined on the array (FlashArray).",
+            "warning_alert_count": schema.NumberAttribute{
+                MarkdownDescription: "Cached count of open array alerts with warning severity.",
                 Optional: true,
-                Computed: true,
-            },
-            "pod_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of pods (ActiveCluster / ActiveDR replication containers) on the array (FlashArray).",
-                Optional: true,
-                Computed: true,
-            },
-            "file_system_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of file systems on the array (FlashBlade).",
-                Optional: true,
-                Computed: true,
-            },
-            "bucket_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of object store buckets on the array (FlashBlade).",
-                Optional: true,
-                Computed: true,
-            },
-            "hardware_component_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hardware components the array reports (chassis, controllers, drive bays, power supplies, fans, ports, blades...).",
-                Optional: true,
-                Computed: true,
-            },
-            "unhealthy_hardware_count": schema.NumberAttribute{
-                MarkdownDescription: "Cached count of hardware components, drives and controllers in a critical, degraded, failed or unknown state.",
-                Optional: true,
-                Computed: true,
-            },
-            "counts_by_kind": schema.StringAttribute{
-                MarkdownDescription: "Cached count of the objects the array reports, by kind (StorageArrayResource.kind), for example {\"Volume\": 120, \"Host\": 14}. A kind is counted from the first batch that lists all of its objects; null until then. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "health_status": schema.NumberAttribute{
-                MarkdownDescription: "Cached array health derived from the array's open alerts and hardware state: 0 = OK, 1 = Warning (a warning alert, or a degraded or unknown component), 2 = Critical (a critical alert, or a failed or critical component). Rendered as the health pill. Null until the first metric batch arrives.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "is_archived": schema.BoolAttribute{
-                MarkdownDescription: "Is this storage array archived? Archived storage arrays are hidden from lists but keep collecting telemetry.",
-                Optional: true,
-                Computed: true,
-            },
-            "archived_at": schema.StringAttribute{
-                MarkdownDescription: "When was this storage array archived?",
-                Computed: true,
-            },
-            "archived_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who archived this object (if this object was archived by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "labels": schema.SetAttribute{
-                MarkdownDescription: "Labels to group and filter by. IDs of `oneuptime_label` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "retain_telemetry_data_for_days": schema.NumberAttribute{
-                MarkdownDescription: "Number of days to retain telemetry data for this storage array. Leave blank to use the project-wide default.",
-                Optional: true,
-                Computed: true,
-            },
-            "telemetry_retention_config": schema.StringAttribute{
-                MarkdownDescription: "Per-pillar retention overrides for this storage array (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the storage array default, then the project's retention settings. A JSON value: read it with `jsondecode()`.",
                 Computed: true,
             },
         },
@@ -338,21 +338,77 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AgentVersion.IsNull() && !data.AgentVersion.IsUnknown() {
+        filters["agentVersion"] = data.AgentVersion.ValueString()
+        filterNames = append(filterNames, "agent_version = "+fmt.Sprintf("%q", data.AgentVersion.ValueString()))
+    }
+    if !data.ArchivedByUserId.IsNull() && !data.ArchivedByUserId.IsUnknown() {
+        filters["archivedByUserId"] = data.ArchivedByUserId.ValueString()
+        filterNames = append(filterNames, "archived_by_user_id = "+fmt.Sprintf("%q", data.ArchivedByUserId.ValueString()))
+    }
+    if !data.BucketCount.IsNull() && !data.BucketCount.IsUnknown() {
+        filters["bucketCount"] = LookupNumber(data.BucketCount)
+        filterNames = append(filterNames, "bucket_count = "+data.BucketCount.ValueBigFloat().String())
+    }
+    if !data.CapacityBytes.IsNull() && !data.CapacityBytes.IsUnknown() {
+        filters["capacityBytes"] = LookupNumber(data.CapacityBytes)
+        filterNames = append(filterNames, "capacity_bytes = "+data.CapacityBytes.ValueBigFloat().String())
+    }
+    if !data.CapacityUsedPercent.IsNull() && !data.CapacityUsedPercent.IsUnknown() {
+        filters["capacityUsedPercent"] = LookupNumber(data.CapacityUsedPercent)
+        filterNames = append(filterNames, "capacity_used_percent = "+data.CapacityUsedPercent.ValueBigFloat().String())
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    }
+    if !data.CriticalAlertCount.IsNull() && !data.CriticalAlertCount.IsUnknown() {
+        filters["criticalAlertCount"] = LookupNumber(data.CriticalAlertCount)
+        filterNames = append(filterNames, "critical_alert_count = "+data.CriticalAlertCount.ValueBigFloat().String())
+    }
+    if !data.DataReductionRatio.IsNull() && !data.DataReductionRatio.IsUnknown() {
+        filters["dataReductionRatio"] = LookupNumber(data.DataReductionRatio)
+        filterNames = append(filterNames, "data_reduction_ratio = "+data.DataReductionRatio.ValueBigFloat().String())
+    }
+    if !data.Description.IsNull() && !data.Description.IsUnknown() {
+        filters["description"] = data.Description.ValueString()
+        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
+    }
+    if !data.FileSystemCount.IsNull() && !data.FileSystemCount.IsUnknown() {
+        filters["fileSystemCount"] = LookupNumber(data.FileSystemCount)
+        filterNames = append(filterNames, "file_system_count = "+data.FileSystemCount.ValueBigFloat().String())
+    }
+    if !data.HardwareComponentCount.IsNull() && !data.HardwareComponentCount.IsUnknown() {
+        filters["hardwareComponentCount"] = LookupNumber(data.HardwareComponentCount)
+        filterNames = append(filterNames, "hardware_component_count = "+data.HardwareComponentCount.ValueBigFloat().String())
+    }
+    if !data.HealthStatus.IsNull() && !data.HealthStatus.IsUnknown() {
+        filters["healthStatus"] = LookupNumber(data.HealthStatus)
+        filterNames = append(filterNames, "health_status = "+data.HealthStatus.ValueBigFloat().String())
+    }
+    if !data.HostCount.IsNull() && !data.HostCount.IsUnknown() {
+        filters["hostCount"] = LookupNumber(data.HostCount)
+        filterNames = append(filterNames, "host_count = "+data.HostCount.ValueBigFloat().String())
+    }
+    if !data.IsArchived.IsNull() && !data.IsArchived.IsUnknown() {
+        filters["isArchived"] = data.IsArchived.ValueBool()
+        filterNames = append(filterNames, "is_archived = "+fmt.Sprintf("%t", data.IsArchived.ValueBool()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -362,25 +418,9 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["name"] = data.Name.ValueString()
         filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
     }
-    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
-        filters["slug"] = data.Slug.ValueString()
-        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
-    }
-    if !data.Description.IsNull() && !data.Description.IsUnknown() {
-        filters["description"] = data.Description.ValueString()
-        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
-    }
-    if !data.StorageSystem.IsNull() && !data.StorageSystem.IsUnknown() {
-        filters["storageSystem"] = data.StorageSystem.ValueString()
-        filterNames = append(filterNames, "storage_system = "+fmt.Sprintf("%q", data.StorageSystem.ValueString()))
-    }
-    if !data.ReportedName.IsNull() && !data.ReportedName.IsUnknown() {
-        filters["reportedName"] = data.ReportedName.ValueString()
-        filterNames = append(filterNames, "reported_name = "+fmt.Sprintf("%q", data.ReportedName.ValueString()))
-    }
-    if !data.SystemId.IsNull() && !data.SystemId.IsUnknown() {
-        filters["systemId"] = data.SystemId.ValueString()
-        filterNames = append(filterNames, "system_id = "+fmt.Sprintf("%q", data.SystemId.ValueString()))
+    if !data.OpenAlertCount.IsNull() && !data.OpenAlertCount.IsUnknown() {
+        filters["openAlertCount"] = LookupNumber(data.OpenAlertCount)
+        filterNames = append(filterNames, "open_alert_count = "+data.OpenAlertCount.ValueBigFloat().String())
     }
     if !data.OsName.IsNull() && !data.OsName.IsUnknown() {
         filters["osName"] = data.OsName.ValueString()
@@ -394,85 +434,45 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["otelCollectorStatus"] = data.OtelCollectorStatus.ValueString()
         filterNames = append(filterNames, "otel_collector_status = "+fmt.Sprintf("%q", data.OtelCollectorStatus.ValueString()))
     }
-    if !data.AgentVersion.IsNull() && !data.AgentVersion.IsUnknown() {
-        filters["agentVersion"] = data.AgentVersion.ValueString()
-        filterNames = append(filterNames, "agent_version = "+fmt.Sprintf("%q", data.AgentVersion.ValueString()))
-    }
-    if !data.CapacityBytes.IsNull() && !data.CapacityBytes.IsUnknown() {
-        filters["capacityBytes"] = LookupNumber(data.CapacityBytes)
-        filterNames = append(filterNames, "capacity_bytes = "+data.CapacityBytes.ValueBigFloat().String())
-    }
-    if !data.UsedBytes.IsNull() && !data.UsedBytes.IsUnknown() {
-        filters["usedBytes"] = LookupNumber(data.UsedBytes)
-        filterNames = append(filterNames, "used_bytes = "+data.UsedBytes.ValueBigFloat().String())
-    }
-    if !data.CapacityUsedPercent.IsNull() && !data.CapacityUsedPercent.IsUnknown() {
-        filters["capacityUsedPercent"] = LookupNumber(data.CapacityUsedPercent)
-        filterNames = append(filterNames, "capacity_used_percent = "+data.CapacityUsedPercent.ValueBigFloat().String())
-    }
-    if !data.DataReductionRatio.IsNull() && !data.DataReductionRatio.IsUnknown() {
-        filters["dataReductionRatio"] = LookupNumber(data.DataReductionRatio)
-        filterNames = append(filterNames, "data_reduction_ratio = "+data.DataReductionRatio.ValueBigFloat().String())
-    }
-    if !data.OpenAlertCount.IsNull() && !data.OpenAlertCount.IsUnknown() {
-        filters["openAlertCount"] = LookupNumber(data.OpenAlertCount)
-        filterNames = append(filterNames, "open_alert_count = "+data.OpenAlertCount.ValueBigFloat().String())
-    }
-    if !data.CriticalAlertCount.IsNull() && !data.CriticalAlertCount.IsUnknown() {
-        filters["criticalAlertCount"] = LookupNumber(data.CriticalAlertCount)
-        filterNames = append(filterNames, "critical_alert_count = "+data.CriticalAlertCount.ValueBigFloat().String())
-    }
-    if !data.WarningAlertCount.IsNull() && !data.WarningAlertCount.IsUnknown() {
-        filters["warningAlertCount"] = LookupNumber(data.WarningAlertCount)
-        filterNames = append(filterNames, "warning_alert_count = "+data.WarningAlertCount.ValueBigFloat().String())
-    }
-    if !data.VolumeCount.IsNull() && !data.VolumeCount.IsUnknown() {
-        filters["volumeCount"] = LookupNumber(data.VolumeCount)
-        filterNames = append(filterNames, "volume_count = "+data.VolumeCount.ValueBigFloat().String())
-    }
-    if !data.HostCount.IsNull() && !data.HostCount.IsUnknown() {
-        filters["hostCount"] = LookupNumber(data.HostCount)
-        filterNames = append(filterNames, "host_count = "+data.HostCount.ValueBigFloat().String())
-    }
     if !data.PodCount.IsNull() && !data.PodCount.IsUnknown() {
         filters["podCount"] = LookupNumber(data.PodCount)
         filterNames = append(filterNames, "pod_count = "+data.PodCount.ValueBigFloat().String())
     }
-    if !data.FileSystemCount.IsNull() && !data.FileSystemCount.IsUnknown() {
-        filters["fileSystemCount"] = LookupNumber(data.FileSystemCount)
-        filterNames = append(filterNames, "file_system_count = "+data.FileSystemCount.ValueBigFloat().String())
+    if !data.ReportedName.IsNull() && !data.ReportedName.IsUnknown() {
+        filters["reportedName"] = data.ReportedName.ValueString()
+        filterNames = append(filterNames, "reported_name = "+fmt.Sprintf("%q", data.ReportedName.ValueString()))
     }
-    if !data.BucketCount.IsNull() && !data.BucketCount.IsUnknown() {
-        filters["bucketCount"] = LookupNumber(data.BucketCount)
-        filterNames = append(filterNames, "bucket_count = "+data.BucketCount.ValueBigFloat().String())
+    if !data.RetainTelemetryDataForDays.IsNull() && !data.RetainTelemetryDataForDays.IsUnknown() {
+        filters["retainTelemetryDataForDays"] = LookupNumber(data.RetainTelemetryDataForDays)
+        filterNames = append(filterNames, "retain_telemetry_data_for_days = "+data.RetainTelemetryDataForDays.ValueBigFloat().String())
     }
-    if !data.HardwareComponentCount.IsNull() && !data.HardwareComponentCount.IsUnknown() {
-        filters["hardwareComponentCount"] = LookupNumber(data.HardwareComponentCount)
-        filterNames = append(filterNames, "hardware_component_count = "+data.HardwareComponentCount.ValueBigFloat().String())
+    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
+        filters["slug"] = data.Slug.ValueString()
+        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
+    }
+    if !data.StorageSystem.IsNull() && !data.StorageSystem.IsUnknown() {
+        filters["storageSystem"] = data.StorageSystem.ValueString()
+        filterNames = append(filterNames, "storage_system = "+fmt.Sprintf("%q", data.StorageSystem.ValueString()))
+    }
+    if !data.SystemId.IsNull() && !data.SystemId.IsUnknown() {
+        filters["systemId"] = data.SystemId.ValueString()
+        filterNames = append(filterNames, "system_id = "+fmt.Sprintf("%q", data.SystemId.ValueString()))
     }
     if !data.UnhealthyHardwareCount.IsNull() && !data.UnhealthyHardwareCount.IsUnknown() {
         filters["unhealthyHardwareCount"] = LookupNumber(data.UnhealthyHardwareCount)
         filterNames = append(filterNames, "unhealthy_hardware_count = "+data.UnhealthyHardwareCount.ValueBigFloat().String())
     }
-    if !data.HealthStatus.IsNull() && !data.HealthStatus.IsUnknown() {
-        filters["healthStatus"] = LookupNumber(data.HealthStatus)
-        filterNames = append(filterNames, "health_status = "+data.HealthStatus.ValueBigFloat().String())
+    if !data.UsedBytes.IsNull() && !data.UsedBytes.IsUnknown() {
+        filters["usedBytes"] = LookupNumber(data.UsedBytes)
+        filterNames = append(filterNames, "used_bytes = "+data.UsedBytes.ValueBigFloat().String())
     }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.VolumeCount.IsNull() && !data.VolumeCount.IsUnknown() {
+        filters["volumeCount"] = LookupNumber(data.VolumeCount)
+        filterNames = append(filterNames, "volume_count = "+data.VolumeCount.ValueBigFloat().String())
     }
-    if !data.IsArchived.IsNull() && !data.IsArchived.IsUnknown() {
-        filters["isArchived"] = data.IsArchived.ValueBool()
-        filterNames = append(filterNames, "is_archived = "+fmt.Sprintf("%t", data.IsArchived.ValueBool()))
-    }
-    if !data.ArchivedByUserId.IsNull() && !data.ArchivedByUserId.IsUnknown() {
-        filters["archivedByUserId"] = data.ArchivedByUserId.ValueString()
-        filterNames = append(filterNames, "archived_by_user_id = "+fmt.Sprintf("%q", data.ArchivedByUserId.ValueString()))
-    }
-    if !data.RetainTelemetryDataForDays.IsNull() && !data.RetainTelemetryDataForDays.IsUnknown() {
-        filters["retainTelemetryDataForDays"] = LookupNumber(data.RetainTelemetryDataForDays)
-        filterNames = append(filterNames, "retain_telemetry_data_for_days = "+data.RetainTelemetryDataForDays.ValueBigFloat().String())
+    if !data.WarningAlertCount.IsNull() && !data.WarningAlertCount.IsUnknown() {
+        filters["warningAlertCount"] = LookupNumber(data.WarningAlertCount)
+        filterNames = append(filterNames, "warning_alert_count = "+data.WarningAlertCount.ValueBigFloat().String())
     }
 
     if hasId && len(filters) > 0 {
@@ -491,49 +491,49 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     }
 
     selectParam := map[string]interface{}{
+        "agentVersion": true,
+        "archivedAt": true,
+        "archivedByUserId": true,
+        "bucketCount": true,
+        "capacityBytes": true,
+        "capacityUsedPercent": true,
+        "countsByKind": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "name": true,
-        "slug": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "criticalAlertCount": true,
+        "dataReductionRatio": true,
         "description": true,
-        "storageSystem": true,
-        "reportedName": true,
-        "systemId": true,
+        "fileSystemCount": true,
+        "hardwareComponentCount": true,
+        "healthStatus": true,
+        "hostCount": true,
+        "isArchived": true,
+        "labels": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "lastSeenAt": true,
+        "name": true,
+        "openAlertCount": true,
         "osName": true,
         "osVersion": true,
         "otelCollectorStatus": true,
-        "agentVersion": true,
-        "lastSeenAt": true,
-        "capacityBytes": true,
-        "usedBytes": true,
-        "capacityUsedPercent": true,
-        "dataReductionRatio": true,
-        "openAlertCount": true,
-        "criticalAlertCount": true,
-        "warningAlertCount": true,
-        "volumeCount": true,
-        "hostCount": true,
         "podCount": true,
-        "fileSystemCount": true,
-        "bucketCount": true,
-        "hardwareComponentCount": true,
-        "unhealthyHardwareCount": true,
-        "countsByKind": true,
-        "healthStatus": true,
-        "createdByUserId": true,
-        "isArchived": true,
-        "archivedAt": true,
-        "archivedByUserId": true,
-        "labels": true,
+        "projectId": true,
+        "reportedName": true,
         "retainTelemetryDataForDays": true,
+        "slug": true,
+        "storageSystem": true,
+        "systemId": true,
         "telemetryRetentionConfig": true,
+        "unhealthyHardwareCount": true,
+        "updatedAt": true,
+        "usedBytes": true,
+        "volumeCount": true,
+        "warningAlertCount": true,
         "_id": true,
     }
 
@@ -619,6 +619,105 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["agentVersion"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AgentVersion = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AgentVersion = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AgentVersion = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AgentVersion = types.StringValue(string(jsonBytes))
+        } else {
+            data.AgentVersion = types.StringNull()
+        }
+    } else if arr, ok := item["agentVersion"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AgentVersion = types.StringValue(string(jsonBytes))
+        } else {
+            data.AgentVersion = types.StringNull()
+        }
+    } else if val, ok := item["agentVersion"].(string); ok {
+        data.AgentVersion = types.StringValue(val)
+    } else {
+        data.AgentVersion = types.StringNull()
+    }
+    if obj, ok := item["archivedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ArchivedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ArchivedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ArchivedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ArchivedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ArchivedAt = types.StringNull()
+        }
+    } else if arr, ok := item["archivedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ArchivedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.ArchivedAt = types.StringNull()
+        }
+    } else if val, ok := item["archivedAt"].(string); ok {
+        data.ArchivedAt = types.StringValue(val)
+    } else {
+        data.ArchivedAt = types.StringNull()
+    }
+    if obj, ok := item["archivedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ArchivedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ArchivedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ArchivedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ArchivedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ArchivedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["archivedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ArchivedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ArchivedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["archivedByUserId"].(string); ok {
+        data.ArchivedByUserId = types.StringValue(val)
+    } else {
+        data.ArchivedByUserId = types.StringNull()
+    }
+    data.BucketCount = NumberFromAPI(data.BucketCount, item["bucketCount"])
+    data.CapacityBytes = NumberFromAPI(data.CapacityBytes, item["capacityBytes"])
+    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, item["capacityUsedPercent"])
+    if obj, ok := item["countsByKind"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CountsByKind = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CountsByKind = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CountsByKind = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CountsByKind = types.StringValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = types.StringNull()
+        }
+    } else if arr, ok := item["countsByKind"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CountsByKind = types.StringValue(string(jsonBytes))
+        } else {
+            data.CountsByKind = types.StringNull()
+        }
+    } else if val, ok := item["countsByKind"].(string); ok {
+        data.CountsByKind = types.StringValue(val)
+    } else {
+        data.CountsByKind = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -642,54 +741,6 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -715,6 +766,113 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
+    data.CriticalAlertCount = NumberFromAPI(data.CriticalAlertCount, item["criticalAlertCount"])
+    data.DataReductionRatio = NumberFromAPI(data.DataReductionRatio, item["dataReductionRatio"])
+    if obj, ok := item["description"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Description = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Description = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Description = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Description = types.StringValue(string(jsonBytes))
+        } else {
+            data.Description = types.StringNull()
+        }
+    } else if arr, ok := item["description"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Description = types.StringValue(string(jsonBytes))
+        } else {
+            data.Description = types.StringNull()
+        }
+    } else if val, ok := item["description"].(string); ok {
+        data.Description = types.StringValue(val)
+    } else {
+        data.Description = types.StringNull()
+    }
+    data.FileSystemCount = NumberFromAPI(data.FileSystemCount, item["fileSystemCount"])
+    data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, item["hardwareComponentCount"])
+    data.HealthStatus = NumberFromAPI(data.HealthStatus, item["healthStatus"])
+    data.HostCount = NumberFromAPI(data.HostCount, item["hostCount"])
+    if val, ok := item["isArchived"].(bool); ok {
+        data.IsArchived = types.BoolValue(val)
+    } else {
+        data.IsArchived = types.BoolNull()
+    }
+    if val, ok := item["labels"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.Labels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.Labels = types.SetNull(types.StringType)
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -738,30 +896,6 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
         data.LastModifiedAt = types.StringValue(val)
     } else {
         data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -787,6 +921,30 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByUserId = types.StringValue(val)
@@ -811,29 +969,29 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+    if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
+            data.LastSeenAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
+            data.LastSeenAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastSeenAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.LastSeenAt = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.LastSeenAt = types.StringNull()
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+    } else if arr, ok := item["lastSeenAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.LastSeenAt = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.LastSeenAt = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["lastSeenAt"].(string); ok {
+        data.LastSeenAt = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
+        data.LastSeenAt = types.StringNull()
     }
     if obj, ok := item["name"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -859,126 +1017,7 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.Name = types.StringNull()
     }
-    if obj, ok := item["slug"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if arr, ok := item["slug"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if val, ok := item["slug"].(string); ok {
-        data.Slug = types.StringValue(val)
-    } else {
-        data.Slug = types.StringNull()
-    }
-    if obj, ok := item["description"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Description = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if arr, ok := item["description"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if val, ok := item["description"].(string); ok {
-        data.Description = types.StringValue(val)
-    } else {
-        data.Description = types.StringNull()
-    }
-    if obj, ok := item["storageSystem"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StorageSystem = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.StorageSystem = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.StorageSystem = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StorageSystem = types.StringValue(string(jsonBytes))
-        } else {
-            data.StorageSystem = types.StringNull()
-        }
-    } else if arr, ok := item["storageSystem"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StorageSystem = types.StringValue(string(jsonBytes))
-        } else {
-            data.StorageSystem = types.StringNull()
-        }
-    } else if val, ok := item["storageSystem"].(string); ok {
-        data.StorageSystem = types.StringValue(val)
-    } else {
-        data.StorageSystem = types.StringNull()
-    }
-    if obj, ok := item["reportedName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ReportedName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ReportedName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ReportedName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ReportedName = types.StringValue(string(jsonBytes))
-        } else {
-            data.ReportedName = types.StringNull()
-        }
-    } else if arr, ok := item["reportedName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ReportedName = types.StringValue(string(jsonBytes))
-        } else {
-            data.ReportedName = types.StringNull()
-        }
-    } else if val, ok := item["reportedName"].(string); ok {
-        data.ReportedName = types.StringValue(val)
-    } else {
-        data.ReportedName = types.StringNull()
-    }
-    if obj, ok := item["systemId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SystemId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SystemId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SystemId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SystemId = types.StringValue(string(jsonBytes))
-        } else {
-            data.SystemId = types.StringNull()
-        }
-    } else if arr, ok := item["systemId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SystemId = types.StringValue(string(jsonBytes))
-        } else {
-            data.SystemId = types.StringNull()
-        }
-    } else if val, ok := item["systemId"].(string); ok {
-        data.SystemId = types.StringValue(val)
-    } else {
-        data.SystemId = types.StringNull()
-    }
+    data.OpenAlertCount = NumberFromAPI(data.OpenAlertCount, item["openAlertCount"])
     if obj, ok := item["osName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.OsName = types.StringValue(val)
@@ -1051,195 +1090,128 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.OtelCollectorStatus = types.StringNull()
     }
-    if obj, ok := item["agentVersion"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AgentVersion = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AgentVersion = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AgentVersion = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AgentVersion = types.StringValue(string(jsonBytes))
-        } else {
-            data.AgentVersion = types.StringNull()
-        }
-    } else if arr, ok := item["agentVersion"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AgentVersion = types.StringValue(string(jsonBytes))
-        } else {
-            data.AgentVersion = types.StringNull()
-        }
-    } else if val, ok := item["agentVersion"].(string); ok {
-        data.AgentVersion = types.StringValue(val)
-    } else {
-        data.AgentVersion = types.StringNull()
-    }
-    if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSeenAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastSeenAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastSeenAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastSeenAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSeenAt = types.StringNull()
-        }
-    } else if arr, ok := item["lastSeenAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastSeenAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastSeenAt = types.StringNull()
-        }
-    } else if val, ok := item["lastSeenAt"].(string); ok {
-        data.LastSeenAt = types.StringValue(val)
-    } else {
-        data.LastSeenAt = types.StringNull()
-    }
-    data.CapacityBytes = NumberFromAPI(data.CapacityBytes, item["capacityBytes"])
-    data.UsedBytes = NumberFromAPI(data.UsedBytes, item["usedBytes"])
-    data.CapacityUsedPercent = NumberFromAPI(data.CapacityUsedPercent, item["capacityUsedPercent"])
-    data.DataReductionRatio = NumberFromAPI(data.DataReductionRatio, item["dataReductionRatio"])
-    data.OpenAlertCount = NumberFromAPI(data.OpenAlertCount, item["openAlertCount"])
-    data.CriticalAlertCount = NumberFromAPI(data.CriticalAlertCount, item["criticalAlertCount"])
-    data.WarningAlertCount = NumberFromAPI(data.WarningAlertCount, item["warningAlertCount"])
-    data.VolumeCount = NumberFromAPI(data.VolumeCount, item["volumeCount"])
-    data.HostCount = NumberFromAPI(data.HostCount, item["hostCount"])
     data.PodCount = NumberFromAPI(data.PodCount, item["podCount"])
-    data.FileSystemCount = NumberFromAPI(data.FileSystemCount, item["fileSystemCount"])
-    data.BucketCount = NumberFromAPI(data.BucketCount, item["bucketCount"])
-    data.HardwareComponentCount = NumberFromAPI(data.HardwareComponentCount, item["hardwareComponentCount"])
-    data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, item["unhealthyHardwareCount"])
-    if obj, ok := item["countsByKind"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CountsByKind = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CountsByKind = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CountsByKind = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CountsByKind = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.CountsByKind = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["countsByKind"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CountsByKind = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.CountsByKind = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["countsByKind"].(string); ok {
-        data.CountsByKind = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.CountsByKind = types.StringNull()
+        data.ProjectId = types.StringNull()
     }
-    data.HealthStatus = NumberFromAPI(data.HealthStatus, item["healthStatus"])
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["reportedName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.ReportedName = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.ReportedName = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.ReportedName = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.ReportedName = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.ReportedName = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["reportedName"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.ReportedName = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.ReportedName = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["reportedName"].(string); ok {
+        data.ReportedName = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
-    }
-    if val, ok := item["isArchived"].(bool); ok {
-        data.IsArchived = types.BoolValue(val)
-    } else {
-        data.IsArchived = types.BoolNull()
-    }
-    if obj, ok := item["archivedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ArchivedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ArchivedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ArchivedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ArchivedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ArchivedAt = types.StringNull()
-        }
-    } else if arr, ok := item["archivedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ArchivedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.ArchivedAt = types.StringNull()
-        }
-    } else if val, ok := item["archivedAt"].(string); ok {
-        data.ArchivedAt = types.StringValue(val)
-    } else {
-        data.ArchivedAt = types.StringNull()
-    }
-    if obj, ok := item["archivedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ArchivedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ArchivedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ArchivedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ArchivedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ArchivedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["archivedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ArchivedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ArchivedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["archivedByUserId"].(string); ok {
-        data.ArchivedByUserId = types.StringValue(val)
-    } else {
-        data.ArchivedByUserId = types.StringNull()
-    }
-    if val, ok := item["labels"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.Labels = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.Labels = types.SetNull(types.StringType)
+        data.ReportedName = types.StringNull()
     }
     data.RetainTelemetryDataForDays = NumberFromAPI(data.RetainTelemetryDataForDays, item["retainTelemetryDataForDays"])
+    if obj, ok := item["slug"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Slug = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Slug = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Slug = types.StringValue(string(jsonBytes))
+        } else {
+            data.Slug = types.StringNull()
+        }
+    } else if arr, ok := item["slug"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Slug = types.StringValue(string(jsonBytes))
+        } else {
+            data.Slug = types.StringNull()
+        }
+    } else if val, ok := item["slug"].(string); ok {
+        data.Slug = types.StringValue(val)
+    } else {
+        data.Slug = types.StringNull()
+    }
+    if obj, ok := item["storageSystem"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StorageSystem = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StorageSystem = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StorageSystem = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StorageSystem = types.StringValue(string(jsonBytes))
+        } else {
+            data.StorageSystem = types.StringNull()
+        }
+    } else if arr, ok := item["storageSystem"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StorageSystem = types.StringValue(string(jsonBytes))
+        } else {
+            data.StorageSystem = types.StringNull()
+        }
+    } else if val, ok := item["storageSystem"].(string); ok {
+        data.StorageSystem = types.StringValue(val)
+    } else {
+        data.StorageSystem = types.StringNull()
+    }
+    if obj, ok := item["systemId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SystemId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SystemId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SystemId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SystemId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SystemId = types.StringNull()
+        }
+    } else if arr, ok := item["systemId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SystemId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SystemId = types.StringNull()
+        }
+    } else if val, ok := item["systemId"].(string); ok {
+        data.SystemId = types.StringValue(val)
+    } else {
+        data.SystemId = types.StringNull()
+    }
     if obj, ok := item["telemetryRetentionConfig"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.TelemetryRetentionConfig = types.StringValue(val)
@@ -1264,6 +1236,34 @@ func (d *StorageArrayDataSource) Read(ctx context.Context, req datasource.ReadRe
     } else {
         data.TelemetryRetentionConfig = types.StringNull()
     }
+    data.UnhealthyHardwareCount = NumberFromAPI(data.UnhealthyHardwareCount, item["unhealthyHardwareCount"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    data.UsedBytes = NumberFromAPI(data.UsedBytes, item["usedBytes"])
+    data.VolumeCount = NumberFromAPI(data.VolumeCount, item["volumeCount"])
+    data.WarningAlertCount = NumberFromAPI(data.WarningAlertCount, item["warningAlertCount"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

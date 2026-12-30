@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_data_security_setting" "example" {
-  created_by_actor_type = "User"
+  alert_severity_id = oneuptime_alert_severity.example.id
 }
 
 # Or by id:
@@ -33,7 +33,7 @@ data "oneuptime_data_security_setting" "by_id" {
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) ID of the user who created this settings. The ID of a `oneuptime_user` (see the data source).
-- `declare_incidents_for_critical_issues` (Boolean) Declare an incident, which runs your incident process, when a Critical issue opens.
+- `declare_incidents_for_critical_issues` (Boolean) Declare an incident, which runs your incident process, when an issue opens as Critical or becomes Critical.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `incident_severity_id` (String) The severity of the incidents declared. The project's most severe when empty. The ID of a `oneuptime_incident_severity`.
 - `is_configuration_scan_enabled` (Boolean) Read stores' configuration and access, and run the checks.
@@ -51,8 +51,8 @@ data "oneuptime_data_security_setting" "by_id" {
 - `max_rows_per_table` (Number) The most rows read from one table.
 - `max_tables_per_scan` (Number) The most tables one database scan reads.
 - `notify_owners` (Boolean) Tell a store's owners when an issue opens on it.
-- `open_cases_for_critical_issues` (Boolean) Open a security case, grouped by store, when a Critical issue opens.
-- `raise_alerts_for_critical_issues` (Boolean) Raise an alert, which pages whoever is on call, when a Critical issue opens.
+- `open_cases_for_critical_issues` (Boolean) Open a security case, grouped by store, when an issue opens as Critical or becomes Critical.
+- `raise_alerts_for_critical_issues` (Boolean) Raise an alert, which pages whoever is on call, when an issue opens as Critical or becomes Critical.
 - `telemetry_sample_size` (Number) How many recent records of each service and signal a telemetry scan reads.
 
 ### Read-Only

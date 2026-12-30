@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_postmortem_comment" "example" {
-  created_by_actor_type = "User"
+  created_by_actor_id = "example-created-by-actor-id"
 }
 
 # Or by id:
@@ -48,7 +48,7 @@ data "oneuptime_postmortem_comment" "by_id" {
 - `created_at` (String) Date and Time when the object was created.
 - `edited_at` (String) When the person who wrote the comment last changed what it says. Empty when they never did.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
-- `mentioned_user_ids` (String) IDs of the people the comment mentions, each told once. Only members of the project who can read the incident are kept. A JSON value: read it with `jsondecode()`.
+- `mentioned_user_ids` (String) IDs of the people the comment mentions, each told once. Only members of the project are kept, and one who cannot read the incident is not told. A JSON value: read it with `jsondecode()`.
 - `notified_user_ids` (String) IDs of the people the comment's mentions have told. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of the project this comment belongs to. The ID of a `oneuptime_project`.
 - `resolved_at` (String) When the thread was resolved. Empty while it is open.

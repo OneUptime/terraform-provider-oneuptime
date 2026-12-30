@@ -9,6 +9,8 @@ description: |-
 
 Someone saying a table's data looks wrong, and whether OneUptime had already raised it.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
@@ -22,8 +24,8 @@ resource "oneuptime_data_issue_report" "example" {
 
 ### Required
 
-- `data_asset_id` (String) ID of the table whose data looks wrong. The ID of a `oneuptime_data_asset`.
-- `note` (String) What looks wrong, in the words of whoever noticed.
+- `data_asset_id` (String) ID of the table whose data looks wrong. The ID of a `oneuptime_data_asset`. Changing it makes Terraform replace the resource.
+- `note` (String) What looks wrong, in the words of whoever noticed. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

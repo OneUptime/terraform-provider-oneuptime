@@ -13,8 +13,8 @@ Custom per-project LLM pricing. When a span carries token counts but no reported
 
 ```terraform
 resource "oneuptime_llm_model_price" "example" {
-  model_prefix                           = "Example short text"
   input_price_per_million_tokens_in_usd  = 42
+  model_prefix                           = "Example short text"
   output_price_per_million_tokens_in_usd = 42
   description                            = "Managed by Terraform"
 }

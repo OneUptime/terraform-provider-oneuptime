@@ -13,8 +13,8 @@ Teams that own an alert on-call rule: only their members, and Project Admins, ca
 
 ```terraform
 resource "oneuptime_alert_on_call_rule_owning_team" "example" {
-  team_id               = oneuptime_team.example.id
   alert_on_call_rule_id = oneuptime_alert_on_call_rule.example.id
+  team_id               = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_alert_on_call_rule_owning_team" "example" {
 
 ### Required
 
-- `alert_on_call_rule_id` (String) ID of the alert on-call rule the team owns. The ID of a `oneuptime_alert_on_call_rule`.
-- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`.
+- `alert_on_call_rule_id` (String) ID of the alert on-call rule the team owns. The ID of a `oneuptime_alert_on_call_rule`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

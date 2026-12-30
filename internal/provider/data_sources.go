@@ -2,5 +2,5 @@ package provider
 
 // The data sources written by hand, in their places among the generated ones.
 var handwrittenDataSources = []OrderedDataSource{
-    {Order: 0, New: NewUserDataSource},
+    {Order: 535, New: NewUserDataSource},
 }

@@ -24,11 +24,11 @@ resource "oneuptime_service_level_objective" "example" {
 ### Required
 
 - `name` (String) Name of this Service Level Objective.
-- `target_percentage` (Number) Target of this Service Level Objective as a percentage (e.g. 99.9). Must be less than 100.
+- `target_percentage` (Number) Target of this Service Level Objective as a percentage (e.g. 99.9). Must be greater than 0 and at most 99.999.
 
 ### Optional
 
-- `at_risk_threshold_percentage` (Number) Percentage of remaining error budget at which the SLO status changes to At Risk. For example, 20 means the status becomes At Risk when less than 20% of the error budget remains. Defaults to `20`.
+- `at_risk_threshold_percentage` (Number) Percentage of remaining error budget at which the SLO status changes to At Risk. For example, 20 means the status becomes At Risk when 20% of the error budget or less remains. Defaults to `20`.
 - `description` (String) Description of this Service Level Objective.
 - `downtime_monitor_statuses` (Set of String) List of monitor statuses that are considered as "down" for this Service Level Objective. IDs of `oneuptime_monitor_status` resources.
 - `is_archived` (Boolean) Archived SLOs are hidden from lists and are not evaluated. Defaults to `false`.
@@ -41,7 +41,7 @@ resource "oneuptime_service_level_objective" "example" {
 - `multi_monitor_mode` (String) How downtime is counted when multiple monitors are attached. 'Any Monitor Down' counts time when any monitor is down. 'Monitor Seconds Average' averages downtime across monitors. Allowed values: `Any Monitor Down`, `Monitor Seconds Average`. Defaults to `Any Monitor Down`.
 - `request_filter` (String) For request SLI types: count only the requests that match this traces search of span attributes and the span's name, such as @http.route:/checkout* -@http.route:/health. Empty counts every request of the SLO's services.
 - `services` (Set of String) Services whose requests this Service Level Objective measures, for the Request Success and Request Latency SLI types. Their requests are counted from their traces. IDs of `oneuptime_service` resources.
-- `sli_type` (String) What this objective measures: Monitor Uptime (the share of time its monitors are up), Request Success (the share of its services' requests that did not fail) or Request Latency (the share of its services' requests served within the latency threshold). Metric is reserved and not measured yet. Allowed values: `Monitor Uptime`, `Request Success`, `Request Latency`, `Metric`. Defaults to `Monitor Uptime`.
+- `sli_type` (String) What this objective measures: Monitor Uptime (the share of time its monitors are up), Request Success (the share of its services' requests that did not fail), Request Latency (the share of its services' requests served within the latency threshold) or Metric (the share of the events in a counter or a histogram its services send that were good). Allowed values: `Monitor Uptime`, `Request Success`, `Request Latency`, `Metric`. Defaults to `Monitor Uptime`.
 - `timezone` (String) IANA timezone (e.g. America/New_York) used for Calendar Month window boundaries. Defaults to UTC when not set.
 - `window_days` (Number) Length of the rolling compliance window in days (e.g. 7, 28, 30 or 90). Ignored for Calendar Month windows. Defaults to `30`.
 - `window_type` (String) Type of compliance window for this objective (Rolling or Calendar Month). Allowed values: `Rolling`, `Calendar Month`. Defaults to `Rolling`.

@@ -9,15 +9,15 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard10", []OrderedResource{
-        {Order: 14, New: NewMetricSavedViewResource},
-        {Order: 26, New: NewThreatIntelFeedResource},
-        {Order: 49, New: NewDataSecuritySettingResource},
-        {Order: 55, New: NewDataReconciliationResource},
-        {Order: 147, New: NewAlertEpisodeTeamOwnerResource},
-        {Order: 153, New: NewAlertIncidentRuleResource},
-        {Order: 208, New: NewStatusPageMonitorRuleResource},
-        {Order: 217, New: NewPodmanHostLabelRuleResource},
-        {Order: 463, New: NewCloudResourceUserOwnerResource},
-        {Order: 472, New: NewDatabaseOwnerRuleResource},
+        {Order: 16, New: NewAlertEpisodeTeamOwnerResource},
+        {Order: 22, New: NewAlertIncidentRuleResource},
+        {Order: 65, New: NewCloudResourceUserOwnerResource},
+        {Order: 94, New: NewDataReconciliationResource},
+        {Order: 100, New: NewDataSecuritySettingResource},
+        {Order: 112, New: NewDatabaseOwnerRuleResource},
+        {Order: 237, New: NewMetricSavedViewResource},
+        {Order: 310, New: NewPodmanHostLabelRuleResource},
+        {Order: 419, New: NewStatusPageMonitorRuleResource},
+        {Order: 452, New: NewThreatIntelFeedResource},
     }, nil)
 }

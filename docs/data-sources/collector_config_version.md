@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_collector_config_version" "example" {
-  created_by_actor_type = "User"
+  change_note = "example-change-note"
 }
 
 # Or by id:

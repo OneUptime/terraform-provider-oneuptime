@@ -30,27 +30,27 @@ type ProfileSampleDataSource struct {
 // ProfileSampleDataSourceModel describes the data source data model.
 type ProfileSampleDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
+    ContainerEntityKey types.String `tfsdk:"container_entity_key"`
+    EntityKeys types.Set `tfsdk:"entity_keys"`
+    FrameTypes types.Set `tfsdk:"frame_types"`
+    HostEntityKey types.String `tfsdk:"host_entity_key"`
+    K8sClusterEntityKey types.String `tfsdk:"k8s_cluster_entity_key"`
+    K8sNodeEntityKey types.String `tfsdk:"k8s_node_entity_key"`
+    K8sPodEntityKey types.String `tfsdk:"k8s_pod_entity_key"`
+    Labels types.String `tfsdk:"labels"`
     PrimaryEntityId types.String `tfsdk:"primary_entity_id"`
     PrimaryEntityType types.String `tfsdk:"primary_entity_type"`
     ProfileId types.String `tfsdk:"profile_id"`
-    TraceId types.String `tfsdk:"trace_id"`
+    ProfileType types.String `tfsdk:"profile_type"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ServiceEntityKey types.String `tfsdk:"service_entity_key"`
     SpanId types.String `tfsdk:"span_id"`
-    Time types.String `tfsdk:"time"`
-    TimeUnixNano types.String `tfsdk:"time_unix_nano"`
     Stacktrace types.Set `tfsdk:"stacktrace"`
     StacktraceHash types.String `tfsdk:"stacktrace_hash"`
-    FrameTypes types.Set `tfsdk:"frame_types"`
+    Time types.String `tfsdk:"time"`
+    TimeUnixNano types.String `tfsdk:"time_unix_nano"`
+    TraceId types.String `tfsdk:"trace_id"`
     Value types.String `tfsdk:"value"`
-    ProfileType types.String `tfsdk:"profile_type"`
-    Labels types.String `tfsdk:"labels"`
-    EntityKeys types.Set `tfsdk:"entity_keys"`
-    ServiceEntityKey types.String `tfsdk:"service_entity_key"`
-    HostEntityKey types.String `tfsdk:"host_entity_key"`
-    K8sPodEntityKey types.String `tfsdk:"k8s_pod_entity_key"`
-    K8sNodeEntityKey types.String `tfsdk:"k8s_node_entity_key"`
-    K8sClusterEntityKey types.String `tfsdk:"k8s_cluster_entity_key"`
-    ContainerEntityKey types.String `tfsdk:"container_entity_key"`
 }
 
 func (d *ProfileSampleDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -67,8 +67,44 @@ func (d *ProfileSampleDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
+            "container_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Container Entity Key.",
+                Optional: true,
+                Computed: true,
+            },
+            "entity_keys": schema.SetAttribute{
+                MarkdownDescription: "Entity Keys.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "frame_types": schema.SetAttribute{
+                MarkdownDescription: "Frame Types.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "host_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Host Entity Key.",
+                Optional: true,
+                Computed: true,
+            },
+            "k8s_cluster_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Kubernetes Cluster Entity Key.",
+                Optional: true,
+                Computed: true,
+            },
+            "k8s_node_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Kubernetes Node Entity Key.",
+                Optional: true,
+                Computed: true,
+            },
+            "k8s_pod_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Kubernetes Pod Entity Key.",
+                Optional: true,
+                Computed: true,
+            },
+            "labels": schema.StringAttribute{
+                MarkdownDescription: "Labels.",
+                Optional: true,
                 Computed: true,
             },
             "primary_entity_id": schema.StringAttribute{
@@ -86,23 +122,22 @@ func (d *ProfileSampleDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
-            "trace_id": schema.StringAttribute{
-                MarkdownDescription: "Trace ID.",
+            "profile_type": schema.StringAttribute{
+                MarkdownDescription: "Profile Type.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "service_entity_key": schema.StringAttribute{
+                MarkdownDescription: "Service Entity Key.",
                 Optional: true,
                 Computed: true,
             },
             "span_id": schema.StringAttribute{
                 MarkdownDescription: "Span ID.",
-                Optional: true,
-                Computed: true,
-            },
-            "time": schema.StringAttribute{
-                MarkdownDescription: "Time.",
-                Optional: true,
-                Computed: true,
-            },
-            "time_unix_nano": schema.StringAttribute{
-                MarkdownDescription: "Time (in Unix Nano).",
                 Optional: true,
                 Computed: true,
             },
@@ -116,58 +151,23 @@ func (d *ProfileSampleDataSource) Schema(ctx context.Context, req datasource.Sch
                 Optional: true,
                 Computed: true,
             },
-            "frame_types": schema.SetAttribute{
-                MarkdownDescription: "Frame Types.",
+            "time": schema.StringAttribute{
+                MarkdownDescription: "Time.",
+                Optional: true,
                 Computed: true,
-                ElementType: types.StringType,
+            },
+            "time_unix_nano": schema.StringAttribute{
+                MarkdownDescription: "Time (in Unix Nano).",
+                Optional: true,
+                Computed: true,
+            },
+            "trace_id": schema.StringAttribute{
+                MarkdownDescription: "Trace ID.",
+                Optional: true,
+                Computed: true,
             },
             "value": schema.StringAttribute{
                 MarkdownDescription: "Value.",
-                Optional: true,
-                Computed: true,
-            },
-            "profile_type": schema.StringAttribute{
-                MarkdownDescription: "Profile Type.",
-                Optional: true,
-                Computed: true,
-            },
-            "labels": schema.StringAttribute{
-                MarkdownDescription: "Labels.",
-                Optional: true,
-                Computed: true,
-            },
-            "entity_keys": schema.SetAttribute{
-                MarkdownDescription: "Entity Keys.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "service_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Service Entity Key.",
-                Optional: true,
-                Computed: true,
-            },
-            "host_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Host Entity Key.",
-                Optional: true,
-                Computed: true,
-            },
-            "k8s_pod_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Kubernetes Pod Entity Key.",
-                Optional: true,
-                Computed: true,
-            },
-            "k8s_node_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Kubernetes Node Entity Key.",
-                Optional: true,
-                Computed: true,
-            },
-            "k8s_cluster_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Kubernetes Cluster Entity Key.",
-                Optional: true,
-                Computed: true,
-            },
-            "container_entity_key": schema.StringAttribute{
-                MarkdownDescription: "Container Entity Key.",
                 Optional: true,
                 Computed: true,
             },
@@ -210,6 +210,30 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
+    if !data.ContainerEntityKey.IsNull() && !data.ContainerEntityKey.IsUnknown() {
+        filters["containerEntityKey"] = data.ContainerEntityKey.ValueString()
+        filterNames = append(filterNames, "container_entity_key = "+fmt.Sprintf("%q", data.ContainerEntityKey.ValueString()))
+    }
+    if !data.HostEntityKey.IsNull() && !data.HostEntityKey.IsUnknown() {
+        filters["hostEntityKey"] = data.HostEntityKey.ValueString()
+        filterNames = append(filterNames, "host_entity_key = "+fmt.Sprintf("%q", data.HostEntityKey.ValueString()))
+    }
+    if !data.K8sClusterEntityKey.IsNull() && !data.K8sClusterEntityKey.IsUnknown() {
+        filters["k8sClusterEntityKey"] = data.K8sClusterEntityKey.ValueString()
+        filterNames = append(filterNames, "k8s_cluster_entity_key = "+fmt.Sprintf("%q", data.K8sClusterEntityKey.ValueString()))
+    }
+    if !data.K8sNodeEntityKey.IsNull() && !data.K8sNodeEntityKey.IsUnknown() {
+        filters["k8sNodeEntityKey"] = data.K8sNodeEntityKey.ValueString()
+        filterNames = append(filterNames, "k8s_node_entity_key = "+fmt.Sprintf("%q", data.K8sNodeEntityKey.ValueString()))
+    }
+    if !data.K8sPodEntityKey.IsNull() && !data.K8sPodEntityKey.IsUnknown() {
+        filters["k8sPodEntityKey"] = data.K8sPodEntityKey.ValueString()
+        filterNames = append(filterNames, "k8s_pod_entity_key = "+fmt.Sprintf("%q", data.K8sPodEntityKey.ValueString()))
+    }
+    if !data.Labels.IsNull() && !data.Labels.IsUnknown() {
+        filters["labels"] = data.Labels.ValueString()
+        filterNames = append(filterNames, "labels = "+fmt.Sprintf("%q", data.Labels.ValueString()))
+    }
     if !data.PrimaryEntityId.IsNull() && !data.PrimaryEntityId.IsUnknown() {
         filters["primaryEntityId"] = data.PrimaryEntityId.ValueString()
         filterNames = append(filterNames, "primary_entity_id = "+fmt.Sprintf("%q", data.PrimaryEntityId.ValueString()))
@@ -222,13 +246,21 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
         filters["profileId"] = data.ProfileId.ValueString()
         filterNames = append(filterNames, "profile_id = "+fmt.Sprintf("%q", data.ProfileId.ValueString()))
     }
-    if !data.TraceId.IsNull() && !data.TraceId.IsUnknown() {
-        filters["traceId"] = data.TraceId.ValueString()
-        filterNames = append(filterNames, "trace_id = "+fmt.Sprintf("%q", data.TraceId.ValueString()))
+    if !data.ProfileType.IsNull() && !data.ProfileType.IsUnknown() {
+        filters["profileType"] = data.ProfileType.ValueString()
+        filterNames = append(filterNames, "profile_type = "+fmt.Sprintf("%q", data.ProfileType.ValueString()))
+    }
+    if !data.ServiceEntityKey.IsNull() && !data.ServiceEntityKey.IsUnknown() {
+        filters["serviceEntityKey"] = data.ServiceEntityKey.ValueString()
+        filterNames = append(filterNames, "service_entity_key = "+fmt.Sprintf("%q", data.ServiceEntityKey.ValueString()))
     }
     if !data.SpanId.IsNull() && !data.SpanId.IsUnknown() {
         filters["spanId"] = data.SpanId.ValueString()
         filterNames = append(filterNames, "span_id = "+fmt.Sprintf("%q", data.SpanId.ValueString()))
+    }
+    if !data.StacktraceHash.IsNull() && !data.StacktraceHash.IsUnknown() {
+        filters["stacktraceHash"] = data.StacktraceHash.ValueString()
+        filterNames = append(filterNames, "stacktrace_hash = "+fmt.Sprintf("%q", data.StacktraceHash.ValueString()))
     }
     if !data.Time.IsNull() && !data.Time.IsUnknown() {
         filters["time"] = data.Time.ValueString()
@@ -238,45 +270,13 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
         filters["timeUnixNano"] = data.TimeUnixNano.ValueString()
         filterNames = append(filterNames, "time_unix_nano = "+fmt.Sprintf("%q", data.TimeUnixNano.ValueString()))
     }
-    if !data.StacktraceHash.IsNull() && !data.StacktraceHash.IsUnknown() {
-        filters["stacktraceHash"] = data.StacktraceHash.ValueString()
-        filterNames = append(filterNames, "stacktrace_hash = "+fmt.Sprintf("%q", data.StacktraceHash.ValueString()))
+    if !data.TraceId.IsNull() && !data.TraceId.IsUnknown() {
+        filters["traceId"] = data.TraceId.ValueString()
+        filterNames = append(filterNames, "trace_id = "+fmt.Sprintf("%q", data.TraceId.ValueString()))
     }
     if !data.Value.IsNull() && !data.Value.IsUnknown() {
         filters["value"] = data.Value.ValueString()
         filterNames = append(filterNames, "value = "+fmt.Sprintf("%q", data.Value.ValueString()))
-    }
-    if !data.ProfileType.IsNull() && !data.ProfileType.IsUnknown() {
-        filters["profileType"] = data.ProfileType.ValueString()
-        filterNames = append(filterNames, "profile_type = "+fmt.Sprintf("%q", data.ProfileType.ValueString()))
-    }
-    if !data.Labels.IsNull() && !data.Labels.IsUnknown() {
-        filters["labels"] = data.Labels.ValueString()
-        filterNames = append(filterNames, "labels = "+fmt.Sprintf("%q", data.Labels.ValueString()))
-    }
-    if !data.ServiceEntityKey.IsNull() && !data.ServiceEntityKey.IsUnknown() {
-        filters["serviceEntityKey"] = data.ServiceEntityKey.ValueString()
-        filterNames = append(filterNames, "service_entity_key = "+fmt.Sprintf("%q", data.ServiceEntityKey.ValueString()))
-    }
-    if !data.HostEntityKey.IsNull() && !data.HostEntityKey.IsUnknown() {
-        filters["hostEntityKey"] = data.HostEntityKey.ValueString()
-        filterNames = append(filterNames, "host_entity_key = "+fmt.Sprintf("%q", data.HostEntityKey.ValueString()))
-    }
-    if !data.K8sPodEntityKey.IsNull() && !data.K8sPodEntityKey.IsUnknown() {
-        filters["k8sPodEntityKey"] = data.K8sPodEntityKey.ValueString()
-        filterNames = append(filterNames, "k8s_pod_entity_key = "+fmt.Sprintf("%q", data.K8sPodEntityKey.ValueString()))
-    }
-    if !data.K8sNodeEntityKey.IsNull() && !data.K8sNodeEntityKey.IsUnknown() {
-        filters["k8sNodeEntityKey"] = data.K8sNodeEntityKey.ValueString()
-        filterNames = append(filterNames, "k8s_node_entity_key = "+fmt.Sprintf("%q", data.K8sNodeEntityKey.ValueString()))
-    }
-    if !data.K8sClusterEntityKey.IsNull() && !data.K8sClusterEntityKey.IsUnknown() {
-        filters["k8sClusterEntityKey"] = data.K8sClusterEntityKey.ValueString()
-        filterNames = append(filterNames, "k8s_cluster_entity_key = "+fmt.Sprintf("%q", data.K8sClusterEntityKey.ValueString()))
-    }
-    if !data.ContainerEntityKey.IsNull() && !data.ContainerEntityKey.IsUnknown() {
-        filters["containerEntityKey"] = data.ContainerEntityKey.ValueString()
-        filterNames = append(filterNames, "container_entity_key = "+fmt.Sprintf("%q", data.ContainerEntityKey.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -295,27 +295,27 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "containerEntityKey": true,
+        "entityKeys": true,
+        "frameTypes": true,
+        "hostEntityKey": true,
+        "k8sClusterEntityKey": true,
+        "k8sNodeEntityKey": true,
+        "k8sPodEntityKey": true,
+        "labels": true,
         "primaryEntityId": true,
         "primaryEntityType": true,
         "profileId": true,
-        "traceId": true,
+        "profileType": true,
+        "projectId": true,
+        "serviceEntityKey": true,
         "spanId": true,
-        "time": true,
-        "timeUnixNano": true,
         "stacktrace": true,
         "stacktraceHash": true,
-        "frameTypes": true,
+        "time": true,
+        "timeUnixNano": true,
+        "traceId": true,
         "value": true,
-        "profileType": true,
-        "labels": true,
-        "entityKeys": true,
-        "serviceEntityKey": true,
-        "hostEntityKey": true,
-        "k8sPodEntityKey": true,
-        "k8sNodeEntityKey": true,
-        "k8sClusterEntityKey": true,
-        "containerEntityKey": true,
         "_id": true,
     }
 
@@ -401,29 +401,197 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+    if obj, ok := item["containerEntityKey"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
+            data.ContainerEntityKey = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
+            data.ContainerEntityKey = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+            data.ContainerEntityKey = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.ContainerEntityKey = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.ContainerEntityKey = types.StringNull()
         }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
+    } else if arr, ok := item["containerEntityKey"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
+            data.ContainerEntityKey = types.StringValue(string(jsonBytes))
         } else {
-            data.ProjectId = types.StringNull()
+            data.ContainerEntityKey = types.StringNull()
         }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+    } else if val, ok := item["containerEntityKey"].(string); ok {
+        data.ContainerEntityKey = types.StringValue(val)
     } else {
-        data.ProjectId = types.StringNull()
+        data.ContainerEntityKey = types.StringNull()
+    }
+    if val, ok := item["entityKeys"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.EntityKeys = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.EntityKeys = types.SetNull(types.StringType)
+    }
+    if val, ok := item["frameTypes"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.FrameTypes = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.FrameTypes = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["hostEntityKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.HostEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.HostEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.HostEntityKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.HostEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.HostEntityKey = types.StringNull()
+        }
+    } else if arr, ok := item["hostEntityKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.HostEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.HostEntityKey = types.StringNull()
+        }
+    } else if val, ok := item["hostEntityKey"].(string); ok {
+        data.HostEntityKey = types.StringValue(val)
+    } else {
+        data.HostEntityKey = types.StringNull()
+    }
+    if obj, ok := item["k8sClusterEntityKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.K8sClusterEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.K8sClusterEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.K8sClusterEntityKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.K8sClusterEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sClusterEntityKey = types.StringNull()
+        }
+    } else if arr, ok := item["k8sClusterEntityKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.K8sClusterEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sClusterEntityKey = types.StringNull()
+        }
+    } else if val, ok := item["k8sClusterEntityKey"].(string); ok {
+        data.K8sClusterEntityKey = types.StringValue(val)
+    } else {
+        data.K8sClusterEntityKey = types.StringNull()
+    }
+    if obj, ok := item["k8sNodeEntityKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.K8sNodeEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.K8sNodeEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.K8sNodeEntityKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.K8sNodeEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sNodeEntityKey = types.StringNull()
+        }
+    } else if arr, ok := item["k8sNodeEntityKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.K8sNodeEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sNodeEntityKey = types.StringNull()
+        }
+    } else if val, ok := item["k8sNodeEntityKey"].(string); ok {
+        data.K8sNodeEntityKey = types.StringValue(val)
+    } else {
+        data.K8sNodeEntityKey = types.StringNull()
+    }
+    if obj, ok := item["k8sPodEntityKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.K8sPodEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.K8sPodEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.K8sPodEntityKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.K8sPodEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sPodEntityKey = types.StringNull()
+        }
+    } else if arr, ok := item["k8sPodEntityKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.K8sPodEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.K8sPodEntityKey = types.StringNull()
+        }
+    } else if val, ok := item["k8sPodEntityKey"].(string); ok {
+        data.K8sPodEntityKey = types.StringValue(val)
+    } else {
+        data.K8sPodEntityKey = types.StringNull()
+    }
+    if obj, ok := item["labels"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Labels = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Labels = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Labels = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Labels = types.StringValue(string(jsonBytes))
+        } else {
+            data.Labels = types.StringNull()
+        }
+    } else if arr, ok := item["labels"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Labels = types.StringValue(string(jsonBytes))
+        } else {
+            data.Labels = types.StringNull()
+        }
+    } else if val, ok := item["labels"].(string); ok {
+        data.Labels = types.StringValue(val)
+    } else {
+        data.Labels = types.StringNull()
     }
     if obj, ok := item["primaryEntityId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -497,29 +665,77 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.ProfileId = types.StringNull()
     }
-    if obj, ok := item["traceId"].(map[string]interface{}); ok {
+    if obj, ok := item["profileType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TraceId = types.StringValue(val)
+            data.ProfileType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.TraceId = types.StringValue(val)
+            data.ProfileType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.TraceId = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProfileType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TraceId = types.StringValue(string(jsonBytes))
+            data.ProfileType = types.StringValue(string(jsonBytes))
         } else {
-            data.TraceId = types.StringNull()
+            data.ProfileType = types.StringNull()
         }
-    } else if arr, ok := item["traceId"].([]interface{}); ok {
+    } else if arr, ok := item["profileType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TraceId = types.StringValue(string(jsonBytes))
+            data.ProfileType = types.StringValue(string(jsonBytes))
         } else {
-            data.TraceId = types.StringNull()
+            data.ProfileType = types.StringNull()
         }
-    } else if val, ok := item["traceId"].(string); ok {
-        data.TraceId = types.StringValue(val)
+    } else if val, ok := item["profileType"].(string); ok {
+        data.ProfileType = types.StringValue(val)
     } else {
-        data.TraceId = types.StringNull()
+        data.ProfileType = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["serviceEntityKey"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceEntityKey = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceEntityKey = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceEntityKey = types.StringNull()
+        }
+    } else if arr, ok := item["serviceEntityKey"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceEntityKey = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceEntityKey = types.StringNull()
+        }
+    } else if val, ok := item["serviceEntityKey"].(string); ok {
+        data.ServiceEntityKey = types.StringValue(val)
+    } else {
+        data.ServiceEntityKey = types.StringNull()
     }
     if obj, ok := item["spanId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -544,54 +760,6 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
         data.SpanId = types.StringValue(val)
     } else {
         data.SpanId = types.StringNull()
-    }
-    if obj, ok := item["time"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Time = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Time = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Time = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Time = types.StringValue(string(jsonBytes))
-        } else {
-            data.Time = types.StringNull()
-        }
-    } else if arr, ok := item["time"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Time = types.StringValue(string(jsonBytes))
-        } else {
-            data.Time = types.StringNull()
-        }
-    } else if val, ok := item["time"].(string); ok {
-        data.Time = types.StringValue(val)
-    } else {
-        data.Time = types.StringNull()
-    }
-    if obj, ok := item["timeUnixNano"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TimeUnixNano = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.TimeUnixNano = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.TimeUnixNano = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TimeUnixNano = types.StringValue(string(jsonBytes))
-        } else {
-            data.TimeUnixNano = types.StringNull()
-        }
-    } else if arr, ok := item["timeUnixNano"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TimeUnixNano = types.StringValue(string(jsonBytes))
-        } else {
-            data.TimeUnixNano = types.StringNull()
-        }
-    } else if val, ok := item["timeUnixNano"].(string); ok {
-        data.TimeUnixNano = types.StringValue(val)
-    } else {
-        data.TimeUnixNano = types.StringNull()
     }
     if val, ok := item["stacktrace"].([]interface{}); ok {
         var setItems []attr.Value
@@ -641,29 +809,77 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
     } else {
         data.StacktraceHash = types.StringNull()
     }
-    if val, ok := item["frameTypes"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
+    if obj, ok := item["time"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Time = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Time = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Time = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Time = types.StringValue(string(jsonBytes))
+        } else {
+            data.Time = types.StringNull()
         }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.FrameTypes = types.SetValueMust(types.StringType, setItems)
+    } else if arr, ok := item["time"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Time = types.StringValue(string(jsonBytes))
+        } else {
+            data.Time = types.StringNull()
+        }
+    } else if val, ok := item["time"].(string); ok {
+        data.Time = types.StringValue(val)
     } else {
-        data.FrameTypes = types.SetNull(types.StringType)
+        data.Time = types.StringNull()
+    }
+    if obj, ok := item["timeUnixNano"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TimeUnixNano = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TimeUnixNano = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TimeUnixNano = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TimeUnixNano = types.StringValue(string(jsonBytes))
+        } else {
+            data.TimeUnixNano = types.StringNull()
+        }
+    } else if arr, ok := item["timeUnixNano"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TimeUnixNano = types.StringValue(string(jsonBytes))
+        } else {
+            data.TimeUnixNano = types.StringNull()
+        }
+    } else if val, ok := item["timeUnixNano"].(string); ok {
+        data.TimeUnixNano = types.StringValue(val)
+    } else {
+        data.TimeUnixNano = types.StringNull()
+    }
+    if obj, ok := item["traceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TraceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TraceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TraceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TraceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TraceId = types.StringNull()
+        }
+    } else if arr, ok := item["traceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TraceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TraceId = types.StringNull()
+        }
+    } else if val, ok := item["traceId"].(string); ok {
+        data.TraceId = types.StringValue(val)
+    } else {
+        data.TraceId = types.StringNull()
     }
     if obj, ok := item["value"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -688,222 +904,6 @@ func (d *ProfileSampleDataSource) Read(ctx context.Context, req datasource.ReadR
         data.Value = types.StringValue(val)
     } else {
         data.Value = types.StringNull()
-    }
-    if obj, ok := item["profileType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProfileType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProfileType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProfileType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProfileType = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProfileType = types.StringNull()
-        }
-    } else if arr, ok := item["profileType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProfileType = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProfileType = types.StringNull()
-        }
-    } else if val, ok := item["profileType"].(string); ok {
-        data.ProfileType = types.StringValue(val)
-    } else {
-        data.ProfileType = types.StringNull()
-    }
-    if obj, ok := item["labels"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Labels = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Labels = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Labels = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Labels = types.StringValue(string(jsonBytes))
-        } else {
-            data.Labels = types.StringNull()
-        }
-    } else if arr, ok := item["labels"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Labels = types.StringValue(string(jsonBytes))
-        } else {
-            data.Labels = types.StringNull()
-        }
-    } else if val, ok := item["labels"].(string); ok {
-        data.Labels = types.StringValue(val)
-    } else {
-        data.Labels = types.StringNull()
-    }
-    if val, ok := item["entityKeys"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.EntityKeys = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.EntityKeys = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["serviceEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ServiceEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.ServiceEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["serviceEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.ServiceEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["serviceEntityKey"].(string); ok {
-        data.ServiceEntityKey = types.StringValue(val)
-    } else {
-        data.ServiceEntityKey = types.StringNull()
-    }
-    if obj, ok := item["hostEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.HostEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.HostEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.HostEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.HostEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.HostEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["hostEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.HostEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.HostEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["hostEntityKey"].(string); ok {
-        data.HostEntityKey = types.StringValue(val)
-    } else {
-        data.HostEntityKey = types.StringNull()
-    }
-    if obj, ok := item["k8sPodEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.K8sPodEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.K8sPodEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.K8sPodEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.K8sPodEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sPodEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["k8sPodEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.K8sPodEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sPodEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["k8sPodEntityKey"].(string); ok {
-        data.K8sPodEntityKey = types.StringValue(val)
-    } else {
-        data.K8sPodEntityKey = types.StringNull()
-    }
-    if obj, ok := item["k8sNodeEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.K8sNodeEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.K8sNodeEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.K8sNodeEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.K8sNodeEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sNodeEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["k8sNodeEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.K8sNodeEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sNodeEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["k8sNodeEntityKey"].(string); ok {
-        data.K8sNodeEntityKey = types.StringValue(val)
-    } else {
-        data.K8sNodeEntityKey = types.StringNull()
-    }
-    if obj, ok := item["k8sClusterEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.K8sClusterEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.K8sClusterEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.K8sClusterEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.K8sClusterEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sClusterEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["k8sClusterEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.K8sClusterEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.K8sClusterEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["k8sClusterEntityKey"].(string); ok {
-        data.K8sClusterEntityKey = types.StringValue(val)
-    } else {
-        data.K8sClusterEntityKey = types.StringNull()
-    }
-    if obj, ok := item["containerEntityKey"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ContainerEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ContainerEntityKey = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ContainerEntityKey = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ContainerEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContainerEntityKey = types.StringNull()
-        }
-    } else if arr, ok := item["containerEntityKey"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ContainerEntityKey = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContainerEntityKey = types.StringNull()
-        }
-    } else if val, ok := item["containerEntityKey"].(string); ok {
-        data.ContainerEntityKey = types.StringValue(val)
-    } else {
-        data.ContainerEntityKey = types.StringNull()
     }
 
     // Write logs using the tflog package

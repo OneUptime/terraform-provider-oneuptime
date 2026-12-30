@@ -17,7 +17,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_vmware_health_rule_override" "example" {
-  created_by_actor_type = "User"
+  cluster_name = "example-cluster-name"
 }
 
 # Or by id:

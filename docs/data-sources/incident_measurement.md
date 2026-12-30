@@ -39,7 +39,7 @@ data "oneuptime_incident_measurement" "by_id" {
 - `end_incident_state_role` (String) The role of the state this measurement ends at - Created, Acknowledged or Resolved. Used when the End Anchor Type is State Role Entered.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - First or Last. First matches the built-in incident metrics; Last follows a reopened incident to its final pass through that state.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
-- `is_enabled` (Boolean) Whether this measurement is computed for new and updated incidents.
+- `is_enabled` (Boolean) Whether incidents are measured by it. While it is off, its numbers are neither on charts nor on the incidents' pages, past ones included. They come back when it is on again.
 - `is_system_defined` (Boolean) Whether this measurement was seeded by OneUptime rather than created by your team.
 - `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Detect becomes time-to-detect, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.

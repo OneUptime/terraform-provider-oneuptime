@@ -39,7 +39,7 @@ data "oneuptime_alert_measurement" "by_id" {
 - `end_anchor_type` (String) Where this measurement ends. One of: Impact Started At, Created At, Timeline Start, State Entered, State Role Entered, First Paged At.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - First or Last. First matches the built-in alert metrics; Last follows a reopened alert to its final pass through that state.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
-- `is_enabled` (Boolean) Whether this measurement is computed for new and updated alerts.
+- `is_enabled` (Boolean) Whether alerts are measured by it. While it is off, its numbers are neither on charts nor on the alerts' pages, past ones included. They come back when it is on again.
 - `is_system_defined` (Boolean) Whether this measurement was seeded by OneUptime rather than created by your team.
 - `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Acknowledge becomes time-to-acknowledge, with -2, -3 and so on added when another measurement already has it. It cannot be changed once the measurement is created, because it is used to build the metric name that every recorded point is written under; to rename a measurement, change the Name instead.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.

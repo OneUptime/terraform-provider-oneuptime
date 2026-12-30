@@ -13,8 +13,8 @@ Charges and credits your clouds' bills do not carry, such as a share of a suppor
 
 ```terraform
 resource "oneuptime_cloud_cost_line_item" "example" {
-  name        = "Example cloud cost line item"
   amount      = 42
+  name        = "Example cloud cost line item"
   start_date  = "2030-01-01T00:00:00Z"
   description = "Managed by Terraform"
 }

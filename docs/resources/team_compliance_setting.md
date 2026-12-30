@@ -13,8 +13,8 @@ Compliance settings for your OneUptime team
 
 ```terraform
 resource "oneuptime_team_compliance_setting" "example" {
-  team_id   = oneuptime_team.example.id
   rule_type = "HasNotificationEmailMethod"
+  team_id   = oneuptime_team.example.id
 }
 ```
 
@@ -23,7 +23,7 @@ resource "oneuptime_team_compliance_setting" "example" {
 ### Required
 
 - `rule_type` (String) Type of compliance rule. Allowed values: `HasNotificationEmailMethod`, `HasNotificationSMSMethod`, `HasNotificationCallMethod`, `HasNotificationPushMethod`, `HasNotificationWhatsAppMethod`, `HasNotificationTelegramMethod`, `HasNotificationSlackMethod`, `HasNotificationMicrosoftTeamsMethod`, `HasNotificationMattermostMethod`, `HasNotificationWebhookMethod`, `HasIncidentOnCallRules`, `HasAlertOnCallRules`, `HasIncidentEpisodeOnCallRules`, `HasAlertEpisodeOnCallRules`.
-- `team_id` (String) ID of Team this compliance setting belongs to. The ID of a `oneuptime_team`.
+- `team_id` (String) ID of Team this compliance setting belongs to. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

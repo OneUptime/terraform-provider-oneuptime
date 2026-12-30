@@ -9,14 +9,16 @@ description: |-
 
 What happened to an on-call policy, in order: every change to it and every time it ran.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_on_call_duty_policy_feed" "example" {
-  on_call_duty_policy_id              = oneuptime_on_call_policy.example.id
+  display_color                       = "#ff0000"
   feed_info_in_markdown               = "# Heading\n\nThis is **markdown** content"
   on_call_duty_policy_feed_event_type = "UserAdded"
-  display_color                       = "#ff0000"
+  on_call_duty_policy_id              = oneuptime_on_call_policy.example.id
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_on_call_duty_policy_feed" "example" {
 
 ### Required
 
-- `display_color` (String) Display color for the on-call policy's feed entry.
-- `feed_info_in_markdown` (String) What happened to the on-call policy, in Markdown.
-- `on_call_duty_policy_feed_event_type` (String) On-Call Policy Feed Event. Allowed values: `UserAdded`, `UserRemoved`, `TeamAdded`, `TeamRemoved`, `OnCallDutyScheduleAdded`, `OnCallDutyScheduleRemoved`, `OnCallDutyPolicyCreated`, `RosterHandoff`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `UserOverrideAdded`, `UserOverrideChanged`, `UserOverrideRemoved`, `CoverageGapStarted`, `OnCallRuleChanged`.
-- `on_call_duty_policy_id` (String) ID of the on-call policy this resource belongs to. The ID of a `oneuptime_on_call_policy`.
+- `display_color` (String) Display color for the on-call policy's feed entry. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) What happened to the on-call policy, in Markdown. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_feed_event_type` (String) On-Call Policy Feed Event. Allowed values: `UserAdded`, `UserRemoved`, `TeamAdded`, `TeamRemoved`, `OnCallDutyScheduleAdded`, `OnCallDutyScheduleRemoved`, `OnCallDutyPolicyCreated`, `RosterHandoff`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `UserOverrideAdded`, `UserOverrideChanged`, `UserOverrideRemoved`, `CoverageGapStarted`, `OnCallRuleChanged`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the on-call policy this resource belongs to. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

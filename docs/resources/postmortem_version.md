@@ -9,6 +9,8 @@ description: |-
 
 An earlier version of an incident's postmortem: what it said, when, and who had been writing it.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
@@ -22,12 +24,12 @@ resource "oneuptime_postmortem_version" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of the incident whose postmortem this is a version of. The ID of a `oneuptime_incident`.
+- `incident_id` (String) ID of the incident whose postmortem this is a version of. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `kind` (String) Why the version was kept: Saved, by someone, with a name; BeforeReplace, before a template, a draft or a restore replaced it; EditingSession, by OneUptime, after people edited it. Allowed values: `Saved`, `EditingSession`, `BeforeReplace`. Defaults to `Saved`.
-- `name` (String) A name someone gave the version as they saved it. Empty for a version OneUptime kept.
+- `kind` (String) Why the version was kept: Saved, by someone, with a name; BeforeReplace, before a template, a draft or a restore replaced it; EditingSession, by OneUptime, after people edited it. Allowed values: `Saved`, `EditingSession`, `BeforeReplace`. Defaults to `Saved`. Changing it makes Terraform replace the resource.
+- `name` (String) A name someone gave the version as they saved it. Empty for a version OneUptime kept. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,9 +13,9 @@ Manage incident templates for your project
 
 ```terraform
 resource "oneuptime_incident_template" "example" {
-  title                = "Production Server Outage - Database Connection Issue"
-  template_name        = "Server Outage Template"
   template_description = "Use this template when experiencing server outages due to database connectivity issues. Includes automated notifications to on-call engineers and status page updates."
+  template_name        = "Server Outage Template"
+  title                = "Production Server Outage - Database Connection Issue"
   description          = "Managed by Terraform"
 }
 ```

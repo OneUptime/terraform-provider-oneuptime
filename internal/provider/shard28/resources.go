@@ -9,13 +9,13 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard28", []OrderedResource{
-        {Order: 176, New: NewIncidentOwnerRuleOwningTeamResource},
-        {Order: 225, New: NewDockerSwarmClusterLabelRuleResource},
-        {Order: 294, New: NewScheduledMaintenanceTemplateResource},
-        {Order: 305, New: NewOnCallScheduleLayerUserResource},
-        {Order: 310, New: NewScheduledMaintenanceExternalCalendarResource},
-        {Order: 417, New: NewDockerSwarmClusterResource},
-        {Order: 418, New: NewProxmoxClusterTeamOwnerResource},
-        {Order: 449, New: NewServerlessFunctionOwnerRuleResource},
+        {Order: 123, New: NewDockerSwarmClusterResource},
+        {Order: 125, New: NewDockerSwarmClusterLabelRuleResource},
+        {Order: 175, New: NewIncidentOwnerRuleOwningTeamResource},
+        {Order: 299, New: NewOnCallScheduleLayerUserResource},
+        {Order: 323, New: NewProxmoxClusterTeamOwnerResource},
+        {Order: 346, New: NewScheduledMaintenanceExternalCalendarResource},
+        {Order: 358, New: NewScheduledMaintenanceTemplateResource},
+        {Order: 387, New: NewServerlessFunctionOwnerRuleResource},
     }, nil)
 }

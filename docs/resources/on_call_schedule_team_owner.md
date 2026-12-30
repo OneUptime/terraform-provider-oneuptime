@@ -13,8 +13,8 @@ Add teams as owners to your on-call schedules.
 
 ```terraform
 resource "oneuptime_on_call_schedule_team_owner" "example" {
-  team_id                         = oneuptime_team.example.id
   on_call_duty_policy_schedule_id = oneuptime_on_call_policy_schedule.example.id
+  team_id                         = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_on_call_schedule_team_owner" "example" {
 
 ### Required
 
-- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the team owns. The ID of a `oneuptime_on_call_policy_schedule`.
-- `team_id` (String) ID of the team that owns the on-call schedule. The ID of a `oneuptime_team`.
+- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the team owns. The ID of a `oneuptime_on_call_policy_schedule`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the on-call schedule. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -22,8 +22,8 @@ resource "oneuptime_status_page_domain" "example" {
 
 ### Required
 
-- `domain_id` (String) The ID of a `oneuptime_domain`.
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `domain_id` (String) The ID of a `oneuptime_domain`. Changing it makes Terraform replace the resource.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

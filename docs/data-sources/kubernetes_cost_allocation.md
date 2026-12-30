@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_kubernetes_cost_allocation" "example" {
-  kubernetes_cluster_id = "example-kubernetes-cluster-id"
+  cluster_name = "example-cluster-name"
 }
 
 # Or by id:

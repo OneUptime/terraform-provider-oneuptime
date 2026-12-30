@@ -30,20 +30,20 @@ type ThreatIntelIndicatorDataSource struct {
 // ThreatIntelIndicatorDataSourceModel describes the data source data model.
 type ThreatIntelIndicatorDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
+    Confidence types.Number `tfsdk:"confidence"`
     FeedId types.String `tfsdk:"feed_id"`
     FeedName types.String `tfsdk:"feed_name"`
-    StixId types.String `tfsdk:"stix_id"`
+    IndicatorName types.String `tfsdk:"indicator_name"`
     IndicatorType types.String `tfsdk:"indicator_type"`
     IndicatorValue types.String `tfsdk:"indicator_value"`
-    IndicatorName types.String `tfsdk:"indicator_name"`
-    Confidence types.Number `tfsdk:"confidence"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RetentionDate types.String `tfsdk:"retention_date"`
+    Revoked types.Bool `tfsdk:"revoked"`
+    StixId types.String `tfsdk:"stix_id"`
     StixLabels types.Set `tfsdk:"stix_labels"`
     ValidFrom types.String `tfsdk:"valid_from"`
     ValidUntil types.String `tfsdk:"valid_until"`
-    Revoked types.Bool `tfsdk:"revoked"`
     Version types.String `tfsdk:"version"`
-    RetentionDate types.String `tfsdk:"retention_date"`
 }
 
 func (d *ThreatIntelIndicatorDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -60,8 +60,9 @@ func (d *ThreatIntelIndicatorDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
+            "confidence": schema.NumberAttribute{
+                MarkdownDescription: "Confidence.",
+                Optional: true,
                 Computed: true,
             },
             "feed_id": schema.StringAttribute{
@@ -74,8 +75,8 @@ func (d *ThreatIntelIndicatorDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
-            "stix_id": schema.StringAttribute{
-                MarkdownDescription: "STIX ID.",
+            "indicator_name": schema.StringAttribute{
+                MarkdownDescription: "Name.",
                 Optional: true,
                 Computed: true,
             },
@@ -89,13 +90,21 @@ func (d *ThreatIntelIndicatorDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
-            "indicator_name": schema.StringAttribute{
-                MarkdownDescription: "Name.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "retention_date": schema.StringAttribute{
+                MarkdownDescription: "Retention Date.",
+                Computed: true,
+            },
+            "revoked": schema.BoolAttribute{
+                MarkdownDescription: "Revoked.",
                 Optional: true,
                 Computed: true,
             },
-            "confidence": schema.NumberAttribute{
-                MarkdownDescription: "Confidence.",
+            "stix_id": schema.StringAttribute{
+                MarkdownDescription: "STIX ID.",
                 Optional: true,
                 Computed: true,
             },
@@ -114,18 +123,9 @@ func (d *ThreatIntelIndicatorDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
             },
-            "revoked": schema.BoolAttribute{
-                MarkdownDescription: "Revoked.",
-                Optional: true,
-                Computed: true,
-            },
             "version": schema.StringAttribute{
                 MarkdownDescription: "Version.",
                 Optional: true,
-                Computed: true,
-            },
-            "retention_date": schema.StringAttribute{
-                MarkdownDescription: "Retention Date.",
                 Computed: true,
             },
         },
@@ -167,6 +167,10 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
+    if !data.Confidence.IsNull() && !data.Confidence.IsUnknown() {
+        filters["confidence"] = LookupNumber(data.Confidence)
+        filterNames = append(filterNames, "confidence = "+data.Confidence.ValueBigFloat().String())
+    }
     if !data.FeedId.IsNull() && !data.FeedId.IsUnknown() {
         filters["feedId"] = data.FeedId.ValueString()
         filterNames = append(filterNames, "feed_id = "+fmt.Sprintf("%q", data.FeedId.ValueString()))
@@ -175,9 +179,9 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
         filters["feedName"] = data.FeedName.ValueString()
         filterNames = append(filterNames, "feed_name = "+fmt.Sprintf("%q", data.FeedName.ValueString()))
     }
-    if !data.StixId.IsNull() && !data.StixId.IsUnknown() {
-        filters["stixId"] = data.StixId.ValueString()
-        filterNames = append(filterNames, "stix_id = "+fmt.Sprintf("%q", data.StixId.ValueString()))
+    if !data.IndicatorName.IsNull() && !data.IndicatorName.IsUnknown() {
+        filters["indicatorName"] = data.IndicatorName.ValueString()
+        filterNames = append(filterNames, "indicator_name = "+fmt.Sprintf("%q", data.IndicatorName.ValueString()))
     }
     if !data.IndicatorType.IsNull() && !data.IndicatorType.IsUnknown() {
         filters["indicatorType"] = data.IndicatorType.ValueString()
@@ -187,13 +191,13 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
         filters["indicatorValue"] = data.IndicatorValue.ValueString()
         filterNames = append(filterNames, "indicator_value = "+fmt.Sprintf("%q", data.IndicatorValue.ValueString()))
     }
-    if !data.IndicatorName.IsNull() && !data.IndicatorName.IsUnknown() {
-        filters["indicatorName"] = data.IndicatorName.ValueString()
-        filterNames = append(filterNames, "indicator_name = "+fmt.Sprintf("%q", data.IndicatorName.ValueString()))
+    if !data.Revoked.IsNull() && !data.Revoked.IsUnknown() {
+        filters["revoked"] = data.Revoked.ValueBool()
+        filterNames = append(filterNames, "revoked = "+fmt.Sprintf("%t", data.Revoked.ValueBool()))
     }
-    if !data.Confidence.IsNull() && !data.Confidence.IsUnknown() {
-        filters["confidence"] = LookupNumber(data.Confidence)
-        filterNames = append(filterNames, "confidence = "+data.Confidence.ValueBigFloat().String())
+    if !data.StixId.IsNull() && !data.StixId.IsUnknown() {
+        filters["stixId"] = data.StixId.ValueString()
+        filterNames = append(filterNames, "stix_id = "+fmt.Sprintf("%q", data.StixId.ValueString()))
     }
     if !data.ValidFrom.IsNull() && !data.ValidFrom.IsUnknown() {
         filters["validFrom"] = data.ValidFrom.ValueString()
@@ -202,10 +206,6 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     if !data.ValidUntil.IsNull() && !data.ValidUntil.IsUnknown() {
         filters["validUntil"] = data.ValidUntil.ValueString()
         filterNames = append(filterNames, "valid_until = "+fmt.Sprintf("%q", data.ValidUntil.ValueString()))
-    }
-    if !data.Revoked.IsNull() && !data.Revoked.IsUnknown() {
-        filters["revoked"] = data.Revoked.ValueBool()
-        filterNames = append(filterNames, "revoked = "+fmt.Sprintf("%t", data.Revoked.ValueBool()))
     }
     if !data.Version.IsNull() && !data.Version.IsUnknown() {
         filters["version"] = data.Version.ValueString()
@@ -228,20 +228,20 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "confidence": true,
         "feedId": true,
         "feedName": true,
-        "stixId": true,
+        "indicatorName": true,
         "indicatorType": true,
         "indicatorValue": true,
-        "indicatorName": true,
-        "confidence": true,
+        "projectId": true,
+        "retentionDate": true,
+        "revoked": true,
+        "stixId": true,
         "stixLabels": true,
         "validFrom": true,
         "validUntil": true,
-        "revoked": true,
         "version": true,
-        "retentionDate": true,
         "_id": true,
     }
 
@@ -327,30 +327,7 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
+    data.Confidence = NumberFromAPI(data.Confidence, item["confidence"])
     if obj, ok := item["feedId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.FeedId = types.StringValue(val)
@@ -399,29 +376,29 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.FeedName = types.StringNull()
     }
-    if obj, ok := item["stixId"].(map[string]interface{}); ok {
+    if obj, ok := item["indicatorName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.StixId = types.StringValue(val)
+            data.IndicatorName = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.StixId = types.StringValue(val)
+            data.IndicatorName = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.StixId = types.StringValue(fmt.Sprintf("%v", val))
+            data.IndicatorName = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.StixId = types.StringValue(string(jsonBytes))
+            data.IndicatorName = types.StringValue(string(jsonBytes))
         } else {
-            data.StixId = types.StringNull()
+            data.IndicatorName = types.StringNull()
         }
-    } else if arr, ok := item["stixId"].([]interface{}); ok {
+    } else if arr, ok := item["indicatorName"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.StixId = types.StringValue(string(jsonBytes))
+            data.IndicatorName = types.StringValue(string(jsonBytes))
         } else {
-            data.StixId = types.StringNull()
+            data.IndicatorName = types.StringNull()
         }
-    } else if val, ok := item["stixId"].(string); ok {
-        data.StixId = types.StringValue(val)
+    } else if val, ok := item["indicatorName"].(string); ok {
+        data.IndicatorName = types.StringValue(val)
     } else {
-        data.StixId = types.StringNull()
+        data.IndicatorName = types.StringNull()
     }
     if obj, ok := item["indicatorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -471,31 +448,83 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.IndicatorValue = types.StringNull()
     }
-    if obj, ok := item["indicatorName"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IndicatorName = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.IndicatorName = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.IndicatorName = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IndicatorName = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.IndicatorName = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["indicatorName"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IndicatorName = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.IndicatorName = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["indicatorName"].(string); ok {
-        data.IndicatorName = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.IndicatorName = types.StringNull()
+        data.ProjectId = types.StringNull()
     }
-    data.Confidence = NumberFromAPI(data.Confidence, item["confidence"])
+    if obj, ok := item["retentionDate"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RetentionDate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RetentionDate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RetentionDate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RetentionDate = types.StringValue(string(jsonBytes))
+        } else {
+            data.RetentionDate = types.StringNull()
+        }
+    } else if arr, ok := item["retentionDate"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RetentionDate = types.StringValue(string(jsonBytes))
+        } else {
+            data.RetentionDate = types.StringNull()
+        }
+    } else if val, ok := item["retentionDate"].(string); ok {
+        data.RetentionDate = types.StringValue(val)
+    } else {
+        data.RetentionDate = types.StringNull()
+    }
+    if val, ok := item["revoked"].(bool); ok {
+        data.Revoked = types.BoolValue(val)
+    } else {
+        data.Revoked = types.BoolNull()
+    }
+    if obj, ok := item["stixId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.StixId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.StixId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.StixId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.StixId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StixId = types.StringNull()
+        }
+    } else if arr, ok := item["stixId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.StixId = types.StringValue(string(jsonBytes))
+        } else {
+            data.StixId = types.StringNull()
+        }
+    } else if val, ok := item["stixId"].(string); ok {
+        data.StixId = types.StringValue(val)
+    } else {
+        data.StixId = types.StringNull()
+    }
     if val, ok := item["stixLabels"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {
@@ -568,11 +597,6 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.ValidUntil = types.StringNull()
     }
-    if val, ok := item["revoked"].(bool); ok {
-        data.Revoked = types.BoolValue(val)
-    } else {
-        data.Revoked = types.BoolNull()
-    }
     if obj, ok := item["version"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Version = types.StringValue(val)
@@ -596,30 +620,6 @@ func (d *ThreatIntelIndicatorDataSource) Read(ctx context.Context, req datasourc
         data.Version = types.StringValue(val)
     } else {
         data.Version = types.StringNull()
-    }
-    if obj, ok := item["retentionDate"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RetentionDate = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RetentionDate = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RetentionDate = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RetentionDate = types.StringValue(string(jsonBytes))
-        } else {
-            data.RetentionDate = types.StringNull()
-        }
-    } else if arr, ok := item["retentionDate"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RetentionDate = types.StringValue(string(jsonBytes))
-        } else {
-            data.RetentionDate = types.StringNull()
-        }
-    } else if val, ok := item["retentionDate"].(string); ok {
-        data.RetentionDate = types.StringValue(val)
-    } else {
-        data.RetentionDate = types.StringNull()
     }
 
     // Write logs using the tflog package

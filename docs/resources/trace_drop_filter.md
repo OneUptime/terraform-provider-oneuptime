@@ -13,9 +13,9 @@ Configure rules to drop or sample spans before storage to reduce volume and cost
 
 ```terraform
 resource "oneuptime_trace_drop_filter" "example" {
-  name         = "Example trace drop filter"
-  filter_query = "This is an example of longer text content that might be stored in this field."
   action       = "drop"
+  filter_query = "This is an example of longer text content that might be stored in this field."
+  name         = "Example trace drop filter"
   description  = "Managed by Terraform"
 }
 ```

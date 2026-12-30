@@ -22,8 +22,8 @@ resource "oneuptime_security_playbook_run" "example" {
 
 ### Required
 
-- `security_case_id` (String) ID of the case the playbook runs on. The ID of a `oneuptime_security_case`.
-- `security_playbook_id` (String) ID of the playbook being run. The ID of a `oneuptime_security_playbook`.
+- `security_case_id` (String) ID of the case the playbook runs on. The ID of a `oneuptime_security_case`. Changing it makes Terraform replace the resource.
+- `security_playbook_id` (String) ID of the playbook being run. The ID of a `oneuptime_security_playbook`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 
@@ -43,7 +43,7 @@ resource "oneuptime_security_playbook_run" "example" {
 - `project_id` (String) ID of the project this run belongs to. The ID of a `oneuptime_project`.
 - `security_automatic_response_policy_id` (String) ID of the automatic response policy that started the run. The ID of a `oneuptime_automatic_response_policy`.
 - `started_at` (String) When the run started its first step.
-- `status` (String) Queued, Running, Waiting for Approval, Succeeded, Failed or Cancelled. Set it to Cancelled to stop a run that has not finished.
+- `status` (String) Queued, Running, Waiting for Approval, Waiting for OneUptime AI, Succeeded, Failed or Cancelled. Set it to Cancelled to stop a run that has not finished.
 - `step_results` (String) What each step did: its status, when it started and finished, what it reported, and who decided on its approval. A JSON value: read it with `jsondecode()`.
 - `steps` (String) The playbook's steps as they were when the run started. A JSON value: read it with `jsondecode()`.
 - `threat_intel_matched` (Boolean) Whether a Check Threat Intel step of this run found a known-bad entity. Steps set to run only on a match read it.

@@ -13,9 +13,9 @@ Manage announcements on your status page
 
 ```terraform
 resource "oneuptime_status_page_announcement" "example" {
-  title                = "Scheduled Maintenance - Database Upgrade"
-  show_announcement_at = "2030-01-01T00:00:00Z"
   description          = "Managed by Terraform"
+  show_announcement_at = "2030-01-01T00:00:00Z"
+  title                = "Scheduled Maintenance - Database Upgrade"
 }
 ```
 
@@ -32,7 +32,7 @@ resource "oneuptime_status_page_announcement" "example" {
 - `attachments` (Set of String) Files attached to this announcement. IDs of `oneuptime_file` resources.
 - `end_announcement_at` (String) When should this announcement hidden?
 - `monitors` (Set of String) List of monitors affected by this announcement. If none are selected, all subscribers will be notified. IDs of `oneuptime_monitor` resources.
-- `should_status_page_subscribers_be_notified` (Boolean) Should subscribers be notified about this announcement? Defaults to `true`.
+- `should_status_page_subscribers_be_notified` (Boolean) Should subscribers be notified about this announcement? Defaults to `true`. Changing it makes Terraform replace the resource.
 - `status_pages` (Set of String) Status Pages to show show this announcement on. IDs of `oneuptime_status_page` resources.
 
 ### Read-Only

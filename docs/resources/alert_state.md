@@ -13,8 +13,8 @@ Where an alert is in your response. A new project starts with Identified, Acknow
 
 ```terraform
 resource "oneuptime_alert_state" "example" {
-  name        = "Example alert state"
   color       = "#ff0000"
+  name        = "Example alert state"
   description = "Managed by Terraform"
 }
 ```
@@ -45,10 +45,10 @@ order = index(local.alert_states, each.key) + 1
 ### Optional
 
 - `description` (String) Friendly description that will help you remember.
-- `is_acknowledged_state` (Boolean) Is it the acknowledged state of the alert?
+- `is_acknowledged_state` (Boolean) Is it the state acknowledging an alert moves it to? From it down, an alert counts as acknowledged. A project has one, and it can't be deleted or archived.
 - `is_archived` (Boolean) Archived states stay on the alerts and episodes that are in them, but can't be picked again. The created, acknowledged and resolved states can't be archived. Defaults to `false`.
-- `is_created_state` (Boolean) Is it the created state of the alert?
-- `is_resolved_state` (Boolean) Is it the resolved state of the alert?
+- `is_created_state` (Boolean) Is it the state new alerts start in? A project has one, and it can't be deleted or archived.
+- `is_resolved_state` (Boolean) Is it the state resolving an alert moves it to? From it down, an alert counts as resolved. A project has one, and it can't be deleted or archived.
 - `order` (Number) Where this state sits in the project's list of alert states: 1 is the top. Alerts only ever move down the list, and an alert in a state at or below the acknowledged (or resolved) state counts as acknowledged (or resolved), so the created, acknowledged and resolved states have to stay in that order. A new state without a number goes just above the resolved state. Setting a number places the state there and moves no other: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 
 ### Read-Only

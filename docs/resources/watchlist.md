@@ -13,8 +13,8 @@ Lists a team keeps that detection rules match against, such as VIP users, critic
 
 ```terraform
 resource "oneuptime_watchlist" "example" {
-  name        = "Example watchlist"
   entity_type = "User"
+  name        = "Example watchlist"
   description = "Managed by Terraform"
 }
 ```
@@ -23,7 +23,7 @@ resource "oneuptime_watchlist" "example" {
 
 ### Required
 
-- `entity_type` (String) What the list holds: User, Host, IP Address, File Hash, Domain, URL, Process or Other. It decides which values the list takes - an IP address list takes addresses and ranges such as 10.20.0.0/16 - and which indicators a threat intel feed gives it. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Container`, `Other`.
+- `entity_type` (String) What the list holds: User, Host, IP Address, File Hash, Domain, URL, Process or Other. It decides which values the list takes - an IP address list takes addresses and ranges such as 10.20.0.0/16 - and which indicators a threat intel feed gives it. Allowed values: `User`, `Host`, `IP Address`, `File Hash`, `Domain`, `URL`, `Process`, `Other`. Changing it makes Terraform replace the resource.
 - `name` (String) What rules call the list, between % signs: a rule reads vip_users as principalUser|expand: '%vip_users%'. Letters, digits and underscores, starting with a letter; unique in the project whatever the case.
 
 ### Optional
@@ -31,7 +31,7 @@ resource "oneuptime_watchlist" "example" {
 - `description` (String) What the list is for, for whoever reads it later.
 - `import_schedule` (String) For a list read from an address: how often it is read - Every Hour (the default), Every 6 Hours or Every Day. Allowed values: `Every Hour`, `Every 6 Hours`, `Every Day`.
 - `import_url` (String) For a list read from an address: the https address of a text or CSV file, one value a line, with an optional note and when the value leaves the list. Read again on the list's schedule; the list is what the file held at its last read.
-- `source` (String) Where the values come from: Values (added by hand or imported), URL (a file at an https address, read again on a schedule) or Threat Intel Feed (the feed's active indicators of the list's kind). Allowed values: `Values`, `Threat Intel Feed`, `URL`. Defaults to `Values`.
+- `source` (String) Where the values come from: Values (added by hand or imported), URL (a file at an https address, read again on a schedule) or Threat Intel Feed (the feed's active indicators of the list's kind). Allowed values: `Values`, `Threat Intel Feed`, `URL`. Defaults to `Values`. Changing it makes Terraform replace the resource.
 - `threat_intel_feed_id` (String) For a list that follows a feed: the ID of the feed whose active indicators are the list's values. The ID of a `oneuptime_threat_intel_feed`.
 
 ### Read-Only

@@ -13,9 +13,9 @@ Manage Custom SMTP Servers for your project
 
 ```terraform
 resource "oneuptime_smtp_config" "example" {
-  name        = "Example smtp config"
   from_email  = "user@example.com"
   from_name   = "OneUptime Notifications"
+  name        = "Example smtp config"
   description = "Managed by Terraform"
 }
 ```

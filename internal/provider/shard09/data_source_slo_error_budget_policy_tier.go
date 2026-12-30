@@ -30,49 +30,49 @@ type SloErrorBudgetPolicyTierDataSource struct {
 // SloErrorBudgetPolicyTierDataSourceModel describes the data source data model.
 type SloErrorBudgetPolicyTierDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    ServiceLevelObjectiveId types.String `tfsdk:"service_level_objective_id"`
-    Name types.String `tfsdk:"name"`
-    ThresholdPercentage types.Number `tfsdk:"threshold_percentage"`
-    WhatWeDo types.String `tfsdk:"what_we_do"`
-    FreezesDeployments types.Bool `tfsdk:"freezes_deployments"`
-    IsEnabled types.Bool `tfsdk:"is_enabled"`
-    ShouldCreateAlert types.Bool `tfsdk:"should_create_alert"`
-    ShouldCreateIncident types.Bool `tfsdk:"should_create_incident"`
-    AlertSeverityId types.String `tfsdk:"alert_severity_id"`
-    OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
-    AlertTitleTemplate types.String `tfsdk:"alert_title_template"`
+    AddSloOwnersAsOwners types.Bool `tfsdk:"add_slo_owners_as_owners"`
     AlertDescriptionTemplate types.String `tfsdk:"alert_description_template"`
-    AlertRemediationNotes types.String `tfsdk:"alert_remediation_notes"`
-    IsAlertPrivate types.Bool `tfsdk:"is_alert_private"`
-    AutoResolveAlert types.Bool `tfsdk:"auto_resolve_alert"`
     AlertLabels types.Set `tfsdk:"alert_labels"`
     AlertOwnerTeams types.Set `tfsdk:"alert_owner_teams"`
     AlertOwnerUsers types.Set `tfsdk:"alert_owner_users"`
-    IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
-    IncidentOnCallDutyPolicies types.Set `tfsdk:"incident_on_call_duty_policies"`
-    IncidentTitleTemplate types.String `tfsdk:"incident_title_template"`
-    IncidentDescriptionTemplate types.String `tfsdk:"incident_description_template"`
-    IncidentRemediationNotes types.String `tfsdk:"incident_remediation_notes"`
-    IsIncidentPrivate types.Bool `tfsdk:"is_incident_private"`
+    AlertRemediationNotes types.String `tfsdk:"alert_remediation_notes"`
+    AlertSeverityId types.String `tfsdk:"alert_severity_id"`
+    AlertTitleTemplate types.String `tfsdk:"alert_title_template"`
+    AutoResolveAlert types.Bool `tfsdk:"auto_resolve_alert"`
     AutoResolveIncident types.Bool `tfsdk:"auto_resolve_incident"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    FreezesDeployments types.Bool `tfsdk:"freezes_deployments"`
+    IncidentDescriptionTemplate types.String `tfsdk:"incident_description_template"`
     IncidentLabels types.Set `tfsdk:"incident_labels"`
+    IncidentOnCallDutyPolicies types.Set `tfsdk:"incident_on_call_duty_policies"`
     IncidentOwnerTeams types.Set `tfsdk:"incident_owner_teams"`
     IncidentOwnerUsers types.Set `tfsdk:"incident_owner_users"`
-    AddSloOwnersAsOwners types.Bool `tfsdk:"add_slo_owners_as_owners"`
+    IncidentRemediationNotes types.String `tfsdk:"incident_remediation_notes"`
+    IncidentSeverityId types.String `tfsdk:"incident_severity_id"`
+    IncidentTitleTemplate types.String `tfsdk:"incident_title_template"`
+    IsAlertPrivate types.Bool `tfsdk:"is_alert_private"`
+    IsEnabled types.Bool `tfsdk:"is_enabled"`
+    IsIncidentPrivate types.Bool `tfsdk:"is_incident_private"`
     LastAlertCreatedAt types.String `tfsdk:"last_alert_created_at"`
     LastAlertResolvedAt types.String `tfsdk:"last_alert_resolved_at"`
     LastIncidentCreatedAt types.String `tfsdk:"last_incident_created_at"`
     LastIncidentResolvedAt types.String `tfsdk:"last_incident_resolved_at"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Name types.String `tfsdk:"name"`
+    OnCallDutyPolicies types.Set `tfsdk:"on_call_duty_policies"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ServiceLevelObjectiveId types.String `tfsdk:"service_level_objective_id"`
+    ShouldCreateAlert types.Bool `tfsdk:"should_create_alert"`
+    ShouldCreateIncident types.Bool `tfsdk:"should_create_incident"`
+    ThresholdPercentage types.Number `tfsdk:"threshold_percentage"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    WhatWeDo types.String `tfsdk:"what_we_do"`
 }
 
 func (d *SloErrorBudgetPolicyTierDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -89,122 +89,13 @@ func (d *SloErrorBudgetPolicyTierDataSource) Schema(ctx context.Context, req dat
                 Optional: true,
                 Computed: true,
             },
-            "created_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_at": schema.StringAttribute{
-                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
-                Computed: true,
-            },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "service_level_objective_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the Service Level Objective whose error budget policy this tier belongs to. The ID of a `oneuptime_service_level_objective`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_service_level_objective"),
-            },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Name of this tier, for example \"Reliability first\". Shown on the SLO's Overview, in its feed and as {{policyTier}} in alert and incident templates.",
-                Optional: true,
-                Computed: true,
-            },
-            "threshold_percentage": schema.NumberAttribute{
-                MarkdownDescription: "The tier applies while the share of the error budget left is at or below this percentage, from 0 to 100. 0 is the tier of an exhausted budget. The SLO is in the applying tier with the lowest threshold. Unique per SLO.",
-                Optional: true,
-                Computed: true,
-            },
-            "what_we_do": schema.StringAttribute{
-                MarkdownDescription: "What the team agreed to do while the SLO is in this tier, in Markdown - for example \"Only reliability work and critical fixes ship.\" Shown on the SLO's Overview, in the feed item posted when the SLO enters the tier, and as {{policyTierWhatWeDo}} in alert and incident templates.",
-                Optional: true,
-                Computed: true,
-            },
-            "freezes_deployments": schema.BoolAttribute{
-                MarkdownDescription: "While the SLO is in this tier, its deploymentsAllowed field is false, so CI/CD pipelines that check it hold back releases. Disabled by default.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_enabled": schema.BoolAttribute{
-                MarkdownDescription: "Whether this tier is part of the policy. A disabled tier never applies, and anything it raised is resolved.",
-                Optional: true,
-                Computed: true,
-            },
-            "should_create_alert": schema.BoolAttribute{
-                MarkdownDescription: "Raise an Alert when the SLO enters this tier. Disabled by default.",
-                Optional: true,
-                Computed: true,
-            },
-            "should_create_incident": schema.BoolAttribute{
-                MarkdownDescription: "Declare an Incident when the SLO enters this tier. Disabled by default.",
-                Optional: true,
-                Computed: true,
-            },
-            "alert_severity_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the Alert Severity of the alert raised when the SLO enters this tier. The ID of a `oneuptime_alert_severity`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_alert_severity"),
-            },
-            "on_call_duty_policies": schema.SetAttribute{
-                MarkdownDescription: "On-call policies attached to alerts raised by this tier. Incidents have their own list. IDs of `oneuptime_on_call_policy` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "alert_title_template": schema.StringAttribute{
-                MarkdownDescription: "Title of the alert raised when the SLO enters this tier. Supports template variables such as {{sloName}} and {{policyTier}}. Leave empty to use the default title.",
+            "add_slo_owners_as_owners": schema.BoolAttribute{
+                MarkdownDescription: "Also add the owner users and owner teams of the Service Level Objective as owners of the alerts and incidents this tier raises. Disabled by default.",
                 Optional: true,
                 Computed: true,
             },
             "alert_description_template": schema.StringAttribute{
                 MarkdownDescription: "Description (in Markdown) of the alert raised when the SLO enters this tier. Supports template variables. Leave empty to use the default description.",
-                Optional: true,
-                Computed: true,
-            },
-            "alert_remediation_notes": schema.StringAttribute{
-                MarkdownDescription: "Remediation notes (in Markdown) attached to the alert raised when the SLO enters this tier. Supports template variables.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_alert_private": schema.BoolAttribute{
-                MarkdownDescription: "Make the alert raised by this tier private, so only its owners, Project Admins and Project Owners can see it. Disabled by default.",
-                Optional: true,
-                Computed: true,
-            },
-            "auto_resolve_alert": schema.BoolAttribute{
-                MarkdownDescription: "Resolve the alert automatically when the error budget recovers out of this tier. Enabled by default. When disabled, the alert stays open until someone resolves it. Entering a more severe tier always resolves it.",
                 Optional: true,
                 Computed: true,
             },
@@ -223,34 +114,24 @@ func (d *SloErrorBudgetPolicyTierDataSource) Schema(ctx context.Context, req dat
                 Computed: true,
                 ElementType: types.StringType,
             },
-            "incident_severity_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the Incident Severity of the incident declared when the SLO enters this tier. The ID of a `oneuptime_incident_severity`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_incident_severity"),
-            },
-            "incident_on_call_duty_policies": schema.SetAttribute{
-                MarkdownDescription: "On-call policies attached to incidents declared by this tier. IDs of `oneuptime_on_call_policy` resources.",
-                Computed: true,
-                ElementType: types.StringType,
-            },
-            "incident_title_template": schema.StringAttribute{
-                MarkdownDescription: "Title of the incident declared when the SLO enters this tier. Supports template variables such as {{sloName}} and {{policyTier}}. Leave empty to use the default title.",
+            "alert_remediation_notes": schema.StringAttribute{
+                MarkdownDescription: "Remediation notes (in Markdown) attached to the alert raised when the SLO enters this tier. Supports template variables.",
                 Optional: true,
                 Computed: true,
             },
-            "incident_description_template": schema.StringAttribute{
-                MarkdownDescription: "Description (in Markdown) of the incident declared when the SLO enters this tier. Supports template variables. Leave empty to use the default description.",
+            "alert_severity_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Alert Severity of the alert raised when the SLO enters this tier. The ID of a `oneuptime_alert_severity`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_alert_severity"),
+            },
+            "alert_title_template": schema.StringAttribute{
+                MarkdownDescription: "Title of the alert raised when the SLO enters this tier. Supports template variables such as {{sloName}} and {{policyTier}}. Leave empty to use the default title.",
                 Optional: true,
                 Computed: true,
             },
-            "incident_remediation_notes": schema.StringAttribute{
-                MarkdownDescription: "Remediation notes (in Markdown) attached to the incident declared when the SLO enters this tier. Supports template variables.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_incident_private": schema.BoolAttribute{
-                MarkdownDescription: "Make the incident declared by this tier private, so only its owners, Project Admins and Project Owners can see it. Disabled by default.",
+            "auto_resolve_alert": schema.BoolAttribute{
+                MarkdownDescription: "Resolve the alert automatically when the error budget recovers out of this tier. Enabled by default. When disabled, the alert stays open until someone resolves it. Entering a more severe tier always resolves it.",
                 Optional: true,
                 Computed: true,
             },
@@ -259,8 +140,43 @@ func (d *SloErrorBudgetPolicyTierDataSource) Schema(ctx context.Context, req dat
                 Optional: true,
                 Computed: true,
             },
+            "created_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was created.",
+                Computed: true,
+            },
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "freezes_deployments": schema.BoolAttribute{
+                MarkdownDescription: "While the SLO is in this tier, its deploymentsAllowed field is false, so CI/CD pipelines that check it hold back releases. Disabled by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "incident_description_template": schema.StringAttribute{
+                MarkdownDescription: "Description (in Markdown) of the incident declared when the SLO enters this tier. Supports template variables. Leave empty to use the default description.",
+                Optional: true,
+                Computed: true,
+            },
             "incident_labels": schema.SetAttribute{
                 MarkdownDescription: "Labels added to incidents declared by this tier. IDs of `oneuptime_label` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "incident_on_call_duty_policies": schema.SetAttribute{
+                MarkdownDescription: "On-call policies attached to incidents declared by this tier. IDs of `oneuptime_on_call_policy` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
@@ -274,8 +190,34 @@ func (d *SloErrorBudgetPolicyTierDataSource) Schema(ctx context.Context, req dat
                 Computed: true,
                 ElementType: types.StringType,
             },
-            "add_slo_owners_as_owners": schema.BoolAttribute{
-                MarkdownDescription: "Also add the owner users and owner teams of the Service Level Objective as owners of the alerts and incidents this tier raises. Disabled by default.",
+            "incident_remediation_notes": schema.StringAttribute{
+                MarkdownDescription: "Remediation notes (in Markdown) attached to the incident declared when the SLO enters this tier. Supports template variables.",
+                Optional: true,
+                Computed: true,
+            },
+            "incident_severity_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Incident Severity of the incident declared when the SLO enters this tier. The ID of a `oneuptime_incident_severity`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_incident_severity"),
+            },
+            "incident_title_template": schema.StringAttribute{
+                MarkdownDescription: "Title of the incident declared when the SLO enters this tier. Supports template variables such as {{sloName}} and {{policyTier}}. Leave empty to use the default title.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_alert_private": schema.BoolAttribute{
+                MarkdownDescription: "Make the alert raised by this tier private, so only its owners, Project Admins and Project Owners can see it. Disabled by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_enabled": schema.BoolAttribute{
+                MarkdownDescription: "Whether this tier is part of the policy. A disabled tier never applies, and anything it raised is resolved.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_incident_private": schema.BoolAttribute{
+                MarkdownDescription: "Make the incident declared by this tier private, so only its owners, Project Admins and Project Owners can see it. Disabled by default.",
                 Optional: true,
                 Computed: true,
             },
@@ -295,11 +237,69 @@ func (d *SloErrorBudgetPolicyTierDataSource) Schema(ctx context.Context, req dat
                 MarkdownDescription: "The last time an incident declared by this tier was resolved. Computed by the worker.",
                 Computed: true,
             },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+            "last_modified_at": schema.StringAttribute{
+                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
+                Computed: true,
+            },
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_modified_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Name of this tier, for example \"Reliability first\". Shown on the SLO's Overview, in its feed and as {{policyTier}} in alert and incident templates.",
+                Optional: true,
+                Computed: true,
+            },
+            "on_call_duty_policies": schema.SetAttribute{
+                MarkdownDescription: "On-call policies attached to alerts raised by this tier. Incidents have their own list. IDs of `oneuptime_on_call_policy` resources.",
+                Computed: true,
+                ElementType: types.StringType,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "service_level_objective_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the Service Level Objective whose error budget policy this tier belongs to. The ID of a `oneuptime_service_level_objective`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_service_level_objective"),
+            },
+            "should_create_alert": schema.BoolAttribute{
+                MarkdownDescription: "Raise an Alert when the SLO enters this tier. Disabled by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "should_create_incident": schema.BoolAttribute{
+                MarkdownDescription: "Declare an Incident when the SLO enters this tier. Disabled by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "threshold_percentage": schema.NumberAttribute{
+                MarkdownDescription: "The tier applies while the share of the error budget left is at or below this percentage, from 0 to 100. 0 is the tier of an exhausted budget. The SLO is in the applying tier with the lowest threshold. Unique per SLO.",
+                Optional: true,
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "what_we_do": schema.StringAttribute{
+                MarkdownDescription: "What the team agreed to do while the SLO is in this tier, in Markdown - for example \"Only reliability work and critical fixes ship.\" Shown on the SLO's Overview, in the feed item posted when the SLO enters the tier, and as {{policyTierWhatWeDo}} in alert and incident templates.",
+                Optional: true,
+                Computed: true,
             },
         },
     }
@@ -340,65 +340,9 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
-    }
-    if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
-        filters["createdByActorId"] = data.CreatedByActorId.ValueString()
-        filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
-    }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.ServiceLevelObjectiveId.IsNull() && !data.ServiceLevelObjectiveId.IsUnknown() {
-        filters["serviceLevelObjectiveId"] = data.ServiceLevelObjectiveId.ValueString()
-        filterNames = append(filterNames, "service_level_objective_id = "+fmt.Sprintf("%q", data.ServiceLevelObjectiveId.ValueString()))
-    }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
-    }
-    if !data.ThresholdPercentage.IsNull() && !data.ThresholdPercentage.IsUnknown() {
-        filters["thresholdPercentage"] = LookupNumber(data.ThresholdPercentage)
-        filterNames = append(filterNames, "threshold_percentage = "+data.ThresholdPercentage.ValueBigFloat().String())
-    }
-    if !data.WhatWeDo.IsNull() && !data.WhatWeDo.IsUnknown() {
-        filters["whatWeDo"] = data.WhatWeDo.ValueString()
-        filterNames = append(filterNames, "what_we_do = "+fmt.Sprintf("%q", data.WhatWeDo.ValueString()))
-    }
-    if !data.FreezesDeployments.IsNull() && !data.FreezesDeployments.IsUnknown() {
-        filters["freezesDeployments"] = data.FreezesDeployments.ValueBool()
-        filterNames = append(filterNames, "freezes_deployments = "+fmt.Sprintf("%t", data.FreezesDeployments.ValueBool()))
-    }
-    if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
-        filters["isEnabled"] = data.IsEnabled.ValueBool()
-        filterNames = append(filterNames, "is_enabled = "+fmt.Sprintf("%t", data.IsEnabled.ValueBool()))
-    }
-    if !data.ShouldCreateAlert.IsNull() && !data.ShouldCreateAlert.IsUnknown() {
-        filters["shouldCreateAlert"] = data.ShouldCreateAlert.ValueBool()
-        filterNames = append(filterNames, "should_create_alert = "+fmt.Sprintf("%t", data.ShouldCreateAlert.ValueBool()))
-    }
-    if !data.ShouldCreateIncident.IsNull() && !data.ShouldCreateIncident.IsUnknown() {
-        filters["shouldCreateIncident"] = data.ShouldCreateIncident.ValueBool()
-        filterNames = append(filterNames, "should_create_incident = "+fmt.Sprintf("%t", data.ShouldCreateIncident.ValueBool()))
-    }
-    if !data.AlertSeverityId.IsNull() && !data.AlertSeverityId.IsUnknown() {
-        filters["alertSeverityId"] = data.AlertSeverityId.ValueString()
-        filterNames = append(filterNames, "alert_severity_id = "+fmt.Sprintf("%q", data.AlertSeverityId.ValueString()))
-    }
-    if !data.AlertTitleTemplate.IsNull() && !data.AlertTitleTemplate.IsUnknown() {
-        filters["alertTitleTemplate"] = data.AlertTitleTemplate.ValueString()
-        filterNames = append(filterNames, "alert_title_template = "+fmt.Sprintf("%q", data.AlertTitleTemplate.ValueString()))
+    if !data.AddSloOwnersAsOwners.IsNull() && !data.AddSloOwnersAsOwners.IsUnknown() {
+        filters["addSloOwnersAsOwners"] = data.AddSloOwnersAsOwners.ValueBool()
+        filterNames = append(filterNames, "add_slo_owners_as_owners = "+fmt.Sprintf("%t", data.AddSloOwnersAsOwners.ValueBool()))
     }
     if !data.AlertDescriptionTemplate.IsNull() && !data.AlertDescriptionTemplate.IsUnknown() {
         filters["alertDescriptionTemplate"] = data.AlertDescriptionTemplate.ValueString()
@@ -408,21 +352,37 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
         filters["alertRemediationNotes"] = data.AlertRemediationNotes.ValueString()
         filterNames = append(filterNames, "alert_remediation_notes = "+fmt.Sprintf("%q", data.AlertRemediationNotes.ValueString()))
     }
-    if !data.IsAlertPrivate.IsNull() && !data.IsAlertPrivate.IsUnknown() {
-        filters["isAlertPrivate"] = data.IsAlertPrivate.ValueBool()
-        filterNames = append(filterNames, "is_alert_private = "+fmt.Sprintf("%t", data.IsAlertPrivate.ValueBool()))
+    if !data.AlertSeverityId.IsNull() && !data.AlertSeverityId.IsUnknown() {
+        filters["alertSeverityId"] = data.AlertSeverityId.ValueString()
+        filterNames = append(filterNames, "alert_severity_id = "+fmt.Sprintf("%q", data.AlertSeverityId.ValueString()))
+    }
+    if !data.AlertTitleTemplate.IsNull() && !data.AlertTitleTemplate.IsUnknown() {
+        filters["alertTitleTemplate"] = data.AlertTitleTemplate.ValueString()
+        filterNames = append(filterNames, "alert_title_template = "+fmt.Sprintf("%q", data.AlertTitleTemplate.ValueString()))
     }
     if !data.AutoResolveAlert.IsNull() && !data.AutoResolveAlert.IsUnknown() {
         filters["autoResolveAlert"] = data.AutoResolveAlert.ValueBool()
         filterNames = append(filterNames, "auto_resolve_alert = "+fmt.Sprintf("%t", data.AutoResolveAlert.ValueBool()))
     }
-    if !data.IncidentSeverityId.IsNull() && !data.IncidentSeverityId.IsUnknown() {
-        filters["incidentSeverityId"] = data.IncidentSeverityId.ValueString()
-        filterNames = append(filterNames, "incident_severity_id = "+fmt.Sprintf("%q", data.IncidentSeverityId.ValueString()))
+    if !data.AutoResolveIncident.IsNull() && !data.AutoResolveIncident.IsUnknown() {
+        filters["autoResolveIncident"] = data.AutoResolveIncident.ValueBool()
+        filterNames = append(filterNames, "auto_resolve_incident = "+fmt.Sprintf("%t", data.AutoResolveIncident.ValueBool()))
     }
-    if !data.IncidentTitleTemplate.IsNull() && !data.IncidentTitleTemplate.IsUnknown() {
-        filters["incidentTitleTemplate"] = data.IncidentTitleTemplate.ValueString()
-        filterNames = append(filterNames, "incident_title_template = "+fmt.Sprintf("%q", data.IncidentTitleTemplate.ValueString()))
+    if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
+        filters["createdByActorId"] = data.CreatedByActorId.ValueString()
+        filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
+    }
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    }
+    if !data.FreezesDeployments.IsNull() && !data.FreezesDeployments.IsUnknown() {
+        filters["freezesDeployments"] = data.FreezesDeployments.ValueBool()
+        filterNames = append(filterNames, "freezes_deployments = "+fmt.Sprintf("%t", data.FreezesDeployments.ValueBool()))
     }
     if !data.IncidentDescriptionTemplate.IsNull() && !data.IncidentDescriptionTemplate.IsUnknown() {
         filters["incidentDescriptionTemplate"] = data.IncidentDescriptionTemplate.ValueString()
@@ -432,21 +392,61 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
         filters["incidentRemediationNotes"] = data.IncidentRemediationNotes.ValueString()
         filterNames = append(filterNames, "incident_remediation_notes = "+fmt.Sprintf("%q", data.IncidentRemediationNotes.ValueString()))
     }
+    if !data.IncidentSeverityId.IsNull() && !data.IncidentSeverityId.IsUnknown() {
+        filters["incidentSeverityId"] = data.IncidentSeverityId.ValueString()
+        filterNames = append(filterNames, "incident_severity_id = "+fmt.Sprintf("%q", data.IncidentSeverityId.ValueString()))
+    }
+    if !data.IncidentTitleTemplate.IsNull() && !data.IncidentTitleTemplate.IsUnknown() {
+        filters["incidentTitleTemplate"] = data.IncidentTitleTemplate.ValueString()
+        filterNames = append(filterNames, "incident_title_template = "+fmt.Sprintf("%q", data.IncidentTitleTemplate.ValueString()))
+    }
+    if !data.IsAlertPrivate.IsNull() && !data.IsAlertPrivate.IsUnknown() {
+        filters["isAlertPrivate"] = data.IsAlertPrivate.ValueBool()
+        filterNames = append(filterNames, "is_alert_private = "+fmt.Sprintf("%t", data.IsAlertPrivate.ValueBool()))
+    }
+    if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
+        filters["isEnabled"] = data.IsEnabled.ValueBool()
+        filterNames = append(filterNames, "is_enabled = "+fmt.Sprintf("%t", data.IsEnabled.ValueBool()))
+    }
     if !data.IsIncidentPrivate.IsNull() && !data.IsIncidentPrivate.IsUnknown() {
         filters["isIncidentPrivate"] = data.IsIncidentPrivate.ValueBool()
         filterNames = append(filterNames, "is_incident_private = "+fmt.Sprintf("%t", data.IsIncidentPrivate.ValueBool()))
     }
-    if !data.AutoResolveIncident.IsNull() && !data.AutoResolveIncident.IsUnknown() {
-        filters["autoResolveIncident"] = data.AutoResolveIncident.ValueBool()
-        filterNames = append(filterNames, "auto_resolve_incident = "+fmt.Sprintf("%t", data.AutoResolveIncident.ValueBool()))
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
-    if !data.AddSloOwnersAsOwners.IsNull() && !data.AddSloOwnersAsOwners.IsUnknown() {
-        filters["addSloOwnersAsOwners"] = data.AddSloOwnersAsOwners.ValueBool()
-        filterNames = append(filterNames, "add_slo_owners_as_owners = "+fmt.Sprintf("%t", data.AddSloOwnersAsOwners.ValueBool()))
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    }
+    if !data.ServiceLevelObjectiveId.IsNull() && !data.ServiceLevelObjectiveId.IsUnknown() {
+        filters["serviceLevelObjectiveId"] = data.ServiceLevelObjectiveId.ValueString()
+        filterNames = append(filterNames, "service_level_objective_id = "+fmt.Sprintf("%q", data.ServiceLevelObjectiveId.ValueString()))
+    }
+    if !data.ShouldCreateAlert.IsNull() && !data.ShouldCreateAlert.IsUnknown() {
+        filters["shouldCreateAlert"] = data.ShouldCreateAlert.ValueBool()
+        filterNames = append(filterNames, "should_create_alert = "+fmt.Sprintf("%t", data.ShouldCreateAlert.ValueBool()))
+    }
+    if !data.ShouldCreateIncident.IsNull() && !data.ShouldCreateIncident.IsUnknown() {
+        filters["shouldCreateIncident"] = data.ShouldCreateIncident.ValueBool()
+        filterNames = append(filterNames, "should_create_incident = "+fmt.Sprintf("%t", data.ShouldCreateIncident.ValueBool()))
+    }
+    if !data.ThresholdPercentage.IsNull() && !data.ThresholdPercentage.IsUnknown() {
+        filters["thresholdPercentage"] = LookupNumber(data.ThresholdPercentage)
+        filterNames = append(filterNames, "threshold_percentage = "+data.ThresholdPercentage.ValueBigFloat().String())
+    }
+    if !data.WhatWeDo.IsNull() && !data.WhatWeDo.IsUnknown() {
+        filters["whatWeDo"] = data.WhatWeDo.ValueString()
+        filterNames = append(filterNames, "what_we_do = "+fmt.Sprintf("%q", data.WhatWeDo.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -465,49 +465,49 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "serviceLevelObjectiveId": true,
-        "name": true,
-        "thresholdPercentage": true,
-        "whatWeDo": true,
-        "freezesDeployments": true,
-        "isEnabled": true,
-        "shouldCreateAlert": true,
-        "shouldCreateIncident": true,
-        "alertSeverityId": true,
-        "onCallDutyPolicies": true,
-        "alertTitleTemplate": true,
+        "addSloOwnersAsOwners": true,
         "alertDescriptionTemplate": true,
-        "alertRemediationNotes": true,
-        "isAlertPrivate": true,
-        "autoResolveAlert": true,
         "alertLabels": true,
         "alertOwnerTeams": true,
         "alertOwnerUsers": true,
-        "incidentSeverityId": true,
-        "incidentOnCallDutyPolicies": true,
-        "incidentTitleTemplate": true,
-        "incidentDescriptionTemplate": true,
-        "incidentRemediationNotes": true,
-        "isIncidentPrivate": true,
+        "alertRemediationNotes": true,
+        "alertSeverityId": true,
+        "alertTitleTemplate": true,
+        "autoResolveAlert": true,
         "autoResolveIncident": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "freezesDeployments": true,
+        "incidentDescriptionTemplate": true,
         "incidentLabels": true,
+        "incidentOnCallDutyPolicies": true,
         "incidentOwnerTeams": true,
         "incidentOwnerUsers": true,
-        "addSloOwnersAsOwners": true,
+        "incidentRemediationNotes": true,
+        "incidentSeverityId": true,
+        "incidentTitleTemplate": true,
+        "isAlertPrivate": true,
+        "isEnabled": true,
+        "isIncidentPrivate": true,
         "lastAlertCreatedAt": true,
         "lastAlertResolvedAt": true,
         "lastIncidentCreatedAt": true,
         "lastIncidentResolvedAt": true,
-        "createdByUserId": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "name": true,
+        "onCallDutyPolicies": true,
+        "projectId": true,
+        "serviceLevelObjectiveId": true,
+        "shouldCreateAlert": true,
+        "shouldCreateIncident": true,
+        "thresholdPercentage": true,
+        "updatedAt": true,
+        "whatWeDo": true,
         "_id": true,
     }
 
@@ -593,386 +593,10 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["createdAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedAt = types.StringNull()
-        }
-    } else if val, ok := item["createdAt"].(string); ok {
-        data.CreatedAt = types.StringValue(val)
+    if val, ok := item["addSloOwnersAsOwners"].(bool); ok {
+        data.AddSloOwnersAsOwners = types.BoolValue(val)
     } else {
-        data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
-    }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
-    } else {
-        data.CreatedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
-    } else {
-        data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["serviceLevelObjectiveId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceLevelObjectiveId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ServiceLevelObjectiveId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceLevelObjectiveId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceLevelObjectiveId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ServiceLevelObjectiveId = types.StringNull()
-        }
-    } else if arr, ok := item["serviceLevelObjectiveId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceLevelObjectiveId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ServiceLevelObjectiveId = types.StringNull()
-        }
-    } else if val, ok := item["serviceLevelObjectiveId"].(string); ok {
-        data.ServiceLevelObjectiveId = types.StringValue(val)
-    } else {
-        data.ServiceLevelObjectiveId = types.StringNull()
-    }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
-    }
-    data.ThresholdPercentage = NumberFromAPI(data.ThresholdPercentage, item["thresholdPercentage"])
-    if obj, ok := item["whatWeDo"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.WhatWeDo = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.WhatWeDo = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.WhatWeDo = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.WhatWeDo = types.StringValue(string(jsonBytes))
-        } else {
-            data.WhatWeDo = types.StringNull()
-        }
-    } else if arr, ok := item["whatWeDo"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.WhatWeDo = types.StringValue(string(jsonBytes))
-        } else {
-            data.WhatWeDo = types.StringNull()
-        }
-    } else if val, ok := item["whatWeDo"].(string); ok {
-        data.WhatWeDo = types.StringValue(val)
-    } else {
-        data.WhatWeDo = types.StringNull()
-    }
-    if val, ok := item["freezesDeployments"].(bool); ok {
-        data.FreezesDeployments = types.BoolValue(val)
-    } else {
-        data.FreezesDeployments = types.BoolNull()
-    }
-    if val, ok := item["isEnabled"].(bool); ok {
-        data.IsEnabled = types.BoolValue(val)
-    } else {
-        data.IsEnabled = types.BoolNull()
-    }
-    if val, ok := item["shouldCreateAlert"].(bool); ok {
-        data.ShouldCreateAlert = types.BoolValue(val)
-    } else {
-        data.ShouldCreateAlert = types.BoolNull()
-    }
-    if val, ok := item["shouldCreateIncident"].(bool); ok {
-        data.ShouldCreateIncident = types.BoolValue(val)
-    } else {
-        data.ShouldCreateIncident = types.BoolNull()
-    }
-    if obj, ok := item["alertSeverityId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertSeverityId = types.StringNull()
-        }
-    } else if arr, ok := item["alertSeverityId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertSeverityId = types.StringNull()
-        }
-    } else if val, ok := item["alertSeverityId"].(string); ok {
-        data.AlertSeverityId = types.StringValue(val)
-    } else {
-        data.AlertSeverityId = types.StringNull()
-    }
-    if val, ok := item["onCallDutyPolicies"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.OnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.OnCallDutyPolicies = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["alertTitleTemplate"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertTitleTemplate = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AlertTitleTemplate = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AlertTitleTemplate = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertTitleTemplate = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertTitleTemplate = types.StringNull()
-        }
-    } else if arr, ok := item["alertTitleTemplate"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertTitleTemplate = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertTitleTemplate = types.StringNull()
-        }
-    } else if val, ok := item["alertTitleTemplate"].(string); ok {
-        data.AlertTitleTemplate = types.StringValue(val)
-    } else {
-        data.AlertTitleTemplate = types.StringNull()
+        data.AddSloOwnersAsOwners = types.BoolNull()
     }
     if obj, ok := item["alertDescriptionTemplate"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -997,40 +621,6 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
         data.AlertDescriptionTemplate = types.StringValue(val)
     } else {
         data.AlertDescriptionTemplate = types.StringNull()
-    }
-    if obj, ok := item["alertRemediationNotes"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertRemediationNotes = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AlertRemediationNotes = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AlertRemediationNotes = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertRemediationNotes = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertRemediationNotes = types.StringNull()
-        }
-    } else if arr, ok := item["alertRemediationNotes"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertRemediationNotes = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertRemediationNotes = types.StringNull()
-        }
-    } else if val, ok := item["alertRemediationNotes"].(string); ok {
-        data.AlertRemediationNotes = types.StringValue(val)
-    } else {
-        data.AlertRemediationNotes = types.StringNull()
-    }
-    if val, ok := item["isAlertPrivate"].(bool); ok {
-        data.IsAlertPrivate = types.BoolValue(val)
-    } else {
-        data.IsAlertPrivate = types.BoolNull()
-    }
-    if val, ok := item["autoResolveAlert"].(bool); ok {
-        data.AutoResolveAlert = types.BoolValue(val)
-    } else {
-        data.AutoResolveAlert = types.BoolNull()
     }
     if val, ok := item["alertLabels"].([]interface{}); ok {
         var setItems []attr.Value
@@ -1104,77 +694,188 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     } else {
         data.AlertOwnerUsers = types.SetNull(types.StringType)
     }
-    if obj, ok := item["incidentSeverityId"].(map[string]interface{}); ok {
+    if obj, ok := item["alertRemediationNotes"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncidentSeverityId = types.StringValue(val)
+            data.AlertRemediationNotes = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.IncidentSeverityId = types.StringValue(val)
+            data.AlertRemediationNotes = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.IncidentSeverityId = types.StringValue(fmt.Sprintf("%v", val))
+            data.AlertRemediationNotes = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IncidentSeverityId = types.StringValue(string(jsonBytes))
+            data.AlertRemediationNotes = types.StringValue(string(jsonBytes))
         } else {
-            data.IncidentSeverityId = types.StringNull()
+            data.AlertRemediationNotes = types.StringNull()
         }
-    } else if arr, ok := item["incidentSeverityId"].([]interface{}); ok {
+    } else if arr, ok := item["alertRemediationNotes"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IncidentSeverityId = types.StringValue(string(jsonBytes))
+            data.AlertRemediationNotes = types.StringValue(string(jsonBytes))
         } else {
-            data.IncidentSeverityId = types.StringNull()
+            data.AlertRemediationNotes = types.StringNull()
         }
-    } else if val, ok := item["incidentSeverityId"].(string); ok {
-        data.IncidentSeverityId = types.StringValue(val)
+    } else if val, ok := item["alertRemediationNotes"].(string); ok {
+        data.AlertRemediationNotes = types.StringValue(val)
     } else {
-        data.IncidentSeverityId = types.StringNull()
+        data.AlertRemediationNotes = types.StringNull()
     }
-    if val, ok := item["incidentOnCallDutyPolicies"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.IncidentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.IncidentOnCallDutyPolicies = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["incidentTitleTemplate"].(map[string]interface{}); ok {
+    if obj, ok := item["alertSeverityId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncidentTitleTemplate = types.StringValue(val)
+            data.AlertSeverityId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.IncidentTitleTemplate = types.StringValue(val)
+            data.AlertSeverityId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.IncidentTitleTemplate = types.StringValue(fmt.Sprintf("%v", val))
+            data.AlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IncidentTitleTemplate = types.StringValue(string(jsonBytes))
+            data.AlertSeverityId = types.StringValue(string(jsonBytes))
         } else {
-            data.IncidentTitleTemplate = types.StringNull()
+            data.AlertSeverityId = types.StringNull()
         }
-    } else if arr, ok := item["incidentTitleTemplate"].([]interface{}); ok {
+    } else if arr, ok := item["alertSeverityId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IncidentTitleTemplate = types.StringValue(string(jsonBytes))
+            data.AlertSeverityId = types.StringValue(string(jsonBytes))
         } else {
-            data.IncidentTitleTemplate = types.StringNull()
+            data.AlertSeverityId = types.StringNull()
         }
-    } else if val, ok := item["incidentTitleTemplate"].(string); ok {
-        data.IncidentTitleTemplate = types.StringValue(val)
+    } else if val, ok := item["alertSeverityId"].(string); ok {
+        data.AlertSeverityId = types.StringValue(val)
     } else {
-        data.IncidentTitleTemplate = types.StringNull()
+        data.AlertSeverityId = types.StringNull()
+    }
+    if obj, ok := item["alertTitleTemplate"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertTitleTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertTitleTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertTitleTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertTitleTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertTitleTemplate = types.StringNull()
+        }
+    } else if arr, ok := item["alertTitleTemplate"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertTitleTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertTitleTemplate = types.StringNull()
+        }
+    } else if val, ok := item["alertTitleTemplate"].(string); ok {
+        data.AlertTitleTemplate = types.StringValue(val)
+    } else {
+        data.AlertTitleTemplate = types.StringNull()
+    }
+    if val, ok := item["autoResolveAlert"].(bool); ok {
+        data.AutoResolveAlert = types.BoolValue(val)
+    } else {
+        data.AutoResolveAlert = types.BoolNull()
+    }
+    if val, ok := item["autoResolveIncident"].(bool); ok {
+        data.AutoResolveIncident = types.BoolValue(val)
+    } else {
+        data.AutoResolveIncident = types.BoolNull()
+    }
+    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["createdAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedAt = types.StringNull()
+        }
+    } else if val, ok := item["createdAt"].(string); ok {
+        data.CreatedAt = types.StringValue(val)
+    } else {
+        data.CreatedAt = types.StringNull()
+    }
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
+    } else {
+        data.CreatedByActorId = types.StringNull()
+    }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
+    if val, ok := item["freezesDeployments"].(bool); ok {
+        data.FreezesDeployments = types.BoolValue(val)
+    } else {
+        data.FreezesDeployments = types.BoolNull()
     }
     if obj, ok := item["incidentDescriptionTemplate"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1200,40 +901,6 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     } else {
         data.IncidentDescriptionTemplate = types.StringNull()
     }
-    if obj, ok := item["incidentRemediationNotes"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncidentRemediationNotes = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.IncidentRemediationNotes = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.IncidentRemediationNotes = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IncidentRemediationNotes = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentRemediationNotes = types.StringNull()
-        }
-    } else if arr, ok := item["incidentRemediationNotes"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IncidentRemediationNotes = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentRemediationNotes = types.StringNull()
-        }
-    } else if val, ok := item["incidentRemediationNotes"].(string); ok {
-        data.IncidentRemediationNotes = types.StringValue(val)
-    } else {
-        data.IncidentRemediationNotes = types.StringNull()
-    }
-    if val, ok := item["isIncidentPrivate"].(bool); ok {
-        data.IsIncidentPrivate = types.BoolValue(val)
-    } else {
-        data.IsIncidentPrivate = types.BoolNull()
-    }
-    if val, ok := item["autoResolveIncident"].(bool); ok {
-        data.AutoResolveIncident = types.BoolValue(val)
-    } else {
-        data.AutoResolveIncident = types.BoolNull()
-    }
     if val, ok := item["incidentLabels"].([]interface{}); ok {
         var setItems []attr.Value
         for _, item := range val {
@@ -1257,6 +924,30 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
         data.IncidentLabels = types.SetValueMust(types.StringType, setItems)
     } else {
         data.IncidentLabels = types.SetNull(types.StringType)
+    }
+    if val, ok := item["incidentOnCallDutyPolicies"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.IncidentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.IncidentOnCallDutyPolicies = types.SetNull(types.StringType)
     }
     if val, ok := item["incidentOwnerTeams"].([]interface{}); ok {
         var setItems []attr.Value
@@ -1306,10 +997,92 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     } else {
         data.IncidentOwnerUsers = types.SetNull(types.StringType)
     }
-    if val, ok := item["addSloOwnersAsOwners"].(bool); ok {
-        data.AddSloOwnersAsOwners = types.BoolValue(val)
+    if obj, ok := item["incidentRemediationNotes"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentRemediationNotes = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentRemediationNotes = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentRemediationNotes = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentRemediationNotes = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRemediationNotes = types.StringNull()
+        }
+    } else if arr, ok := item["incidentRemediationNotes"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentRemediationNotes = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentRemediationNotes = types.StringNull()
+        }
+    } else if val, ok := item["incidentRemediationNotes"].(string); ok {
+        data.IncidentRemediationNotes = types.StringValue(val)
     } else {
-        data.AddSloOwnersAsOwners = types.BoolNull()
+        data.IncidentRemediationNotes = types.StringNull()
+    }
+    if obj, ok := item["incidentSeverityId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentSeverityId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentSeverityId = types.StringNull()
+        }
+    } else if arr, ok := item["incidentSeverityId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentSeverityId = types.StringNull()
+        }
+    } else if val, ok := item["incidentSeverityId"].(string); ok {
+        data.IncidentSeverityId = types.StringValue(val)
+    } else {
+        data.IncidentSeverityId = types.StringNull()
+    }
+    if obj, ok := item["incidentTitleTemplate"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentTitleTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentTitleTemplate = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentTitleTemplate = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentTitleTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentTitleTemplate = types.StringNull()
+        }
+    } else if arr, ok := item["incidentTitleTemplate"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentTitleTemplate = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentTitleTemplate = types.StringNull()
+        }
+    } else if val, ok := item["incidentTitleTemplate"].(string); ok {
+        data.IncidentTitleTemplate = types.StringValue(val)
+    } else {
+        data.IncidentTitleTemplate = types.StringNull()
+    }
+    if val, ok := item["isAlertPrivate"].(bool); ok {
+        data.IsAlertPrivate = types.BoolValue(val)
+    } else {
+        data.IsAlertPrivate = types.BoolNull()
+    }
+    if val, ok := item["isEnabled"].(bool); ok {
+        data.IsEnabled = types.BoolValue(val)
+    } else {
+        data.IsEnabled = types.BoolNull()
+    }
+    if val, ok := item["isIncidentPrivate"].(bool); ok {
+        data.IsIncidentPrivate = types.BoolValue(val)
+    } else {
+        data.IsIncidentPrivate = types.BoolNull()
     }
     if obj, ok := item["lastAlertCreatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1407,29 +1180,256 @@ func (d *SloErrorBudgetPolicyTierDataSource) Read(ctx context.Context, req datas
     } else {
         data.LastIncidentResolvedAt = types.StringNull()
     }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.LastModifiedAt = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["name"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := item["name"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
+    if val, ok := item["onCallDutyPolicies"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.OnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.OnCallDutyPolicies = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["serviceLevelObjectiveId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceLevelObjectiveId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceLevelObjectiveId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceLevelObjectiveId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceLevelObjectiveId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceLevelObjectiveId = types.StringNull()
+        }
+    } else if arr, ok := item["serviceLevelObjectiveId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceLevelObjectiveId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceLevelObjectiveId = types.StringNull()
+        }
+    } else if val, ok := item["serviceLevelObjectiveId"].(string); ok {
+        data.ServiceLevelObjectiveId = types.StringValue(val)
+    } else {
+        data.ServiceLevelObjectiveId = types.StringNull()
+    }
+    if val, ok := item["shouldCreateAlert"].(bool); ok {
+        data.ShouldCreateAlert = types.BoolValue(val)
+    } else {
+        data.ShouldCreateAlert = types.BoolNull()
+    }
+    if val, ok := item["shouldCreateIncident"].(bool); ok {
+        data.ShouldCreateIncident = types.BoolValue(val)
+    } else {
+        data.ShouldCreateIncident = types.BoolNull()
+    }
+    data.ThresholdPercentage = NumberFromAPI(data.ThresholdPercentage, item["thresholdPercentage"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    if obj, ok := item["whatWeDo"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.WhatWeDo = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.WhatWeDo = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.WhatWeDo = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.WhatWeDo = types.StringValue(string(jsonBytes))
+        } else {
+            data.WhatWeDo = types.StringNull()
+        }
+    } else if arr, ok := item["whatWeDo"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.WhatWeDo = types.StringValue(string(jsonBytes))
+        } else {
+            data.WhatWeDo = types.StringNull()
+        }
+    } else if val, ok := item["whatWeDo"].(string); ok {
+        data.WhatWeDo = types.StringValue(val)
+    } else {
+        data.WhatWeDo = types.StringNull()
     }
 
     // Write logs using the tflog package

@@ -13,8 +13,8 @@ Network Devices (routers, switches, firewalls) that are being monitored in this 
 
 ```terraform
 resource "oneuptime_network_device" "example" {
-  name        = "Example network device"
   hostname    = "10.0.0.1"
+  name        = "Example network device"
   description = "Managed by Terraform"
 }
 ```
@@ -24,7 +24,6 @@ resource "oneuptime_network_device" "example" {
 ### Required
 
 - `hostname` (String) IP address or hostname the probe polls; also matches SNMP trap sources.
-- `name` (String) Friendly name for this network device.
 
 ### Optional
 
@@ -34,21 +33,22 @@ resource "oneuptime_network_device" "example" {
 - `device_role` (String) Deprecated legacy device role key. Use the Network Device Role relation instead; this column exists only for the backfill migration and will be removed.
 - `dns_name` (String) Fully qualified DNS name of this device, from its reverse-DNS (PTR) record when it was discovered, or its previous full name when its name was shortened to the hostname. Kept so the device can still be found, and matched by site-assignment hostname patterns, by the name DNS gives it.
 - `is_archived` (Boolean) Is this network device archived? Archived network devices are hidden from lists but keep collecting telemetry. Defaults to `false`.
-- `is_polling_enabled` (Boolean) Whether the assigned probe polls this device on a schedule. Disable to pause SNMP polling without deleting the device. Defaults to `true`.
+- `is_polling_enabled` (Boolean) Whether the assigned probe polls this device on a schedule. Disable to pause polling without deleting the device: nothing checks it then, so it has no status and its site leaves it out until it is polled again. Defaults to `true`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
 - `mac_address` (String) MAC address of this device. Lets the topology map find the switch port it is plugged into from the forwarding tables of walked switches, for a device that speaks neither LLDP nor CDP (one monitored by ping alone). Optional: a device whose hostname is an IP address that a walked router's ARP table resolves is matched by address, and the MAC learned that way is stored here. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
 - `monitor_id` (String) ID of the monitor that reports this device's health when its monitoring method is Monitor. The ID of a `oneuptime_monitor`.
 - `monitoring_method` (String) How this device's health is established: SNMP (an assigned probe walks it on a schedule) or Monitor (no polling — the linked monitor's status is the device's status). Devices created before this existed are SNMP.
+- `name` (String) Friendly name for this network device.
 - `network_device_role_id` (String) ID of the Network Device Role this device is assigned. The ID of a `oneuptime_network_device_role`.
 - `oid_template_id` (String) ID of the OID Collection Template this device collects. The ID of a `oneuptime_oid_collection_template`.
 - `other_addresses` (String) Other IP addresses this device sends traps, syslog and flow records from - a loopback or another interface - separated by commas. Records from its hostname always match; these match too.
-- `polling_interval_in_minutes` (Number) How often, in minutes, the assigned probe polls this device via SNMP.
+- `polling_interval_in_minutes` (Number) How often, in minutes, the assigned probe polls this device: at least 1. Empty: every 5 minutes.
 - `probe_id` (String) ID of the Probe that polls this network device. The ID of a `oneuptime_probe`.
 - `site_id` (String) ID of the Network Site this network device belongs to. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. The ID of a `oneuptime_network_site`.
 - `snmp_community_string` (String, Sensitive) Community string used for SNMP v1/v2c polling. Kept encrypted at rest.
 - `snmp_credential_profile_id` (String) ID of the SNMP Credential Profile this device is walked with. The ID of a `oneuptime_snmp_credential_profile`.
 - `snmp_oids` (String) SNMP OIDs collected on each poll for this device ALONE, on top of whatever its OID Collection Template collects. Values are recorded as metrics and can be alerted on through monitor criteria. If several devices need the same OID, put it on a template instead. A JSON value: write it with `jsonencode()`.
-- `snmp_port` (Number) UDP port used for SNMP polling.
+- `snmp_port` (Number) UDP port the device's SNMP agent listens on, whichever credentials it is read with. A device left at 161 is read on the port of the SNMP credential profile its credentials come from, and on 161 without one.
 - `snmp_tables` (String) SNMP tables walked on each poll for this device alone, on top of its OID Collection Template's tables. A table with the same key as a template table replaces it on this device. A JSON value: write it with `jsonencode()`.
 - `snmp_v3_auth` (String, Sensitive) Deprecated: SNMP v3 auth is now stored in the snmpV3* columns below. Retained for reading legacy devices. Its authKey and privKey are kept encrypted at rest. A JSON value: write it with `jsonencode()`.
 - `snmp_v3_auth_key` (String, Sensitive) SNMP v3 authentication passphrase. Kept encrypted at rest.
@@ -59,7 +59,7 @@ resource "oneuptime_network_device" "example" {
 - `snmp_v3_security_level` (String) SNMP v3 security level: noAuthNoPriv, authNoPriv, or authPriv.
 - `snmp_v3_username` (String) Security name (username) used for SNMP v3 polling.
 - `snmp_version` (String) SNMP version to use when polling this device (V1, V2c, V3).
-- `walk_interfaces` (Boolean) Walk the IF-MIB interface tables on each poll to inventory interfaces, bandwidth, and errors. Also collects LLDP/CDP neighbors for the topology graph. Defaults to `true`.
+- `walk_interfaces` (Boolean) Walk the IF-MIB interface tables on each poll to inventory interfaces, bandwidth, and errors. Also collects LLDP/CDP neighbors for the topology graph. The interface counts are empty while it is disabled. Defaults to `true`.
 
 ### Read-Only
 
@@ -77,9 +77,9 @@ resource "oneuptime_network_device" "example" {
 - `discovered_name_source` (String) Where the discovered name came from: system-name (the name the device reports over SNMP), netbios-name (the computer name a Windows or Samba host reports over NetBIOS), dns-name (its reverse-DNS record) or address (its IP address). Empty for devices discovery did not name.
 - `firmware_version` (String) Firmware revision from ENTITY-MIB (entPhysicalFirmwareRev). Managed by the probe.
 - `id` (String) Unique identifier for the resource.
-- `interfaces_down` (Number) Cached count of operationally down interfaces on this device.
-- `interfaces_total` (Number) Cached total count of interfaces on this device.
-- `interfaces_up` (Number) Cached count of operationally up interfaces on this device.
+- `interfaces_down` (Number) Count of operationally down interfaces on this device, from the last SNMP walk that read them. NULL when nothing reads them.
+- `interfaces_total` (Number) Total count of interfaces on this device, from the last SNMP walk that read them. NULL when nothing reads them.
+- `interfaces_up` (Number) Count of operationally up interfaces on this device, from the last SNMP walk that read them. NULL when nothing reads them.
 - `is_mac_address_learned` (Boolean) True when the MAC Address was filled in from a walked device's ARP table rather than typed. A learned MAC is corrected when a later walk binds the device's address to a different MAC; a typed one is never touched.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.

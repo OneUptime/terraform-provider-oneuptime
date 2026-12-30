@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_exception_activity" "example" {
-  created_by_actor_type = "User"
+  activity_type = "Resolved"
 }
 
 # Or by id:

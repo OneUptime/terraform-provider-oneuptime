@@ -38,7 +38,7 @@ sort_order = index(local.log_pipeline_processors, each.key) + 1
 
 ### Required
 
-- `log_pipeline_id` (String) ID of the log pipeline this processor belongs to. The ID of a `oneuptime_log_pipeline`.
+- `log_pipeline_id` (String) ID of the log pipeline this processor belongs to. The ID of a `oneuptime_log_pipeline`. Changing it makes Terraform replace the resource.
 - `name` (String) Friendly name for this processor.
 - `processor_type` (String) The type of processor: GrokParser, KeyValueParser, AttributeRemapper, SeverityRemapper, or CategoryProcessor. Allowed values: `GrokParser`, `KeyValueParser`, `AttributeRemapper`, `SeverityRemapper`, `CategoryProcessor`.
 

@@ -9,12 +9,14 @@ description: |-
 
 A packet capture run on one of the project's probes, and the pcap file it produced. Captures and their files are deleted 7 days after they start.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_packet_capture" "example" {
-  probe_id       = oneuptime_probe.example.id
   interface_name = "eth0"
+  probe_id       = oneuptime_probe.example.id
 }
 ```
 
@@ -22,16 +24,16 @@ resource "oneuptime_packet_capture" "example" {
 
 ### Required
 
-- `interface_name` (String) The network interface the probe captures on, as the probe reported it: "eth0", or "any" for every interface at once.
-- `probe_id` (String) ID of the probe that runs the capture: one of the project's own probes, with packet capture turned on. The ID of a `oneuptime_probe`.
+- `interface_name` (String) The network interface the probe captures on, as the probe reported it: "eth0", or "any" for every interface at once. Changing it makes Terraform replace the resource.
+- `probe_id` (String) ID of the probe that runs the capture: one of the project's own probes, with packet capture turned on. The ID of a `oneuptime_probe`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `bpf_filter` (String) A BPF filter expression - the capture-filter language of tcpdump and Wireshark - that decides which packets are kept: host 10.0.0.5 and tcp port 443. Empty keeps every packet.
-- `max_duration_in_seconds` (Number) How long the capture runs, in seconds, at most: from 5 seconds to 30 minutes, and no longer than the probe allows. It stops earlier when it reaches its packet or file size limit. Defaults to `60`.
-- `max_file_size_in_mb` (Number) The capture stops when its file reaches this many megabytes: from 1 to 25, and no more than the probe allows. The file is cut at the last whole packet. Defaults to `10`.
-- `max_packets` (Number) The capture stops after this many packets: from 1 to 1,000,000. Defaults to `100000`.
-- `network_device_id` (String) ID of the network device the capture was started from, if it was started from a device's page. The ID of a `oneuptime_network_device`.
+- `bpf_filter` (String) A BPF filter expression - the capture-filter language of tcpdump and Wireshark - that decides which packets are kept: host 10.0.0.5 and tcp port 443. Empty keeps every packet. Changing it makes Terraform replace the resource.
+- `max_duration_in_seconds` (Number) How long the capture runs, in seconds, at most: from 5 seconds to 30 minutes, and no longer than the probe allows. It stops earlier when it reaches its packet or file size limit. Defaults to `60`. Changing it makes Terraform replace the resource.
+- `max_file_size_in_mb` (Number) The capture stops when its file reaches this many megabytes: from 1 to 25, and no more than the probe allows. The file is cut at the last whole packet. Defaults to `10`. Changing it makes Terraform replace the resource.
+- `max_packets` (Number) The capture stops after this many packets: from 1 to 1,000,000. Defaults to `100000`. Changing it makes Terraform replace the resource.
+- `network_device_id` (String) ID of the network device the capture was started from, if it was started from a device's page. The ID of a `oneuptime_network_device`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

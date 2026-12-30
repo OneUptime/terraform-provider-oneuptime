@@ -24,7 +24,7 @@ resource "oneuptime_data_security_setting" "example" {
 - `alert_severity_id` (String) The severity of the alerts raised. The project's most severe when empty. The ID of a `oneuptime_alert_severity`.
 - `allowed_values` (String) Values that are never findings, such as your own support address. A JSON value: write it with `jsonencode()`.
 - `content_scan_interval_in_hours` (Number) How often a store's content is sampled again. Defaults to `24`.
-- `declare_incidents_for_critical_issues` (Boolean) Declare an incident, which runs your incident process, when a Critical issue opens. Defaults to `false`.
+- `declare_incidents_for_critical_issues` (Boolean) Declare an incident, which runs your incident process, when an issue opens as Critical or becomes Critical. Defaults to `false`.
 - `disabled_data_type_ids` (String) Built-in data types the project's scans do not look for. A JSON value: write it with `jsonencode()`.
 - `incident_severity_id` (String) The severity of the incidents declared. The project's most severe when empty. The ID of a `oneuptime_incident_severity`.
 - `is_configuration_scan_enabled` (Boolean) Read stores' configuration and access, and run the checks. Defaults to `true`.
@@ -39,8 +39,8 @@ resource "oneuptime_data_security_setting" "example" {
 - `max_rows_per_table` (Number) The most rows read from one table. Defaults to `1000`.
 - `max_tables_per_scan` (Number) The most tables one database scan reads. Defaults to `200`.
 - `notify_owners` (Boolean) Tell a store's owners when an issue opens on it. Defaults to `true`.
-- `open_cases_for_critical_issues` (Boolean) Open a security case, grouped by store, when a Critical issue opens. Defaults to `true`.
-- `raise_alerts_for_critical_issues` (Boolean) Raise an alert, which pages whoever is on call, when a Critical issue opens. Defaults to `false`.
+- `open_cases_for_critical_issues` (Boolean) Open a security case, grouped by store, when an issue opens as Critical or becomes Critical. Defaults to `true`.
+- `raise_alerts_for_critical_issues` (Boolean) Raise an alert, which pages whoever is on call, when an issue opens as Critical or becomes Critical. Defaults to `false`.
 - `telemetry_sample_size` (Number) How many recent records of each service and signal a telemetry scan reads. Defaults to `500`.
 
 ### Read-Only

@@ -26,13 +26,13 @@ resource "oneuptime_on_call_policy_owner_rule" "example" {
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this on-call policy owner rule.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `notify_owners` (Boolean) Send notifications to owner users and teams when they are added by this rule. Defaults to `true`.
-- `on_call_duty_policy_description_pattern` (String) Regex (case-insensitive) matched against the on-call policy description. Leave empty to match any description.
-- `on_call_duty_policy_labels` (Set of String) Only trigger for on-call policies that have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
-- `on_call_duty_policy_name_pattern` (String) Regex (case-insensitive) matched against the on-call policy name. Leave empty to match any name.
+- `on_call_duty_policy_description_pattern` (String) Regex (case-insensitive) matched against the on-call policy description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `on_call_duty_policy_labels` (Set of String) Only trigger for on-call policies that have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `on_call_duty_policy_name_pattern` (String) Regex (case-insensitive) matched against the on-call policy name. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `owner_teams` (Set of String) Teams to add as owners on the on-call policy when this rule matches. IDs of `oneuptime_team` resources.
 - `owner_user_emails` (Set of String) The email addresses of the people in `owner_users`, instead of their IDs: each one of someone in this project, or invited to it. Give one of the two.
 - `owner_users` (Set of String) Users to add as owners on the on-call policy when this rule matches. IDs of `oneuptime_user` records. Or name them by email address, in `owner_user_emails`.

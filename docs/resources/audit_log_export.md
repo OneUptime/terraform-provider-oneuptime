@@ -13,8 +13,8 @@ Where the audit log is exported: S3 or S3-compatible storage, Google Cloud Stora
 
 ```terraform
 resource "oneuptime_audit_log_export" "example" {
-  name             = "Example audit log export"
   destination_type = "s3"
+  name             = "Example audit log export"
 }
 ```
 
@@ -22,14 +22,14 @@ resource "oneuptime_audit_log_export" "example" {
 
 ### Required
 
-- `destination_type` (String) Where entries are sent: s3, s3-compatible, google-cloud-storage, azure-blob-storage, webhook or syslog. Fixed once created. Allowed values: `s3`, `s3-compatible`, `google-cloud-storage`, `azure-blob-storage`, `webhook`, `syslog`.
+- `destination_type` (String) Where entries are sent: s3, s3-compatible, google-cloud-storage, azure-blob-storage, webhook or syslog. Fixed once created. Allowed values: `s3`, `s3-compatible`, `google-cloud-storage`, `azure-blob-storage`, `webhook`, `syslog`. Changing it makes Terraform replace the resource.
 - `name` (String) A name for this export, such as Compliance archive.
 
 ### Optional
 
 - `config` (String) The destination's settings that are not secret, such as the bucket and the region. Keys are defined by the destination. A JSON value: write it with `jsonencode()`.
 - `is_enabled` (Boolean) Whether entries are exported. A paused export keeps its place. Defaults to `true`.
-- `schema_version` (Number) Which version of the record each entry is sent as: 2 also says what changed in a workflow's steps and in JSON, 1 is the record as it was first sent. A new export sends 2 unless it asks for 1; an export saved before version 2 keeps 1.
+- `schema_version` (Number) Which version of the record each entry is sent as: 3 says as whom a workflow's step ran, 2 and 3 say what changed in a workflow's steps and in JSON, and 1 is the record as it was first sent. A new export sends 3 unless it asks for an older version; an export saved before version 2 keeps 1, and one saved before version 3 keeps 2.
 - `secrets` (String, Sensitive) The destination's secrets, such as an access key's secret, as a JSON object. Encrypted at rest and never returned by the API.
 - `starts_at` (String) Entries recorded from this time on are exported. Empty on create means from now; an earlier date also sends the entries kept since then.
 

@@ -9,19 +9,19 @@ import (
 // shards.go).
 func init() {
     RegisterDataSources("shard18", []OrderedDataSource{
-        {Order: 13, New: NewLabelDataSource},
-        {Order: 45, New: NewDataStoreDataSource},
-        {Order: 103, New: NewMetricPipelineRuleDataSource},
-        {Order: 158, New: NewFormDataSource},
-        {Order: 165, New: NewAlertDataSource},
-        {Order: 173, New: NewAlertNoteTemplateDataSource},
-        {Order: 177, New: NewAlertEpisodeUserOwnerDataSource},
-        {Order: 217, New: NewIncidentSlaRuleDataSource},
-        {Order: 315, New: NewExternalMcpServerDataSource},
-        {Order: 461, New: NewNetworkEndpointDataSource},
-        {Order: 502, New: NewHostTeamOwnerDataSource},
-        {Order: 519, New: NewTagCoverageDayDataSource},
-        {Order: 531, New: NewCloudResourceLabelRuleDataSource},
-        {Order: 544, New: NewQueueOwnerRuleDataSource},
+        {Order: 10, New: NewAlertDataSource},
+        {Order: 21, New: NewAlertEpisodeUserOwnerDataSource},
+        {Order: 31, New: NewAlertNoteTemplateDataSource},
+        {Order: 76, New: NewCloudResourceLabelRuleDataSource},
+        {Order: 81, New: NewTagCoverageDayDataSource},
+        {Order: 132, New: NewDataStoreDataSource},
+        {Order: 166, New: NewExternalMcpServerDataSource},
+        {Order: 168, New: NewFormDataSource},
+        {Order: 183, New: NewHostTeamOwnerDataSource},
+        {Order: 227, New: NewIncidentSlaRuleDataSource},
+        {Order: 260, New: NewLabelDataSource},
+        {Order: 275, New: NewQueueOwnerRuleDataSource},
+        {Order: 278, New: NewMetricPipelineRuleDataSource},
+        {Order: 315, New: NewNetworkEndpointDataSource},
     }, nil)
 }

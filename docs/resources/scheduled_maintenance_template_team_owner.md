@@ -13,8 +13,8 @@ Add teams as owners to your Scheduled Maintenance Template.
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_template_team_owner" "example" {
-  team_id                           = oneuptime_team.example.id
   scheduled_maintenance_template_id = oneuptime_scheduled_maintenance_template.example.id
+  team_id                           = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_scheduled_maintenance_template_team_owner" "example" {
 
 ### Required
 
-- `scheduled_maintenance_template_id` (String) ID of the scheduled maintenance template the team owns. The ID of a `oneuptime_scheduled_maintenance_template`.
-- `team_id` (String) ID of the team that owns the scheduled maintenance template. The ID of a `oneuptime_team`.
+- `scheduled_maintenance_template_id` (String) ID of the scheduled maintenance template the team owns. The ID of a `oneuptime_scheduled_maintenance_template`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the scheduled maintenance template. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

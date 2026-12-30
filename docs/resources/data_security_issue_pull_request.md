@@ -9,6 +9,8 @@ description: |-
 
 A pull request a person linked to a Data Security issue as its fix, which OneUptime follows to production as it follows OneUptime AI's.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
@@ -22,8 +24,8 @@ resource "oneuptime_data_security_issue_pull_request" "example" {
 
 ### Required
 
-- `data_security_issue_id` (String) ID of the issue this pull request fixes. The ID of a `oneuptime_data_security_issue` (see the data source).
-- `pull_request_url` (String) The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea.
+- `data_security_issue_id` (String) ID of the issue this pull request fixes. The ID of a `oneuptime_data_security_issue` (see the data source). Changing it makes Terraform replace the resource.
+- `pull_request_url` (String) The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

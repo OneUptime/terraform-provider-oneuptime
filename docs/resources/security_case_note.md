@@ -13,8 +13,8 @@ Notes analysts write on a security case: what they checked, what they found and 
 
 ```terraform
 resource "oneuptime_security_case_note" "example" {
-  security_case_id = oneuptime_security_case.example.id
   note             = "# Heading\n\nThis is **markdown** content"
+  security_case_id = oneuptime_security_case.example.id
 }
 ```
 
@@ -23,7 +23,7 @@ resource "oneuptime_security_case_note" "example" {
 ### Required
 
 - `note` (String) The note, in Markdown.
-- `security_case_id` (String) ID of the case this note is on. The ID of a `oneuptime_security_case`.
+- `security_case_id` (String) ID of the case this note is on. The ID of a `oneuptime_security_case`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

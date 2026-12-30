@@ -9,14 +9,16 @@ description: |-
 
 Log of everything that happened to this XCP-ng pool - creation, updates, owner changes and the rules that made them.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_xcp_ng_pool_feed" "example" {
-  xcp_ng_pool_id              = oneuptime_xcp_ng_pool.example.id
+  display_color               = "#ff0000"
   feed_info_in_markdown       = "# Heading\n\nThis is **markdown** content"
   xcp_ng_pool_feed_event_type = "XcpNgPoolCreated"
-  display_color               = "#ff0000"
+  xcp_ng_pool_id              = oneuptime_xcp_ng_pool.example.id
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_xcp_ng_pool_feed" "example" {
 
 ### Required
 
-- `display_color` (String) Display color for this feed item.
-- `feed_info_in_markdown` (String) Log of the XCP-ng pool change in Markdown.
-- `xcp_ng_pool_feed_event_type` (String) XCP-ng Pool Feed Event. Allowed values: `XcpNgPoolCreated`, `XcpNgPoolUpdated`, `XcpNgPoolArchived`, `XcpNgPoolRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `XcpNgPoolMessage`, `XcpNgPoolMasterChanged`, `XcpNgPoolHaChanged`, `XcpNgPoolBackupFailed`.
-- `xcp_ng_pool_id` (String) Relation to XCP-ng Pool ID in which this resource belongs. The ID of a `oneuptime_xcp_ng_pool`.
+- `display_color` (String) Display color for this feed item. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) Log of the XCP-ng pool change in Markdown. Changing it makes Terraform replace the resource.
+- `xcp_ng_pool_feed_event_type` (String) XCP-ng Pool Feed Event. Allowed values: `XcpNgPoolCreated`, `XcpNgPoolUpdated`, `XcpNgPoolArchived`, `XcpNgPoolRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`, `XcpNgPoolMessage`, `XcpNgPoolMasterChanged`, `XcpNgPoolHaChanged`, `XcpNgPoolBackupFailed`. Changing it makes Terraform replace the resource.
+- `xcp_ng_pool_id` (String) Relation to XCP-ng Pool ID in which this resource belongs. The ID of a `oneuptime_xcp_ng_pool`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

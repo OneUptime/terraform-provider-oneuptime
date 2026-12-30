@@ -30,48 +30,47 @@ type ServiceDataSource struct {
 // ServiceDataSourceModel describes the data source data model.
 type ServiceDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    Name types.String `tfsdk:"name"`
-    Slug types.String `tfsdk:"slug"`
-    Description types.String `tfsdk:"description"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
-    IsArchived types.Bool `tfsdk:"is_archived"`
     ArchivedAt types.String `tfsdk:"archived_at"`
     ArchivedByUserId types.String `tfsdk:"archived_by_user_id"`
+    CloudAccountId types.String `tfsdk:"cloud_account_id"`
+    CloudPlatform types.String `tfsdk:"cloud_platform"`
+    CloudProvider types.String `tfsdk:"cloud_provider"`
+    CloudRegion types.String `tfsdk:"cloud_region"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    CustomFields types.String `tfsdk:"custom_fields"`
+    DefaultOnCallDutyPolicyId types.String `tfsdk:"default_on_call_duty_policy_id"`
+    DeploymentEnvironment types.String `tfsdk:"deployment_environment"`
+    Description types.String `tfsdk:"description"`
+    IsArchived types.Bool `tfsdk:"is_archived"`
     Labels types.Set `tfsdk:"labels"`
-    ServiceColor types.String `tfsdk:"service_color"`
-    ServiceLanguage types.String `tfsdk:"service_language"`
-    TechStack types.String `tfsdk:"tech_stack"`
-    RetainTelemetryDataForDays types.Number `tfsdk:"retain_telemetry_data_for_days"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    LastSeenAt types.String `tfsdk:"last_seen_at"`
+    LifecycleValue types.String `tfsdk:"lifecycle_value"`
     MetricCardinalityBudget types.Number `tfsdk:"metric_cardinality_budget"`
     MetricDownsamplingRetentionDays types.String `tfsdk:"metric_downsampling_retention_days"`
-    TelemetryRetentionConfig types.String `tfsdk:"telemetry_retention_config"`
-    LastSeenAt types.String `tfsdk:"last_seen_at"`
-    ServiceVersion types.String `tfsdk:"service_version"`
-    DeploymentEnvironment types.String `tfsdk:"deployment_environment"`
-    ServiceNamespace types.String `tfsdk:"service_namespace"`
+    Name types.String `tfsdk:"name"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RepositoryUrl types.String `tfsdk:"repository_url"`
+    RetainTelemetryDataForDays types.Number `tfsdk:"retain_telemetry_data_for_days"`
+    RunbookUrl types.String `tfsdk:"runbook_url"`
     RuntimeName types.String `tfsdk:"runtime_name"`
     RuntimeVersion types.String `tfsdk:"runtime_version"`
-    TelemetrySdkLanguage types.String `tfsdk:"telemetry_sdk_language"`
-    CloudProvider types.String `tfsdk:"cloud_provider"`
-    CloudPlatform types.String `tfsdk:"cloud_platform"`
-    CloudRegion types.String `tfsdk:"cloud_region"`
-    CloudAccountId types.String `tfsdk:"cloud_account_id"`
-    TelemetryServiceName types.String `tfsdk:"telemetry_service_name"`
+    ServiceColor types.String `tfsdk:"service_color"`
+    ServiceNamespace types.String `tfsdk:"service_namespace"`
     ServiceTier types.String `tfsdk:"service_tier"`
-    LifecycleValue types.String `tfsdk:"lifecycle_value"`
-    RepositoryUrl types.String `tfsdk:"repository_url"`
-    RunbookUrl types.String `tfsdk:"runbook_url"`
-    DefaultOnCallDutyPolicyId types.String `tfsdk:"default_on_call_duty_policy_id"`
-    CustomFields types.String `tfsdk:"custom_fields"`
+    ServiceVersion types.String `tfsdk:"service_version"`
+    Slug types.String `tfsdk:"slug"`
+    TechStack types.String `tfsdk:"tech_stack"`
+    TelemetryRetentionConfig types.String `tfsdk:"telemetry_retention_config"`
+    TelemetrySdkLanguage types.String `tfsdk:"telemetry_sdk_language"`
+    TelemetryServiceName types.String `tfsdk:"telemetry_service_name"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *ServiceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -88,74 +87,6 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
-            "created_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_at": schema.StringAttribute{
-                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
-                Computed: true,
-            },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
-                Optional: true,
-                Computed: true,
-            },
-            "last_modified_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Any friendly name of this object.",
-                Optional: true,
-                Computed: true,
-            },
-            "slug": schema.StringAttribute{
-                MarkdownDescription: "Friendly globally unique name for your object.",
-                Optional: true,
-                Computed: true,
-            },
-            "description": schema.StringAttribute{
-                MarkdownDescription: "Friendly description that will help you remember.",
-                Optional: true,
-                Computed: true,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "is_archived": schema.BoolAttribute{
-                MarkdownDescription: "Is this service archived? Archived services are hidden from lists but keep collecting telemetry.",
-                Optional: true,
-                Computed: true,
-            },
             "archived_at": schema.StringAttribute{
                 MarkdownDescription: "When was this service archived?",
                 Computed: true,
@@ -166,22 +97,126 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
+            "cloud_account_id": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the cloud.account.id OpenTelemetry resource attribute.",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_platform": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the cloud.platform OpenTelemetry resource attribute, e.g. aws_ecs, gcp_cloud_run, aws_lambda.",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_provider": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the cloud.provider OpenTelemetry resource attribute, e.g. aws, gcp, azure.",
+                Optional: true,
+                Computed: true,
+            },
+            "cloud_region": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the cloud.region OpenTelemetry resource attribute, e.g. us-east-1.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was created.",
+                Computed: true,
+            },
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "custom_fields": schema.StringAttribute{
+                MarkdownDescription: "Custom fields on this service. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "default_on_call_duty_policy_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "deployment_environment": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the deployment.environment.name (or deployment.environment) OpenTelemetry resource attribute, e.g. production, staging.",
+                Optional: true,
+                Computed: true,
+            },
+            "description": schema.StringAttribute{
+                MarkdownDescription: "Friendly description that will help you remember.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_archived": schema.BoolAttribute{
+                MarkdownDescription: "Is this service archived? Archived services are hidden from lists but keep collecting telemetry.",
+                Optional: true,
+                Computed: true,
+            },
             "labels": schema.SetAttribute{
                 MarkdownDescription: "Labels to group and filter by. IDs of `oneuptime_label` resources.",
                 Computed: true,
                 ElementType: types.StringType,
             },
-            "service_color": schema.StringAttribute{
-                MarkdownDescription: "Color for this service.",
+            "last_modified_at": schema.StringAttribute{
+                MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "service_language": schema.StringAttribute{
-                MarkdownDescription: "Language in which this service is written.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "tech_stack": schema.StringAttribute{
-                MarkdownDescription: "Tech stack used in the service. This will help other developers understand the service better. A JSON value: read it with `jsondecode()`.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+                Optional: true,
+                Computed: true,
+            },
+            "last_modified_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "last_seen_at": schema.StringAttribute{
+                MarkdownDescription: "When telemetry was last received for this service.",
+                Computed: true,
+            },
+            "lifecycle_value": schema.StringAttribute{
+                MarkdownDescription: "Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).",
+                Optional: true,
+                Computed: true,
+            },
+            "metric_cardinality_budget": schema.NumberAttribute{
+                MarkdownDescription: "Not enforced: OneUptime does not limit how many series a service sends of one metric. Use metric pipeline rules to remove an attribute that has too many values, or to drop a metric.",
+                Optional: true,
+                Computed: true,
+            },
+            "metric_downsampling_retention_days": schema.StringAttribute{
+                MarkdownDescription: "Not enforced: every resolution of this service's metrics (raw, 1m, 5m, 1h, 1d) is kept equally long. Use Telemetry Data Retention Overrides or Retain Telemetry Data For Days to set how long. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Any friendly name of this object.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "repository_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the source code repository for this service.",
+                Optional: true,
                 Computed: true,
             },
             "retain_telemetry_data_for_days": schema.NumberAttribute{
@@ -189,35 +224,8 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
-            "metric_cardinality_budget": schema.NumberAttribute{
-                MarkdownDescription: "Max number of distinct metric series this service may emit per metric. When exceeded, the highest-cardinality attribute is auto-bucketed. Null inherits the project default.",
-                Optional: true,
-                Computed: true,
-            },
-            "metric_downsampling_retention_days": schema.StringAttribute{
-                MarkdownDescription: "Per-tier retention override (raw, 1m, 5m, 1h, 1d) in days. Null fields inherit the project default. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "telemetry_retention_config": schema.StringAttribute{
-                MarkdownDescription: "Per-pillar retention overrides for this service (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the service default, then the project's retention settings. A JSON value: read it with `jsondecode()`.",
-                Computed: true,
-            },
-            "last_seen_at": schema.StringAttribute{
-                MarkdownDescription: "When telemetry was last received for this service.",
-                Computed: true,
-            },
-            "service_version": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the service.version OpenTelemetry resource attribute.",
-                Optional: true,
-                Computed: true,
-            },
-            "deployment_environment": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the deployment.environment.name (or deployment.environment) OpenTelemetry resource attribute, e.g. production, staging.",
-                Optional: true,
-                Computed: true,
-            },
-            "service_namespace": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the service.namespace OpenTelemetry resource attribute.",
+            "runbook_url": schema.StringAttribute{
+                MarkdownDescription: "Link to the primary operational runbook for this service.",
                 Optional: true,
                 Computed: true,
             },
@@ -231,33 +239,12 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
-            "telemetry_sdk_language": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the telemetry.sdk.language OpenTelemetry resource attribute, e.g. java, dotnet, nodejs, python, go. Drives technology-specific golden metrics on the service overview.",
-                Optional: true,
+            "service_color": schema.StringAttribute{
+                MarkdownDescription: "Color for this service.",
                 Computed: true,
             },
-            "cloud_provider": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the cloud.provider OpenTelemetry resource attribute, e.g. aws, gcp, azure.",
-                Optional: true,
-                Computed: true,
-            },
-            "cloud_platform": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the cloud.platform OpenTelemetry resource attribute, e.g. aws_ecs, gcp_cloud_run, aws_lambda.",
-                Optional: true,
-                Computed: true,
-            },
-            "cloud_region": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the cloud.region OpenTelemetry resource attribute, e.g. us-east-1.",
-                Optional: true,
-                Computed: true,
-            },
-            "cloud_account_id": schema.StringAttribute{
-                MarkdownDescription: "Last-seen value of the cloud.account.id OpenTelemetry resource attribute.",
-                Optional: true,
-                Computed: true,
-            },
-            "telemetry_service_name": schema.StringAttribute{
-                MarkdownDescription: "The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.",
+            "service_namespace": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the service.namespace OpenTelemetry resource attribute.",
                 Optional: true,
                 Computed: true,
             },
@@ -266,29 +253,36 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
-            "lifecycle_value": schema.StringAttribute{
-                MarkdownDescription: "Current lifecycle stage of this service (Experimental, Production, Deprecated, or End of Life).",
+            "service_version": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the service.version OpenTelemetry resource attribute.",
                 Optional: true,
                 Computed: true,
             },
-            "repository_url": schema.StringAttribute{
-                MarkdownDescription: "Link to the source code repository for this service.",
+            "slug": schema.StringAttribute{
+                MarkdownDescription: "Friendly globally unique name for your object.",
                 Optional: true,
                 Computed: true,
             },
-            "runbook_url": schema.StringAttribute{
-                MarkdownDescription: "Link to the primary operational runbook for this service.",
+            "tech_stack": schema.StringAttribute{
+                MarkdownDescription: "Tech stack used in the service. This will help other developers understand the service better. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "telemetry_retention_config": schema.StringAttribute{
+                MarkdownDescription: "Per-pillar retention overrides for this service (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the service default, then the project's retention settings. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "telemetry_sdk_language": schema.StringAttribute{
+                MarkdownDescription: "Last-seen value of the telemetry.sdk.language OpenTelemetry resource attribute, e.g. java, dotnet, nodejs, python, go. Drives technology-specific golden metrics on the service overview.",
                 Optional: true,
                 Computed: true,
             },
-            "default_on_call_duty_policy_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the default on-call policy responsible for this service. The ID of a `oneuptime_on_call_policy`.",
+            "telemetry_service_name": schema.StringAttribute{
+                MarkdownDescription: "The OpenTelemetry service.name attribute matched to this service. Decoupled from Display Name so renaming a service never creates a duplicate on ingest. Optional for non-OTel services.",
                 Optional: true,
                 Computed: true,
-                Validators: RecordIDValidators("oneuptime_on_call_policy"),
             },
-            "custom_fields": schema.StringAttribute{
-                MarkdownDescription: "Custom fields on this service. A JSON value: read it with `jsondecode()`.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
         },
@@ -330,73 +324,89 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.ArchivedByUserId.IsNull() && !data.ArchivedByUserId.IsUnknown() {
+        filters["archivedByUserId"] = data.ArchivedByUserId.ValueString()
+        filterNames = append(filterNames, "archived_by_user_id = "+fmt.Sprintf("%q", data.ArchivedByUserId.ValueString()))
+    }
+    if !data.CloudAccountId.IsNull() && !data.CloudAccountId.IsUnknown() {
+        filters["cloudAccountId"] = data.CloudAccountId.ValueString()
+        filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
+    }
+    if !data.CloudPlatform.IsNull() && !data.CloudPlatform.IsUnknown() {
+        filters["cloudPlatform"] = data.CloudPlatform.ValueString()
+        filterNames = append(filterNames, "cloud_platform = "+fmt.Sprintf("%q", data.CloudPlatform.ValueString()))
+    }
+    if !data.CloudProvider.IsNull() && !data.CloudProvider.IsUnknown() {
+        filters["cloudProvider"] = data.CloudProvider.ValueString()
+        filterNames = append(filterNames, "cloud_provider = "+fmt.Sprintf("%q", data.CloudProvider.ValueString()))
+    }
+    if !data.CloudRegion.IsNull() && !data.CloudRegion.IsUnknown() {
+        filters["cloudRegion"] = data.CloudRegion.ValueString()
+        filterNames = append(filterNames, "cloud_region = "+fmt.Sprintf("%q", data.CloudRegion.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
-    }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
-    }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
-    }
-    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
-        filters["slug"] = data.Slug.ValueString()
-        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
-    }
-    if !data.Description.IsNull() && !data.Description.IsUnknown() {
-        filters["description"] = data.Description.ValueString()
-        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
     if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
         filters["createdByUserId"] = data.CreatedByUserId.ValueString()
         filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
-    if !data.IsArchived.IsNull() && !data.IsArchived.IsUnknown() {
-        filters["isArchived"] = data.IsArchived.ValueBool()
-        filterNames = append(filterNames, "is_archived = "+fmt.Sprintf("%t", data.IsArchived.ValueBool()))
-    }
-    if !data.ArchivedByUserId.IsNull() && !data.ArchivedByUserId.IsUnknown() {
-        filters["archivedByUserId"] = data.ArchivedByUserId.ValueString()
-        filterNames = append(filterNames, "archived_by_user_id = "+fmt.Sprintf("%q", data.ArchivedByUserId.ValueString()))
-    }
-    if !data.ServiceLanguage.IsNull() && !data.ServiceLanguage.IsUnknown() {
-        filters["serviceLanguage"] = data.ServiceLanguage.ValueString()
-        filterNames = append(filterNames, "service_language = "+fmt.Sprintf("%q", data.ServiceLanguage.ValueString()))
-    }
-    if !data.RetainTelemetryDataForDays.IsNull() && !data.RetainTelemetryDataForDays.IsUnknown() {
-        filters["retainTelemetryDataForDays"] = LookupNumber(data.RetainTelemetryDataForDays)
-        filterNames = append(filterNames, "retain_telemetry_data_for_days = "+data.RetainTelemetryDataForDays.ValueBigFloat().String())
-    }
-    if !data.MetricCardinalityBudget.IsNull() && !data.MetricCardinalityBudget.IsUnknown() {
-        filters["metricCardinalityBudget"] = LookupNumber(data.MetricCardinalityBudget)
-        filterNames = append(filterNames, "metric_cardinality_budget = "+data.MetricCardinalityBudget.ValueBigFloat().String())
-    }
-    if !data.ServiceVersion.IsNull() && !data.ServiceVersion.IsUnknown() {
-        filters["serviceVersion"] = data.ServiceVersion.ValueString()
-        filterNames = append(filterNames, "service_version = "+fmt.Sprintf("%q", data.ServiceVersion.ValueString()))
+    if !data.DefaultOnCallDutyPolicyId.IsNull() && !data.DefaultOnCallDutyPolicyId.IsUnknown() {
+        filters["defaultOnCallDutyPolicyId"] = data.DefaultOnCallDutyPolicyId.ValueString()
+        filterNames = append(filterNames, "default_on_call_duty_policy_id = "+fmt.Sprintf("%q", data.DefaultOnCallDutyPolicyId.ValueString()))
     }
     if !data.DeploymentEnvironment.IsNull() && !data.DeploymentEnvironment.IsUnknown() {
         filters["deploymentEnvironment"] = data.DeploymentEnvironment.ValueString()
         filterNames = append(filterNames, "deployment_environment = "+fmt.Sprintf("%q", data.DeploymentEnvironment.ValueString()))
     }
-    if !data.ServiceNamespace.IsNull() && !data.ServiceNamespace.IsUnknown() {
-        filters["serviceNamespace"] = data.ServiceNamespace.ValueString()
-        filterNames = append(filterNames, "service_namespace = "+fmt.Sprintf("%q", data.ServiceNamespace.ValueString()))
+    if !data.Description.IsNull() && !data.Description.IsUnknown() {
+        filters["description"] = data.Description.ValueString()
+        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
+    }
+    if !data.IsArchived.IsNull() && !data.IsArchived.IsUnknown() {
+        filters["isArchived"] = data.IsArchived.ValueBool()
+        filterNames = append(filterNames, "is_archived = "+fmt.Sprintf("%t", data.IsArchived.ValueBool()))
+    }
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    }
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    }
+    if !data.LifecycleValue.IsNull() && !data.LifecycleValue.IsUnknown() {
+        filters["lifecycle"] = data.LifecycleValue.ValueString()
+        filterNames = append(filterNames, "lifecycle_value = "+fmt.Sprintf("%q", data.LifecycleValue.ValueString()))
+    }
+    if !data.MetricCardinalityBudget.IsNull() && !data.MetricCardinalityBudget.IsUnknown() {
+        filters["metricCardinalityBudget"] = LookupNumber(data.MetricCardinalityBudget)
+        filterNames = append(filterNames, "metric_cardinality_budget = "+data.MetricCardinalityBudget.ValueBigFloat().String())
+    }
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    }
+    if !data.RepositoryUrl.IsNull() && !data.RepositoryUrl.IsUnknown() {
+        filters["repositoryUrl"] = data.RepositoryUrl.ValueString()
+        filterNames = append(filterNames, "repository_url = "+fmt.Sprintf("%q", data.RepositoryUrl.ValueString()))
+    }
+    if !data.RetainTelemetryDataForDays.IsNull() && !data.RetainTelemetryDataForDays.IsUnknown() {
+        filters["retainTelemetryDataForDays"] = LookupNumber(data.RetainTelemetryDataForDays)
+        filterNames = append(filterNames, "retain_telemetry_data_for_days = "+data.RetainTelemetryDataForDays.ValueBigFloat().String())
+    }
+    if !data.RunbookUrl.IsNull() && !data.RunbookUrl.IsUnknown() {
+        filters["runbookUrl"] = data.RunbookUrl.ValueString()
+        filterNames = append(filterNames, "runbook_url = "+fmt.Sprintf("%q", data.RunbookUrl.ValueString()))
     }
     if !data.RuntimeName.IsNull() && !data.RuntimeName.IsUnknown() {
         filters["runtimeName"] = data.RuntimeName.ValueString()
@@ -406,49 +416,29 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["runtimeVersion"] = data.RuntimeVersion.ValueString()
         filterNames = append(filterNames, "runtime_version = "+fmt.Sprintf("%q", data.RuntimeVersion.ValueString()))
     }
-    if !data.TelemetrySdkLanguage.IsNull() && !data.TelemetrySdkLanguage.IsUnknown() {
-        filters["telemetrySdkLanguage"] = data.TelemetrySdkLanguage.ValueString()
-        filterNames = append(filterNames, "telemetry_sdk_language = "+fmt.Sprintf("%q", data.TelemetrySdkLanguage.ValueString()))
-    }
-    if !data.CloudProvider.IsNull() && !data.CloudProvider.IsUnknown() {
-        filters["cloudProvider"] = data.CloudProvider.ValueString()
-        filterNames = append(filterNames, "cloud_provider = "+fmt.Sprintf("%q", data.CloudProvider.ValueString()))
-    }
-    if !data.CloudPlatform.IsNull() && !data.CloudPlatform.IsUnknown() {
-        filters["cloudPlatform"] = data.CloudPlatform.ValueString()
-        filterNames = append(filterNames, "cloud_platform = "+fmt.Sprintf("%q", data.CloudPlatform.ValueString()))
-    }
-    if !data.CloudRegion.IsNull() && !data.CloudRegion.IsUnknown() {
-        filters["cloudRegion"] = data.CloudRegion.ValueString()
-        filterNames = append(filterNames, "cloud_region = "+fmt.Sprintf("%q", data.CloudRegion.ValueString()))
-    }
-    if !data.CloudAccountId.IsNull() && !data.CloudAccountId.IsUnknown() {
-        filters["cloudAccountId"] = data.CloudAccountId.ValueString()
-        filterNames = append(filterNames, "cloud_account_id = "+fmt.Sprintf("%q", data.CloudAccountId.ValueString()))
-    }
-    if !data.TelemetryServiceName.IsNull() && !data.TelemetryServiceName.IsUnknown() {
-        filters["telemetryServiceName"] = data.TelemetryServiceName.ValueString()
-        filterNames = append(filterNames, "telemetry_service_name = "+fmt.Sprintf("%q", data.TelemetryServiceName.ValueString()))
+    if !data.ServiceNamespace.IsNull() && !data.ServiceNamespace.IsUnknown() {
+        filters["serviceNamespace"] = data.ServiceNamespace.ValueString()
+        filterNames = append(filterNames, "service_namespace = "+fmt.Sprintf("%q", data.ServiceNamespace.ValueString()))
     }
     if !data.ServiceTier.IsNull() && !data.ServiceTier.IsUnknown() {
         filters["serviceTier"] = data.ServiceTier.ValueString()
         filterNames = append(filterNames, "service_tier = "+fmt.Sprintf("%q", data.ServiceTier.ValueString()))
     }
-    if !data.LifecycleValue.IsNull() && !data.LifecycleValue.IsUnknown() {
-        filters["lifecycle"] = data.LifecycleValue.ValueString()
-        filterNames = append(filterNames, "lifecycle_value = "+fmt.Sprintf("%q", data.LifecycleValue.ValueString()))
+    if !data.ServiceVersion.IsNull() && !data.ServiceVersion.IsUnknown() {
+        filters["serviceVersion"] = data.ServiceVersion.ValueString()
+        filterNames = append(filterNames, "service_version = "+fmt.Sprintf("%q", data.ServiceVersion.ValueString()))
     }
-    if !data.RepositoryUrl.IsNull() && !data.RepositoryUrl.IsUnknown() {
-        filters["repositoryUrl"] = data.RepositoryUrl.ValueString()
-        filterNames = append(filterNames, "repository_url = "+fmt.Sprintf("%q", data.RepositoryUrl.ValueString()))
+    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
+        filters["slug"] = data.Slug.ValueString()
+        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
     }
-    if !data.RunbookUrl.IsNull() && !data.RunbookUrl.IsUnknown() {
-        filters["runbookUrl"] = data.RunbookUrl.ValueString()
-        filterNames = append(filterNames, "runbook_url = "+fmt.Sprintf("%q", data.RunbookUrl.ValueString()))
+    if !data.TelemetrySdkLanguage.IsNull() && !data.TelemetrySdkLanguage.IsUnknown() {
+        filters["telemetrySdkLanguage"] = data.TelemetrySdkLanguage.ValueString()
+        filterNames = append(filterNames, "telemetry_sdk_language = "+fmt.Sprintf("%q", data.TelemetrySdkLanguage.ValueString()))
     }
-    if !data.DefaultOnCallDutyPolicyId.IsNull() && !data.DefaultOnCallDutyPolicyId.IsUnknown() {
-        filters["defaultOnCallDutyPolicyId"] = data.DefaultOnCallDutyPolicyId.ValueString()
-        filterNames = append(filterNames, "default_on_call_duty_policy_id = "+fmt.Sprintf("%q", data.DefaultOnCallDutyPolicyId.ValueString()))
+    if !data.TelemetryServiceName.IsNull() && !data.TelemetryServiceName.IsUnknown() {
+        filters["telemetryServiceName"] = data.TelemetryServiceName.ValueString()
+        filterNames = append(filterNames, "telemetry_service_name = "+fmt.Sprintf("%q", data.TelemetryServiceName.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -467,48 +457,47 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "name": true,
-        "slug": true,
-        "description": true,
-        "createdByUserId": true,
-        "isArchived": true,
         "archivedAt": true,
         "archivedByUserId": true,
+        "cloudAccountId": true,
+        "cloudPlatform": true,
+        "cloudProvider": true,
+        "cloudRegion": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "customFields": true,
+        "defaultOnCallDutyPolicyId": true,
+        "deploymentEnvironment": true,
+        "description": true,
+        "isArchived": true,
         "labels": true,
-        "serviceColor": true,
-        "serviceLanguage": true,
-        "techStack": true,
-        "retainTelemetryDataForDays": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "lastSeenAt": true,
+        "lifecycle": true,
         "metricCardinalityBudget": true,
         "metricDownsamplingRetentionDays": true,
-        "telemetryRetentionConfig": true,
-        "lastSeenAt": true,
-        "serviceVersion": true,
-        "deploymentEnvironment": true,
-        "serviceNamespace": true,
+        "name": true,
+        "projectId": true,
+        "repositoryUrl": true,
+        "retainTelemetryDataForDays": true,
+        "runbookUrl": true,
         "runtimeName": true,
         "runtimeVersion": true,
-        "telemetrySdkLanguage": true,
-        "cloudProvider": true,
-        "cloudPlatform": true,
-        "cloudRegion": true,
-        "cloudAccountId": true,
-        "telemetryServiceName": true,
+        "serviceColor": true,
+        "serviceNamespace": true,
         "serviceTier": true,
-        "lifecycle": true,
-        "repositoryUrl": true,
-        "runbookUrl": true,
-        "defaultOnCallDutyPolicyId": true,
-        "customFields": true,
+        "serviceVersion": true,
+        "slug": true,
+        "techStack": true,
+        "telemetryRetentionConfig": true,
+        "telemetrySdkLanguage": true,
+        "telemetryServiceName": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -594,323 +583,6 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["createdAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedAt = types.StringNull()
-        }
-    } else if val, ok := item["createdAt"].(string); ok {
-        data.CreatedAt = types.StringValue(val)
-    } else {
-        data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
-    }
-    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorId"].(string); ok {
-        data.CreatedByActorId = types.StringValue(val)
-    } else {
-        data.CreatedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedAt = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
-    } else {
-        data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
-    }
-    if obj, ok := item["slug"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if arr, ok := item["slug"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if val, ok := item["slug"].(string); ok {
-        data.Slug = types.StringValue(val)
-    } else {
-        data.Slug = types.StringNull()
-    }
-    if obj, ok := item["description"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Description = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Description = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if arr, ok := item["description"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Description = types.StringValue(string(jsonBytes))
-        } else {
-            data.Description = types.StringNull()
-        }
-    } else if val, ok := item["description"].(string); ok {
-        data.Description = types.StringValue(val)
-    } else {
-        data.Description = types.StringNull()
-    }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
-    }
-    if val, ok := item["isArchived"].(bool); ok {
-        data.IsArchived = types.BoolValue(val)
-    } else {
-        data.IsArchived = types.BoolNull()
-    }
     if obj, ok := item["archivedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ArchivedAt = types.StringValue(val)
@@ -959,199 +631,245 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.ArchivedByUserId = types.StringNull()
     }
-    if val, ok := item["labels"].([]interface{}); ok {
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                }
-            } else if str, ok := item.(string); ok {
-                setItems = append(setItems, types.StringValue(str))
-            } else {
-                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
-            }
-        }
-        sort.Slice(setItems, func(i, j int) bool {
-            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
-        })
-        data.Labels = types.SetValueMust(types.StringType, setItems)
-    } else {
-        data.Labels = types.SetNull(types.StringType)
-    }
-    if obj, ok := item["serviceColor"].(map[string]interface{}); ok {
+    if obj, ok := item["cloudAccountId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceColor = types.StringValue(val)
+            data.CloudAccountId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ServiceColor = types.StringValue(val)
+            data.CloudAccountId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceColor = types.StringValue(fmt.Sprintf("%v", val))
+            data.CloudAccountId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceColor = types.StringValue(string(jsonBytes))
+            data.CloudAccountId = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceColor = types.StringNull()
+            data.CloudAccountId = types.StringNull()
         }
-    } else if arr, ok := item["serviceColor"].([]interface{}); ok {
+    } else if arr, ok := item["cloudAccountId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceColor = types.StringValue(string(jsonBytes))
+            data.CloudAccountId = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceColor = types.StringNull()
+            data.CloudAccountId = types.StringNull()
         }
-    } else if val, ok := item["serviceColor"].(string); ok {
-        data.ServiceColor = types.StringValue(val)
+    } else if val, ok := item["cloudAccountId"].(string); ok {
+        data.CloudAccountId = types.StringValue(val)
     } else {
-        data.ServiceColor = types.StringNull()
+        data.CloudAccountId = types.StringNull()
     }
-    if obj, ok := item["serviceLanguage"].(map[string]interface{}); ok {
+    if obj, ok := item["cloudPlatform"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceLanguage = types.StringValue(val)
+            data.CloudPlatform = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ServiceLanguage = types.StringValue(val)
+            data.CloudPlatform = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceLanguage = types.StringValue(fmt.Sprintf("%v", val))
+            data.CloudPlatform = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceLanguage = types.StringValue(string(jsonBytes))
+            data.CloudPlatform = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceLanguage = types.StringNull()
+            data.CloudPlatform = types.StringNull()
         }
-    } else if arr, ok := item["serviceLanguage"].([]interface{}); ok {
+    } else if arr, ok := item["cloudPlatform"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceLanguage = types.StringValue(string(jsonBytes))
+            data.CloudPlatform = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceLanguage = types.StringNull()
+            data.CloudPlatform = types.StringNull()
         }
-    } else if val, ok := item["serviceLanguage"].(string); ok {
-        data.ServiceLanguage = types.StringValue(val)
+    } else if val, ok := item["cloudPlatform"].(string); ok {
+        data.CloudPlatform = types.StringValue(val)
     } else {
-        data.ServiceLanguage = types.StringNull()
+        data.CloudPlatform = types.StringNull()
     }
-    if obj, ok := item["techStack"].(map[string]interface{}); ok {
+    if obj, ok := item["cloudProvider"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TechStack = types.StringValue(val)
+            data.CloudProvider = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.TechStack = types.StringValue(val)
+            data.CloudProvider = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.TechStack = types.StringValue(fmt.Sprintf("%v", val))
+            data.CloudProvider = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TechStack = types.StringValue(string(jsonBytes))
+            data.CloudProvider = types.StringValue(string(jsonBytes))
         } else {
-            data.TechStack = types.StringNull()
+            data.CloudProvider = types.StringNull()
         }
-    } else if arr, ok := item["techStack"].([]interface{}); ok {
+    } else if arr, ok := item["cloudProvider"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TechStack = types.StringValue(string(jsonBytes))
+            data.CloudProvider = types.StringValue(string(jsonBytes))
         } else {
-            data.TechStack = types.StringNull()
+            data.CloudProvider = types.StringNull()
         }
-    } else if val, ok := item["techStack"].(string); ok {
-        data.TechStack = types.StringValue(val)
+    } else if val, ok := item["cloudProvider"].(string); ok {
+        data.CloudProvider = types.StringValue(val)
     } else {
-        data.TechStack = types.StringNull()
+        data.CloudProvider = types.StringNull()
     }
-    data.RetainTelemetryDataForDays = NumberFromAPI(data.RetainTelemetryDataForDays, item["retainTelemetryDataForDays"])
-    data.MetricCardinalityBudget = NumberFromAPI(data.MetricCardinalityBudget, item["metricCardinalityBudget"])
-    if obj, ok := item["metricDownsamplingRetentionDays"].(map[string]interface{}); ok {
+    if obj, ok := item["cloudRegion"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.MetricDownsamplingRetentionDays = types.StringValue(val)
+            data.CloudRegion = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.MetricDownsamplingRetentionDays = types.StringValue(val)
+            data.CloudRegion = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.MetricDownsamplingRetentionDays = types.StringValue(fmt.Sprintf("%v", val))
+            data.CloudRegion = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.MetricDownsamplingRetentionDays = types.StringValue(string(jsonBytes))
+            data.CloudRegion = types.StringValue(string(jsonBytes))
         } else {
-            data.MetricDownsamplingRetentionDays = types.StringNull()
+            data.CloudRegion = types.StringNull()
         }
-    } else if arr, ok := item["metricDownsamplingRetentionDays"].([]interface{}); ok {
+    } else if arr, ok := item["cloudRegion"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.MetricDownsamplingRetentionDays = types.StringValue(string(jsonBytes))
+            data.CloudRegion = types.StringValue(string(jsonBytes))
         } else {
-            data.MetricDownsamplingRetentionDays = types.StringNull()
+            data.CloudRegion = types.StringNull()
         }
-    } else if val, ok := item["metricDownsamplingRetentionDays"].(string); ok {
-        data.MetricDownsamplingRetentionDays = types.StringValue(val)
+    } else if val, ok := item["cloudRegion"].(string); ok {
+        data.CloudRegion = types.StringValue(val)
     } else {
-        data.MetricDownsamplingRetentionDays = types.StringNull()
+        data.CloudRegion = types.StringNull()
     }
-    if obj, ok := item["telemetryRetentionConfig"].(map[string]interface{}); ok {
+    if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TelemetryRetentionConfig = types.StringValue(val)
+            data.CreatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.TelemetryRetentionConfig = types.StringValue(val)
+            data.CreatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.TelemetryRetentionConfig = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TelemetryRetentionConfig = types.StringValue(string(jsonBytes))
+            data.CreatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.TelemetryRetentionConfig = types.StringNull()
+            data.CreatedAt = types.StringNull()
         }
-    } else if arr, ok := item["telemetryRetentionConfig"].([]interface{}); ok {
+    } else if arr, ok := item["createdAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TelemetryRetentionConfig = types.StringValue(string(jsonBytes))
+            data.CreatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.TelemetryRetentionConfig = types.StringNull()
+            data.CreatedAt = types.StringNull()
         }
-    } else if val, ok := item["telemetryRetentionConfig"].(string); ok {
-        data.TelemetryRetentionConfig = types.StringValue(val)
+    } else if val, ok := item["createdAt"].(string); ok {
+        data.CreatedAt = types.StringValue(val)
     } else {
-        data.TelemetryRetentionConfig = types.StringNull()
+        data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastSeenAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastSeenAt = types.StringValue(val)
+            data.CreatedByActorId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastSeenAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastSeenAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastSeenAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if arr, ok := item["lastSeenAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastSeenAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastSeenAt = types.StringNull()
+            data.CreatedByActorId = types.StringNull()
         }
-    } else if val, ok := item["lastSeenAt"].(string); ok {
-        data.LastSeenAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorId"].(string); ok {
+        data.CreatedByActorId = types.StringValue(val)
     } else {
-        data.LastSeenAt = types.StringNull()
+        data.CreatedByActorId = types.StringNull()
     }
-    if obj, ok := item["serviceVersion"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceVersion = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ServiceVersion = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceVersion = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceVersion = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceVersion = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["serviceVersion"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceVersion = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceVersion = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if val, ok := item["serviceVersion"].(string); ok {
-        data.ServiceVersion = types.StringValue(val)
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
     } else {
-        data.ServiceVersion = types.StringNull()
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
+    if obj, ok := item["customFields"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CustomFields = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CustomFields = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CustomFields = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CustomFields = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomFields = types.StringNull()
+        }
+    } else if arr, ok := item["customFields"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CustomFields = types.StringValue(string(jsonBytes))
+        } else {
+            data.CustomFields = types.StringNull()
+        }
+    } else if val, ok := item["customFields"].(string); ok {
+        data.CustomFields = types.StringValue(val)
+    } else {
+        data.CustomFields = types.StringNull()
+    }
+    if obj, ok := item["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if arr, ok := item["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+        } else {
+            data.DefaultOnCallDutyPolicyId = types.StringNull()
+        }
+    } else if val, ok := item["defaultOnCallDutyPolicyId"].(string); ok {
+        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else {
+        data.DefaultOnCallDutyPolicyId = types.StringNull()
     }
     if obj, ok := item["deploymentEnvironment"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1177,29 +895,324 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.DeploymentEnvironment = types.StringNull()
     }
-    if obj, ok := item["serviceNamespace"].(map[string]interface{}); ok {
+    if obj, ok := item["description"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ServiceNamespace = types.StringValue(val)
+            data.Description = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.ServiceNamespace = types.StringValue(val)
+            data.Description = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.ServiceNamespace = types.StringValue(fmt.Sprintf("%v", val))
+            data.Description = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ServiceNamespace = types.StringValue(string(jsonBytes))
+            data.Description = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceNamespace = types.StringNull()
+            data.Description = types.StringNull()
         }
-    } else if arr, ok := item["serviceNamespace"].([]interface{}); ok {
+    } else if arr, ok := item["description"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ServiceNamespace = types.StringValue(string(jsonBytes))
+            data.Description = types.StringValue(string(jsonBytes))
         } else {
-            data.ServiceNamespace = types.StringNull()
+            data.Description = types.StringNull()
         }
-    } else if val, ok := item["serviceNamespace"].(string); ok {
-        data.ServiceNamespace = types.StringValue(val)
+    } else if val, ok := item["description"].(string); ok {
+        data.Description = types.StringValue(val)
     } else {
-        data.ServiceNamespace = types.StringNull()
+        data.Description = types.StringNull()
+    }
+    if val, ok := item["isArchived"].(bool); ok {
+        data.IsArchived = types.BoolValue(val)
+    } else {
+        data.IsArchived = types.BoolNull()
+    }
+    if val, ok := item["labels"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.Labels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.Labels = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
+    } else {
+        data.LastModifiedAt = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["lastSeenAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastSeenAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastSeenAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastSeenAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastSeenAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastSeenAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastSeenAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastSeenAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastSeenAt = types.StringNull()
+        }
+    } else if val, ok := item["lastSeenAt"].(string); ok {
+        data.LastSeenAt = types.StringValue(val)
+    } else {
+        data.LastSeenAt = types.StringNull()
+    }
+    if obj, ok := item["lifecycle"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LifecycleValue = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if arr, ok := item["lifecycle"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LifecycleValue = types.StringValue(string(jsonBytes))
+        } else {
+            data.LifecycleValue = types.StringNull()
+        }
+    } else if val, ok := item["lifecycle"].(string); ok {
+        data.LifecycleValue = types.StringValue(val)
+    } else {
+        data.LifecycleValue = types.StringNull()
+    }
+    data.MetricCardinalityBudget = NumberFromAPI(data.MetricCardinalityBudget, item["metricCardinalityBudget"])
+    if obj, ok := item["metricDownsamplingRetentionDays"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MetricDownsamplingRetentionDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MetricDownsamplingRetentionDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MetricDownsamplingRetentionDays = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MetricDownsamplingRetentionDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.MetricDownsamplingRetentionDays = types.StringNull()
+        }
+    } else if arr, ok := item["metricDownsamplingRetentionDays"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MetricDownsamplingRetentionDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.MetricDownsamplingRetentionDays = types.StringNull()
+        }
+    } else if val, ok := item["metricDownsamplingRetentionDays"].(string); ok {
+        data.MetricDownsamplingRetentionDays = types.StringValue(val)
+    } else {
+        data.MetricDownsamplingRetentionDays = types.StringNull()
+    }
+    if obj, ok := item["name"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := item["name"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["repositoryUrl"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RepositoryUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if arr, ok := item["repositoryUrl"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepositoryUrl = types.StringNull()
+        }
+    } else if val, ok := item["repositoryUrl"].(string); ok {
+        data.RepositoryUrl = types.StringValue(val)
+    } else {
+        data.RepositoryUrl = types.StringNull()
+    }
+    data.RetainTelemetryDataForDays = NumberFromAPI(data.RetainTelemetryDataForDays, item["retainTelemetryDataForDays"])
+    if obj, ok := item["runbookUrl"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RunbookUrl = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if arr, ok := item["runbookUrl"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RunbookUrl = types.StringValue(string(jsonBytes))
+        } else {
+            data.RunbookUrl = types.StringNull()
+        }
+    } else if val, ok := item["runbookUrl"].(string); ok {
+        data.RunbookUrl = types.StringValue(val)
+    } else {
+        data.RunbookUrl = types.StringNull()
     }
     if obj, ok := item["runtimeName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1249,149 +1262,53 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.RuntimeVersion = types.StringNull()
     }
-    if obj, ok := item["telemetrySdkLanguage"].(map[string]interface{}); ok {
+    if obj, ok := item["serviceColor"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TelemetrySdkLanguage = types.StringValue(val)
+            data.ServiceColor = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.TelemetrySdkLanguage = types.StringValue(val)
+            data.ServiceColor = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.TelemetrySdkLanguage = types.StringValue(fmt.Sprintf("%v", val))
+            data.ServiceColor = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TelemetrySdkLanguage = types.StringValue(string(jsonBytes))
+            data.ServiceColor = types.StringValue(string(jsonBytes))
         } else {
-            data.TelemetrySdkLanguage = types.StringNull()
+            data.ServiceColor = types.StringNull()
         }
-    } else if arr, ok := item["telemetrySdkLanguage"].([]interface{}); ok {
+    } else if arr, ok := item["serviceColor"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TelemetrySdkLanguage = types.StringValue(string(jsonBytes))
+            data.ServiceColor = types.StringValue(string(jsonBytes))
         } else {
-            data.TelemetrySdkLanguage = types.StringNull()
+            data.ServiceColor = types.StringNull()
         }
-    } else if val, ok := item["telemetrySdkLanguage"].(string); ok {
-        data.TelemetrySdkLanguage = types.StringValue(val)
+    } else if val, ok := item["serviceColor"].(string); ok {
+        data.ServiceColor = types.StringValue(val)
     } else {
-        data.TelemetrySdkLanguage = types.StringNull()
+        data.ServiceColor = types.StringNull()
     }
-    if obj, ok := item["cloudProvider"].(map[string]interface{}); ok {
+    if obj, ok := item["serviceNamespace"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CloudProvider = types.StringValue(val)
+            data.ServiceNamespace = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CloudProvider = types.StringValue(val)
+            data.ServiceNamespace = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CloudProvider = types.StringValue(fmt.Sprintf("%v", val))
+            data.ServiceNamespace = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CloudProvider = types.StringValue(string(jsonBytes))
+            data.ServiceNamespace = types.StringValue(string(jsonBytes))
         } else {
-            data.CloudProvider = types.StringNull()
+            data.ServiceNamespace = types.StringNull()
         }
-    } else if arr, ok := item["cloudProvider"].([]interface{}); ok {
+    } else if arr, ok := item["serviceNamespace"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CloudProvider = types.StringValue(string(jsonBytes))
+            data.ServiceNamespace = types.StringValue(string(jsonBytes))
         } else {
-            data.CloudProvider = types.StringNull()
+            data.ServiceNamespace = types.StringNull()
         }
-    } else if val, ok := item["cloudProvider"].(string); ok {
-        data.CloudProvider = types.StringValue(val)
+    } else if val, ok := item["serviceNamespace"].(string); ok {
+        data.ServiceNamespace = types.StringValue(val)
     } else {
-        data.CloudProvider = types.StringNull()
-    }
-    if obj, ok := item["cloudPlatform"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CloudPlatform = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CloudPlatform = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CloudPlatform = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CloudPlatform = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudPlatform = types.StringNull()
-        }
-    } else if arr, ok := item["cloudPlatform"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CloudPlatform = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudPlatform = types.StringNull()
-        }
-    } else if val, ok := item["cloudPlatform"].(string); ok {
-        data.CloudPlatform = types.StringValue(val)
-    } else {
-        data.CloudPlatform = types.StringNull()
-    }
-    if obj, ok := item["cloudRegion"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CloudRegion = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CloudRegion = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CloudRegion = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CloudRegion = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudRegion = types.StringNull()
-        }
-    } else if arr, ok := item["cloudRegion"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CloudRegion = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudRegion = types.StringNull()
-        }
-    } else if val, ok := item["cloudRegion"].(string); ok {
-        data.CloudRegion = types.StringValue(val)
-    } else {
-        data.CloudRegion = types.StringNull()
-    }
-    if obj, ok := item["cloudAccountId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CloudAccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CloudAccountId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CloudAccountId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CloudAccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudAccountId = types.StringNull()
-        }
-    } else if arr, ok := item["cloudAccountId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CloudAccountId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CloudAccountId = types.StringNull()
-        }
-    } else if val, ok := item["cloudAccountId"].(string); ok {
-        data.CloudAccountId = types.StringValue(val)
-    } else {
-        data.CloudAccountId = types.StringNull()
-    }
-    if obj, ok := item["telemetryServiceName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TelemetryServiceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.TelemetryServiceName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.TelemetryServiceName = types.StringNull()
-        }
-    } else if arr, ok := item["telemetryServiceName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
-        } else {
-            data.TelemetryServiceName = types.StringNull()
-        }
-    } else if val, ok := item["telemetryServiceName"].(string); ok {
-        data.TelemetryServiceName = types.StringValue(val)
-    } else {
-        data.TelemetryServiceName = types.StringNull()
+        data.ServiceNamespace = types.StringNull()
     }
     if obj, ok := item["serviceTier"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1417,125 +1334,173 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.ServiceTier = types.StringNull()
     }
-    if obj, ok := item["lifecycle"].(map[string]interface{}); ok {
+    if obj, ok := item["serviceVersion"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LifecycleValue = types.StringValue(val)
+            data.ServiceVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LifecycleValue = types.StringValue(val)
+            data.ServiceVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LifecycleValue = types.StringValue(fmt.Sprintf("%v", val))
+            data.ServiceVersion = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LifecycleValue = types.StringValue(string(jsonBytes))
+            data.ServiceVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.LifecycleValue = types.StringNull()
+            data.ServiceVersion = types.StringNull()
         }
-    } else if arr, ok := item["lifecycle"].([]interface{}); ok {
+    } else if arr, ok := item["serviceVersion"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LifecycleValue = types.StringValue(string(jsonBytes))
+            data.ServiceVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.LifecycleValue = types.StringNull()
+            data.ServiceVersion = types.StringNull()
         }
-    } else if val, ok := item["lifecycle"].(string); ok {
-        data.LifecycleValue = types.StringValue(val)
+    } else if val, ok := item["serviceVersion"].(string); ok {
+        data.ServiceVersion = types.StringValue(val)
     } else {
-        data.LifecycleValue = types.StringNull()
+        data.ServiceVersion = types.StringNull()
     }
-    if obj, ok := item["repositoryUrl"].(map[string]interface{}); ok {
+    if obj, ok := item["slug"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RepositoryUrl = types.StringValue(val)
+            data.Slug = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.RepositoryUrl = types.StringValue(val)
+            data.Slug = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.RepositoryUrl = types.StringValue(fmt.Sprintf("%v", val))
+            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            data.Slug = types.StringValue(string(jsonBytes))
         } else {
-            data.RepositoryUrl = types.StringNull()
+            data.Slug = types.StringNull()
         }
-    } else if arr, ok := item["repositoryUrl"].([]interface{}); ok {
+    } else if arr, ok := item["slug"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RepositoryUrl = types.StringValue(string(jsonBytes))
+            data.Slug = types.StringValue(string(jsonBytes))
         } else {
-            data.RepositoryUrl = types.StringNull()
+            data.Slug = types.StringNull()
         }
-    } else if val, ok := item["repositoryUrl"].(string); ok {
-        data.RepositoryUrl = types.StringValue(val)
+    } else if val, ok := item["slug"].(string); ok {
+        data.Slug = types.StringValue(val)
     } else {
-        data.RepositoryUrl = types.StringNull()
+        data.Slug = types.StringNull()
     }
-    if obj, ok := item["runbookUrl"].(map[string]interface{}); ok {
+    if obj, ok := item["techStack"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RunbookUrl = types.StringValue(val)
+            data.TechStack = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.RunbookUrl = types.StringValue(val)
+            data.TechStack = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.RunbookUrl = types.StringValue(fmt.Sprintf("%v", val))
+            data.TechStack = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RunbookUrl = types.StringValue(string(jsonBytes))
+            data.TechStack = types.StringValue(string(jsonBytes))
         } else {
-            data.RunbookUrl = types.StringNull()
+            data.TechStack = types.StringNull()
         }
-    } else if arr, ok := item["runbookUrl"].([]interface{}); ok {
+    } else if arr, ok := item["techStack"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RunbookUrl = types.StringValue(string(jsonBytes))
+            data.TechStack = types.StringValue(string(jsonBytes))
         } else {
-            data.RunbookUrl = types.StringNull()
+            data.TechStack = types.StringNull()
         }
-    } else if val, ok := item["runbookUrl"].(string); ok {
-        data.RunbookUrl = types.StringValue(val)
+    } else if val, ok := item["techStack"].(string); ok {
+        data.TechStack = types.StringValue(val)
     } else {
-        data.RunbookUrl = types.StringNull()
+        data.TechStack = types.StringNull()
     }
-    if obj, ok := item["defaultOnCallDutyPolicyId"].(map[string]interface{}); ok {
+    if obj, ok := item["telemetryRetentionConfig"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+            data.TelemetryRetentionConfig = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+            data.TelemetryRetentionConfig = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.DefaultOnCallDutyPolicyId = types.StringValue(fmt.Sprintf("%v", val))
+            data.TelemetryRetentionConfig = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            data.TelemetryRetentionConfig = types.StringValue(string(jsonBytes))
         } else {
-            data.DefaultOnCallDutyPolicyId = types.StringNull()
+            data.TelemetryRetentionConfig = types.StringNull()
         }
-    } else if arr, ok := item["defaultOnCallDutyPolicyId"].([]interface{}); ok {
+    } else if arr, ok := item["telemetryRetentionConfig"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.DefaultOnCallDutyPolicyId = types.StringValue(string(jsonBytes))
+            data.TelemetryRetentionConfig = types.StringValue(string(jsonBytes))
         } else {
-            data.DefaultOnCallDutyPolicyId = types.StringNull()
+            data.TelemetryRetentionConfig = types.StringNull()
         }
-    } else if val, ok := item["defaultOnCallDutyPolicyId"].(string); ok {
-        data.DefaultOnCallDutyPolicyId = types.StringValue(val)
+    } else if val, ok := item["telemetryRetentionConfig"].(string); ok {
+        data.TelemetryRetentionConfig = types.StringValue(val)
     } else {
-        data.DefaultOnCallDutyPolicyId = types.StringNull()
+        data.TelemetryRetentionConfig = types.StringNull()
     }
-    if obj, ok := item["customFields"].(map[string]interface{}); ok {
+    if obj, ok := item["telemetrySdkLanguage"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CustomFields = types.StringValue(val)
+            data.TelemetrySdkLanguage = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CustomFields = types.StringValue(val)
+            data.TelemetrySdkLanguage = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CustomFields = types.StringValue(fmt.Sprintf("%v", val))
+            data.TelemetrySdkLanguage = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CustomFields = types.StringValue(string(jsonBytes))
+            data.TelemetrySdkLanguage = types.StringValue(string(jsonBytes))
         } else {
-            data.CustomFields = types.StringNull()
+            data.TelemetrySdkLanguage = types.StringNull()
         }
-    } else if arr, ok := item["customFields"].([]interface{}); ok {
+    } else if arr, ok := item["telemetrySdkLanguage"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CustomFields = types.StringValue(string(jsonBytes))
+            data.TelemetrySdkLanguage = types.StringValue(string(jsonBytes))
         } else {
-            data.CustomFields = types.StringNull()
+            data.TelemetrySdkLanguage = types.StringNull()
         }
-    } else if val, ok := item["customFields"].(string); ok {
-        data.CustomFields = types.StringValue(val)
+    } else if val, ok := item["telemetrySdkLanguage"].(string); ok {
+        data.TelemetrySdkLanguage = types.StringValue(val)
     } else {
-        data.CustomFields = types.StringNull()
+        data.TelemetrySdkLanguage = types.StringNull()
+    }
+    if obj, ok := item["telemetryServiceName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TelemetryServiceName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TelemetryServiceName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if arr, ok := item["telemetryServiceName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TelemetryServiceName = types.StringValue(string(jsonBytes))
+        } else {
+            data.TelemetryServiceName = types.StringNull()
+        }
+    } else if val, ok := item["telemetryServiceName"].(string); ok {
+        data.TelemetryServiceName = types.StringValue(val)
+    } else {
+        data.TelemetryServiceName = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

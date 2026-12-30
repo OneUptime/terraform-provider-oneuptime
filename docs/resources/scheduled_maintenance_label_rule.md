@@ -26,9 +26,9 @@ resource "oneuptime_scheduled_maintenance_label_rule" "example" {
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this scheduled maintenance label rule.
-- `description_pattern` (String) Regex (case-insensitive) matched against the event description. Leave empty to match any description.
+- `description_pattern` (String) Regex (case-insensitive) matched against the event description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `inherit_labels_from_docker_hosts` (Boolean) When this rule matches, also copy every label of the event's affected Docker hosts onto the event. Defaults to `false`.
 - `inherit_labels_from_hosts` (Boolean) When this rule matches, also copy every label of the event's affected hosts onto the event. Defaults to `false`.
 - `inherit_labels_from_kubernetes_clusters` (Boolean) When this rule matches, also copy every label of the event's affected Kubernetes clusters onto the event. Defaults to `false`.
@@ -37,12 +37,12 @@ resource "oneuptime_scheduled_maintenance_label_rule" "example" {
 - `inherit_labels_from_services` (Boolean) When this rule matches, also copy every label of the event's affected services onto the event. Defaults to `false`.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `labels_to_add` (Set of String) Labels to attach to the event when this rule matches. Already-attached labels are not duplicated. IDs of `oneuptime_label` resources.
-- `monitor_description_pattern` (String) Regex (case-insensitive) matched against any of the event's monitor descriptions. Leave empty to match any description.
-- `monitor_labels` (Set of String) Only trigger for events on monitors that have at least one of these labels. Leave empty to match regardless of monitor labels. IDs of `oneuptime_label` resources.
-- `monitor_name_pattern` (String) Regex (case-insensitive) matched against any of the event's monitor names. Leave empty to match any monitor.
-- `monitors` (Set of String) Only trigger for events on these monitors. Leave empty to match events on any monitor. IDs of `oneuptime_monitor` resources.
-- `scheduled_maintenance_labels` (Set of String) Only trigger for events that already have at least one of these labels. Leave empty to match regardless of event labels. IDs of `oneuptime_label` resources.
-- `title_pattern` (String) Regex (case-insensitive) matched against the event title. Leave empty to match any title.
+- `monitor_description_pattern` (String) Regex (case-insensitive) matched against any of the event's monitor descriptions. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitor_labels` (Set of String) Only trigger for events on monitors that have at least one of these labels. Leave empty to match regardless of monitor labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `monitor_name_pattern` (String) Regex (case-insensitive) matched against any of the event's monitor names. Leave empty to match any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitors` (Set of String) Only trigger for events on these monitors. Leave empty to match events on any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_monitor` resources.
+- `scheduled_maintenance_labels` (Set of String) Only trigger for events that already have at least one of these labels. Leave empty to match regardless of event labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `title_pattern` (String) Regex (case-insensitive) matched against the event title. Leave empty to match any title. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 
 ### Read-Only
 

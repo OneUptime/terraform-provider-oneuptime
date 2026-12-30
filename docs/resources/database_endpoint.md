@@ -9,6 +9,8 @@ description: |-
 
 Endpoints (host:port) a database is reached at. Telemetry that names one of these endpoints is shown on that database. Each endpoint belongs to at most one database in a project.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
@@ -22,8 +24,8 @@ resource "oneuptime_database_endpoint" "example" {
 
 ### Required
 
-- `database_server_id` (String) ID of the database this endpoint belongs to. The ID of a `oneuptime_database`.
-- `endpoint` (String) Canonical endpoint of the database: host:port, with an @cluster qualifier for Kubernetes-internal names and private IPs (e.g. orders-db.data.svc.cluster.local:5432@prod-cluster). What you type is canonicalized; the default port of the engine is filled in.
+- `database_server_id` (String) ID of the database this endpoint belongs to. The ID of a `oneuptime_database`. Changing it makes Terraform replace the resource.
+- `endpoint` (String) Canonical endpoint of the database: host:port, with an @cluster qualifier for Kubernetes-internal names and private IPs (e.g. orders-db.data.svc.cluster.local:5432@prod-cluster). What you type is canonicalized; the default port of the engine is filled in. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

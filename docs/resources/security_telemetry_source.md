@@ -21,7 +21,7 @@ resource "oneuptime_security_telemetry_source" "example" {
 
 ### Required
 
-- `kind` (String) Which telemetry this source reads: 'traces', 'network-flows', 'audit-log', 'rum-sessions' or 'cloud-audit' (the audit logs of the cloud accounts connected under Cloud). Fixed once created. Allowed values: `traces`, `network-flows`, `audit-log`, `rum-sessions`, `cloud-audit`.
+- `kind` (String) Which telemetry this source reads: 'traces', 'network-flows', 'audit-log', 'rum-sessions' or 'cloud-audit' (the audit logs of the cloud accounts connected under Cloud). Fixed once created. Allowed values: `traces`, `network-flows`, `audit-log`, `rum-sessions`, `cloud-audit`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

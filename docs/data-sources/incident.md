@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incident" "example" {
-  created_by_actor_type = "User"
+  alert_incident_grouping_key = "example-alert-incident-grouping-key"
 }
 
 # Or by id:

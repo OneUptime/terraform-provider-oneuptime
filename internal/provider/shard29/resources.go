@@ -9,16 +9,16 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard29", []OrderedResource{
-        {Order: 5, New: NewTeamMemberCustomFieldResource},
-        {Order: 72, New: NewAuditLogExportResource},
-        {Order: 86, New: NewLogRecordingRuleResource},
-        {Order: 106, New: NewMonitorTemplateResource},
-        {Order: 152, New: NewAlertOnCallRuleOwningTeamResource},
-        {Order: 180, New: NewScheduledMaintenanceLabelRuleResource},
-        {Order: 215, New: NewDockerHostLabelRuleResource},
-        {Order: 252, New: NewStatusPageAnnouncementTemplateResource},
-        {Order: 269, New: NewWorkflowUserOwnerResource},
-        {Order: 396, New: NewPacketCaptureResource},
-        {Order: 476, New: NewQueueLabelRuleResource},
+        {Order: 28, New: NewAlertOnCallRuleOwningTeamResource},
+        {Order: 41, New: NewAuditLogExportResource},
+        {Order: 119, New: NewDockerHostLabelRuleResource},
+        {Order: 227, New: NewLogRecordingRuleResource},
+        {Order: 231, New: NewQueueLabelRuleResource},
+        {Order: 254, New: NewMonitorTemplateResource},
+        {Order: 307, New: NewPacketCaptureResource},
+        {Order: 348, New: NewScheduledMaintenanceLabelRuleResource},
+        {Order: 410, New: NewStatusPageAnnouncementTemplateResource},
+        {Order: 443, New: NewTeamMemberCustomFieldResource},
+        {Order: 472, New: NewWorkflowUserOwnerResource},
     }, nil)
 }

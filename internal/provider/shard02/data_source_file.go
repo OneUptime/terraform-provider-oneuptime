@@ -28,11 +28,11 @@ type FileDataSource struct {
 type FileDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     File types.String `tfsdk:"file"`
-    Name types.String `tfsdk:"name"`
     FileType types.String `tfsdk:"file_type"`
-    Slug types.String `tfsdk:"slug"`
-    IsPublic types.Bool `tfsdk:"is_public"`
     ImageAccessToken types.String `tfsdk:"image_access_token"`
+    IsPublic types.Bool `tfsdk:"is_public"`
+    Name types.String `tfsdk:"name"`
+    Slug types.String `tfsdk:"slug"`
 }
 
 func (d *FileDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -54,18 +54,13 @@ func (d *FileDataSource) Schema(ctx context.Context, req datasource.SchemaReques
                 Optional: true,
                 Computed: true,
             },
-            "name": schema.StringAttribute{
-                MarkdownDescription: "Any friendly name of this object.",
-                Optional: true,
-                Computed: true,
-            },
             "file_type": schema.StringAttribute{
                 MarkdownDescription: "The file's media type, such as image/png.",
                 Optional: true,
                 Computed: true,
             },
-            "slug": schema.StringAttribute{
-                MarkdownDescription: "Friendly globally unique name for your object.",
+            "image_access_token": schema.StringAttribute{
+                MarkdownDescription: "Addresses the file in a link (/file/image/access-token/<token>) without its ID. Opening it still takes the right to see the file. Set by OneUptime.",
                 Optional: true,
                 Computed: true,
             },
@@ -74,8 +69,13 @@ func (d *FileDataSource) Schema(ctx context.Context, req datasource.SchemaReques
                 Optional: true,
                 Computed: true,
             },
-            "image_access_token": schema.StringAttribute{
-                MarkdownDescription: "Addresses the file in a link (/file/image/access-token/<token>) without its ID. Opening it still takes the right to see the file. Set by OneUptime.",
+            "name": schema.StringAttribute{
+                MarkdownDescription: "Any friendly name of this object.",
+                Optional: true,
+                Computed: true,
+            },
+            "slug": schema.StringAttribute{
+                MarkdownDescription: "Friendly globally unique name for your object.",
                 Optional: true,
                 Computed: true,
             },
@@ -122,25 +122,25 @@ func (d *FileDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         filters["file"] = data.File.ValueString()
         filterNames = append(filterNames, "file = "+fmt.Sprintf("%q", data.File.ValueString()))
     }
-    if !data.Name.IsNull() && !data.Name.IsUnknown() {
-        filters["name"] = data.Name.ValueString()
-        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
-    }
     if !data.FileType.IsNull() && !data.FileType.IsUnknown() {
         filters["fileType"] = data.FileType.ValueString()
         filterNames = append(filterNames, "file_type = "+fmt.Sprintf("%q", data.FileType.ValueString()))
     }
-    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
-        filters["slug"] = data.Slug.ValueString()
-        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
+    if !data.ImageAccessToken.IsNull() && !data.ImageAccessToken.IsUnknown() {
+        filters["imageAccessToken"] = data.ImageAccessToken.ValueString()
+        filterNames = append(filterNames, "image_access_token = "+fmt.Sprintf("%q", data.ImageAccessToken.ValueString()))
     }
     if !data.IsPublic.IsNull() && !data.IsPublic.IsUnknown() {
         filters["isPublic"] = data.IsPublic.ValueBool()
         filterNames = append(filterNames, "is_public = "+fmt.Sprintf("%t", data.IsPublic.ValueBool()))
     }
-    if !data.ImageAccessToken.IsNull() && !data.ImageAccessToken.IsUnknown() {
-        filters["imageAccessToken"] = data.ImageAccessToken.ValueString()
-        filterNames = append(filterNames, "image_access_token = "+fmt.Sprintf("%q", data.ImageAccessToken.ValueString()))
+    if !data.Name.IsNull() && !data.Name.IsUnknown() {
+        filters["name"] = data.Name.ValueString()
+        filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
+    }
+    if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
+        filters["slug"] = data.Slug.ValueString()
+        filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -160,11 +160,11 @@ func (d *FileDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
     selectParam := map[string]interface{}{
         "file": true,
-        "name": true,
         "fileType": true,
-        "slug": true,
-        "isPublic": true,
         "imageAccessToken": true,
+        "isPublic": true,
+        "name": true,
+        "slug": true,
         "_id": true,
     }
 
@@ -257,30 +257,6 @@ func (d *FileDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
     } else {
         data.File = types.StringNull()
     }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
-    }
     if obj, ok := item["fileType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.FileType = types.StringValue(val)
@@ -305,35 +281,6 @@ func (d *FileDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
     } else {
         data.FileType = types.StringNull()
     }
-    if obj, ok := item["slug"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Slug = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if arr, ok := item["slug"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Slug = types.StringValue(string(jsonBytes))
-        } else {
-            data.Slug = types.StringNull()
-        }
-    } else if val, ok := item["slug"].(string); ok {
-        data.Slug = types.StringValue(val)
-    } else {
-        data.Slug = types.StringNull()
-    }
-    if val, ok := item["isPublic"].(bool); ok {
-        data.IsPublic = types.BoolValue(val)
-    } else {
-        data.IsPublic = types.BoolNull()
-    }
     if obj, ok := item["imageAccessToken"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ImageAccessToken = types.StringValue(val)
@@ -357,6 +304,59 @@ func (d *FileDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
         data.ImageAccessToken = types.StringValue(val)
     } else {
         data.ImageAccessToken = types.StringNull()
+    }
+    if val, ok := item["isPublic"].(bool); ok {
+        data.IsPublic = types.BoolValue(val)
+    } else {
+        data.IsPublic = types.BoolNull()
+    }
+    if obj, ok := item["name"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := item["name"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
+    if obj, ok := item["slug"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Slug = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Slug = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Slug = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Slug = types.StringValue(string(jsonBytes))
+        } else {
+            data.Slug = types.StringNull()
+        }
+    } else if arr, ok := item["slug"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Slug = types.StringValue(string(jsonBytes))
+        } else {
+            data.Slug = types.StringNull()
+        }
+    } else if val, ok := item["slug"].(string); ok {
+        data.Slug = types.StringValue(val)
+    } else {
+        data.Slug = types.StringNull()
     }
 
     // Write logs using the tflog package

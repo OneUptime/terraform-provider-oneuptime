@@ -13,8 +13,8 @@ Manage incidents for your project
 
 ```terraform
 resource "oneuptime_incident" "example" {
-  title                = "Database connection failure in production"
   incident_severity_id = oneuptime_incident_severity.example.id
+  title                = "Database connection failure in production"
   description          = "Managed by Terraform"
 }
 ```
@@ -66,7 +66,7 @@ resource "oneuptime_incident" "example" {
 - `root_cause` (String) What is the root cause of this incident?
 - `service_level_objectives` (Set of String) List of Service Level Objectives (SLOs) affected by this incident. IDs of `oneuptime_service_level_objective` resources.
 - `services` (Set of String) List of services affected by this incident. IDs of `oneuptime_service` resources.
-- `should_status_page_subscribers_be_notified_on_incident_created` (Boolean) Should subscribers be notified about this incident? Defaults to `true`.
+- `should_status_page_subscribers_be_notified_on_incident_created` (Boolean) Should subscribers be notified about this incident? Defaults to `true`. Changing it makes Terraform replace the resource.
 - `show_postmortem_on_status_page` (Boolean) Should the postmortem note and attachments be visible on the status page once published? Defaults to `false`.
 - `status_pages` (Set of String) Limit this incident to these status pages. When set, the incident is shown on, and notifies the subscribers of, only these pages among the status pages that list its monitors. Leave empty to reach every status page that lists its monitors. IDs of `oneuptime_status_page` resources.
 - `storage_arrays` (Set of String) List of storage arrays affected by this incident. IDs of `oneuptime_storage_array` resources.

@@ -13,8 +13,8 @@ Files, links and security events kept on a security case as evidence, each with 
 
 ```terraform
 resource "oneuptime_security_case_evidence" "example" {
-  security_case_id = oneuptime_security_case.example.id
   kind             = "File"
+  security_case_id = oneuptime_security_case.example.id
   name             = "Example security case evidence"
   description      = "Managed by Terraform"
 }
@@ -24,15 +24,15 @@ resource "oneuptime_security_case_evidence" "example" {
 
 ### Required
 
-- `kind` (String) What the evidence is: a File uploaded to OneUptime, a Link to evidence kept somewhere else, or an Event bookmarked from Security Events. It can't be changed. Allowed values: `File`, `Link`, `Event`.
-- `name` (String) What the evidence is, in a few words. A file's own name when none is given.
-- `security_case_id` (String) ID of the case this evidence is kept on. The ID of a `oneuptime_security_case`.
+- `kind` (String) What the evidence is: a File uploaded to OneUptime, a Link to evidence kept somewhere else, or an Event bookmarked from Security Events. It can't be changed. Allowed values: `File`, `Link`, `Event`. Changing it makes Terraform replace the resource.
+- `security_case_id` (String) ID of the case this evidence is kept on. The ID of a `oneuptime_security_case`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `description` (String) What the evidence shows, and where and how it was collected.
-- `file_id` (String) ID of the uploaded file, for File evidence: upload it first, then name it here. The ID of a `oneuptime_file`.
-- `url` (String) Where the evidence is kept, for Link evidence: an http or https address.
+- `file_id` (String) ID of the uploaded file, for File evidence: upload it first, then name it here. The ID of a `oneuptime_file`. Changing it makes Terraform replace the resource.
+- `name` (String) What the evidence is, in a few words. A file's own name when none is given.
+- `url` (String) Where the evidence is kept, for Link evidence: an http or https address. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

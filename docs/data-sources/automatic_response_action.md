@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_automatic_response_action" "example" {
-  created_by_actor_type = "User"
+  block_action = "Block"
 }
 
 # Or by id:

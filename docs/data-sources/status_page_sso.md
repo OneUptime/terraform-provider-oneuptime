@@ -32,7 +32,7 @@ data "oneuptime_status_page_sso" "by_id" {
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `description` (String) What this sign-in is for, such as which identity provider it uses.
-- `digest_method` (String) The digest algorithm your identity provider's SAML signatures use.
+- `digest_method` (String) The digest algorithm your identity provider's SAML signatures use, as a note for you. Each response says which digest it uses.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_enabled` (Boolean) When on, visitors of a private status page can sign in with this provider.
 - `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on.
@@ -43,7 +43,7 @@ data "oneuptime_status_page_sso" "by_id" {
 - `name` (String) Any friendly name of this object.
 - `public_certificate` (String) Your identity provider's signing certificate, in PEM, to check its SAML responses with.
 - `sign_on_url` (String) Your identity provider's single sign-on URL, where visitors are sent to sign in.
-- `signature_method` (String) The algorithm your identity provider signs SAML responses with.
+- `signature_method` (String) The algorithm your identity provider signs SAML responses with, as a note for you. Each response says how it is signed, and OneUptime checks it with the provider's certificate.
 - `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
 
 ### Read-Only

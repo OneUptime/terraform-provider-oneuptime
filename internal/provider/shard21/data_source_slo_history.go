@@ -28,10 +28,10 @@ type SloHistoryDataSource struct {
 // SloHistoryDataSourceModel describes the data source data model.
 type SloHistoryDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    BucketStart types.String `tfsdk:"bucket_start"`
+    MetricName types.String `tfsdk:"metric_name"`
     ProjectId types.String `tfsdk:"project_id"`
     SloId types.String `tfsdk:"slo_id"`
-    MetricName types.String `tfsdk:"metric_name"`
-    BucketStart types.String `tfsdk:"bucket_start"`
     Value types.Number `tfsdk:"value"`
     Version types.String `tfsdk:"version"`
 }
@@ -50,13 +50,8 @@ func (d *SloHistoryDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
-                Computed: true,
-            },
-            "slo_id": schema.StringAttribute{
-                MarkdownDescription: "SLO ID.",
-                Optional: true,
+            "bucket_start": schema.StringAttribute{
+                MarkdownDescription: "Bucket Start.",
                 Computed: true,
             },
             "metric_name": schema.StringAttribute{
@@ -64,8 +59,13 @@ func (d *SloHistoryDataSource) Schema(ctx context.Context, req datasource.Schema
                 Optional: true,
                 Computed: true,
             },
-            "bucket_start": schema.StringAttribute{
-                MarkdownDescription: "Bucket Start.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "slo_id": schema.StringAttribute{
+                MarkdownDescription: "SLO ID.",
+                Optional: true,
                 Computed: true,
             },
             "value": schema.NumberAttribute{
@@ -117,13 +117,13 @@ func (d *SloHistoryDataSource) Read(ctx context.Context, req datasource.ReadRequ
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.SloId.IsNull() && !data.SloId.IsUnknown() {
-        filters["sloId"] = data.SloId.ValueString()
-        filterNames = append(filterNames, "slo_id = "+fmt.Sprintf("%q", data.SloId.ValueString()))
-    }
     if !data.MetricName.IsNull() && !data.MetricName.IsUnknown() {
         filters["metricName"] = data.MetricName.ValueString()
         filterNames = append(filterNames, "metric_name = "+fmt.Sprintf("%q", data.MetricName.ValueString()))
+    }
+    if !data.SloId.IsNull() && !data.SloId.IsUnknown() {
+        filters["sloId"] = data.SloId.ValueString()
+        filterNames = append(filterNames, "slo_id = "+fmt.Sprintf("%q", data.SloId.ValueString()))
     }
     if !data.Value.IsNull() && !data.Value.IsUnknown() {
         filters["value"] = LookupNumber(data.Value)
@@ -150,10 +150,10 @@ func (d *SloHistoryDataSource) Read(ctx context.Context, req datasource.ReadRequ
     }
 
     selectParam := map[string]interface{}{
+        "bucketStart": true,
+        "metricName": true,
         "projectId": true,
         "sloId": true,
-        "metricName": true,
-        "bucketStart": true,
         "value": true,
         "version": true,
         "_id": true,
@@ -241,6 +241,54 @@ func (d *SloHistoryDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["bucketStart"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.BucketStart = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.BucketStart = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.BucketStart = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.BucketStart = types.StringValue(string(jsonBytes))
+        } else {
+            data.BucketStart = types.StringNull()
+        }
+    } else if arr, ok := item["bucketStart"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.BucketStart = types.StringValue(string(jsonBytes))
+        } else {
+            data.BucketStart = types.StringNull()
+        }
+    } else if val, ok := item["bucketStart"].(string); ok {
+        data.BucketStart = types.StringValue(val)
+    } else {
+        data.BucketStart = types.StringNull()
+    }
+    if obj, ok := item["metricName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MetricName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MetricName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MetricName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MetricName = types.StringValue(string(jsonBytes))
+        } else {
+            data.MetricName = types.StringNull()
+        }
+    } else if arr, ok := item["metricName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MetricName = types.StringValue(string(jsonBytes))
+        } else {
+            data.MetricName = types.StringNull()
+        }
+    } else if val, ok := item["metricName"].(string); ok {
+        data.MetricName = types.StringValue(val)
+    } else {
+        data.MetricName = types.StringNull()
+    }
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.ProjectId = types.StringValue(val)
@@ -288,54 +336,6 @@ func (d *SloHistoryDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.SloId = types.StringValue(val)
     } else {
         data.SloId = types.StringNull()
-    }
-    if obj, ok := item["metricName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.MetricName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.MetricName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.MetricName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.MetricName = types.StringValue(string(jsonBytes))
-        } else {
-            data.MetricName = types.StringNull()
-        }
-    } else if arr, ok := item["metricName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.MetricName = types.StringValue(string(jsonBytes))
-        } else {
-            data.MetricName = types.StringNull()
-        }
-    } else if val, ok := item["metricName"].(string); ok {
-        data.MetricName = types.StringValue(val)
-    } else {
-        data.MetricName = types.StringNull()
-    }
-    if obj, ok := item["bucketStart"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.BucketStart = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.BucketStart = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.BucketStart = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.BucketStart = types.StringValue(string(jsonBytes))
-        } else {
-            data.BucketStart = types.StringNull()
-        }
-    } else if arr, ok := item["bucketStart"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.BucketStart = types.StringValue(string(jsonBytes))
-        } else {
-            data.BucketStart = types.StringNull()
-        }
-    } else if val, ok := item["bucketStart"].(string); ok {
-        data.BucketStart = types.StringValue(val)
-    } else {
-        data.BucketStart = types.StringNull()
     }
     data.Value = NumberFromAPI(data.Value, item["value"])
     if obj, ok := item["version"].(map[string]interface{}); ok {

@@ -38,13 +38,13 @@ order = index(local.levels, each.key) + 1
 
 ### Required
 
-- `name` (String) Any friendly name of this object.
-- `on_call_duty_policy_id` (String) ID of your On-Call Policy where this escalation rule belongs. The ID of a `oneuptime_on_call_policy`.
+- `on_call_duty_policy_id` (String) ID of your On-Call Policy where this escalation rule belongs. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `description` (String) Friendly description that will help you remember.
 - `escalate_after_in_minutes` (Number) How long should we wait before we execute the next escalation rule?
+- `name` (String) Any friendly name of this object.
 - `order` (Number) This rule's level in its on-call policy: the lowest is paged first, then the next, and so on. Rules that share a level are paged in the order of their IDs. Setting it places this rule and moves no other, so a configuration that numbers every rule of a policy ends up exactly as written. Left out when you create a rule, it becomes the policy's last level. See [Order](#order).
 
 ### Read-Only

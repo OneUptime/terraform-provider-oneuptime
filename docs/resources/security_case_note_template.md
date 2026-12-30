@@ -13,8 +13,8 @@ Ready-made text for the notes a team writes on its security cases, picked from a
 
 ```terraform
 resource "oneuptime_security_case_note_template" "example" {
-  template_name = "Containment checklist"
   note          = "# Heading\n\nThis is **markdown** content"
+  template_name = "Containment checklist"
 }
 ```
 

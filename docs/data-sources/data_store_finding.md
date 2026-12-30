@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_data_store_finding" "example" {
-  created_by_actor_type = "User"
+  ai_reason = "example-ai-reason"
 }
 
 # Or by id:

@@ -13,8 +13,8 @@ Hosts that are being monitored in this project. Each host is auto-discovered whe
 
 ```terraform
 resource "oneuptime_host" "example" {
-  name            = "Example host"
   host_identifier = "host-prod-1"
+  name            = "Example host"
   description     = "Managed by Terraform"
 }
 ```
@@ -24,7 +24,6 @@ resource "oneuptime_host" "example" {
 ### Required
 
 - `host_identifier` (String) Unique identifier for this host, sourced from the host.name OTel resource attribute. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
-- `name` (String) Friendly name for this host.
 
 ### Optional
 
@@ -45,6 +44,7 @@ resource "oneuptime_host" "example" {
 - `is_archived` (Boolean) Is this host archived? Archived hosts are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `is_collector_config_pinned` (Boolean) Whether the Collector Config was picked for this host on its page. When it is not, the host runs the first config in the list that applies to it. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Friendly name for this host.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this host. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this host (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the host default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
 - `trusted_identity_fingerprint` (String) Pinned SHA-256 fingerprint of the SSH host key or TLS certificate accepted for this host.

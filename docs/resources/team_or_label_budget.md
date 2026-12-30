@@ -21,12 +21,12 @@ resource "oneuptime_team_or_label_budget" "example" {
 
 ### Optional
 
-- `label_id` (String) ID of the label the budget is for: every service, host and other resource that carries it. Empty for a team's budget. The ID of a `oneuptime_label`.
-- `logs_daily_ingestion_budget_in_gb` (Number) The most logs the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their logs are dropped until the budget resets. At most the project's own budget. Empty: no logs budget of their own (the project's still applies).
-- `metrics_daily_ingestion_budget_in_gb` (Number) The most metrics the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their metrics are dropped until the budget resets. At most the project's own budget. Empty: no metrics budget of their own (the project's still applies).
-- `profiles_daily_ingestion_budget_in_gb` (Number) The most profiles the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their profiles are dropped until the budget resets. At most the project's own budget. Empty: no profiles budget of their own (the project's still applies).
-- `team_id` (String) ID of the team the budget is for: every service, host and other resource it owns. Empty for a label's budget. The ID of a `oneuptime_team`.
-- `traces_daily_ingestion_budget_in_gb` (Number) The most traces the team's or label's services may send in a budget day, in GB, counted decompressed as they arrive; once used up, their traces are dropped until the budget resets. At most the project's own budget. Empty: no traces budget of their own (the project's still applies).
+- `label_id` (String) ID of the label the budget is for: every service, host and other resource that carries it. Empty for a team's budget. The ID of a `oneuptime_label`. Changing it makes Terraform replace the resource.
+- `logs_daily_ingestion_budget_in_gb` (Number) The most logs the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their logs are dropped until the budget resets. At most the project's own budget. Empty: no logs budget of their own (the project's still applies).
+- `metrics_daily_ingestion_budget_in_gb` (Number) The most metrics the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their metrics are dropped until the budget resets. At most the project's own budget. Empty: no metrics budget of their own (the project's still applies).
+- `profiles_daily_ingestion_budget_in_gb` (Number) The most profiles the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their profiles are dropped until the budget resets. At most the project's own budget. Empty: no profiles budget of their own (the project's still applies).
+- `team_id` (String) ID of the team the budget is for: every service, host and other resource it owns. Empty for a label's budget. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `traces_daily_ingestion_budget_in_gb` (Number) The most traces the team's or label's services may send in a budget day, in GB, counted at the size they are stored in; once used up, their traces are dropped until the budget resets. At most the project's own budget. Empty: no traces budget of their own (the project's still applies).
 
 ### Read-Only
 

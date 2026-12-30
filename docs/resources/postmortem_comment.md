@@ -22,15 +22,15 @@ resource "oneuptime_postmortem_comment" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of the incident whose postmortem the comment is on. The ID of a `oneuptime_incident`.
+- `incident_id` (String) ID of the incident whose postmortem the comment is on. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 - `note` (String) What the comment says, in Markdown. A person mentioned in it is written as @ and their name.
 
 ### Optional
 
 - `is_resolved` (Boolean) Whether the thread this comment starts is resolved. Resolving records who did and when; reopening clears both. Only a comment that starts a thread is resolved. Defaults to `false`.
-- `mentioned_user_ids` (String) IDs of the people the comment mentions, each told once. Only members of the project who can read the incident are kept. A JSON value: write it with `jsonencode()`.
-- `quoted_text` (String) The words of the postmortem the comment was left on, as they read then. Empty for a comment on the whole postmortem, and for a reply.
-- `thread_id` (String) ID of the comment this one replies to. Empty for a comment that starts a thread. The ID of a `oneuptime_postmortem_comment`.
+- `mentioned_user_ids` (String) IDs of the people the comment mentions, each told once. Only members of the project are kept, and one who cannot read the incident is not told. A JSON value: write it with `jsonencode()`.
+- `quoted_text` (String) The words of the postmortem the comment was left on, as they read then. Empty for a comment on the whole postmortem, and for a reply. Changing it makes Terraform replace the resource.
+- `thread_id` (String) ID of the comment this one replies to. Empty for a comment that starts a thread. The ID of a `oneuptime_postmortem_comment`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

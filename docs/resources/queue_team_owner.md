@@ -13,8 +13,8 @@ Add teams as owners to your queues.
 
 ```terraform
 resource "oneuptime_queue_team_owner" "example" {
-  team_id          = oneuptime_team.example.id
   message_queue_id = oneuptime_queue.example.id
+  team_id          = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_queue_team_owner" "example" {
 
 ### Required
 
-- `message_queue_id` (String) ID of the queue the team owns. The ID of a `oneuptime_queue`.
-- `team_id` (String) ID of the team that owns the queue. The ID of a `oneuptime_team`.
+- `message_queue_id` (String) ID of the queue the team owns. The ID of a `oneuptime_queue`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the queue. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

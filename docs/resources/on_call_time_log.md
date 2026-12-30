@@ -22,18 +22,18 @@ resource "oneuptime_on_call_time_log" "example" {
 
 ### Required
 
-- `starts_at` (String) When does this start?
+- `starts_at` (String) When does this start? Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `ends_at` (String) When does this end? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `more_info` (String) More information about this log record.
-- `on_call_duty_policy_escalation_rule_id` (String) ID of your On-Call Policy Escalation Rule ID where this escalation rule belongs.
-- `on_call_duty_policy_id` (String) ID of your On-Call Policy where this escalation rule belongs.
-- `on_call_duty_policy_schedule_id` (String) ID of your On-Call Schedule where this escalation rule belongs.
-- `team_id` (String) ID of the team this log belongs to.
+- `more_info` (String) More information about this log record. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_escalation_rule_id` (String) ID of your On-Call Policy Escalation Rule ID where this escalation rule belongs. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of your On-Call Policy where this escalation rule belongs. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_schedule_id` (String) ID of your On-Call Schedule where this escalation rule belongs. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team this log belongs to. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User ID for which this log belongs. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User ID for which this log belongs. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

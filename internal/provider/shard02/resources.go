@@ -9,21 +9,21 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard02", []OrderedResource{
-        {Order: 60, New: NewPipelineUserOwnerResource},
-        {Order: 97, New: NewUserOverrideResource},
-        {Order: 126, New: NewPostmortemCommentResource},
-        {Order: 161, New: NewAlertEpisodeLabelRuleResource},
-        {Order: 228, New: NewCephClusterOwnerRuleResource},
-        {Order: 246, New: NewDomainResource},
-        {Order: 270, New: NewRunbookResource},
-        {Order: 307, New: NewHolidayResource},
-        {Order: 331, New: NewAiAgentResource},
-        {Order: 335, New: NewAiConversationResource},
-        {Order: 373, New: NewVcenterFeedResource},
-        {Order: 397, New: NewNetworkSiteResource},
-        {Order: 443, New: NewHostUserOwnerResource},
-        {Order: 501, New: NewVcenterFeedLegacyResource},
+        {Order: 0, New: NewAiAgentResource},
+        {Order: 4, New: NewAiConversationResource},
+        {Order: 11, New: NewAlertEpisodeLabelRuleResource},
+        {Order: 47, New: NewCephClusterOwnerRuleResource},
+        {Order: 92, New: NewPipelineUserOwnerResource},
+        {Order: 129, New: NewDomainResource},
+        {Order: 138, New: NewHolidayResource},
+        {Order: 147, New: NewHostUserOwnerResource},
+        {Order: 179, New: NewPostmortemCommentResource},
+        {Order: 271, New: NewNetworkSiteResource},
+        {Order: 297, New: NewUserOverrideResource},
+        {Order: 333, New: NewRunbookResource},
+        {Order: 463, New: NewVcenterFeedResource},
+        {Order: 507, New: NewVcenterFeedLegacyResource},
     }, []LegacyResourceAlias{
-        {Order: 373, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
+        {Order: 463, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedResource, NewLegacy: NewVcenterFeedLegacyResource},
     })
 }

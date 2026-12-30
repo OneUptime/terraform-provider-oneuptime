@@ -14,13 +14,13 @@ Configure SAML single sign-on for a dashboard that asks its visitors to sign in
 ```terraform
 resource "oneuptime_dashboard_sso" "example" {
   dashboard_id       = oneuptime_dashboard.example.id
-  name               = "Example dashboard sso"
   description        = "Managed by Terraform"
-  signature_method   = "RSA-SHA1"
   digest_method      = "SHA1"
-  sign_on_url        = "https://www.example.com/path/to/resource?param=value"
   issuer_url         = "https://idp.example.com/saml/metadata"
+  name               = "Example dashboard sso"
   public_certificate = "-----BEGIN CERTIFICATE-----\nMIIDXTCCAkWgAwIBAgIJAKL0UG+mRKU...\n-----END CERTIFICATE-----"
+  sign_on_url        = "https://www.example.com/path/to/resource?param=value"
+  signature_method   = "RSA-SHA1"
 }
 ```
 
@@ -28,19 +28,19 @@ resource "oneuptime_dashboard_sso" "example" {
 
 ### Required
 
-- `dashboard_id` (String) ID of the dashboard this provider signs people in to. The ID of a `oneuptime_dashboard`.
+- `dashboard_id` (String) ID of the dashboard this provider signs people in to. The ID of a `oneuptime_dashboard`. Changing it makes Terraform replace the resource.
 - `description` (String) What this sign-in is for, such as which identity provider it uses.
-- `digest_method` (String) The digest algorithm your identity provider's SAML signatures use. Allowed values: `SHA1`, `SHA256`, `SHA384`, `SHA512`.
+- `digest_method` (String) The digest algorithm your identity provider's SAML signatures use, as a note for you. Each response says which digest it uses. Allowed values: `SHA1`, `SHA256`, `SHA384`, `SHA512`.
 - `issuer_url` (String) Your identity provider's issuer (entity ID), as its SAML responses name it.
 - `name` (String) Any friendly name of this object.
 - `public_certificate` (String) Your identity provider's signing certificate, in PEM, to check its SAML responses with.
 - `sign_on_url` (String) Your identity provider's single sign-on URL, where visitors are sent to sign in.
-- `signature_method` (String) The algorithm your identity provider signs SAML responses with. Allowed values: `RSA-SHA1`, `RSA-SHA256`, `RSA-SHA384`, `RSA-SHA512`.
+- `signature_method` (String) The algorithm your identity provider signs SAML responses with, as a note for you. Each response says how it is signed, and OneUptime checks it with the provider's certificate. Allowed values: `RSA-SHA1`, `RSA-SHA256`, `RSA-SHA384`, `RSA-SHA512`.
 
 ### Optional
 
 - `is_enabled` (Boolean) When on, visitors of a dashboard that asks them to sign in can sign in with this provider. Defaults to `false`.
-- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`.
+- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

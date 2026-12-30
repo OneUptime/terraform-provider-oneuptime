@@ -9,6 +9,8 @@ description: |-
 
 Each time an on-call policy runs: what started it, how far it got, and who it paged.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
@@ -21,17 +23,17 @@ resource "oneuptime_on_call_duty_execution_log" "example" {
 
 ### Required
 
-- `user_notification_event_type` (String) Type of event that triggered this on-call policy. Allowed values: `Incident Created`, `Alert Created`, `Alert Episode Created`, `Incident Episode Created`, `Test Page`.
+- `user_notification_event_type` (String) Type of event that triggered this on-call policy. Allowed values: `Incident Created`, `Alert Created`, `Alert Episode Created`, `Incident Episode Created`, `Test Page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `acknowledged_by_team_id` (String) Team ID who acknowledged this object (if this object was acknowledged by a Team). The ID of a `oneuptime_team`.
-- `is_observer_page` (Boolean) Whether this run pages its people as observers: they are kept informed, and acknowledging their page only says they have seen it - the incident or alert is not acknowledged, and nobody else's page stops. Defaults to `false`.
-- `on_call_duty_policy_id` (String) ID of the On-Call Policy this execution log is a run of. Required when you create one. Empty for a direct page: people, a team or an on-call schedule paged without an on-call policy. The ID of a `oneuptime_on_call_policy`.
-- `triggered_by_alert_episode_id` (String) ID of the alert episode which triggered this on-call escalation policy. The ID of a `oneuptime_alert_episode`.
-- `triggered_by_alert_id` (String) ID of the incident which triggered this on-call escalation policy. The ID of a `oneuptime_alert`.
-- `triggered_by_incident_episode_id` (String) ID of the incident episode which triggered this on-call escalation policy. The ID of a `oneuptime_incident_episode`.
-- `triggered_by_incident_id` (String) ID of the incident which triggered this on-call escalation policy. The ID of a `oneuptime_incident`.
+- `acknowledged_by_team_id` (String) Team ID who acknowledged this object (if this object was acknowledged by a Team). The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `is_observer_page` (Boolean) Whether this run pages its people as observers: they are kept informed, and acknowledging their page only says they have seen it - the incident or alert is not acknowledged, and nobody else's page stops. Defaults to `false`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the On-Call Policy this execution log is a run of. Required when you create one. Empty for a direct page: people, a team or an on-call schedule paged without an on-call policy. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `triggered_by_alert_episode_id` (String) ID of the alert episode which triggered this on-call escalation policy. The ID of a `oneuptime_alert_episode`. Changing it makes Terraform replace the resource.
+- `triggered_by_alert_id` (String) ID of the incident which triggered this on-call escalation policy. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
+- `triggered_by_incident_episode_id` (String) ID of the incident episode which triggered this on-call escalation policy. The ID of a `oneuptime_incident_episode`. Changing it makes Terraform replace the resource.
+- `triggered_by_incident_id` (String) ID of the incident which triggered this on-call escalation policy. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 
@@ -62,7 +64,7 @@ resource "oneuptime_on_call_duty_execution_log" "example" {
 - `test_page_fire_drill_failure` (String) For a test started by a monitor's fire drill: the failure the drill rehearsed, as its dialog named it - the criteria's name, and how long an alert stays open before an alert incident rule declares the incident tested. Empty for every other run. A JSON value: read it with `jsondecode()`.
 - `test_page_fire_drill_id` (String) For a test started by a monitor's fire drill: the drill, the same on the test of every on-call policy it started. Empty for every other run.
 - `test_page_fire_drill_monitor_id` (String) For a test started by a monitor's fire drill: ID of the monitor whose failure the drill rehearsed. Empty for every other run, and once the monitor is deleted. The ID of a `oneuptime_monitor`.
-- `test_page_record_kind` (String) For a test page: the kind of record it stands in for - Incident or Alert - whose On-Call Rules it runs. Empty for every other run.
+- `test_page_record_kind` (String) For a test page: the kind of record it stands in for - Incident, IncidentEpisode, Alert or AlertEpisode - whose On-Call Rules it runs. Empty for every other run.
 - `test_page_severity_id` (String) For a test page: the incident or alert severity whose On-Call Rules it runs. Empty for every other run.
 - `test_page_walks_escalation` (Boolean) For a test of an on-call policy: whether it walks every escalation level, each after a short wait, rather than paging the first level only.
 - `triggered_by_user_id` (String) User ID who triggered this on-call policy. The ID of a `oneuptime_user` (see the data source).

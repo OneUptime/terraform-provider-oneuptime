@@ -51,7 +51,7 @@ data "oneuptime_off_hours_schedule" "by_id" {
 
 - `created_at` (String) Date and Time when the object was created.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
-- `last_run_at` (String) When the schedule last looked at its resources.
+- `last_run_at` (String) When the schedule last looked at its resources. Empty until its first run after it is created, switched on or given other resources to stop.
 - `last_run_summary` (String) What the schedule found and did last: the resources its tag matched, those it stopped and started, those it left alone and why, and the hours it saved this month. A JSON value: read it with `jsondecode()`.
 - `project_id` (String) ID of the project this schedule belongs to. The ID of a `oneuptime_project`.
 - `updated_at` (String) Date and Time when the object was updated.

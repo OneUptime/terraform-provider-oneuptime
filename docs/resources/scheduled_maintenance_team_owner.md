@@ -13,8 +13,8 @@ Add teams as owners to your maintenance event.
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_team_owner" "example" {
-  team_id                  = oneuptime_team.example.id
   scheduled_maintenance_id = oneuptime_scheduled_maintenance_event.example.id
+  team_id                  = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_scheduled_maintenance_team_owner" "example" {
 
 ### Required
 
-- `scheduled_maintenance_id` (String) ID of the maintenance event the team owns. The ID of a `oneuptime_scheduled_maintenance_event`.
-- `team_id` (String) ID of the team that owns the maintenance event. The ID of a `oneuptime_team`.
+- `scheduled_maintenance_id` (String) ID of the maintenance event the team owns. The ID of a `oneuptime_scheduled_maintenance_event`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the maintenance event. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

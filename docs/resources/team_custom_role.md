@@ -13,8 +13,8 @@ The custom roles a team is given. Its members can do everything the role allows.
 
 ```terraform
 resource "oneuptime_team_custom_role" "example" {
-  team_id        = oneuptime_team.example.id
   custom_role_id = oneuptime_custom_role.example.id
+  team_id        = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_team_custom_role" "example" {
 
 ### Required
 
-- `custom_role_id` (String) ID of the custom role given to the team. The ID of a `oneuptime_custom_role`.
-- `team_id` (String) ID of the team given the role. The ID of a `oneuptime_team`.
+- `custom_role_id` (String) ID of the custom role given to the team. The ID of a `oneuptime_custom_role`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team given the role. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

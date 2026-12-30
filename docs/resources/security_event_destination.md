@@ -25,14 +25,14 @@ resource "oneuptime_security_event_destination" "example" {
 ### Required
 
 - `name` (String) Friendly name for this destination.
-- `provider_value` (String) Which SIEM this destination sends to, e.g. 'google-secops'. Fixed once created. Allowed values: `google-secops`, `splunk`, `microsoft-sentinel`, `elastic-security`.
+- `provider_value` (String) Which SIEM this destination sends to, e.g. 'google-secops'. Fixed once created. Allowed values: `google-secops`, `splunk`, `microsoft-sentinel`, `elastic-security`. Changing it makes Terraform replace the resource.
 - `secrets` (String, Sensitive) Provider-specific secrets, such as a service account key, as a JSON object. Encrypted at rest and never returned by the API.
 
 ### Optional
 
 - `config` (String) Provider-specific settings that are not secret, such as the region and the instance. Keys are defined by the provider catalog. A JSON value: write it with `jsonencode()`.
 - `description` (String) What this destination is for.
-- `is_enabled` (Boolean) Whether events are sent to this destination. Defaults to `true`.
+- `is_enabled` (Boolean) Whether events are sent to this destination. Events that arrive while it is turned off are not sent later. Defaults to `true`.
 - `send_scope` (String) 'detections' sends what OneUptime found (its detection rules' and threat intel's matches and imported alerts); 'all-events' sends every security event. Allowed values: `detections`, `all-events`. Defaults to `detections`.
 
 ### Read-Only

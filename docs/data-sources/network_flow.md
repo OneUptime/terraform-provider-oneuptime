@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_network_flow" "example" {
-  network_device_id = "example-network-device-id"
+  dst_ip = "example-dst-ip"
 }
 
 # Or by id:

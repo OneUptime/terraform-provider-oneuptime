@@ -13,8 +13,8 @@ What a service's team tells OneUptime AI about it. Every investigation of an inc
 
 ```terraform
 resource "oneuptime_service_ai_note" "example" {
-  service_id = oneuptime_service.example.id
   note       = "Checkout's database failover takes five minutes; don't page for it."
+  service_id = oneuptime_service.example.id
 }
 ```
 
@@ -23,7 +23,7 @@ resource "oneuptime_service_ai_note" "example" {
 ### Required
 
 - `note` (String) What the team knows about the service that OneUptime AI should read when it investigates it, in plain text, at most 2000 characters.
-- `service_id` (String) ID of the service the note is about. The ID of a `oneuptime_service`.
+- `service_id` (String) ID of the service the note is about. The ID of a `oneuptime_service`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

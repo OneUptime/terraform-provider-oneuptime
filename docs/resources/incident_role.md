@@ -13,8 +13,8 @@ Manage incident roles for your project (Incident Commander, Responder, etc.). Ad
 
 ```terraform
 resource "oneuptime_incident_role" "example" {
-  name        = "Example incident role"
   color       = "#ff0000"
+  name        = "Example incident role"
   description = "Managed by Terraform"
 }
 ```

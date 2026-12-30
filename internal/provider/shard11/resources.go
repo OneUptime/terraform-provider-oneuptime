@@ -9,19 +9,19 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard11", []OrderedResource{
-        {Order: 27, New: NewSecurityCaseResource},
-        {Order: 39, New: NewDataStoreFeedResource},
-        {Order: 46, New: NewCheckSettingResource},
-        {Order: 59, New: NewTableOwnerRuleResource},
-        {Order: 115, New: NewIncidentTemplateTeamOwnerResource},
-        {Order: 135, New: NewAlertFeedResource},
-        {Order: 183, New: NewIncidentEpisodeOwnerRuleResource},
-        {Order: 311, New: NewOnCallDutyPolicyFeedResource},
-        {Order: 360, New: NewAlertVideoCallResource},
-        {Order: 383, New: NewDockerHostResource},
-        {Order: 429, New: NewCephClusterTeamOwnerResource},
-        {Order: 433, New: NewStorageArrayUserOwnerResource},
-        {Order: 471, New: NewDatabaseLabelRuleResource},
-        {Order: 473, New: NewQueueResource},
+        {Order: 20, New: NewAlertFeedResource},
+        {Order: 37, New: NewAlertVideoCallResource},
+        {Order: 48, New: NewCephClusterTeamOwnerResource},
+        {Order: 83, New: NewTableOwnerRuleResource},
+        {Order: 95, New: NewCheckSettingResource},
+        {Order: 103, New: NewDataStoreFeedResource},
+        {Order: 111, New: NewDatabaseLabelRuleResource},
+        {Order: 117, New: NewDockerHostResource},
+        {Order: 158, New: NewIncidentEpisodeOwnerRuleResource},
+        {Order: 192, New: NewIncidentTemplateTeamOwnerResource},
+        {Order: 230, New: NewQueueResource},
+        {Order: 287, New: NewOnCallDutyPolicyFeedResource},
+        {Order: 365, New: NewSecurityCaseResource},
+        {Order: 436, New: NewStorageArrayUserOwnerResource},
     }, nil)
 }

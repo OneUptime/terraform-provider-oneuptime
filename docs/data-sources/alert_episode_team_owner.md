@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_alert_episode_team_owner" "example" {
-  created_by_actor_type = "User"
+  alert_episode_id = oneuptime_alert_episode.example.id
 }
 
 # Or by id:

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_security_log_source" "example" {
-  created_by_actor_type = "User"
+  case_minimum_severity = "example-case-minimum-severity"
 }
 
 # Or by id:

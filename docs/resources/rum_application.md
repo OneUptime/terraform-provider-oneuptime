@@ -13,8 +13,8 @@ Browser & mobile applications auto-discovered from OpenTelemetry RUM telemetry (
 
 ```terraform
 resource "oneuptime_rum_application" "example" {
-  name           = "Example rum application"
   app_identifier = "Example short text"
+  name           = "Example rum application"
   description    = "Managed by Terraform"
 }
 ```
@@ -23,8 +23,7 @@ resource "oneuptime_rum_application" "example" {
 
 ### Required
 
-- `app_identifier` (String) Stable identifier for this application from the service.name OpenTelemetry resource attribute. Identity key for this RUM application.
-- `name` (String) Friendly name for this application.
+- `app_identifier` (String) Stable identifier for this application from the service.name OpenTelemetry resource attribute. Identity key for this RUM application. Changing it makes Terraform replace the resource.
 
 ### Optional
 
@@ -33,6 +32,7 @@ resource "oneuptime_rum_application" "example" {
 - `is_product_analytics_enabled` (Boolean) When enabled, the browser recorder sends product analytics events (session starts, page views and track() calls) and metric() points from every session, whether or not Session Replay records it, for the Events, Funnels and User Retention pages. On for applications created from now on; off for existing ones until it is switched on. Session Replay must be enabled for the application. Defaults to `false`.
 - `is_session_replay_enabled` (Boolean) When enabled, the browser recorder may record and upload session replays for this application. On by default; Project.isSessionReplayAllowed must also be on. Turn it off here to stop recording for one application without affecting the rest of the project. Defaults to `true`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Friendly name for this application.
 - `product_analytics_retention_in_months` (Number) How long product analytics keeps this application's numbers and events: 3, 6, 13 or 25 months, 13 by default. Separate from how long recordings are kept. Defaults to `13`.
 - `product_analytics_user_property_keys` (String) The identify() trait keys product analytics keeps on each event, for breakdowns and segments (at most 20). Matched as written. Only kept while user-identity capture is on; every other trait is dropped before it leaves the page. A JSON value: write it with `jsonencode()`.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this application. Leave blank to use the project-wide default.

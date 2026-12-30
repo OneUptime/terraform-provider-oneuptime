@@ -13,8 +13,8 @@ Draw uplinks on the network topology map from labels: every device carrying the 
 
 ```terraform
 resource "oneuptime_network_device_link_rule" "example" {
-  name                 = "Example network device link rule"
   child_device_labels  = [oneuptime_label.example.id]
+  name                 = "Example network device link rule"
   parent_device_labels = [oneuptime_label.example.id]
   description          = "Managed by Terraform"
 }

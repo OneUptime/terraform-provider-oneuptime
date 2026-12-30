@@ -19,15 +19,12 @@ resource "oneuptime_blocklist_feed" "example" {
 
 ## Schema
 
-### Required
-
-- `name` (String) What the feed is called where it is enforced: the firewall or proxy that reads it, such as Palo Alto edge firewall.
-
 ### Optional
 
 - `allowed_source_addresses` (String) The only addresses and ranges the feed answers, one a line: the firewall's own. Empty to answer any address that has the secret.
 - `family` (String) What the feed serves: IPv4 and IPv6 addresses (Both), or one of them, for a firewall that keeps them apart. Allowed values: `Both`, `IPv4`, `IPv6`. Defaults to `Both`.
 - `firewall` (String) The firewall or proxy that reads the feed, whose setup steps its page opens on. Any of them can read any feed. Allowed values: `PaloAlto`, `FortiGate`, `CheckPoint`, `Cisco`, `OPNsense`, `PfSense`, `Nftables`, `Ipset`, `Nginx`, `HAProxy`, `WindowsFirewall`, `Other`. Defaults to `Other`.
+- `name` (String) What the feed is called where it is enforced: the firewall or proxy that reads it, such as Palo Alto edge firewall.
 
 ### Read-Only
 

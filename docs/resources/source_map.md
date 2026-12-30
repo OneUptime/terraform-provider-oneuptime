@@ -13,9 +13,9 @@ Source maps uploaded for telemetry services. Used to resolve minified browser ex
 
 ```terraform
 resource "oneuptime_source_map" "example" {
+  bundle_path     = "main.a8f1b2.js"
   service_id      = oneuptime_service.example.id
   service_version = "1.4.2"
-  bundle_path     = "main.a8f1b2.js"
 }
 ```
 
@@ -23,13 +23,13 @@ resource "oneuptime_source_map" "example" {
 
 ### Required
 
-- `bundle_path` (String) Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough.
-- `service_id` (String) ID of the telemetry service this source map belongs to. The ID of a `oneuptime_service`.
-- `service_version` (String) The release this source map belongs to. Must exactly match the service.version OpenTelemetry resource attribute sent with the telemetry.
+- `bundle_path` (String) Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough. Changing it makes Terraform replace the resource.
+- `service_id` (String) ID of the telemetry service this source map belongs to. The ID of a `oneuptime_service`. Changing it makes Terraform replace the resource.
+- `service_version` (String) The release this source map belongs to. Must exactly match the service.version OpenTelemetry resource attribute sent with the telemetry. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `content` (String) The source map JSON (version 3) for this bundle. Required on create.
+- `content` (String) The source map JSON (version 3) for this bundle. Required on create. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

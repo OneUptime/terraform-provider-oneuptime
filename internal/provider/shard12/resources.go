@@ -9,18 +9,18 @@ import (
 // shards.go).
 func init() {
     RegisterResources("shard12", []OrderedResource{
-        {Order: 12, New: NewLabelResource},
-        {Order: 20, New: NewDetectionRuleResource},
-        {Order: 41, New: NewDataStoreTeamOwnerResource},
-        {Order: 76, New: NewMetricPipelineRuleResource},
-        {Order: 83, New: NewTraceDropFilterResource},
-        {Order: 131, New: NewFormSsoResource},
-        {Order: 137, New: NewAlertStateTimelineResource},
-        {Order: 139, New: NewAlertTeamOwnerResource},
-        {Order: 195, New: NewServiceLevelObjectiveTeamOwnerResource},
-        {Order: 299, New: NewMonitorGroupResource},
-        {Order: 308, New: NewOnCallScheduleTeamOwnerResource},
-        {Order: 312, New: NewOnCallDutyPolicyTeamOwnerResource},
-        {Order: 414, New: NewPodmanHostUserOwnerResource},
+        {Order: 30, New: NewAlertTeamOwnerResource},
+        {Order: 36, New: NewAlertStateTimelineResource},
+        {Order: 106, New: NewDataStoreTeamOwnerResource},
+        {Order: 115, New: NewDetectionRuleResource},
+        {Order: 137, New: NewFormSsoResource},
+        {Order: 219, New: NewLabelResource},
+        {Order: 235, New: NewMetricPipelineRuleResource},
+        {Order: 242, New: NewMonitorGroupResource},
+        {Order: 290, New: NewOnCallDutyPolicyTeamOwnerResource},
+        {Order: 294, New: NewOnCallScheduleTeamOwnerResource},
+        {Order: 313, New: NewPodmanHostUserOwnerResource},
+        {Order: 402, New: NewServiceLevelObjectiveTeamOwnerResource},
+        {Order: 453, New: NewTraceDropFilterResource},
     }, nil)
 }

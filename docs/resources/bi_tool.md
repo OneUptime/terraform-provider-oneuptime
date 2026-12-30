@@ -23,7 +23,7 @@ resource "oneuptime_bi_tool" "example" {
 ### Required
 
 - `name` (String) What the BI tool is called here.
-- `tool` (String) Which BI tool it is. Allowed values: `Metabase`, `Superset`, `Tableau`, `Looker`, `Power BI`, `Hightouch`, `Census`.
+- `tool` (String) Which BI tool it is. Allowed values: `Metabase`, `Superset`, `Tableau`, `Looker`, `Power BI`, `Hightouch`, `Census`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

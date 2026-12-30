@@ -28,25 +28,25 @@ type BlocklistFeedFetchDataSource struct {
 // BlocklistFeedFetchDataSourceModel describes the data source data model.
 type BlocklistFeedFetchDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AuthMethod types.String `tfsdk:"auth_method"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    EntryCount types.Number `tfsdk:"entry_count"`
+    FetchedAt types.String `tfsdk:"fetched_at"`
+    File types.String `tfsdk:"file"`
+    IsChanged types.Bool `tfsdk:"is_changed"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
     SecurityBlocklistFeedId types.String `tfsdk:"security_blocklist_feed_id"`
-    FetchedAt types.String `tfsdk:"fetched_at"`
     SourceIp types.String `tfsdk:"source_ip"`
-    UserAgent types.String `tfsdk:"user_agent"`
-    File types.String `tfsdk:"file"`
-    AuthMethod types.String `tfsdk:"auth_method"`
-    UsedPreviousSecret types.Bool `tfsdk:"used_previous_secret"`
     StatusCode types.Number `tfsdk:"status_code"`
-    IsChanged types.Bool `tfsdk:"is_changed"`
-    EntryCount types.Number `tfsdk:"entry_count"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UsedPreviousSecret types.Bool `tfsdk:"used_previous_secret"`
+    UserAgent types.String `tfsdk:"user_agent"`
 }
 
 func (d *BlocklistFeedFetchDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -63,17 +63,13 @@ func (d *BlocklistFeedFetchDataSource) Schema(ctx context.Context, req datasourc
                 Optional: true,
                 Computed: true,
             },
+            "auth_method": schema.StringAttribute{
+                MarkdownDescription: "How the firewall sent the secret: as a password (Basic), a bearer token (Bearer) or in the URL (Path).",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -81,17 +77,41 @@ func (d *BlocklistFeedFetchDataSource) Schema(ctx context.Context, req datasourc
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "entry_count": schema.NumberAttribute{
+                MarkdownDescription: "How many addresses and ranges the list held.",
+                Optional: true,
+                Computed: true,
+            },
+            "fetched_at": schema.StringAttribute{
+                MarkdownDescription: "When the feed was fetched.",
+                Computed: true,
+            },
+            "file": schema.StringAttribute{
+                MarkdownDescription: "What was fetched: the plain list (blocklist.txt, with ?comments=1 when it carried comments), its MD5, the nftables script or the nginx include.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_changed": schema.BoolAttribute{
+                MarkdownDescription: "Whether the list was different from the one the fetch before was answered with.",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -111,32 +131,8 @@ func (d *BlocklistFeedFetchDataSource) Schema(ctx context.Context, req datasourc
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_blocklist_feed"),
             },
-            "fetched_at": schema.StringAttribute{
-                MarkdownDescription: "When the feed was fetched.",
-                Computed: true,
-            },
             "source_ip": schema.StringAttribute{
                 MarkdownDescription: "The address the feed was fetched from.",
-                Optional: true,
-                Computed: true,
-            },
-            "user_agent": schema.StringAttribute{
-                MarkdownDescription: "What the feed was fetched with: the firewall or tool that read it.",
-                Optional: true,
-                Computed: true,
-            },
-            "file": schema.StringAttribute{
-                MarkdownDescription: "What was fetched: the plain list (blocklist.txt, with ?comments=1 when it carried comments), its MD5, the nftables script or the nginx include.",
-                Optional: true,
-                Computed: true,
-            },
-            "auth_method": schema.StringAttribute{
-                MarkdownDescription: "How the firewall sent the secret: as a password (Basic), a bearer token (Bearer) or in the URL (Path).",
-                Optional: true,
-                Computed: true,
-            },
-            "used_previous_secret": schema.BoolAttribute{
-                MarkdownDescription: "Whether the firewall sent the secret a rotation replaced, which stops working a day after the rotation.",
                 Optional: true,
                 Computed: true,
             },
@@ -145,13 +141,17 @@ func (d *BlocklistFeedFetchDataSource) Schema(ctx context.Context, req datasourc
                 Optional: true,
                 Computed: true,
             },
-            "is_changed": schema.BoolAttribute{
-                MarkdownDescription: "Whether the list was different from the one the fetch before was answered with.",
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "used_previous_secret": schema.BoolAttribute{
+                MarkdownDescription: "Whether the firewall sent the secret a rotation replaced, which stops working a day after the rotation.",
                 Optional: true,
                 Computed: true,
             },
-            "entry_count": schema.NumberAttribute{
-                MarkdownDescription: "How many addresses and ranges the list held.",
+            "user_agent": schema.StringAttribute{
+                MarkdownDescription: "What the feed was fetched with: the firewall or tool that read it.",
                 Optional: true,
                 Computed: true,
             },
@@ -194,21 +194,37 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AuthMethod.IsNull() && !data.AuthMethod.IsUnknown() {
+        filters["authMethod"] = data.AuthMethod.ValueString()
+        filterNames = append(filterNames, "auth_method = "+fmt.Sprintf("%q", data.AuthMethod.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.EntryCount.IsNull() && !data.EntryCount.IsUnknown() {
+        filters["entryCount"] = LookupNumber(data.EntryCount)
+        filterNames = append(filterNames, "entry_count = "+data.EntryCount.ValueBigFloat().String())
+    }
+    if !data.File.IsNull() && !data.File.IsUnknown() {
+        filters["file"] = data.File.ValueString()
+        filterNames = append(filterNames, "file = "+fmt.Sprintf("%q", data.File.ValueString()))
+    }
+    if !data.IsChanged.IsNull() && !data.IsChanged.IsUnknown() {
+        filters["isChanged"] = data.IsChanged.ValueBool()
+        filterNames = append(filterNames, "is_changed = "+fmt.Sprintf("%t", data.IsChanged.ValueBool()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -222,33 +238,17 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
         filters["sourceIp"] = data.SourceIp.ValueString()
         filterNames = append(filterNames, "source_ip = "+fmt.Sprintf("%q", data.SourceIp.ValueString()))
     }
-    if !data.UserAgent.IsNull() && !data.UserAgent.IsUnknown() {
-        filters["userAgent"] = data.UserAgent.ValueString()
-        filterNames = append(filterNames, "user_agent = "+fmt.Sprintf("%q", data.UserAgent.ValueString()))
-    }
-    if !data.File.IsNull() && !data.File.IsUnknown() {
-        filters["file"] = data.File.ValueString()
-        filterNames = append(filterNames, "file = "+fmt.Sprintf("%q", data.File.ValueString()))
-    }
-    if !data.AuthMethod.IsNull() && !data.AuthMethod.IsUnknown() {
-        filters["authMethod"] = data.AuthMethod.ValueString()
-        filterNames = append(filterNames, "auth_method = "+fmt.Sprintf("%q", data.AuthMethod.ValueString()))
+    if !data.StatusCode.IsNull() && !data.StatusCode.IsUnknown() {
+        filters["statusCode"] = LookupNumber(data.StatusCode)
+        filterNames = append(filterNames, "status_code = "+data.StatusCode.ValueBigFloat().String())
     }
     if !data.UsedPreviousSecret.IsNull() && !data.UsedPreviousSecret.IsUnknown() {
         filters["usedPreviousSecret"] = data.UsedPreviousSecret.ValueBool()
         filterNames = append(filterNames, "used_previous_secret = "+fmt.Sprintf("%t", data.UsedPreviousSecret.ValueBool()))
     }
-    if !data.StatusCode.IsNull() && !data.StatusCode.IsUnknown() {
-        filters["statusCode"] = LookupNumber(data.StatusCode)
-        filterNames = append(filterNames, "status_code = "+data.StatusCode.ValueBigFloat().String())
-    }
-    if !data.IsChanged.IsNull() && !data.IsChanged.IsUnknown() {
-        filters["isChanged"] = data.IsChanged.ValueBool()
-        filterNames = append(filterNames, "is_changed = "+fmt.Sprintf("%t", data.IsChanged.ValueBool()))
-    }
-    if !data.EntryCount.IsNull() && !data.EntryCount.IsUnknown() {
-        filters["entryCount"] = LookupNumber(data.EntryCount)
-        filterNames = append(filterNames, "entry_count = "+data.EntryCount.ValueBigFloat().String())
+    if !data.UserAgent.IsNull() && !data.UserAgent.IsUnknown() {
+        filters["userAgent"] = data.UserAgent.ValueString()
+        filterNames = append(filterNames, "user_agent = "+fmt.Sprintf("%q", data.UserAgent.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -267,25 +267,25 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     }
 
     selectParam := map[string]interface{}{
+        "authMethod": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "entryCount": true,
+        "fetchedAt": true,
+        "file": true,
+        "isChanged": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "projectId": true,
         "securityBlocklistFeedId": true,
-        "fetchedAt": true,
         "sourceIp": true,
-        "userAgent": true,
-        "file": true,
-        "authMethod": true,
-        "usedPreviousSecret": true,
         "statusCode": true,
-        "isChanged": true,
-        "entryCount": true,
+        "updatedAt": true,
+        "usedPreviousSecret": true,
+        "userAgent": true,
         "_id": true,
     }
 
@@ -371,6 +371,30 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["authMethod"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AuthMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AuthMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AuthMethod = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AuthMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.AuthMethod = types.StringNull()
+        }
+    } else if arr, ok := item["authMethod"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AuthMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.AuthMethod = types.StringNull()
+        }
+    } else if val, ok := item["authMethod"].(string); ok {
+        data.AuthMethod = types.StringValue(val)
+    } else {
+        data.AuthMethod = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -394,54 +418,6 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -467,6 +443,84 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    data.EntryCount = NumberFromAPI(data.EntryCount, item["entryCount"])
+    if obj, ok := item["fetchedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FetchedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FetchedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FetchedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FetchedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FetchedAt = types.StringNull()
+        }
+    } else if arr, ok := item["fetchedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FetchedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FetchedAt = types.StringNull()
+        }
+    } else if val, ok := item["fetchedAt"].(string); ok {
+        data.FetchedAt = types.StringValue(val)
+    } else {
+        data.FetchedAt = types.StringNull()
+    }
+    if obj, ok := item["file"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.File = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.File = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.File = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.File = types.StringValue(string(jsonBytes))
+        } else {
+            data.File = types.StringNull()
+        }
+    } else if arr, ok := item["file"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.File = types.StringValue(string(jsonBytes))
+        } else {
+            data.File = types.StringNull()
+        }
+    } else if val, ok := item["file"].(string); ok {
+        data.File = types.StringValue(val)
+    } else {
+        data.File = types.StringNull()
+    }
+    if val, ok := item["isChanged"].(bool); ok {
+        data.IsChanged = types.BoolValue(val)
+    } else {
+        data.IsChanged = types.BoolNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -491,30 +545,6 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -538,6 +568,30 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -611,30 +665,6 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     } else {
         data.SecurityBlocklistFeedId = types.StringNull()
     }
-    if obj, ok := item["fetchedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.FetchedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.FetchedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.FetchedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.FetchedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FetchedAt = types.StringNull()
-        }
-    } else if arr, ok := item["fetchedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.FetchedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FetchedAt = types.StringNull()
-        }
-    } else if val, ok := item["fetchedAt"].(string); ok {
-        data.FetchedAt = types.StringValue(val)
-    } else {
-        data.FetchedAt = types.StringNull()
-    }
     if obj, ok := item["sourceIp"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.SourceIp = types.StringValue(val)
@@ -658,6 +688,36 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
         data.SourceIp = types.StringValue(val)
     } else {
         data.SourceIp = types.StringNull()
+    }
+    data.StatusCode = NumberFromAPI(data.StatusCode, item["statusCode"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    if val, ok := item["usedPreviousSecret"].(bool); ok {
+        data.UsedPreviousSecret = types.BoolValue(val)
+    } else {
+        data.UsedPreviousSecret = types.BoolNull()
     }
     if obj, ok := item["userAgent"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -683,66 +743,6 @@ func (d *BlocklistFeedFetchDataSource) Read(ctx context.Context, req datasource.
     } else {
         data.UserAgent = types.StringNull()
     }
-    if obj, ok := item["file"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.File = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.File = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.File = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.File = types.StringValue(string(jsonBytes))
-        } else {
-            data.File = types.StringNull()
-        }
-    } else if arr, ok := item["file"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.File = types.StringValue(string(jsonBytes))
-        } else {
-            data.File = types.StringNull()
-        }
-    } else if val, ok := item["file"].(string); ok {
-        data.File = types.StringValue(val)
-    } else {
-        data.File = types.StringNull()
-    }
-    if obj, ok := item["authMethod"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AuthMethod = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AuthMethod = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AuthMethod = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AuthMethod = types.StringValue(string(jsonBytes))
-        } else {
-            data.AuthMethod = types.StringNull()
-        }
-    } else if arr, ok := item["authMethod"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AuthMethod = types.StringValue(string(jsonBytes))
-        } else {
-            data.AuthMethod = types.StringNull()
-        }
-    } else if val, ok := item["authMethod"].(string); ok {
-        data.AuthMethod = types.StringValue(val)
-    } else {
-        data.AuthMethod = types.StringNull()
-    }
-    if val, ok := item["usedPreviousSecret"].(bool); ok {
-        data.UsedPreviousSecret = types.BoolValue(val)
-    } else {
-        data.UsedPreviousSecret = types.BoolNull()
-    }
-    data.StatusCode = NumberFromAPI(data.StatusCode, item["statusCode"])
-    if val, ok := item["isChanged"].(bool); ok {
-        data.IsChanged = types.BoolValue(val)
-    } else {
-        data.IsChanged = types.BoolNull()
-    }
-    data.EntryCount = NumberFromAPI(data.EntryCount, item["entryCount"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

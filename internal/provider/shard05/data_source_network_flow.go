@@ -28,27 +28,27 @@ type NetworkFlowDataSource struct {
 // NetworkFlowDataSourceModel describes the data source data model.
 type NetworkFlowDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    NetworkDeviceId types.String `tfsdk:"network_device_id"`
-    ExporterIp types.String `tfsdk:"exporter_ip"`
-    SrcIp types.String `tfsdk:"src_ip"`
     DstIp types.String `tfsdk:"dst_ip"`
-    SrcPort types.Number `tfsdk:"src_port"`
-    DstPort types.Number `tfsdk:"dst_port"`
-    Protocol types.Number `tfsdk:"protocol"`
-    InputInterfaceIndex types.Number `tfsdk:"input_interface_index"`
-    OutputInterfaceIndex types.Number `tfsdk:"output_interface_index"`
-    Octets types.String `tfsdk:"octets"`
-    Packets types.String `tfsdk:"packets"`
-    FlowStartAt types.String `tfsdk:"flow_start_at"`
-    FlowEndAt types.String `tfsdk:"flow_end_at"`
-    IngestedAt types.String `tfsdk:"ingested_at"`
-    FlowFormat types.String `tfsdk:"flow_format"`
-    SamplingRate types.Number `tfsdk:"sampling_rate"`
-    FlowCount types.Number `tfsdk:"flow_count"`
-    ProbeId types.String `tfsdk:"probe_id"`
-    SrcName types.String `tfsdk:"src_name"`
     DstName types.String `tfsdk:"dst_name"`
+    DstPort types.Number `tfsdk:"dst_port"`
+    ExporterIp types.String `tfsdk:"exporter_ip"`
+    FlowCount types.Number `tfsdk:"flow_count"`
+    FlowEndAt types.String `tfsdk:"flow_end_at"`
+    FlowFormat types.String `tfsdk:"flow_format"`
+    FlowStartAt types.String `tfsdk:"flow_start_at"`
+    IngestedAt types.String `tfsdk:"ingested_at"`
+    InputInterfaceIndex types.Number `tfsdk:"input_interface_index"`
+    NetworkDeviceId types.String `tfsdk:"network_device_id"`
+    Octets types.String `tfsdk:"octets"`
+    OutputInterfaceIndex types.Number `tfsdk:"output_interface_index"`
+    Packets types.String `tfsdk:"packets"`
+    ProbeId types.String `tfsdk:"probe_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    Protocol types.Number `tfsdk:"protocol"`
+    SamplingRate types.Number `tfsdk:"sampling_rate"`
+    SrcIp types.String `tfsdk:"src_ip"`
+    SrcName types.String `tfsdk:"src_name"`
+    SrcPort types.Number `tfsdk:"src_port"`
 }
 
 func (d *NetworkFlowDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -65,32 +65,13 @@ func (d *NetworkFlowDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "Project ID.",
-                Computed: true,
-            },
-            "network_device_id": schema.StringAttribute{
-                MarkdownDescription: "Network Device ID.",
-                Optional: true,
-                Computed: true,
-            },
-            "exporter_ip": schema.StringAttribute{
-                MarkdownDescription: "Exporter IP.",
-                Optional: true,
-                Computed: true,
-            },
-            "src_ip": schema.StringAttribute{
-                MarkdownDescription: "Source IP.",
-                Optional: true,
-                Computed: true,
-            },
             "dst_ip": schema.StringAttribute{
                 MarkdownDescription: "Destination IP.",
                 Optional: true,
                 Computed: true,
             },
-            "src_port": schema.NumberAttribute{
-                MarkdownDescription: "Source Port.",
+            "dst_name": schema.StringAttribute{
+                MarkdownDescription: "Destination Name.",
                 Optional: true,
                 Computed: true,
             },
@@ -99,53 +80,8 @@ func (d *NetworkFlowDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "protocol": schema.NumberAttribute{
-                MarkdownDescription: "Protocol.",
-                Optional: true,
-                Computed: true,
-            },
-            "input_interface_index": schema.NumberAttribute{
-                MarkdownDescription: "Input Interface Index.",
-                Optional: true,
-                Computed: true,
-            },
-            "output_interface_index": schema.NumberAttribute{
-                MarkdownDescription: "Output Interface Index.",
-                Optional: true,
-                Computed: true,
-            },
-            "octets": schema.StringAttribute{
-                MarkdownDescription: "Octets.",
-                Optional: true,
-                Computed: true,
-            },
-            "packets": schema.StringAttribute{
-                MarkdownDescription: "Packets.",
-                Optional: true,
-                Computed: true,
-            },
-            "flow_start_at": schema.StringAttribute{
-                MarkdownDescription: "Flow Start.",
-                Optional: true,
-                Computed: true,
-            },
-            "flow_end_at": schema.StringAttribute{
-                MarkdownDescription: "Flow End.",
-                Optional: true,
-                Computed: true,
-            },
-            "ingested_at": schema.StringAttribute{
-                MarkdownDescription: "Ingested At.",
-                Optional: true,
-                Computed: true,
-            },
-            "flow_format": schema.StringAttribute{
-                MarkdownDescription: "Flow Format.",
-                Optional: true,
-                Computed: true,
-            },
-            "sampling_rate": schema.NumberAttribute{
-                MarkdownDescription: "Sampling Rate.",
+            "exporter_ip": schema.StringAttribute{
+                MarkdownDescription: "Exporter IP.",
                 Optional: true,
                 Computed: true,
             },
@@ -154,8 +90,72 @@ func (d *NetworkFlowDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
+            "flow_end_at": schema.StringAttribute{
+                MarkdownDescription: "Flow End.",
+                Optional: true,
+                Computed: true,
+            },
+            "flow_format": schema.StringAttribute{
+                MarkdownDescription: "Flow Format.",
+                Optional: true,
+                Computed: true,
+            },
+            "flow_start_at": schema.StringAttribute{
+                MarkdownDescription: "Flow Start.",
+                Optional: true,
+                Computed: true,
+            },
+            "ingested_at": schema.StringAttribute{
+                MarkdownDescription: "Ingested At.",
+                Optional: true,
+                Computed: true,
+            },
+            "input_interface_index": schema.NumberAttribute{
+                MarkdownDescription: "Input Interface Index.",
+                Optional: true,
+                Computed: true,
+            },
+            "network_device_id": schema.StringAttribute{
+                MarkdownDescription: "Network Device ID.",
+                Optional: true,
+                Computed: true,
+            },
+            "octets": schema.StringAttribute{
+                MarkdownDescription: "Octets.",
+                Optional: true,
+                Computed: true,
+            },
+            "output_interface_index": schema.NumberAttribute{
+                MarkdownDescription: "Output Interface Index.",
+                Optional: true,
+                Computed: true,
+            },
+            "packets": schema.StringAttribute{
+                MarkdownDescription: "Packets.",
+                Optional: true,
+                Computed: true,
+            },
             "probe_id": schema.StringAttribute{
                 MarkdownDescription: "Probe ID.",
+                Optional: true,
+                Computed: true,
+            },
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "Project ID.",
+                Computed: true,
+            },
+            "protocol": schema.NumberAttribute{
+                MarkdownDescription: "Protocol.",
+                Optional: true,
+                Computed: true,
+            },
+            "sampling_rate": schema.NumberAttribute{
+                MarkdownDescription: "Sampling Rate.",
+                Optional: true,
+                Computed: true,
+            },
+            "src_ip": schema.StringAttribute{
+                MarkdownDescription: "Source IP.",
                 Optional: true,
                 Computed: true,
             },
@@ -164,8 +164,8 @@ func (d *NetworkFlowDataSource) Schema(ctx context.Context, req datasource.Schem
                 Optional: true,
                 Computed: true,
             },
-            "dst_name": schema.StringAttribute{
-                MarkdownDescription: "Destination Name.",
+            "src_port": schema.NumberAttribute{
+                MarkdownDescription: "Source Port.",
                 Optional: true,
                 Computed: true,
             },
@@ -208,85 +208,85 @@ func (d *NetworkFlowDataSource) Read(ctx context.Context, req datasource.ReadReq
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.NetworkDeviceId.IsNull() && !data.NetworkDeviceId.IsUnknown() {
-        filters["networkDeviceId"] = data.NetworkDeviceId.ValueString()
-        filterNames = append(filterNames, "network_device_id = "+fmt.Sprintf("%q", data.NetworkDeviceId.ValueString()))
-    }
-    if !data.ExporterIp.IsNull() && !data.ExporterIp.IsUnknown() {
-        filters["exporterIp"] = data.ExporterIp.ValueString()
-        filterNames = append(filterNames, "exporter_ip = "+fmt.Sprintf("%q", data.ExporterIp.ValueString()))
-    }
-    if !data.SrcIp.IsNull() && !data.SrcIp.IsUnknown() {
-        filters["srcIp"] = data.SrcIp.ValueString()
-        filterNames = append(filterNames, "src_ip = "+fmt.Sprintf("%q", data.SrcIp.ValueString()))
-    }
     if !data.DstIp.IsNull() && !data.DstIp.IsUnknown() {
         filters["dstIp"] = data.DstIp.ValueString()
         filterNames = append(filterNames, "dst_ip = "+fmt.Sprintf("%q", data.DstIp.ValueString()))
     }
-    if !data.SrcPort.IsNull() && !data.SrcPort.IsUnknown() {
-        filters["srcPort"] = LookupNumber(data.SrcPort)
-        filterNames = append(filterNames, "src_port = "+data.SrcPort.ValueBigFloat().String())
+    if !data.DstName.IsNull() && !data.DstName.IsUnknown() {
+        filters["dstName"] = data.DstName.ValueString()
+        filterNames = append(filterNames, "dst_name = "+fmt.Sprintf("%q", data.DstName.ValueString()))
     }
     if !data.DstPort.IsNull() && !data.DstPort.IsUnknown() {
         filters["dstPort"] = LookupNumber(data.DstPort)
         filterNames = append(filterNames, "dst_port = "+data.DstPort.ValueBigFloat().String())
     }
-    if !data.Protocol.IsNull() && !data.Protocol.IsUnknown() {
-        filters["protocol"] = LookupNumber(data.Protocol)
-        filterNames = append(filterNames, "protocol = "+data.Protocol.ValueBigFloat().String())
-    }
-    if !data.InputInterfaceIndex.IsNull() && !data.InputInterfaceIndex.IsUnknown() {
-        filters["inputInterfaceIndex"] = LookupNumber(data.InputInterfaceIndex)
-        filterNames = append(filterNames, "input_interface_index = "+data.InputInterfaceIndex.ValueBigFloat().String())
-    }
-    if !data.OutputInterfaceIndex.IsNull() && !data.OutputInterfaceIndex.IsUnknown() {
-        filters["outputInterfaceIndex"] = LookupNumber(data.OutputInterfaceIndex)
-        filterNames = append(filterNames, "output_interface_index = "+data.OutputInterfaceIndex.ValueBigFloat().String())
-    }
-    if !data.Octets.IsNull() && !data.Octets.IsUnknown() {
-        filters["octets"] = data.Octets.ValueString()
-        filterNames = append(filterNames, "octets = "+fmt.Sprintf("%q", data.Octets.ValueString()))
-    }
-    if !data.Packets.IsNull() && !data.Packets.IsUnknown() {
-        filters["packets"] = data.Packets.ValueString()
-        filterNames = append(filterNames, "packets = "+fmt.Sprintf("%q", data.Packets.ValueString()))
-    }
-    if !data.FlowStartAt.IsNull() && !data.FlowStartAt.IsUnknown() {
-        filters["flowStartAt"] = data.FlowStartAt.ValueString()
-        filterNames = append(filterNames, "flow_start_at = "+fmt.Sprintf("%q", data.FlowStartAt.ValueString()))
-    }
-    if !data.FlowEndAt.IsNull() && !data.FlowEndAt.IsUnknown() {
-        filters["flowEndAt"] = data.FlowEndAt.ValueString()
-        filterNames = append(filterNames, "flow_end_at = "+fmt.Sprintf("%q", data.FlowEndAt.ValueString()))
-    }
-    if !data.IngestedAt.IsNull() && !data.IngestedAt.IsUnknown() {
-        filters["ingestedAt"] = data.IngestedAt.ValueString()
-        filterNames = append(filterNames, "ingested_at = "+fmt.Sprintf("%q", data.IngestedAt.ValueString()))
-    }
-    if !data.FlowFormat.IsNull() && !data.FlowFormat.IsUnknown() {
-        filters["flowFormat"] = data.FlowFormat.ValueString()
-        filterNames = append(filterNames, "flow_format = "+fmt.Sprintf("%q", data.FlowFormat.ValueString()))
-    }
-    if !data.SamplingRate.IsNull() && !data.SamplingRate.IsUnknown() {
-        filters["samplingRate"] = LookupNumber(data.SamplingRate)
-        filterNames = append(filterNames, "sampling_rate = "+data.SamplingRate.ValueBigFloat().String())
+    if !data.ExporterIp.IsNull() && !data.ExporterIp.IsUnknown() {
+        filters["exporterIp"] = data.ExporterIp.ValueString()
+        filterNames = append(filterNames, "exporter_ip = "+fmt.Sprintf("%q", data.ExporterIp.ValueString()))
     }
     if !data.FlowCount.IsNull() && !data.FlowCount.IsUnknown() {
         filters["flowCount"] = LookupNumber(data.FlowCount)
         filterNames = append(filterNames, "flow_count = "+data.FlowCount.ValueBigFloat().String())
     }
+    if !data.FlowEndAt.IsNull() && !data.FlowEndAt.IsUnknown() {
+        filters["flowEndAt"] = data.FlowEndAt.ValueString()
+        filterNames = append(filterNames, "flow_end_at = "+fmt.Sprintf("%q", data.FlowEndAt.ValueString()))
+    }
+    if !data.FlowFormat.IsNull() && !data.FlowFormat.IsUnknown() {
+        filters["flowFormat"] = data.FlowFormat.ValueString()
+        filterNames = append(filterNames, "flow_format = "+fmt.Sprintf("%q", data.FlowFormat.ValueString()))
+    }
+    if !data.FlowStartAt.IsNull() && !data.FlowStartAt.IsUnknown() {
+        filters["flowStartAt"] = data.FlowStartAt.ValueString()
+        filterNames = append(filterNames, "flow_start_at = "+fmt.Sprintf("%q", data.FlowStartAt.ValueString()))
+    }
+    if !data.IngestedAt.IsNull() && !data.IngestedAt.IsUnknown() {
+        filters["ingestedAt"] = data.IngestedAt.ValueString()
+        filterNames = append(filterNames, "ingested_at = "+fmt.Sprintf("%q", data.IngestedAt.ValueString()))
+    }
+    if !data.InputInterfaceIndex.IsNull() && !data.InputInterfaceIndex.IsUnknown() {
+        filters["inputInterfaceIndex"] = LookupNumber(data.InputInterfaceIndex)
+        filterNames = append(filterNames, "input_interface_index = "+data.InputInterfaceIndex.ValueBigFloat().String())
+    }
+    if !data.NetworkDeviceId.IsNull() && !data.NetworkDeviceId.IsUnknown() {
+        filters["networkDeviceId"] = data.NetworkDeviceId.ValueString()
+        filterNames = append(filterNames, "network_device_id = "+fmt.Sprintf("%q", data.NetworkDeviceId.ValueString()))
+    }
+    if !data.Octets.IsNull() && !data.Octets.IsUnknown() {
+        filters["octets"] = data.Octets.ValueString()
+        filterNames = append(filterNames, "octets = "+fmt.Sprintf("%q", data.Octets.ValueString()))
+    }
+    if !data.OutputInterfaceIndex.IsNull() && !data.OutputInterfaceIndex.IsUnknown() {
+        filters["outputInterfaceIndex"] = LookupNumber(data.OutputInterfaceIndex)
+        filterNames = append(filterNames, "output_interface_index = "+data.OutputInterfaceIndex.ValueBigFloat().String())
+    }
+    if !data.Packets.IsNull() && !data.Packets.IsUnknown() {
+        filters["packets"] = data.Packets.ValueString()
+        filterNames = append(filterNames, "packets = "+fmt.Sprintf("%q", data.Packets.ValueString()))
+    }
     if !data.ProbeId.IsNull() && !data.ProbeId.IsUnknown() {
         filters["probeId"] = data.ProbeId.ValueString()
         filterNames = append(filterNames, "probe_id = "+fmt.Sprintf("%q", data.ProbeId.ValueString()))
+    }
+    if !data.Protocol.IsNull() && !data.Protocol.IsUnknown() {
+        filters["protocol"] = LookupNumber(data.Protocol)
+        filterNames = append(filterNames, "protocol = "+data.Protocol.ValueBigFloat().String())
+    }
+    if !data.SamplingRate.IsNull() && !data.SamplingRate.IsUnknown() {
+        filters["samplingRate"] = LookupNumber(data.SamplingRate)
+        filterNames = append(filterNames, "sampling_rate = "+data.SamplingRate.ValueBigFloat().String())
+    }
+    if !data.SrcIp.IsNull() && !data.SrcIp.IsUnknown() {
+        filters["srcIp"] = data.SrcIp.ValueString()
+        filterNames = append(filterNames, "src_ip = "+fmt.Sprintf("%q", data.SrcIp.ValueString()))
     }
     if !data.SrcName.IsNull() && !data.SrcName.IsUnknown() {
         filters["srcName"] = data.SrcName.ValueString()
         filterNames = append(filterNames, "src_name = "+fmt.Sprintf("%q", data.SrcName.ValueString()))
     }
-    if !data.DstName.IsNull() && !data.DstName.IsUnknown() {
-        filters["dstName"] = data.DstName.ValueString()
-        filterNames = append(filterNames, "dst_name = "+fmt.Sprintf("%q", data.DstName.ValueString()))
+    if !data.SrcPort.IsNull() && !data.SrcPort.IsUnknown() {
+        filters["srcPort"] = LookupNumber(data.SrcPort)
+        filterNames = append(filterNames, "src_port = "+data.SrcPort.ValueBigFloat().String())
     }
 
     if hasId && len(filters) > 0 {
@@ -305,27 +305,27 @@ func (d *NetworkFlowDataSource) Read(ctx context.Context, req datasource.ReadReq
     }
 
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "networkDeviceId": true,
-        "exporterIp": true,
-        "srcIp": true,
         "dstIp": true,
-        "srcPort": true,
-        "dstPort": true,
-        "protocol": true,
-        "inputInterfaceIndex": true,
-        "outputInterfaceIndex": true,
-        "octets": true,
-        "packets": true,
-        "flowStartAt": true,
-        "flowEndAt": true,
-        "ingestedAt": true,
-        "flowFormat": true,
-        "samplingRate": true,
-        "flowCount": true,
-        "probeId": true,
-        "srcName": true,
         "dstName": true,
+        "dstPort": true,
+        "exporterIp": true,
+        "flowCount": true,
+        "flowEndAt": true,
+        "flowFormat": true,
+        "flowStartAt": true,
+        "ingestedAt": true,
+        "inputInterfaceIndex": true,
+        "networkDeviceId": true,
+        "octets": true,
+        "outputInterfaceIndex": true,
+        "packets": true,
+        "probeId": true,
+        "projectId": true,
+        "protocol": true,
+        "samplingRate": true,
+        "srcIp": true,
+        "srcName": true,
+        "srcPort": true,
         "_id": true,
     }
 
@@ -411,102 +411,6 @@ func (d *NetworkFlowDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.Id = types.StringNull()
     }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["networkDeviceId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.NetworkDeviceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.NetworkDeviceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.NetworkDeviceId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.NetworkDeviceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.NetworkDeviceId = types.StringNull()
-        }
-    } else if arr, ok := item["networkDeviceId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.NetworkDeviceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.NetworkDeviceId = types.StringNull()
-        }
-    } else if val, ok := item["networkDeviceId"].(string); ok {
-        data.NetworkDeviceId = types.StringValue(val)
-    } else {
-        data.NetworkDeviceId = types.StringNull()
-    }
-    if obj, ok := item["exporterIp"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ExporterIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ExporterIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ExporterIp = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ExporterIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.ExporterIp = types.StringNull()
-        }
-    } else if arr, ok := item["exporterIp"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ExporterIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.ExporterIp = types.StringNull()
-        }
-    } else if val, ok := item["exporterIp"].(string); ok {
-        data.ExporterIp = types.StringValue(val)
-    } else {
-        data.ExporterIp = types.StringNull()
-    }
-    if obj, ok := item["srcIp"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SrcIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SrcIp = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SrcIp = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SrcIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.SrcIp = types.StringNull()
-        }
-    } else if arr, ok := item["srcIp"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SrcIp = types.StringValue(string(jsonBytes))
-        } else {
-            data.SrcIp = types.StringNull()
-        }
-    } else if val, ok := item["srcIp"].(string); ok {
-        data.SrcIp = types.StringValue(val)
-    } else {
-        data.SrcIp = types.StringNull()
-    }
     if obj, ok := item["dstIp"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.DstIp = types.StringValue(val)
@@ -530,205 +434,6 @@ func (d *NetworkFlowDataSource) Read(ctx context.Context, req datasource.ReadReq
         data.DstIp = types.StringValue(val)
     } else {
         data.DstIp = types.StringNull()
-    }
-    data.SrcPort = NumberFromAPI(data.SrcPort, item["srcPort"])
-    data.DstPort = NumberFromAPI(data.DstPort, item["dstPort"])
-    data.Protocol = NumberFromAPI(data.Protocol, item["protocol"])
-    data.InputInterfaceIndex = NumberFromAPI(data.InputInterfaceIndex, item["inputInterfaceIndex"])
-    data.OutputInterfaceIndex = NumberFromAPI(data.OutputInterfaceIndex, item["outputInterfaceIndex"])
-    if obj, ok := item["octets"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Octets = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Octets = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Octets = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Octets = types.StringValue(string(jsonBytes))
-        } else {
-            data.Octets = types.StringNull()
-        }
-    } else if arr, ok := item["octets"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Octets = types.StringValue(string(jsonBytes))
-        } else {
-            data.Octets = types.StringNull()
-        }
-    } else if val, ok := item["octets"].(string); ok {
-        data.Octets = types.StringValue(val)
-    } else {
-        data.Octets = types.StringNull()
-    }
-    if obj, ok := item["packets"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Packets = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Packets = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Packets = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Packets = types.StringValue(string(jsonBytes))
-        } else {
-            data.Packets = types.StringNull()
-        }
-    } else if arr, ok := item["packets"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Packets = types.StringValue(string(jsonBytes))
-        } else {
-            data.Packets = types.StringNull()
-        }
-    } else if val, ok := item["packets"].(string); ok {
-        data.Packets = types.StringValue(val)
-    } else {
-        data.Packets = types.StringNull()
-    }
-    if obj, ok := item["flowStartAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.FlowStartAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.FlowStartAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.FlowStartAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.FlowStartAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowStartAt = types.StringNull()
-        }
-    } else if arr, ok := item["flowStartAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.FlowStartAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowStartAt = types.StringNull()
-        }
-    } else if val, ok := item["flowStartAt"].(string); ok {
-        data.FlowStartAt = types.StringValue(val)
-    } else {
-        data.FlowStartAt = types.StringNull()
-    }
-    if obj, ok := item["flowEndAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.FlowEndAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.FlowEndAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.FlowEndAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.FlowEndAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowEndAt = types.StringNull()
-        }
-    } else if arr, ok := item["flowEndAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.FlowEndAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowEndAt = types.StringNull()
-        }
-    } else if val, ok := item["flowEndAt"].(string); ok {
-        data.FlowEndAt = types.StringValue(val)
-    } else {
-        data.FlowEndAt = types.StringNull()
-    }
-    if obj, ok := item["ingestedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IngestedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.IngestedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.IngestedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IngestedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.IngestedAt = types.StringNull()
-        }
-    } else if arr, ok := item["ingestedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IngestedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.IngestedAt = types.StringNull()
-        }
-    } else if val, ok := item["ingestedAt"].(string); ok {
-        data.IngestedAt = types.StringValue(val)
-    } else {
-        data.IngestedAt = types.StringNull()
-    }
-    if obj, ok := item["flowFormat"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.FlowFormat = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.FlowFormat = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.FlowFormat = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.FlowFormat = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowFormat = types.StringNull()
-        }
-    } else if arr, ok := item["flowFormat"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.FlowFormat = types.StringValue(string(jsonBytes))
-        } else {
-            data.FlowFormat = types.StringNull()
-        }
-    } else if val, ok := item["flowFormat"].(string); ok {
-        data.FlowFormat = types.StringValue(val)
-    } else {
-        data.FlowFormat = types.StringNull()
-    }
-    data.SamplingRate = NumberFromAPI(data.SamplingRate, item["samplingRate"])
-    data.FlowCount = NumberFromAPI(data.FlowCount, item["flowCount"])
-    if obj, ok := item["probeId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProbeId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if arr, ok := item["probeId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProbeId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProbeId = types.StringNull()
-        }
-    } else if val, ok := item["probeId"].(string); ok {
-        data.ProbeId = types.StringValue(val)
-    } else {
-        data.ProbeId = types.StringNull()
-    }
-    if obj, ok := item["srcName"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SrcName = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SrcName = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SrcName = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SrcName = types.StringValue(string(jsonBytes))
-        } else {
-            data.SrcName = types.StringNull()
-        }
-    } else if arr, ok := item["srcName"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SrcName = types.StringValue(string(jsonBytes))
-        } else {
-            data.SrcName = types.StringNull()
-        }
-    } else if val, ok := item["srcName"].(string); ok {
-        data.SrcName = types.StringValue(val)
-    } else {
-        data.SrcName = types.StringNull()
     }
     if obj, ok := item["dstName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -754,6 +459,301 @@ func (d *NetworkFlowDataSource) Read(ctx context.Context, req datasource.ReadReq
     } else {
         data.DstName = types.StringNull()
     }
+    data.DstPort = NumberFromAPI(data.DstPort, item["dstPort"])
+    if obj, ok := item["exporterIp"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ExporterIp = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ExporterIp = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ExporterIp = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ExporterIp = types.StringValue(string(jsonBytes))
+        } else {
+            data.ExporterIp = types.StringNull()
+        }
+    } else if arr, ok := item["exporterIp"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ExporterIp = types.StringValue(string(jsonBytes))
+        } else {
+            data.ExporterIp = types.StringNull()
+        }
+    } else if val, ok := item["exporterIp"].(string); ok {
+        data.ExporterIp = types.StringValue(val)
+    } else {
+        data.ExporterIp = types.StringNull()
+    }
+    data.FlowCount = NumberFromAPI(data.FlowCount, item["flowCount"])
+    if obj, ok := item["flowEndAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FlowEndAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FlowEndAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FlowEndAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FlowEndAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowEndAt = types.StringNull()
+        }
+    } else if arr, ok := item["flowEndAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FlowEndAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowEndAt = types.StringNull()
+        }
+    } else if val, ok := item["flowEndAt"].(string); ok {
+        data.FlowEndAt = types.StringValue(val)
+    } else {
+        data.FlowEndAt = types.StringNull()
+    }
+    if obj, ok := item["flowFormat"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FlowFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FlowFormat = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FlowFormat = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FlowFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowFormat = types.StringNull()
+        }
+    } else if arr, ok := item["flowFormat"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FlowFormat = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowFormat = types.StringNull()
+        }
+    } else if val, ok := item["flowFormat"].(string); ok {
+        data.FlowFormat = types.StringValue(val)
+    } else {
+        data.FlowFormat = types.StringNull()
+    }
+    if obj, ok := item["flowStartAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FlowStartAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FlowStartAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FlowStartAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FlowStartAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowStartAt = types.StringNull()
+        }
+    } else if arr, ok := item["flowStartAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FlowStartAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.FlowStartAt = types.StringNull()
+        }
+    } else if val, ok := item["flowStartAt"].(string); ok {
+        data.FlowStartAt = types.StringValue(val)
+    } else {
+        data.FlowStartAt = types.StringNull()
+    }
+    if obj, ok := item["ingestedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IngestedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IngestedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IngestedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IngestedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.IngestedAt = types.StringNull()
+        }
+    } else if arr, ok := item["ingestedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IngestedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.IngestedAt = types.StringNull()
+        }
+    } else if val, ok := item["ingestedAt"].(string); ok {
+        data.IngestedAt = types.StringValue(val)
+    } else {
+        data.IngestedAt = types.StringNull()
+    }
+    data.InputInterfaceIndex = NumberFromAPI(data.InputInterfaceIndex, item["inputInterfaceIndex"])
+    if obj, ok := item["networkDeviceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.NetworkDeviceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.NetworkDeviceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.NetworkDeviceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.NetworkDeviceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.NetworkDeviceId = types.StringNull()
+        }
+    } else if arr, ok := item["networkDeviceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.NetworkDeviceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.NetworkDeviceId = types.StringNull()
+        }
+    } else if val, ok := item["networkDeviceId"].(string); ok {
+        data.NetworkDeviceId = types.StringValue(val)
+    } else {
+        data.NetworkDeviceId = types.StringNull()
+    }
+    if obj, ok := item["octets"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Octets = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Octets = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Octets = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Octets = types.StringValue(string(jsonBytes))
+        } else {
+            data.Octets = types.StringNull()
+        }
+    } else if arr, ok := item["octets"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Octets = types.StringValue(string(jsonBytes))
+        } else {
+            data.Octets = types.StringNull()
+        }
+    } else if val, ok := item["octets"].(string); ok {
+        data.Octets = types.StringValue(val)
+    } else {
+        data.Octets = types.StringNull()
+    }
+    data.OutputInterfaceIndex = NumberFromAPI(data.OutputInterfaceIndex, item["outputInterfaceIndex"])
+    if obj, ok := item["packets"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Packets = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Packets = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Packets = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Packets = types.StringValue(string(jsonBytes))
+        } else {
+            data.Packets = types.StringNull()
+        }
+    } else if arr, ok := item["packets"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Packets = types.StringValue(string(jsonBytes))
+        } else {
+            data.Packets = types.StringNull()
+        }
+    } else if val, ok := item["packets"].(string); ok {
+        data.Packets = types.StringValue(val)
+    } else {
+        data.Packets = types.StringNull()
+    }
+    if obj, ok := item["probeId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProbeId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProbeId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProbeId = types.StringNull()
+        }
+    } else if arr, ok := item["probeId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProbeId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProbeId = types.StringNull()
+        }
+    } else if val, ok := item["probeId"].(string); ok {
+        data.ProbeId = types.StringValue(val)
+    } else {
+        data.ProbeId = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
+    data.Protocol = NumberFromAPI(data.Protocol, item["protocol"])
+    data.SamplingRate = NumberFromAPI(data.SamplingRate, item["samplingRate"])
+    if obj, ok := item["srcIp"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SrcIp = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SrcIp = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SrcIp = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SrcIp = types.StringValue(string(jsonBytes))
+        } else {
+            data.SrcIp = types.StringNull()
+        }
+    } else if arr, ok := item["srcIp"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SrcIp = types.StringValue(string(jsonBytes))
+        } else {
+            data.SrcIp = types.StringNull()
+        }
+    } else if val, ok := item["srcIp"].(string); ok {
+        data.SrcIp = types.StringValue(val)
+    } else {
+        data.SrcIp = types.StringNull()
+    }
+    if obj, ok := item["srcName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SrcName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SrcName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SrcName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SrcName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SrcName = types.StringNull()
+        }
+    } else if arr, ok := item["srcName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SrcName = types.StringValue(string(jsonBytes))
+        } else {
+            data.SrcName = types.StringNull()
+        }
+    } else if val, ok := item["srcName"].(string); ok {
+        data.SrcName = types.StringValue(val)
+    } else {
+        data.SrcName = types.StringNull()
+    }
+    data.SrcPort = NumberFromAPI(data.SrcPort, item["srcPort"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

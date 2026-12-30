@@ -13,8 +13,8 @@ History of the rolled-up health status of a Network Site (Operational to Offline
 
 ```terraform
 resource "oneuptime_network_site_status_event" "example" {
-  site_id           = oneuptime_network_site.example.id
   monitor_status_id = oneuptime_monitor_status.example.id
+  site_id           = oneuptime_network_site.example.id
 }
 ```
 
@@ -23,12 +23,12 @@ resource "oneuptime_network_site_status_event" "example" {
 ### Required
 
 - `monitor_status_id` (String) Relation to Monitor Status ID Resource in which this object belongs. The ID of a `oneuptime_monitor_status`.
-- `site_id` (String) Relation to Network Site ID Resource in which this object belongs. The ID of a `oneuptime_network_site`.
+- `site_id` (String) Relation to Network Site ID Resource in which this object belongs. The ID of a `oneuptime_network_site`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `ends_at` (String) When did this status change end? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `starts_at` (String) When did this status change?
+- `starts_at` (String) When did this status change? Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

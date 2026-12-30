@@ -41,6 +41,7 @@
       "requestHeaders",
       "requestTimeoutInMs",
       "requestType",
+      "requireLdapAnswer",
       "retryCount",
       "retryCountOnError",
       "screenSizeTypes",

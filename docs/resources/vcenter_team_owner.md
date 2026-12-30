@@ -31,8 +31,8 @@ resource "oneuptime_vcenter_team_owner" "example" {
 
 ### Required
 
-- `team_id` (String) ID of the team that owns the vCenter. The ID of a `oneuptime_team`.
-- `vmware_v_center_id` (String) ID of the vCenter the team owns. The ID of a `oneuptime_vcenter`.
+- `team_id` (String) ID of the team that owns the vCenter. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `vmware_v_center_id` (String) ID of the vCenter the team owns. The ID of a `oneuptime_vcenter`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

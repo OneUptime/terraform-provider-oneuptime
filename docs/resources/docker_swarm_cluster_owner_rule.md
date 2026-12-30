@@ -26,11 +26,11 @@ resource "oneuptime_docker_swarm_cluster_owner_rule" "example" {
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this Docker Swarm cluster owner rule.
-- `docker_swarm_cluster_description_pattern` (String) Regex (case-insensitive) matched against the Docker Swarm cluster description. Leave empty to match any description.
-- `docker_swarm_cluster_labels` (Set of String) Only trigger for Docker Swarm clusters that have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
-- `docker_swarm_cluster_name_pattern` (String) Regex (case-insensitive) matched against the Docker Swarm cluster name. Leave empty to match any name.
+- `docker_swarm_cluster_description_pattern` (String) Regex (case-insensitive) matched against the Docker Swarm cluster description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `docker_swarm_cluster_labels` (Set of String) Only trigger for Docker Swarm clusters that have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `docker_swarm_cluster_name_pattern` (String) Regex (case-insensitive) matched against the Docker Swarm cluster name. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `notify_owners` (Boolean) Send notifications to owner users and teams when they are added by this rule. Defaults to `true`.
 - `owner_teams` (Set of String) Teams to add as owners on the Docker Swarm cluster when this rule matches. IDs of `oneuptime_team` resources.

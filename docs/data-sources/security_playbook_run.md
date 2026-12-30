@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_security_playbook_run" "example" {
-  created_by_actor_type = "User"
+  created_by_actor_id = "example-created-by-actor-id"
 }
 
 # Or by id:
@@ -41,7 +41,7 @@ data "oneuptime_security_playbook_run" "by_id" {
 - `security_automatic_response_policy_id` (String) ID of the automatic response policy that started the run. The ID of a `oneuptime_automatic_response_policy`.
 - `security_case_id` (String) ID of the case the playbook runs on. The ID of a `oneuptime_security_case`.
 - `security_playbook_id` (String) ID of the playbook being run. The ID of a `oneuptime_security_playbook`.
-- `status` (String) Queued, Running, Waiting for Approval, Succeeded, Failed or Cancelled. Set it to Cancelled to stop a run that has not finished.
+- `status` (String) Queued, Running, Waiting for Approval, Waiting for OneUptime AI, Succeeded, Failed or Cancelled. Set it to Cancelled to stop a run that has not finished.
 - `threat_intel_matched` (Boolean) Whether a Check Threat Intel step of this run found a known-bad entity. Steps set to run only on a match read it.
 - `trigger` (String) What started the run: Case Opened, Detection Added, Manual for a person, or Automatic Response for an automatic response policy's block.
 - `triggered_by_user_id` (String) ID of the person who ran the playbook. The ID of a `oneuptime_user` (see the data source).

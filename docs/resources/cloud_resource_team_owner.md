@@ -13,8 +13,8 @@ Add teams as owners to your cloud resources.
 
 ```terraform
 resource "oneuptime_cloud_resource_team_owner" "example" {
-  team_id           = oneuptime_team.example.id
   cloud_resource_id = oneuptime_cloud_resource.example.id
+  team_id           = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_cloud_resource_team_owner" "example" {
 
 ### Required
 
-- `cloud_resource_id` (String) ID of the cloud resource the team owns. The ID of a `oneuptime_cloud_resource`.
-- `team_id` (String) ID of the team that owns the cloud resource. The ID of a `oneuptime_team`.
+- `cloud_resource_id` (String) ID of the cloud resource the team owns. The ID of a `oneuptime_cloud_resource`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the cloud resource. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

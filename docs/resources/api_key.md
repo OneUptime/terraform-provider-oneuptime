@@ -13,8 +13,8 @@ Manage API Keys for your project
 
 ```terraform
 resource "oneuptime_api_key" "example" {
-  name        = "Example api key"
   expires_at  = "2030-01-01T00:00:00Z"
+  name        = "Example api key"
   description = "Managed by Terraform"
 }
 ```

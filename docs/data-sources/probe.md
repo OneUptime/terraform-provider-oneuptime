@@ -31,7 +31,7 @@ data "oneuptime_probe" "by_id" {
 - `connection_status` (String) Connection Status of the Probe.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
-- `created_by_user_id` (String) User ID who created this object (if this object was created by a User).
+- `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `description` (String) Friendly description that will help you remember.
 - `egress_ip_address` (String) The IP address this probe last checked in from, as OneUptime saw it. Set by OneUptime from the probe's own requests; the blocklist never blocks it.
 - `icon_file_id` (String) Probe Page Icon File ID. The ID of a `oneuptime_file`.
@@ -61,6 +61,6 @@ data "oneuptime_probe" "by_id" {
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `packet_capture_capability` (String) What the probe last reported about packet capture: whether it is turned on (PROBE_PACKET_CAPTURE_ENABLED on the probe), whether tcpdump is installed, the network interfaces it can capture on, and the limits its operator set. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `probe_version` (String) A version label for the probe. Leave it out and it is 1.0.0.
-- `project_id` (String) ID of the project the probe belongs to. A global probe belongs to none.
+- `project_id` (String) ID of the project the probe belongs to. A global probe belongs to none. The ID of a `oneuptime_project`.
 - `snmp_trap_receiver` (String) What the probe last reported about its SNMP trap receiver: whether it is on and its UDP port, its SNMPv3 engine ID, how many SNMPv3 users it accepts traps from, and the SNMPv3 traps it refused in the last day, by source address, reason and user name, each with the devices it came from. Managed by the probe. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

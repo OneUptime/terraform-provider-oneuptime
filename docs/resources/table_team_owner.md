@@ -13,8 +13,8 @@ Add teams as owners to your tables.
 
 ```terraform
 resource "oneuptime_table_team_owner" "example" {
-  team_id       = oneuptime_team.example.id
   data_asset_id = oneuptime_data_asset.example.id
+  team_id       = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_table_team_owner" "example" {
 
 ### Required
 
-- `data_asset_id` (String) ID of the table the team owns. The ID of a `oneuptime_data_asset`.
-- `team_id` (String) ID of the team that owns the table. The ID of a `oneuptime_team`.
+- `data_asset_id` (String) ID of the table the team owns. The ID of a `oneuptime_data_asset`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the table. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

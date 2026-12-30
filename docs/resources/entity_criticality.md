@@ -13,8 +13,8 @@ How much each user, host, IP address and data store matters: the risk of an enti
 
 ```terraform
 resource "oneuptime_entity_criticality" "example" {
-  value       = "This is an example of longer text content that might be stored in this field."
   criticality = "Low"
+  value       = "This is an example of longer text content that might be stored in this field."
   description = "Managed by Terraform"
 }
 ```
@@ -29,7 +29,7 @@ resource "oneuptime_entity_criticality" "example" {
 ### Optional
 
 - `description` (String) Why it matters this much, for whoever reads the list later.
-- `entity_type` (String) User, Host, IP Address or Data Store: the kind of entity it is for. Empty is any kind. Allowed values: `User`, `Host`, `IP Address`, `Domain`, `URL`, `File Hash`, `Process`, `Data Store`, `Container`, `Other`.
+- `entity_type` (String) User, Host, IP Address or Data Store: the kind of entity it is for. Empty is any kind. Allowed values: `User`, `Host`, `IP Address`, `Data Store`.
 
 ### Read-Only
 

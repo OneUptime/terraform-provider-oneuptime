@@ -13,8 +13,8 @@ Cloud environments - managed compute auto-discovered from OpenTelemetry cloud.pl
 
 ```terraform
 resource "oneuptime_cloud_resource" "example" {
-  name                = "Example cloud resource"
   resource_identifier = "Example short text"
+  name                = "Example cloud resource"
   description         = "Managed by Terraform"
 }
 ```
@@ -23,8 +23,7 @@ resource "oneuptime_cloud_resource" "example" {
 
 ### Required
 
-- `name` (String) Friendly name for this cloud environment. Ingest names a discovered environment after its platform, region and account.
-- `resource_identifier` (String) Environment key: the cloud.platform, cloud.account.id and cloud.region OpenTelemetry resource attributes joined with '|' (e.g. aws_ecs|123456789012|us-east-1; missing parts stay as empty segments). Built by buildCloudEnvironmentKey in Common/Types/Cloud/CloudPlatform. An environment created by hand must carry the same key for ingest to find it instead of creating a duplicate.
+- `resource_identifier` (String) Environment key: the cloud.platform, cloud.account.id and cloud.region OpenTelemetry resource attributes joined with '|' (e.g. aws_ecs|123456789012|us-east-1; missing parts stay as empty segments). Built by buildCloudEnvironmentKey in Common/Types/Cloud/CloudPlatform. An environment created by hand must carry the same key for ingest to find it instead of creating a duplicate. Changing it makes Terraform replace the resource.
 
 ### Optional
 
@@ -35,6 +34,7 @@ resource "oneuptime_cloud_resource" "example" {
 - `description` (String) Friendly description that will help you remember.
 - `is_archived` (Boolean) Is this cloud resource archived? Archived cloud resources are hidden from lists but keep collecting telemetry. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Friendly name for this cloud environment. Ingest names a discovered environment after its platform, region and account.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this resource. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this resource. Unset fields fall back to the resource default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
 

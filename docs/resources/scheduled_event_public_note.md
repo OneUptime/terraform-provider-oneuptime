@@ -21,14 +21,14 @@ resource "oneuptime_scheduled_event_public_note" "example" {
 
 ### Required
 
-- `scheduled_maintenance_id` (String) ID of Scheduled Maintenance this resource belongs to. The ID of a `oneuptime_scheduled_maintenance_event`.
+- `scheduled_maintenance_id` (String) ID of Scheduled Maintenance this resource belongs to. The ID of a `oneuptime_scheduled_maintenance_event`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `attachments` (Set of String) Files attached to this note. IDs of `oneuptime_file` resources.
 - `note` (String) Notes in markdown.
 - `posted_at` (String) Date and time when the note was posted.
-- `should_status_page_subscribers_be_notified_on_note_created` (Boolean) Should subscribers be notified about this note? If left out, this follows the maintenance event: true when subscribers were notified that the event was created, false when it was created without notifying them.
+- `should_status_page_subscribers_be_notified_on_note_created` (Boolean) Should subscribers be notified about this note? If left out, this follows the maintenance event: true when subscribers were notified that the event was created, false when it was created without notifying them. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,8 +13,8 @@ Add teams as owners to your network sites.
 
 ```terraform
 resource "oneuptime_network_site_team_owner" "example" {
-  team_id         = oneuptime_team.example.id
   network_site_id = oneuptime_network_site.example.id
+  team_id         = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_network_site_team_owner" "example" {
 
 ### Required
 
-- `network_site_id` (String) ID of the network site the team owns. The ID of a `oneuptime_network_site`.
-- `team_id` (String) ID of the team that owns the network site. The ID of a `oneuptime_team`.
+- `network_site_id` (String) ID of the network site the team owns. The ID of a `oneuptime_network_site`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the network site. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

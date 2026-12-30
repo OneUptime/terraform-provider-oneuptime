@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_blocklist_feed_fetch" "example" {
-  created_by_actor_type = "User"
+  auth_method = "example-auth-method"
 }
 
 # Or by id:

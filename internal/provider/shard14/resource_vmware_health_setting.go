@@ -49,28 +49,28 @@ type VmwareHealthSettingResource struct {
 // VmwareHealthSettingResourceModel describes the resource data model.
 type VmwareHealthSettingResourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    HostCpuWarningPercent types.Number `tfsdk:"host_cpu_warning_percent"`
-    HostMemoryWarningPercent types.Number `tfsdk:"host_memory_warning_percent"`
-    DatastoreWarningPercent types.Number `tfsdk:"datastore_warning_percent"`
     DatastoreCriticalPercent types.Number `tfsdk:"datastore_critical_percent"`
-    VmSwapOutCriticalKibPerSecond types.Number `tfsdk:"vm_swap_out_critical_kib_per_second"`
-    VmSwapInWarningKibPerSecond types.Number `tfsdk:"vm_swap_in_warning_kib_per_second"`
-    VmSwappedWarningMebibytes types.Number `tfsdk:"vm_swapped_warning_mebibytes"`
+    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
+    DatastoreWarningPercent types.Number `tfsdk:"datastore_warning_percent"`
+    HostCpuWarningPercent types.Number `tfsdk:"host_cpu_warning_percent"`
+    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
+    HostMemoryWarningPercent types.Number `tfsdk:"host_memory_warning_percent"`
+    ProjectId types.String `tfsdk:"project_id"`
+    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
+    ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
     VmBalloonedWarningMebibytes types.Number `tfsdk:"vm_ballooned_warning_mebibytes"`
     VmCpuReadyWarningPercent types.Number `tfsdk:"vm_cpu_ready_warning_percent"`
-    ResourcePoolSwapOutWarningKibPerSecond types.Number `tfsdk:"resource_pool_swap_out_warning_kib_per_second"`
-    HostEvaluationMinutes types.Number `tfsdk:"host_evaluation_minutes"`
-    DatastoreEvaluationMinutes types.Number `tfsdk:"datastore_evaluation_minutes"`
-    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
     VmMemoryCpuEvaluationMinutes types.Number `tfsdk:"vm_memory_cpu_evaluation_minutes"`
-    ResourcePoolEvaluationMinutes types.Number `tfsdk:"resource_pool_evaluation_minutes"`
+    VmSwapEvaluationMinutes types.Number `tfsdk:"vm_swap_evaluation_minutes"`
+    VmSwapInWarningKibPerSecond types.Number `tfsdk:"vm_swap_in_warning_kib_per_second"`
+    VmSwapOutCriticalKibPerSecond types.Number `tfsdk:"vm_swap_out_critical_kib_per_second"`
+    VmSwappedWarningMebibytes types.Number `tfsdk:"vm_swapped_warning_mebibytes"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
 }
 
@@ -101,15 +101,8 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "host_cpu_warning_percent": schema.NumberAttribute{
-                MarkdownDescription: "An ESXi host whose CPU is busier than this percent needs a look. Empty: a busy CPU marks no host.",
+            "datastore_critical_percent": schema.NumberAttribute{
+                MarkdownDescription: "A datastore fuller than this percent needs someone now. Empty: no datastore is critical for it.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(90)),
@@ -118,11 +111,11 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "host_memory_warning_percent": schema.NumberAttribute{
-                MarkdownDescription: "An ESXi host whose memory is busier than this percent needs a look. Empty: busy memory marks no host.",
+            "datastore_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
                 Optional: true,
                 Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(90)),
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
                 PlanModifiers: []planmodifier.Number{
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
@@ -138,8 +131,8 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "datastore_critical_percent": schema.NumberAttribute{
-                MarkdownDescription: "A datastore fuller than this percent needs someone now. Empty: no datastore is critical for it.",
+            "host_cpu_warning_percent": schema.NumberAttribute{
+                MarkdownDescription: "An ESXi host whose CPU is busier than this percent needs a look. Empty: a busy CPU marks no host.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(90)),
@@ -148,8 +141,8 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "vm_swap_out_critical_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A VM whose memory the host swaps out to disk faster than this many KiB/s is under memory pressure now, and needs someone. 0: any swapping out. Empty: off.",
+            "host_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
@@ -158,21 +151,38 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "vm_swap_in_warning_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A VM reading its swapped memory back from the host's swap file faster than this many KiB/s needs a look. Empty: off.",
+            "host_memory_warning_percent": schema.NumberAttribute{
+                MarkdownDescription: "An ESXi host whose memory is busier than this percent needs a look. Empty: busy memory marks no host.",
                 Optional: true,
                 Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(1024)),
+                Default: numberdefault.StaticBigFloat(big.NewFloat(90)),
                 PlanModifiers: []planmodifier.Number{
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "vm_swapped_warning_mebibytes": schema.NumberAttribute{
-                MarkdownDescription: "A VM with more than this many MiB of memory left in the host's swap file from earlier, while nothing is swapped out now, needs a look. Empty: off.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "resource_pool_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(1024)),
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "resource_pool_swap_out_warning_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A resource pool whose VMs' memory the host swaps out faster than this many KiB/s needs a look. 0: any swapping out. Empty: off.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
                 PlanModifiers: []planmodifier.Number{
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
@@ -198,28 +208,8 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "resource_pool_swap_out_warning_kib_per_second": schema.NumberAttribute{
-                MarkdownDescription: "A resource pool whose VMs' memory the host swaps out faster than this many KiB/s needs a look. 0: any swapping out. Empty: off.",
-                Optional: true,
-                Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "host_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes an ESXi host's CPU or memory must stay above its threshold before it needs a look. 0: the latest report.",
-                Optional: true,
-                Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "datastore_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes a datastore must stay fuller than its threshold before it is marked. 0: the latest report.",
+            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
+                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
@@ -238,8 +228,18 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "vm_memory_cpu_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes a VM's ballooning or CPU ready must stay past its threshold before it needs a look. 0: the latest report.",
+            "vm_swap_in_warning_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A VM reading its swapped memory back from the host's swap file faster than this many KiB/s needs a look. Empty: off.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(1024)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "vm_swap_out_critical_kib_per_second": schema.NumberAttribute{
+                MarkdownDescription: "A VM whose memory the host swaps out to disk faster than this many KiB/s is under memory pressure now, and needs someone. 0: any swapping out. Empty: off.",
                 Optional: true,
                 Computed: true,
                 Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
@@ -248,11 +248,11 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     numberplanmodifier.UseStateForUnknown(),
                 },
             },
-            "resource_pool_evaluation_minutes": schema.NumberAttribute{
-                MarkdownDescription: "How many minutes the host must keep swapping a resource pool's memory out before it needs a look. 0: the latest report.",
+            "vm_swapped_warning_mebibytes": schema.NumberAttribute{
+                MarkdownDescription: "A VM with more than this many MiB of memory left in the host's swap file from earlier, while nothing is swapped out now, needs a look. Empty: off.",
                 Optional: true,
                 Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(0)),
+                Default: numberdefault.StaticBigFloat(big.NewFloat(1024)),
                 PlanModifiers: []planmodifier.Number{
                     NumberKeepSameAPINumber(),
                     numberplanmodifier.UseStateForUnknown(),
@@ -266,15 +266,15 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+            "created_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "created_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.",
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
@@ -285,12 +285,12 @@ func (r *VmwareHealthSettingResource) schemaDefinition() schema.Schema {
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Computed: true,
-            },
             "last_modified_by_actor_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+                Computed: true,
+            },
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Computed: true,
             },
             "last_modified_by_user_id": schema.StringAttribute{
@@ -383,26 +383,29 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     }
     requestDataMap := vmwareHealthSettingRequest["data"].(map[string]interface{})
 
-    if !data.HostCpuWarningPercent.IsNull() && !data.HostCpuWarningPercent.IsUnknown() {
-        requestDataMap["hostCpuWarningPercent"] = r.bigFloatToFloat64(data.HostCpuWarningPercent.ValueBigFloat())
+    if !data.DatastoreCriticalPercent.IsNull() && !data.DatastoreCriticalPercent.IsUnknown() {
+        requestDataMap["datastoreCriticalPercent"] = r.bigFloatToFloat64(data.DatastoreCriticalPercent.ValueBigFloat())
     }
-    if !data.HostMemoryWarningPercent.IsNull() && !data.HostMemoryWarningPercent.IsUnknown() {
-        requestDataMap["hostMemoryWarningPercent"] = r.bigFloatToFloat64(data.HostMemoryWarningPercent.ValueBigFloat())
+    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
+        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
     }
     if !data.DatastoreWarningPercent.IsNull() && !data.DatastoreWarningPercent.IsUnknown() {
         requestDataMap["datastoreWarningPercent"] = r.bigFloatToFloat64(data.DatastoreWarningPercent.ValueBigFloat())
     }
-    if !data.DatastoreCriticalPercent.IsNull() && !data.DatastoreCriticalPercent.IsUnknown() {
-        requestDataMap["datastoreCriticalPercent"] = r.bigFloatToFloat64(data.DatastoreCriticalPercent.ValueBigFloat())
+    if !data.HostCpuWarningPercent.IsNull() && !data.HostCpuWarningPercent.IsUnknown() {
+        requestDataMap["hostCpuWarningPercent"] = r.bigFloatToFloat64(data.HostCpuWarningPercent.ValueBigFloat())
     }
-    if !data.VmSwapOutCriticalKibPerSecond.IsNull() && !data.VmSwapOutCriticalKibPerSecond.IsUnknown() {
-        requestDataMap["vmSwapOutCriticalKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapOutCriticalKibPerSecond.ValueBigFloat())
+    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
+        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
     }
-    if !data.VmSwapInWarningKibPerSecond.IsNull() && !data.VmSwapInWarningKibPerSecond.IsUnknown() {
-        requestDataMap["vmSwapInWarningKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapInWarningKibPerSecond.ValueBigFloat())
+    if !data.HostMemoryWarningPercent.IsNull() && !data.HostMemoryWarningPercent.IsUnknown() {
+        requestDataMap["hostMemoryWarningPercent"] = r.bigFloatToFloat64(data.HostMemoryWarningPercent.ValueBigFloat())
     }
-    if !data.VmSwappedWarningMebibytes.IsNull() && !data.VmSwappedWarningMebibytes.IsUnknown() {
-        requestDataMap["vmSwappedWarningMebibytes"] = r.bigFloatToFloat64(data.VmSwappedWarningMebibytes.ValueBigFloat())
+    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
+        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
+        requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
     }
     if !data.VmBalloonedWarningMebibytes.IsNull() && !data.VmBalloonedWarningMebibytes.IsUnknown() {
         requestDataMap["vmBalloonedWarningMebibytes"] = r.bigFloatToFloat64(data.VmBalloonedWarningMebibytes.ValueBigFloat())
@@ -410,23 +413,20 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     if !data.VmCpuReadyWarningPercent.IsNull() && !data.VmCpuReadyWarningPercent.IsUnknown() {
         requestDataMap["vmCpuReadyWarningPercent"] = r.bigFloatToFloat64(data.VmCpuReadyWarningPercent.ValueBigFloat())
     }
-    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
-        requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
-    }
-    if !data.HostEvaluationMinutes.IsNull() && !data.HostEvaluationMinutes.IsUnknown() {
-        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
-    }
-    if !data.DatastoreEvaluationMinutes.IsNull() && !data.DatastoreEvaluationMinutes.IsUnknown() {
-        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
+    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
     }
     if !data.VmSwapEvaluationMinutes.IsNull() && !data.VmSwapEvaluationMinutes.IsUnknown() {
         requestDataMap["vmSwapEvaluationMinutes"] = r.bigFloatToFloat64(data.VmSwapEvaluationMinutes.ValueBigFloat())
     }
-    if !data.VmMemoryCpuEvaluationMinutes.IsNull() && !data.VmMemoryCpuEvaluationMinutes.IsUnknown() {
-        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
+    if !data.VmSwapInWarningKibPerSecond.IsNull() && !data.VmSwapInWarningKibPerSecond.IsUnknown() {
+        requestDataMap["vmSwapInWarningKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapInWarningKibPerSecond.ValueBigFloat())
     }
-    if !data.ResourcePoolEvaluationMinutes.IsNull() && !data.ResourcePoolEvaluationMinutes.IsUnknown() {
-        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    if !data.VmSwapOutCriticalKibPerSecond.IsNull() && !data.VmSwapOutCriticalKibPerSecond.IsUnknown() {
+        requestDataMap["vmSwapOutCriticalKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapOutCriticalKibPerSecond.ValueBigFloat())
+    }
+    if !data.VmSwappedWarningMebibytes.IsNull() && !data.VmSwappedWarningMebibytes.IsUnknown() {
+        requestDataMap["vmSwappedWarningMebibytes"] = r.bigFloatToFloat64(data.VmSwappedWarningMebibytes.ValueBigFloat())
     }
 
     // Make API call
@@ -480,28 +480,28 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
 
     // Re-read the resource so state reflects server-normalized values.
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "hostCpuWarningPercent": true,
-        "hostMemoryWarningPercent": true,
-        "datastoreWarningPercent": true,
         "datastoreCriticalPercent": true,
-        "vmSwapOutCriticalKibPerSecond": true,
-        "vmSwapInWarningKibPerSecond": true,
-        "vmSwappedWarningMebibytes": true,
+        "datastoreEvaluationMinutes": true,
+        "datastoreWarningPercent": true,
+        "hostCpuWarningPercent": true,
+        "hostEvaluationMinutes": true,
+        "hostMemoryWarningPercent": true,
+        "projectId": true,
+        "resourcePoolEvaluationMinutes": true,
+        "resourcePoolSwapOutWarningKibPerSecond": true,
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
-        "resourcePoolSwapOutWarningKibPerSecond": true,
-        "hostEvaluationMinutes": true,
-        "datastoreEvaluationMinutes": true,
-        "vmSwapEvaluationMinutes": true,
         "vmMemoryCpuEvaluationMinutes": true,
-        "resourcePoolEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmSwapInWarningKibPerSecond": true,
+        "vmSwapOutCriticalKibPerSecond": true,
+        "vmSwappedWarningMebibytes": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -535,6 +535,12 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
         dataMap = readResponse
     }
 
+    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
+    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok {
             data.ProjectId = types.StringValue(val)
@@ -546,21 +552,15 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     } else {
         data.ProjectId = types.StringNull()
     }
-    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
-    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
-    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
-    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
-    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
-    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
-    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
-    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
-    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
-    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
-    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
     data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
-    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
+    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
+    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -571,50 +571,6 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -660,6 +616,50 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -670,50 +670,6 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -758,6 +714,50 @@ func (r *VmwareHealthSettingResource) Create(ctx context.Context, req resource.C
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -834,28 +834,28 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
 
     // Create select parameter to get full object
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "hostCpuWarningPercent": true,
-        "hostMemoryWarningPercent": true,
-        "datastoreWarningPercent": true,
         "datastoreCriticalPercent": true,
-        "vmSwapOutCriticalKibPerSecond": true,
-        "vmSwapInWarningKibPerSecond": true,
-        "vmSwappedWarningMebibytes": true,
+        "datastoreEvaluationMinutes": true,
+        "datastoreWarningPercent": true,
+        "hostCpuWarningPercent": true,
+        "hostEvaluationMinutes": true,
+        "hostMemoryWarningPercent": true,
+        "projectId": true,
+        "resourcePoolEvaluationMinutes": true,
+        "resourcePoolSwapOutWarningKibPerSecond": true,
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
-        "resourcePoolSwapOutWarningKibPerSecond": true,
-        "hostEvaluationMinutes": true,
-        "datastoreEvaluationMinutes": true,
-        "vmSwapEvaluationMinutes": true,
         "vmMemoryCpuEvaluationMinutes": true,
-        "resourcePoolEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmSwapInWarningKibPerSecond": true,
+        "vmSwapOutCriticalKibPerSecond": true,
+        "vmSwappedWarningMebibytes": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -890,6 +890,12 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
         dataMap = vmwareHealthSettingResponse
     }
 
+    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
+    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok {
             data.ProjectId = types.StringValue(val)
@@ -901,21 +907,15 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
     } else {
         data.ProjectId = types.StringNull()
     }
-    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
-    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
-    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
-    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
-    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
-    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
-    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
-    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
-    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
-    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
-    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
     data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
-    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
+    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
+    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -926,50 +926,6 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1015,6 +971,50 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -1025,50 +1025,6 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1113,6 +1069,50 @@ func (r *VmwareHealthSettingResource) Read(ctx context.Context, req resource.Rea
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1204,26 +1204,29 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     }
     requestDataMap := vmwareHealthSettingRequest["data"].(map[string]interface{})
 
-    if !data.HostCpuWarningPercent.IsUnknown() && !state.HostCpuWarningPercent.IsUnknown() && !data.HostCpuWarningPercent.Equal(state.HostCpuWarningPercent) {
-        requestDataMap["hostCpuWarningPercent"] = r.bigFloatToFloat64(data.HostCpuWarningPercent.ValueBigFloat())
+    if !data.DatastoreCriticalPercent.IsUnknown() && !state.DatastoreCriticalPercent.IsUnknown() && !data.DatastoreCriticalPercent.Equal(state.DatastoreCriticalPercent) {
+        requestDataMap["datastoreCriticalPercent"] = r.bigFloatToFloat64(data.DatastoreCriticalPercent.ValueBigFloat())
     }
-    if !data.HostMemoryWarningPercent.IsUnknown() && !state.HostMemoryWarningPercent.IsUnknown() && !data.HostMemoryWarningPercent.Equal(state.HostMemoryWarningPercent) {
-        requestDataMap["hostMemoryWarningPercent"] = r.bigFloatToFloat64(data.HostMemoryWarningPercent.ValueBigFloat())
+    if !data.DatastoreEvaluationMinutes.IsUnknown() && !state.DatastoreEvaluationMinutes.IsUnknown() && !data.DatastoreEvaluationMinutes.Equal(state.DatastoreEvaluationMinutes) {
+        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
     }
     if !data.DatastoreWarningPercent.IsUnknown() && !state.DatastoreWarningPercent.IsUnknown() && !data.DatastoreWarningPercent.Equal(state.DatastoreWarningPercent) {
         requestDataMap["datastoreWarningPercent"] = r.bigFloatToFloat64(data.DatastoreWarningPercent.ValueBigFloat())
     }
-    if !data.DatastoreCriticalPercent.IsUnknown() && !state.DatastoreCriticalPercent.IsUnknown() && !data.DatastoreCriticalPercent.Equal(state.DatastoreCriticalPercent) {
-        requestDataMap["datastoreCriticalPercent"] = r.bigFloatToFloat64(data.DatastoreCriticalPercent.ValueBigFloat())
+    if !data.HostCpuWarningPercent.IsUnknown() && !state.HostCpuWarningPercent.IsUnknown() && !data.HostCpuWarningPercent.Equal(state.HostCpuWarningPercent) {
+        requestDataMap["hostCpuWarningPercent"] = r.bigFloatToFloat64(data.HostCpuWarningPercent.ValueBigFloat())
     }
-    if !data.VmSwapOutCriticalKibPerSecond.IsUnknown() && !state.VmSwapOutCriticalKibPerSecond.IsUnknown() && !data.VmSwapOutCriticalKibPerSecond.Equal(state.VmSwapOutCriticalKibPerSecond) {
-        requestDataMap["vmSwapOutCriticalKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapOutCriticalKibPerSecond.ValueBigFloat())
+    if !data.HostEvaluationMinutes.IsUnknown() && !state.HostEvaluationMinutes.IsUnknown() && !data.HostEvaluationMinutes.Equal(state.HostEvaluationMinutes) {
+        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
     }
-    if !data.VmSwapInWarningKibPerSecond.IsUnknown() && !state.VmSwapInWarningKibPerSecond.IsUnknown() && !data.VmSwapInWarningKibPerSecond.Equal(state.VmSwapInWarningKibPerSecond) {
-        requestDataMap["vmSwapInWarningKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapInWarningKibPerSecond.ValueBigFloat())
+    if !data.HostMemoryWarningPercent.IsUnknown() && !state.HostMemoryWarningPercent.IsUnknown() && !data.HostMemoryWarningPercent.Equal(state.HostMemoryWarningPercent) {
+        requestDataMap["hostMemoryWarningPercent"] = r.bigFloatToFloat64(data.HostMemoryWarningPercent.ValueBigFloat())
     }
-    if !data.VmSwappedWarningMebibytes.IsUnknown() && !state.VmSwappedWarningMebibytes.IsUnknown() && !data.VmSwappedWarningMebibytes.Equal(state.VmSwappedWarningMebibytes) {
-        requestDataMap["vmSwappedWarningMebibytes"] = r.bigFloatToFloat64(data.VmSwappedWarningMebibytes.ValueBigFloat())
+    if !data.ResourcePoolEvaluationMinutes.IsUnknown() && !state.ResourcePoolEvaluationMinutes.IsUnknown() && !data.ResourcePoolEvaluationMinutes.Equal(state.ResourcePoolEvaluationMinutes) {
+        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    }
+    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !state.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !data.ResourcePoolSwapOutWarningKibPerSecond.Equal(state.ResourcePoolSwapOutWarningKibPerSecond) {
+        requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
     }
     if !data.VmBalloonedWarningMebibytes.IsUnknown() && !state.VmBalloonedWarningMebibytes.IsUnknown() && !data.VmBalloonedWarningMebibytes.Equal(state.VmBalloonedWarningMebibytes) {
         requestDataMap["vmBalloonedWarningMebibytes"] = r.bigFloatToFloat64(data.VmBalloonedWarningMebibytes.ValueBigFloat())
@@ -1231,23 +1234,20 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     if !data.VmCpuReadyWarningPercent.IsUnknown() && !state.VmCpuReadyWarningPercent.IsUnknown() && !data.VmCpuReadyWarningPercent.Equal(state.VmCpuReadyWarningPercent) {
         requestDataMap["vmCpuReadyWarningPercent"] = r.bigFloatToFloat64(data.VmCpuReadyWarningPercent.ValueBigFloat())
     }
-    if !data.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !state.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() && !data.ResourcePoolSwapOutWarningKibPerSecond.Equal(state.ResourcePoolSwapOutWarningKibPerSecond) {
-        requestDataMap["resourcePoolSwapOutWarningKibPerSecond"] = r.bigFloatToFloat64(data.ResourcePoolSwapOutWarningKibPerSecond.ValueBigFloat())
-    }
-    if !data.HostEvaluationMinutes.IsUnknown() && !state.HostEvaluationMinutes.IsUnknown() && !data.HostEvaluationMinutes.Equal(state.HostEvaluationMinutes) {
-        requestDataMap["hostEvaluationMinutes"] = r.bigFloatToFloat64(data.HostEvaluationMinutes.ValueBigFloat())
-    }
-    if !data.DatastoreEvaluationMinutes.IsUnknown() && !state.DatastoreEvaluationMinutes.IsUnknown() && !data.DatastoreEvaluationMinutes.Equal(state.DatastoreEvaluationMinutes) {
-        requestDataMap["datastoreEvaluationMinutes"] = r.bigFloatToFloat64(data.DatastoreEvaluationMinutes.ValueBigFloat())
+    if !data.VmMemoryCpuEvaluationMinutes.IsUnknown() && !state.VmMemoryCpuEvaluationMinutes.IsUnknown() && !data.VmMemoryCpuEvaluationMinutes.Equal(state.VmMemoryCpuEvaluationMinutes) {
+        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
     }
     if !data.VmSwapEvaluationMinutes.IsUnknown() && !state.VmSwapEvaluationMinutes.IsUnknown() && !data.VmSwapEvaluationMinutes.Equal(state.VmSwapEvaluationMinutes) {
         requestDataMap["vmSwapEvaluationMinutes"] = r.bigFloatToFloat64(data.VmSwapEvaluationMinutes.ValueBigFloat())
     }
-    if !data.VmMemoryCpuEvaluationMinutes.IsUnknown() && !state.VmMemoryCpuEvaluationMinutes.IsUnknown() && !data.VmMemoryCpuEvaluationMinutes.Equal(state.VmMemoryCpuEvaluationMinutes) {
-        requestDataMap["vmMemoryCpuEvaluationMinutes"] = r.bigFloatToFloat64(data.VmMemoryCpuEvaluationMinutes.ValueBigFloat())
+    if !data.VmSwapInWarningKibPerSecond.IsUnknown() && !state.VmSwapInWarningKibPerSecond.IsUnknown() && !data.VmSwapInWarningKibPerSecond.Equal(state.VmSwapInWarningKibPerSecond) {
+        requestDataMap["vmSwapInWarningKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapInWarningKibPerSecond.ValueBigFloat())
     }
-    if !data.ResourcePoolEvaluationMinutes.IsUnknown() && !state.ResourcePoolEvaluationMinutes.IsUnknown() && !data.ResourcePoolEvaluationMinutes.Equal(state.ResourcePoolEvaluationMinutes) {
-        requestDataMap["resourcePoolEvaluationMinutes"] = r.bigFloatToFloat64(data.ResourcePoolEvaluationMinutes.ValueBigFloat())
+    if !data.VmSwapOutCriticalKibPerSecond.IsUnknown() && !state.VmSwapOutCriticalKibPerSecond.IsUnknown() && !data.VmSwapOutCriticalKibPerSecond.Equal(state.VmSwapOutCriticalKibPerSecond) {
+        requestDataMap["vmSwapOutCriticalKibPerSecond"] = r.bigFloatToFloat64(data.VmSwapOutCriticalKibPerSecond.ValueBigFloat())
+    }
+    if !data.VmSwappedWarningMebibytes.IsUnknown() && !state.VmSwappedWarningMebibytes.IsUnknown() && !data.VmSwappedWarningMebibytes.Equal(state.VmSwappedWarningMebibytes) {
+        requestDataMap["vmSwappedWarningMebibytes"] = r.bigFloatToFloat64(data.VmSwappedWarningMebibytes.ValueBigFloat())
     }
 
     // Only call the API when there are changed fields to send. An empty
@@ -1275,28 +1275,28 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
 
     // After successful update, fetch the current state by calling Read with select parameter
     selectParam := map[string]interface{}{
-        "projectId": true,
-        "hostCpuWarningPercent": true,
-        "hostMemoryWarningPercent": true,
-        "datastoreWarningPercent": true,
         "datastoreCriticalPercent": true,
-        "vmSwapOutCriticalKibPerSecond": true,
-        "vmSwapInWarningKibPerSecond": true,
-        "vmSwappedWarningMebibytes": true,
+        "datastoreEvaluationMinutes": true,
+        "datastoreWarningPercent": true,
+        "hostCpuWarningPercent": true,
+        "hostEvaluationMinutes": true,
+        "hostMemoryWarningPercent": true,
+        "projectId": true,
+        "resourcePoolEvaluationMinutes": true,
+        "resourcePoolSwapOutWarningKibPerSecond": true,
         "vmBalloonedWarningMebibytes": true,
         "vmCpuReadyWarningPercent": true,
-        "resourcePoolSwapOutWarningKibPerSecond": true,
-        "hostEvaluationMinutes": true,
-        "datastoreEvaluationMinutes": true,
-        "vmSwapEvaluationMinutes": true,
         "vmMemoryCpuEvaluationMinutes": true,
-        "resourcePoolEvaluationMinutes": true,
+        "vmSwapEvaluationMinutes": true,
+        "vmSwapInWarningKibPerSecond": true,
+        "vmSwapOutCriticalKibPerSecond": true,
+        "vmSwappedWarningMebibytes": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -1325,6 +1325,12 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
         dataMap = readResponse
     }
 
+    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
+    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
+    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
+    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
+    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
+    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok {
             data.ProjectId = types.StringValue(val)
@@ -1336,21 +1342,15 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     } else {
         data.ProjectId = types.StringNull()
     }
-    data.HostCpuWarningPercent = NumberFromAPI(data.HostCpuWarningPercent, dataMap["hostCpuWarningPercent"])
-    data.HostMemoryWarningPercent = NumberFromAPI(data.HostMemoryWarningPercent, dataMap["hostMemoryWarningPercent"])
-    data.DatastoreWarningPercent = NumberFromAPI(data.DatastoreWarningPercent, dataMap["datastoreWarningPercent"])
-    data.DatastoreCriticalPercent = NumberFromAPI(data.DatastoreCriticalPercent, dataMap["datastoreCriticalPercent"])
-    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
-    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
-    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
+    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
     data.VmBalloonedWarningMebibytes = NumberFromAPI(data.VmBalloonedWarningMebibytes, dataMap["vmBalloonedWarningMebibytes"])
     data.VmCpuReadyWarningPercent = NumberFromAPI(data.VmCpuReadyWarningPercent, dataMap["vmCpuReadyWarningPercent"])
-    data.ResourcePoolSwapOutWarningKibPerSecond = NumberFromAPI(data.ResourcePoolSwapOutWarningKibPerSecond, dataMap["resourcePoolSwapOutWarningKibPerSecond"])
-    data.HostEvaluationMinutes = NumberFromAPI(data.HostEvaluationMinutes, dataMap["hostEvaluationMinutes"])
-    data.DatastoreEvaluationMinutes = NumberFromAPI(data.DatastoreEvaluationMinutes, dataMap["datastoreEvaluationMinutes"])
-    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
     data.VmMemoryCpuEvaluationMinutes = NumberFromAPI(data.VmMemoryCpuEvaluationMinutes, dataMap["vmMemoryCpuEvaluationMinutes"])
-    data.ResourcePoolEvaluationMinutes = NumberFromAPI(data.ResourcePoolEvaluationMinutes, dataMap["resourcePoolEvaluationMinutes"])
+    data.VmSwapEvaluationMinutes = NumberFromAPI(data.VmSwapEvaluationMinutes, dataMap["vmSwapEvaluationMinutes"])
+    data.VmSwapInWarningKibPerSecond = NumberFromAPI(data.VmSwapInWarningKibPerSecond, dataMap["vmSwapInWarningKibPerSecond"])
+    data.VmSwapOutCriticalKibPerSecond = NumberFromAPI(data.VmSwapOutCriticalKibPerSecond, dataMap["vmSwapOutCriticalKibPerSecond"])
+    data.VmSwappedWarningMebibytes = NumberFromAPI(data.VmSwappedWarningMebibytes, dataMap["vmSwappedWarningMebibytes"])
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.CreatedAt = NewRFC3339Value(val)
@@ -1361,50 +1361,6 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1450,6 +1406,50 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -1460,50 +1460,6 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1548,6 +1504,50 @@ func (r *VmwareHealthSettingResource) Update(ctx context.Context, req resource.U
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1650,26 +1650,29 @@ func (r *VmwareHealthSettingResource) ImportState(ctx context.Context, req resou
 // "Provider produced inconsistent result after apply". The next refresh reads
 // the server's value, which is never a diff for an attribute nobody configured.
 func (r *VmwareHealthSettingResource) keepPlannedValues(data *VmwareHealthSettingResourceModel, plan *VmwareHealthSettingResourceModel, config *VmwareHealthSettingResourceModel) {
-    if config.HostCpuWarningPercent.IsNull() && !plan.HostCpuWarningPercent.IsUnknown() {
-        data.HostCpuWarningPercent = plan.HostCpuWarningPercent
+    if config.DatastoreCriticalPercent.IsNull() && !plan.DatastoreCriticalPercent.IsUnknown() {
+        data.DatastoreCriticalPercent = plan.DatastoreCriticalPercent
     }
-    if config.HostMemoryWarningPercent.IsNull() && !plan.HostMemoryWarningPercent.IsUnknown() {
-        data.HostMemoryWarningPercent = plan.HostMemoryWarningPercent
+    if config.DatastoreEvaluationMinutes.IsNull() && !plan.DatastoreEvaluationMinutes.IsUnknown() {
+        data.DatastoreEvaluationMinutes = plan.DatastoreEvaluationMinutes
     }
     if config.DatastoreWarningPercent.IsNull() && !plan.DatastoreWarningPercent.IsUnknown() {
         data.DatastoreWarningPercent = plan.DatastoreWarningPercent
     }
-    if config.DatastoreCriticalPercent.IsNull() && !plan.DatastoreCriticalPercent.IsUnknown() {
-        data.DatastoreCriticalPercent = plan.DatastoreCriticalPercent
+    if config.HostCpuWarningPercent.IsNull() && !plan.HostCpuWarningPercent.IsUnknown() {
+        data.HostCpuWarningPercent = plan.HostCpuWarningPercent
     }
-    if config.VmSwapOutCriticalKibPerSecond.IsNull() && !plan.VmSwapOutCriticalKibPerSecond.IsUnknown() {
-        data.VmSwapOutCriticalKibPerSecond = plan.VmSwapOutCriticalKibPerSecond
+    if config.HostEvaluationMinutes.IsNull() && !plan.HostEvaluationMinutes.IsUnknown() {
+        data.HostEvaluationMinutes = plan.HostEvaluationMinutes
     }
-    if config.VmSwapInWarningKibPerSecond.IsNull() && !plan.VmSwapInWarningKibPerSecond.IsUnknown() {
-        data.VmSwapInWarningKibPerSecond = plan.VmSwapInWarningKibPerSecond
+    if config.HostMemoryWarningPercent.IsNull() && !plan.HostMemoryWarningPercent.IsUnknown() {
+        data.HostMemoryWarningPercent = plan.HostMemoryWarningPercent
     }
-    if config.VmSwappedWarningMebibytes.IsNull() && !plan.VmSwappedWarningMebibytes.IsUnknown() {
-        data.VmSwappedWarningMebibytes = plan.VmSwappedWarningMebibytes
+    if config.ResourcePoolEvaluationMinutes.IsNull() && !plan.ResourcePoolEvaluationMinutes.IsUnknown() {
+        data.ResourcePoolEvaluationMinutes = plan.ResourcePoolEvaluationMinutes
+    }
+    if config.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !plan.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
+        data.ResourcePoolSwapOutWarningKibPerSecond = plan.ResourcePoolSwapOutWarningKibPerSecond
     }
     if config.VmBalloonedWarningMebibytes.IsNull() && !plan.VmBalloonedWarningMebibytes.IsUnknown() {
         data.VmBalloonedWarningMebibytes = plan.VmBalloonedWarningMebibytes
@@ -1677,23 +1680,20 @@ func (r *VmwareHealthSettingResource) keepPlannedValues(data *VmwareHealthSettin
     if config.VmCpuReadyWarningPercent.IsNull() && !plan.VmCpuReadyWarningPercent.IsUnknown() {
         data.VmCpuReadyWarningPercent = plan.VmCpuReadyWarningPercent
     }
-    if config.ResourcePoolSwapOutWarningKibPerSecond.IsNull() && !plan.ResourcePoolSwapOutWarningKibPerSecond.IsUnknown() {
-        data.ResourcePoolSwapOutWarningKibPerSecond = plan.ResourcePoolSwapOutWarningKibPerSecond
-    }
-    if config.HostEvaluationMinutes.IsNull() && !plan.HostEvaluationMinutes.IsUnknown() {
-        data.HostEvaluationMinutes = plan.HostEvaluationMinutes
-    }
-    if config.DatastoreEvaluationMinutes.IsNull() && !plan.DatastoreEvaluationMinutes.IsUnknown() {
-        data.DatastoreEvaluationMinutes = plan.DatastoreEvaluationMinutes
+    if config.VmMemoryCpuEvaluationMinutes.IsNull() && !plan.VmMemoryCpuEvaluationMinutes.IsUnknown() {
+        data.VmMemoryCpuEvaluationMinutes = plan.VmMemoryCpuEvaluationMinutes
     }
     if config.VmSwapEvaluationMinutes.IsNull() && !plan.VmSwapEvaluationMinutes.IsUnknown() {
         data.VmSwapEvaluationMinutes = plan.VmSwapEvaluationMinutes
     }
-    if config.VmMemoryCpuEvaluationMinutes.IsNull() && !plan.VmMemoryCpuEvaluationMinutes.IsUnknown() {
-        data.VmMemoryCpuEvaluationMinutes = plan.VmMemoryCpuEvaluationMinutes
+    if config.VmSwapInWarningKibPerSecond.IsNull() && !plan.VmSwapInWarningKibPerSecond.IsUnknown() {
+        data.VmSwapInWarningKibPerSecond = plan.VmSwapInWarningKibPerSecond
     }
-    if config.ResourcePoolEvaluationMinutes.IsNull() && !plan.ResourcePoolEvaluationMinutes.IsUnknown() {
-        data.ResourcePoolEvaluationMinutes = plan.ResourcePoolEvaluationMinutes
+    if config.VmSwapOutCriticalKibPerSecond.IsNull() && !plan.VmSwapOutCriticalKibPerSecond.IsUnknown() {
+        data.VmSwapOutCriticalKibPerSecond = plan.VmSwapOutCriticalKibPerSecond
+    }
+    if config.VmSwappedWarningMebibytes.IsNull() && !plan.VmSwappedWarningMebibytes.IsUnknown() {
+        data.VmSwappedWarningMebibytes = plan.VmSwappedWarningMebibytes
     }
 }
 

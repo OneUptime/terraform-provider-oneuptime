@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_iot_fleet_team_owner" "example" {
-  team_id      = oneuptime_team.example.id
   iot_fleet_id = oneuptime_iot_fleet.example.id
+  team_id      = oneuptime_team.example.id
 }
 ```
 
@@ -31,8 +31,8 @@ resource "oneuptime_iot_fleet_team_owner" "example" {
 
 ### Required
 
-- `iot_fleet_id` (String) ID of the IoT fleet the team owns. The ID of a `oneuptime_iot_fleet`.
-- `team_id` (String) ID of the team that owns the IoT fleet. The ID of a `oneuptime_team`.
+- `iot_fleet_id` (String) ID of the IoT fleet the team owns. The ID of a `oneuptime_iot_fleet`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the IoT fleet. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,9 +13,9 @@ Connections to AWS, Azure and Google Cloud accounts: OneUptime lists their resou
 
 ```terraform
 resource "oneuptime_cloud_connection" "example" {
-  name           = "Example cloud connection"
   provider_value = "aws"
   secrets        = "This is an example of very long text content that might be stored in this field. It can contain a lot of information, such as detailed descriptions, comments, or any other lengthy text data that needs to be stored in the database."
+  name           = "Example cloud connection"
 }
 ```
 
@@ -23,14 +23,14 @@ resource "oneuptime_cloud_connection" "example" {
 
 ### Required
 
-- `name` (String) Friendly name for this connection.
-- `provider_value` (String) Which cloud this connection reads: 'aws', 'azure' or 'gcp'. Fixed once created. Allowed values: `aws`, `gcp`, `azure`.
+- `provider_value` (String) Which cloud this connection reads: 'aws', 'azure' or 'gcp'. Fixed once created. Allowed values: `aws`, `gcp`, `azure`. Changing it makes Terraform replace the resource.
 - `secrets` (String, Sensitive) The cloud's secrets (a secret access key, a client secret, a service account key) as a JSON object. Encrypted at rest and never returned by the API.
 
 ### Optional
 
 - `config` (String) The cloud's settings that are not secret, such as a role ARN, a tenant or the regions to read. Keys are defined by the cloud. A JSON value: write it with `jsonencode()`.
 - `is_enabled` (Boolean) Whether this connection is read on its schedule. Defaults to `true`.
+- `name` (String) Friendly name for this connection.
 
 ### Read-Only
 

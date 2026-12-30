@@ -18,14 +18,16 @@ moved {
 }
 ```
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_vcenter_feed" "example" {
-  vmware_v_center_id              = oneuptime_vcenter.example.id
+  display_color                   = "#ff0000"
   feed_info_in_markdown           = "# Heading\n\nThis is **markdown** content"
   vmware_v_center_feed_event_type = "VMwareVCenterCreated"
-  display_color                   = "#ff0000"
+  vmware_v_center_id              = oneuptime_vcenter.example.id
 }
 ```
 
@@ -33,17 +35,17 @@ resource "oneuptime_vcenter_feed" "example" {
 
 ### Required
 
-- `display_color` (String) Display color for this feed item.
-- `feed_info_in_markdown` (String) Log of the vCenter change in Markdown.
-- `vmware_v_center_feed_event_type` (String) vCenter Feed Event. Allowed values: `VMwareVCenterCreated`, `VMwareVCenterUpdated`, `VMwareVCenterArchived`, `VMwareVCenterRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`.
-- `vmware_v_center_id` (String) Relation to vCenter ID in which this resource belongs. The ID of a `oneuptime_vcenter`.
+- `display_color` (String) Display color for this feed item. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) Log of the vCenter change in Markdown. Changing it makes Terraform replace the resource.
+- `vmware_v_center_feed_event_type` (String) vCenter Feed Event. Allowed values: `VMwareVCenterCreated`, `VMwareVCenterUpdated`, `VMwareVCenterArchived`, `VMwareVCenterRestored`, `OwnerUserAdded`, `OwnerUserRemoved`, `OwnerTeamAdded`, `OwnerTeamRemoved`, `OwnerRuleExecuted`, `LabelRuleExecuted`. Changing it makes Terraform replace the resource.
+- `vmware_v_center_id` (String) Relation to vCenter ID in which this resource belongs. The ID of a `oneuptime_vcenter`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

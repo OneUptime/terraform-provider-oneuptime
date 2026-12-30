@@ -13,15 +13,15 @@ Manage OpenID Connect (OIDC) sign-in for a form that asks its visitors to sign i
 
 ```terraform
 resource "oneuptime_form_oidc" "example" {
-  form_id          = oneuptime_form.example.id
-  name             = "Example form oidc"
-  description      = "Managed by Terraform"
-  discovery_url    = "https://www.example.com/path/to/resource?param=value"
-  issuer_url       = "https://accounts.google.com"
   client_id        = "1234567890-abcdefgh.apps.googleusercontent.com"
   client_secret    = "This is an example of longer text content that might be stored in this field."
-  scopes           = "openid email profile"
+  description      = "Managed by Terraform"
+  discovery_url    = "https://www.example.com/path/to/resource?param=value"
   email_claim_name = "email"
+  form_id          = oneuptime_form.example.id
+  issuer_url       = "https://accounts.google.com"
+  name             = "Example form oidc"
+  scopes           = "openid email profile"
 }
 ```
 
@@ -34,7 +34,7 @@ resource "oneuptime_form_oidc" "example" {
 - `description` (String) What this sign-in is for, such as which identity provider it uses.
 - `discovery_url` (String) OIDC discovery URL (typically ends in /.well-known/openid-configuration). Used to discover authorization, token, JWKS and userinfo endpoints.
 - `email_claim_name` (String) Claim name in the ID token (or userinfo response) that contains the user's email address.
-- `form_id` (String) ID of the form this provider signs people in to. The ID of a `oneuptime_form`.
+- `form_id` (String) ID of the form this provider signs people in to. The ID of a `oneuptime_form`. Changing it makes Terraform replace the resource.
 - `issuer_url` (String) Expected OIDC issuer URL. Must match the 'iss' claim in the ID token returned by the identity provider.
 - `name` (String) Any friendly name of this object.
 - `scopes` (String) Space-separated list of OIDC scopes to request. Must include 'openid'.
@@ -42,7 +42,7 @@ resource "oneuptime_form_oidc" "example" {
 ### Optional
 
 - `is_enabled` (Boolean) When on, visitors of a form that asks them to sign in can sign in with this provider. Defaults to `false`.
-- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`.
+- `is_tested` (Boolean) Whether a sign-in with this provider has been tested. It does not turn the provider on. Defaults to `false`. Changing it makes Terraform replace the resource.
 - `name_claim_name` (String) Claim name in the ID token (or userinfo response) that contains the user's display name.
 
 ### Read-Only

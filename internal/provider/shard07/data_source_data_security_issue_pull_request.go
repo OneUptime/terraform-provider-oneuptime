@@ -28,33 +28,33 @@ type DataSecurityIssuePullRequestDataSource struct {
 // DataSecurityIssuePullRequestDataSourceModel describes the data source data model.
 type DataSecurityIssuePullRequestDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    DataSecurityIssueId types.String `tfsdk:"data_security_issue_id"`
-    PullRequestUrl types.String `tfsdk:"pull_request_url"`
     CodeRepositoryId types.String `tfsdk:"code_repository_id"`
-    PullRequestNumber types.Number `tfsdk:"pull_request_number"`
-    RepoOrganizationName types.String `tfsdk:"repo_organization_name"`
-    RepoName types.String `tfsdk:"repo_name"`
-    PullRequestState types.String `tfsdk:"pull_request_state"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    DataSecurityIssueId types.String `tfsdk:"data_security_issue_id"`
+    DeployedAt types.String `tfsdk:"deployed_at"`
+    DeployedCommitSha types.String `tfsdk:"deployed_commit_sha"`
+    DeployedVersion types.String `tfsdk:"deployed_version"`
+    FollowedAt types.String `tfsdk:"followed_at"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     MergeCommitSha types.String `tfsdk:"merge_commit_sha"`
     MergedAt types.String `tfsdk:"merged_at"`
-    FollowedAt types.String `tfsdk:"followed_at"`
     ProductionCheck types.String `tfsdk:"production_check"`
     ProductionStatus types.String `tfsdk:"production_status"`
     ProductionStatusAt types.String `tfsdk:"production_status_at"`
     ProductionSummary types.String `tfsdk:"production_summary"`
-    DeployedAt types.String `tfsdk:"deployed_at"`
-    DeployedVersion types.String `tfsdk:"deployed_version"`
-    DeployedCommitSha types.String `tfsdk:"deployed_commit_sha"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    ProjectId types.String `tfsdk:"project_id"`
+    PullRequestNumber types.Number `tfsdk:"pull_request_number"`
+    PullRequestState types.String `tfsdk:"pull_request_state"`
+    PullRequestUrl types.String `tfsdk:"pull_request_url"`
+    RepoName types.String `tfsdk:"repo_name"`
+    RepoOrganizationName types.String `tfsdk:"repo_organization_name"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *DataSecurityIssuePullRequestDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -71,17 +71,14 @@ func (d *DataSecurityIssuePullRequestDataSource) Schema(ctx context.Context, req
                 Optional: true,
                 Computed: true,
             },
+            "code_repository_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the repository the pull request is in. Found by OneUptime from the address. The ID of a `oneuptime_code_repository`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_code_repository"),
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -89,17 +86,52 @@ func (d *DataSecurityIssuePullRequestDataSource) Schema(ctx context.Context, req
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person who linked the pull request to the issue. The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "data_security_issue_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the issue this pull request fixes. The ID of a `oneuptime_data_security_issue` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_data_security_issue"),
+            },
+            "deployed_at": schema.StringAttribute{
+                MarkdownDescription: "When the first recorded deploy that contains the pull request's merge commit ran. Written by OneUptime.",
+                Computed: true,
+            },
+            "deployed_commit_sha": schema.StringAttribute{
+                MarkdownDescription: "The commit that deploy ran: the merge commit or a later one. Written by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "deployed_version": schema.StringAttribute{
+                MarkdownDescription: "The version that deploy shipped, when it named one. Written by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "followed_at": schema.StringAttribute{
+                MarkdownDescription: "When OneUptime last read the pull request's state.",
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -109,47 +141,6 @@ func (d *DataSecurityIssuePullRequestDataSource) Schema(ctx context.Context, req
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the project this pull request belongs to. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "data_security_issue_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the issue this pull request fixes. The ID of a `oneuptime_data_security_issue` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_data_security_issue"),
-            },
-            "pull_request_url": schema.StringAttribute{
-                MarkdownDescription: "The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea.",
-                Optional: true,
-                Computed: true,
-            },
-            "code_repository_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the repository the pull request is in. Found by OneUptime from the address. The ID of a `oneuptime_code_repository`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_code_repository"),
-            },
-            "pull_request_number": schema.NumberAttribute{
-                MarkdownDescription: "The pull request's number in its repository. Written by OneUptime.",
-                Optional: true,
-                Computed: true,
-            },
-            "repo_organization_name": schema.StringAttribute{
-                MarkdownDescription: "Organization, user or group that owns the repository. Written by OneUptime.",
-                Optional: true,
-                Computed: true,
-            },
-            "repo_name": schema.StringAttribute{
-                MarkdownDescription: "Name of the repository. Written by OneUptime.",
-                Optional: true,
-                Computed: true,
-            },
-            "pull_request_state": schema.StringAttribute{
-                MarkdownDescription: "Whether the pull request is open, merged or closed, as OneUptime last read it from its host.",
-                Optional: true,
-                Computed: true,
-            },
             "merge_commit_sha": schema.StringAttribute{
                 MarkdownDescription: "The commit the pull request merged as: what a deploy must contain to ship it. Written by OneUptime.",
                 Optional: true,
@@ -157,10 +148,6 @@ func (d *DataSecurityIssuePullRequestDataSource) Schema(ctx context.Context, req
             },
             "merged_at": schema.StringAttribute{
                 MarkdownDescription: "When the pull request merged. Written by OneUptime.",
-                Computed: true,
-            },
-            "followed_at": schema.StringAttribute{
-                MarkdownDescription: "When OneUptime last read the pull request's state.",
                 Computed: true,
             },
             "production_check": schema.StringAttribute{
@@ -182,25 +169,38 @@ func (d *DataSecurityIssuePullRequestDataSource) Schema(ctx context.Context, req
                 Optional: true,
                 Computed: true,
             },
-            "deployed_at": schema.StringAttribute{
-                MarkdownDescription: "When the first recorded deploy that contains the pull request's merge commit ran. Written by OneUptime.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the project this pull request belongs to. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
-            "deployed_version": schema.StringAttribute{
-                MarkdownDescription: "The version that deploy shipped, when it named one. Written by OneUptime.",
+            "pull_request_number": schema.NumberAttribute{
+                MarkdownDescription: "The pull request's number in its repository. Written by OneUptime.",
                 Optional: true,
                 Computed: true,
             },
-            "deployed_commit_sha": schema.StringAttribute{
-                MarkdownDescription: "The commit that deploy ran: the merge commit or a later one. Written by OneUptime.",
+            "pull_request_state": schema.StringAttribute{
+                MarkdownDescription: "Whether the pull request is open, merged or closed, as OneUptime last read it from its host.",
                 Optional: true,
                 Computed: true,
             },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person who linked the pull request to the issue. The ID of a `oneuptime_user` (see the data source).",
+            "pull_request_url": schema.StringAttribute{
+                MarkdownDescription: "The pull request's page, on a repository the project connected under Code: GitHub, GitLab, Forgejo or Gitea.",
                 Optional: true,
                 Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "repo_name": schema.StringAttribute{
+                MarkdownDescription: "Name of the repository. Written by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "repo_organization_name": schema.StringAttribute{
+                MarkdownDescription: "Organization, user or group that owns the repository. Written by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
             },
         },
     }
@@ -241,53 +241,45 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.CodeRepositoryId.IsNull() && !data.CodeRepositoryId.IsUnknown() {
+        filters["codeRepositoryId"] = data.CodeRepositoryId.ValueString()
+        filterNames = append(filterNames, "code_repository_id = "+fmt.Sprintf("%q", data.CodeRepositoryId.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
     }
-    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
-        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
-    }
-    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
-        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
-        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
     if !data.DataSecurityIssueId.IsNull() && !data.DataSecurityIssueId.IsUnknown() {
         filters["dataSecurityIssueId"] = data.DataSecurityIssueId.ValueString()
         filterNames = append(filterNames, "data_security_issue_id = "+fmt.Sprintf("%q", data.DataSecurityIssueId.ValueString()))
     }
-    if !data.PullRequestUrl.IsNull() && !data.PullRequestUrl.IsUnknown() {
-        filters["pullRequestUrl"] = data.PullRequestUrl.ValueString()
-        filterNames = append(filterNames, "pull_request_url = "+fmt.Sprintf("%q", data.PullRequestUrl.ValueString()))
+    if !data.DeployedCommitSha.IsNull() && !data.DeployedCommitSha.IsUnknown() {
+        filters["deployedCommitSha"] = data.DeployedCommitSha.ValueString()
+        filterNames = append(filterNames, "deployed_commit_sha = "+fmt.Sprintf("%q", data.DeployedCommitSha.ValueString()))
     }
-    if !data.CodeRepositoryId.IsNull() && !data.CodeRepositoryId.IsUnknown() {
-        filters["codeRepositoryId"] = data.CodeRepositoryId.ValueString()
-        filterNames = append(filterNames, "code_repository_id = "+fmt.Sprintf("%q", data.CodeRepositoryId.ValueString()))
+    if !data.DeployedVersion.IsNull() && !data.DeployedVersion.IsUnknown() {
+        filters["deployedVersion"] = data.DeployedVersion.ValueString()
+        filterNames = append(filterNames, "deployed_version = "+fmt.Sprintf("%q", data.DeployedVersion.ValueString()))
     }
-    if !data.PullRequestNumber.IsNull() && !data.PullRequestNumber.IsUnknown() {
-        filters["pullRequestNumber"] = LookupNumber(data.PullRequestNumber)
-        filterNames = append(filterNames, "pull_request_number = "+data.PullRequestNumber.ValueBigFloat().String())
+    if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
+        filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
     }
-    if !data.RepoOrganizationName.IsNull() && !data.RepoOrganizationName.IsUnknown() {
-        filters["repoOrganizationName"] = data.RepoOrganizationName.ValueString()
-        filterNames = append(filterNames, "repo_organization_name = "+fmt.Sprintf("%q", data.RepoOrganizationName.ValueString()))
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
-    if !data.RepoName.IsNull() && !data.RepoName.IsUnknown() {
-        filters["repoName"] = data.RepoName.ValueString()
-        filterNames = append(filterNames, "repo_name = "+fmt.Sprintf("%q", data.RepoName.ValueString()))
-    }
-    if !data.PullRequestState.IsNull() && !data.PullRequestState.IsUnknown() {
-        filters["pullRequestState"] = data.PullRequestState.ValueString()
-        filterNames = append(filterNames, "pull_request_state = "+fmt.Sprintf("%q", data.PullRequestState.ValueString()))
+    if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
+        filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
+        filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
     if !data.MergeCommitSha.IsNull() && !data.MergeCommitSha.IsUnknown() {
         filters["mergeCommitSha"] = data.MergeCommitSha.ValueString()
@@ -305,17 +297,25 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
         filters["productionSummary"] = data.ProductionSummary.ValueString()
         filterNames = append(filterNames, "production_summary = "+fmt.Sprintf("%q", data.ProductionSummary.ValueString()))
     }
-    if !data.DeployedVersion.IsNull() && !data.DeployedVersion.IsUnknown() {
-        filters["deployedVersion"] = data.DeployedVersion.ValueString()
-        filterNames = append(filterNames, "deployed_version = "+fmt.Sprintf("%q", data.DeployedVersion.ValueString()))
+    if !data.PullRequestNumber.IsNull() && !data.PullRequestNumber.IsUnknown() {
+        filters["pullRequestNumber"] = LookupNumber(data.PullRequestNumber)
+        filterNames = append(filterNames, "pull_request_number = "+data.PullRequestNumber.ValueBigFloat().String())
     }
-    if !data.DeployedCommitSha.IsNull() && !data.DeployedCommitSha.IsUnknown() {
-        filters["deployedCommitSha"] = data.DeployedCommitSha.ValueString()
-        filterNames = append(filterNames, "deployed_commit_sha = "+fmt.Sprintf("%q", data.DeployedCommitSha.ValueString()))
+    if !data.PullRequestState.IsNull() && !data.PullRequestState.IsUnknown() {
+        filters["pullRequestState"] = data.PullRequestState.ValueString()
+        filterNames = append(filterNames, "pull_request_state = "+fmt.Sprintf("%q", data.PullRequestState.ValueString()))
     }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    if !data.PullRequestUrl.IsNull() && !data.PullRequestUrl.IsUnknown() {
+        filters["pullRequestUrl"] = data.PullRequestUrl.ValueString()
+        filterNames = append(filterNames, "pull_request_url = "+fmt.Sprintf("%q", data.PullRequestUrl.ValueString()))
+    }
+    if !data.RepoName.IsNull() && !data.RepoName.IsUnknown() {
+        filters["repoName"] = data.RepoName.ValueString()
+        filterNames = append(filterNames, "repo_name = "+fmt.Sprintf("%q", data.RepoName.ValueString()))
+    }
+    if !data.RepoOrganizationName.IsNull() && !data.RepoOrganizationName.IsUnknown() {
+        filters["repoOrganizationName"] = data.RepoOrganizationName.ValueString()
+        filterNames = append(filterNames, "repo_organization_name = "+fmt.Sprintf("%q", data.RepoOrganizationName.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -334,33 +334,33 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "dataSecurityIssueId": true,
-        "pullRequestUrl": true,
         "codeRepositoryId": true,
-        "pullRequestNumber": true,
-        "repoOrganizationName": true,
-        "repoName": true,
-        "pullRequestState": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "dataSecurityIssueId": true,
+        "deployedAt": true,
+        "deployedCommitSha": true,
+        "deployedVersion": true,
+        "followedAt": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
         "mergeCommitSha": true,
         "mergedAt": true,
-        "followedAt": true,
         "productionCheck": true,
         "productionStatus": true,
         "productionStatusAt": true,
         "productionSummary": true,
-        "deployedAt": true,
-        "deployedVersion": true,
-        "deployedCommitSha": true,
-        "createdByUserId": true,
+        "projectId": true,
+        "pullRequestNumber": true,
+        "pullRequestState": true,
+        "pullRequestUrl": true,
+        "repoName": true,
+        "repoOrganizationName": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -446,6 +446,30 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["codeRepositoryId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CodeRepositoryId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CodeRepositoryId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CodeRepositoryId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CodeRepositoryId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CodeRepositoryId = types.StringNull()
+        }
+    } else if arr, ok := item["codeRepositoryId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CodeRepositoryId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CodeRepositoryId = types.StringNull()
+        }
+    } else if val, ok := item["codeRepositoryId"].(string); ok {
+        data.CodeRepositoryId = types.StringValue(val)
+    } else {
+        data.CodeRepositoryId = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -469,54 +493,6 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -542,125 +518,53 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     } else {
         data.CreatedByActorId = types.StringNull()
     }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
     } else {
-        data.LastModifiedAt = types.StringNull()
+        data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
     } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
+        data.CreatedByUserId = types.StringNull()
     }
     if obj, ok := item["dataSecurityIssueId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -686,126 +590,197 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     } else {
         data.DataSecurityIssueId = types.StringNull()
     }
-    if obj, ok := item["pullRequestUrl"].(map[string]interface{}); ok {
+    if obj, ok := item["deployedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.PullRequestUrl = types.StringValue(val)
+            data.DeployedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.PullRequestUrl = types.StringValue(val)
+            data.DeployedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.PullRequestUrl = types.StringValue(fmt.Sprintf("%v", val))
+            data.DeployedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.PullRequestUrl = types.StringValue(string(jsonBytes))
+            data.DeployedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.PullRequestUrl = types.StringNull()
+            data.DeployedAt = types.StringNull()
         }
-    } else if arr, ok := item["pullRequestUrl"].([]interface{}); ok {
+    } else if arr, ok := item["deployedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.PullRequestUrl = types.StringValue(string(jsonBytes))
+            data.DeployedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.PullRequestUrl = types.StringNull()
+            data.DeployedAt = types.StringNull()
         }
-    } else if val, ok := item["pullRequestUrl"].(string); ok {
-        data.PullRequestUrl = types.StringValue(val)
+    } else if val, ok := item["deployedAt"].(string); ok {
+        data.DeployedAt = types.StringValue(val)
     } else {
-        data.PullRequestUrl = types.StringNull()
+        data.DeployedAt = types.StringNull()
     }
-    if obj, ok := item["codeRepositoryId"].(map[string]interface{}); ok {
+    if obj, ok := item["deployedCommitSha"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CodeRepositoryId = types.StringValue(val)
+            data.DeployedCommitSha = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CodeRepositoryId = types.StringValue(val)
+            data.DeployedCommitSha = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CodeRepositoryId = types.StringValue(fmt.Sprintf("%v", val))
+            data.DeployedCommitSha = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CodeRepositoryId = types.StringValue(string(jsonBytes))
+            data.DeployedCommitSha = types.StringValue(string(jsonBytes))
         } else {
-            data.CodeRepositoryId = types.StringNull()
+            data.DeployedCommitSha = types.StringNull()
         }
-    } else if arr, ok := item["codeRepositoryId"].([]interface{}); ok {
+    } else if arr, ok := item["deployedCommitSha"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CodeRepositoryId = types.StringValue(string(jsonBytes))
+            data.DeployedCommitSha = types.StringValue(string(jsonBytes))
         } else {
-            data.CodeRepositoryId = types.StringNull()
+            data.DeployedCommitSha = types.StringNull()
         }
-    } else if val, ok := item["codeRepositoryId"].(string); ok {
-        data.CodeRepositoryId = types.StringValue(val)
+    } else if val, ok := item["deployedCommitSha"].(string); ok {
+        data.DeployedCommitSha = types.StringValue(val)
     } else {
-        data.CodeRepositoryId = types.StringNull()
+        data.DeployedCommitSha = types.StringNull()
     }
-    data.PullRequestNumber = NumberFromAPI(data.PullRequestNumber, item["pullRequestNumber"])
-    if obj, ok := item["repoOrganizationName"].(map[string]interface{}); ok {
+    if obj, ok := item["deployedVersion"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RepoOrganizationName = types.StringValue(val)
+            data.DeployedVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.RepoOrganizationName = types.StringValue(val)
+            data.DeployedVersion = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.RepoOrganizationName = types.StringValue(fmt.Sprintf("%v", val))
+            data.DeployedVersion = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RepoOrganizationName = types.StringValue(string(jsonBytes))
+            data.DeployedVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.RepoOrganizationName = types.StringNull()
+            data.DeployedVersion = types.StringNull()
         }
-    } else if arr, ok := item["repoOrganizationName"].([]interface{}); ok {
+    } else if arr, ok := item["deployedVersion"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RepoOrganizationName = types.StringValue(string(jsonBytes))
+            data.DeployedVersion = types.StringValue(string(jsonBytes))
         } else {
-            data.RepoOrganizationName = types.StringNull()
+            data.DeployedVersion = types.StringNull()
         }
-    } else if val, ok := item["repoOrganizationName"].(string); ok {
-        data.RepoOrganizationName = types.StringValue(val)
+    } else if val, ok := item["deployedVersion"].(string); ok {
+        data.DeployedVersion = types.StringValue(val)
     } else {
-        data.RepoOrganizationName = types.StringNull()
+        data.DeployedVersion = types.StringNull()
     }
-    if obj, ok := item["repoName"].(map[string]interface{}); ok {
+    if obj, ok := item["followedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RepoName = types.StringValue(val)
+            data.FollowedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.RepoName = types.StringValue(val)
+            data.FollowedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.RepoName = types.StringValue(fmt.Sprintf("%v", val))
+            data.FollowedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RepoName = types.StringValue(string(jsonBytes))
+            data.FollowedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.RepoName = types.StringNull()
+            data.FollowedAt = types.StringNull()
         }
-    } else if arr, ok := item["repoName"].([]interface{}); ok {
+    } else if arr, ok := item["followedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RepoName = types.StringValue(string(jsonBytes))
+            data.FollowedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.RepoName = types.StringNull()
+            data.FollowedAt = types.StringNull()
         }
-    } else if val, ok := item["repoName"].(string); ok {
-        data.RepoName = types.StringValue(val)
+    } else if val, ok := item["followedAt"].(string); ok {
+        data.FollowedAt = types.StringValue(val)
     } else {
-        data.RepoName = types.StringNull()
+        data.FollowedAt = types.StringNull()
     }
-    if obj, ok := item["pullRequestState"].(map[string]interface{}); ok {
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.PullRequestState = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.PullRequestState = types.StringValue(val)
+            data.LastModifiedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.PullRequestState = types.StringValue(fmt.Sprintf("%v", val))
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.PullRequestState = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.PullRequestState = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if arr, ok := item["pullRequestState"].([]interface{}); ok {
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.PullRequestState = types.StringValue(string(jsonBytes))
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.PullRequestState = types.StringNull()
+            data.LastModifiedAt = types.StringNull()
         }
-    } else if val, ok := item["pullRequestState"].(string); ok {
-        data.PullRequestState = types.StringValue(val)
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
     } else {
-        data.PullRequestState = types.StringNull()
+        data.LastModifiedAt = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
     }
     if obj, ok := item["mergeCommitSha"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -854,30 +829,6 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
         data.MergedAt = types.StringValue(val)
     } else {
         data.MergedAt = types.StringNull()
-    }
-    if obj, ok := item["followedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.FollowedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.FollowedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.FollowedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.FollowedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FollowedAt = types.StringNull()
-        }
-    } else if arr, ok := item["followedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.FollowedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.FollowedAt = types.StringNull()
-        }
-    } else if val, ok := item["followedAt"].(string); ok {
-        data.FollowedAt = types.StringValue(val)
-    } else {
-        data.FollowedAt = types.StringNull()
     }
     if obj, ok := item["productionCheck"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -975,101 +926,150 @@ func (d *DataSecurityIssuePullRequestDataSource) Read(ctx context.Context, req d
     } else {
         data.ProductionSummary = types.StringNull()
     }
-    if obj, ok := item["deployedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.DeployedAt = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.DeployedAt = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.DeployedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.DeployedAt = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedAt = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["deployedAt"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.DeployedAt = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedAt = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["deployedAt"].(string); ok {
-        data.DeployedAt = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.DeployedAt = types.StringNull()
+        data.ProjectId = types.StringNull()
     }
-    if obj, ok := item["deployedVersion"].(map[string]interface{}); ok {
+    data.PullRequestNumber = NumberFromAPI(data.PullRequestNumber, item["pullRequestNumber"])
+    if obj, ok := item["pullRequestState"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.DeployedVersion = types.StringValue(val)
+            data.PullRequestState = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.DeployedVersion = types.StringValue(val)
+            data.PullRequestState = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.DeployedVersion = types.StringValue(fmt.Sprintf("%v", val))
+            data.PullRequestState = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.DeployedVersion = types.StringValue(string(jsonBytes))
+            data.PullRequestState = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedVersion = types.StringNull()
+            data.PullRequestState = types.StringNull()
         }
-    } else if arr, ok := item["deployedVersion"].([]interface{}); ok {
+    } else if arr, ok := item["pullRequestState"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.DeployedVersion = types.StringValue(string(jsonBytes))
+            data.PullRequestState = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedVersion = types.StringNull()
+            data.PullRequestState = types.StringNull()
         }
-    } else if val, ok := item["deployedVersion"].(string); ok {
-        data.DeployedVersion = types.StringValue(val)
+    } else if val, ok := item["pullRequestState"].(string); ok {
+        data.PullRequestState = types.StringValue(val)
     } else {
-        data.DeployedVersion = types.StringNull()
+        data.PullRequestState = types.StringNull()
     }
-    if obj, ok := item["deployedCommitSha"].(map[string]interface{}); ok {
+    if obj, ok := item["pullRequestUrl"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.DeployedCommitSha = types.StringValue(val)
+            data.PullRequestUrl = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.DeployedCommitSha = types.StringValue(val)
+            data.PullRequestUrl = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.DeployedCommitSha = types.StringValue(fmt.Sprintf("%v", val))
+            data.PullRequestUrl = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.DeployedCommitSha = types.StringValue(string(jsonBytes))
+            data.PullRequestUrl = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedCommitSha = types.StringNull()
+            data.PullRequestUrl = types.StringNull()
         }
-    } else if arr, ok := item["deployedCommitSha"].([]interface{}); ok {
+    } else if arr, ok := item["pullRequestUrl"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.DeployedCommitSha = types.StringValue(string(jsonBytes))
+            data.PullRequestUrl = types.StringValue(string(jsonBytes))
         } else {
-            data.DeployedCommitSha = types.StringNull()
+            data.PullRequestUrl = types.StringNull()
         }
-    } else if val, ok := item["deployedCommitSha"].(string); ok {
-        data.DeployedCommitSha = types.StringValue(val)
+    } else if val, ok := item["pullRequestUrl"].(string); ok {
+        data.PullRequestUrl = types.StringValue(val)
     } else {
-        data.DeployedCommitSha = types.StringNull()
+        data.PullRequestUrl = types.StringNull()
     }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["repoName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.RepoName = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.RepoName = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.RepoName = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.RepoName = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.RepoName = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["repoName"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.RepoName = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.RepoName = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["repoName"].(string); ok {
+        data.RepoName = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.RepoName = types.StringNull()
+    }
+    if obj, ok := item["repoOrganizationName"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RepoOrganizationName = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RepoOrganizationName = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RepoOrganizationName = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RepoOrganizationName = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepoOrganizationName = types.StringNull()
+        }
+    } else if arr, ok := item["repoOrganizationName"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RepoOrganizationName = types.StringValue(string(jsonBytes))
+        } else {
+            data.RepoOrganizationName = types.StringNull()
+        }
+    } else if val, ok := item["repoOrganizationName"].(string); ok {
+        data.RepoOrganizationName = types.StringValue(val)
+    } else {
+        data.RepoOrganizationName = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

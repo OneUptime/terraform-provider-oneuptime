@@ -22,13 +22,13 @@ resource "oneuptime_alert_episode_member" "example" {
 
 ### Required
 
-- `alert_episode_id` (String) ID of the Alert Episode that this alert belongs to. The ID of a `oneuptime_alert_episode`.
-- `alert_id` (String) ID of the Alert that is a member of this episode. The ID of a `oneuptime_alert`.
+- `alert_episode_id` (String) ID of the Alert Episode that this alert belongs to. The ID of a `oneuptime_alert_episode`. Changing it makes Terraform replace the resource.
+- `alert_id` (String) ID of the Alert that is a member of this episode. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `added_at` (String) When this alert was added to the episode.
-- `added_by` (String) How this alert was added to the episode (rule, manual, or api). Allowed values: `rule`, `manual`, `api`. Defaults to `rule`.
+- `added_at` (String) When this alert was added to the episode. Changing it makes Terraform replace the resource.
+- `added_by` (String) How this alert was added to the episode (rule, manual, or api). Allowed values: `rule`, `manual`, `api`. Defaults to `rule`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

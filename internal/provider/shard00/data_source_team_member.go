@@ -29,14 +29,14 @@ type TeamMemberDataSource struct {
 type TeamMemberDataSourceModel struct {
     Id types.String `tfsdk:"id"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    TeamId types.String `tfsdk:"team_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    UserId types.String `tfsdk:"user_id"`
     HasAcceptedInvitation types.Bool `tfsdk:"has_accepted_invitation"`
     InvitationAcceptedAt types.String `tfsdk:"invitation_accepted_at"`
-    InviteeName types.String `tfsdk:"invitee_name"`
     InviteeEmail types.String `tfsdk:"invitee_email"`
+    InviteeName types.String `tfsdk:"invitee_name"`
+    ProjectId types.String `tfsdk:"project_id"`
+    TeamId types.String `tfsdk:"team_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
+    UserId types.String `tfsdk:"user_id"`
     UserEmail types.String `tfsdk:"user_email"`
 }
 
@@ -58,26 +58,6 @@ func (d *TeamMemberDataSource) Schema(ctx context.Context, req datasource.Schema
                 MarkdownDescription: "Date and Time when the object was created.",
                 Computed: true,
             },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "team_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the team the person is in. The ID of a `oneuptime_team`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_team"),
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
-            "user_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the person in the team. The ID of a `oneuptime_user` (see the data source). Or look them up by email address, in `user_email`.",
-                Optional: true,
-                Computed: true,
-                Validators: PersonIDValidators("user_email", false),
-            },
             "has_accepted_invitation": schema.BoolAttribute{
                 MarkdownDescription: "Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once.",
                 Optional: true,
@@ -87,14 +67,34 @@ func (d *TeamMemberDataSource) Schema(ctx context.Context, req datasource.Schema
                 MarkdownDescription: "When the person accepted their invitation.",
                 Computed: true,
             },
+            "invitee_email": schema.StringAttribute{
+                MarkdownDescription: "The address the person was invited at, shown in place of their account's own until they accept.",
+                Computed: true,
+            },
             "invitee_name": schema.StringAttribute{
                 MarkdownDescription: "The name typed when the person was invited, shown in place of their own until they accept.",
                 Optional: true,
                 Computed: true,
             },
-            "invitee_email": schema.StringAttribute{
-                MarkdownDescription: "The address the person was invited at, shown in place of their account's own until they accept.",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
+            },
+            "team_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the team the person is in. The ID of a `oneuptime_team`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_team"),
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
+                Computed: true,
+            },
+            "user_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the person in the team. The ID of a `oneuptime_user` (see the data source). Or look them up by email address, in `user_email`.",
+                Optional: true,
+                Computed: true,
+                Validators: PersonIDValidators("user_email", false),
             },
             "user_email": schema.StringAttribute{
                 MarkdownDescription: "Look it up by the email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.",
@@ -141,14 +141,6 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
-        filters["teamId"] = data.TeamId.ValueString()
-        filterNames = append(filterNames, "team_id = "+fmt.Sprintf("%q", data.TeamId.ValueString()))
-    }
-    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
-        filters["userId"] = data.UserId.ValueString()
-        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
-    }
     if !data.HasAcceptedInvitation.IsNull() && !data.HasAcceptedInvitation.IsUnknown() {
         filters["hasAcceptedInvitation"] = data.HasAcceptedInvitation.ValueBool()
         filterNames = append(filterNames, "has_accepted_invitation = "+fmt.Sprintf("%t", data.HasAcceptedInvitation.ValueBool()))
@@ -156,6 +148,14 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
     if !data.InviteeName.IsNull() && !data.InviteeName.IsUnknown() {
         filters["inviteeName"] = data.InviteeName.ValueString()
         filterNames = append(filterNames, "invitee_name = "+fmt.Sprintf("%q", data.InviteeName.ValueString()))
+    }
+    if !data.TeamId.IsNull() && !data.TeamId.IsUnknown() {
+        filters["teamId"] = data.TeamId.ValueString()
+        filterNames = append(filterNames, "team_id = "+fmt.Sprintf("%q", data.TeamId.ValueString()))
+    }
+    if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
+        filters["userId"] = data.UserId.ValueString()
+        filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
     }
     if !data.UserEmail.IsNull() && !data.UserEmail.IsUnknown() {
         personID, ok := PersonIDForLookup(ctx, d.client, data.UserEmail.ValueString(), "user_email", &resp.Diagnostics)
@@ -183,14 +183,14 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
 
     selectParam := map[string]interface{}{
         "createdAt": true,
-        "updatedAt": true,
-        "teamId": true,
-        "projectId": true,
-        "userId": true,
         "hasAcceptedInvitation": true,
         "invitationAcceptedAt": true,
-        "inviteeName": true,
         "inviteeEmail": true,
+        "inviteeName": true,
+        "projectId": true,
+        "teamId": true,
+        "updatedAt": true,
+        "userId": true,
         "_id": true,
     }
 
@@ -300,102 +300,6 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.CreatedAt = types.StringNull()
     }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["teamId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.TeamId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.TeamId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.TeamId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.TeamId = types.StringValue(string(jsonBytes))
-        } else {
-            data.TeamId = types.StringNull()
-        }
-    } else if arr, ok := item["teamId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.TeamId = types.StringValue(string(jsonBytes))
-        } else {
-            data.TeamId = types.StringNull()
-        }
-    } else if val, ok := item["teamId"].(string); ok {
-        data.TeamId = types.StringValue(val)
-    } else {
-        data.TeamId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["userId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if arr, ok := item["userId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.UserId = types.StringNull()
-        }
-    } else if val, ok := item["userId"].(string); ok {
-        data.UserId = types.StringValue(val)
-    } else {
-        data.UserId = types.StringNull()
-    }
     if val, ok := item["hasAcceptedInvitation"].(bool); ok {
         data.HasAcceptedInvitation = types.BoolValue(val)
     } else {
@@ -425,6 +329,30 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.InvitationAcceptedAt = types.StringNull()
     }
+    if obj, ok := item["inviteeEmail"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.InviteeEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.InviteeEmail = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.InviteeEmail = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.InviteeEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeEmail = types.StringNull()
+        }
+    } else if arr, ok := item["inviteeEmail"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.InviteeEmail = types.StringValue(string(jsonBytes))
+        } else {
+            data.InviteeEmail = types.StringNull()
+        }
+    } else if val, ok := item["inviteeEmail"].(string); ok {
+        data.InviteeEmail = types.StringValue(val)
+    } else {
+        data.InviteeEmail = types.StringNull()
+    }
     if obj, ok := item["inviteeName"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.InviteeName = types.StringValue(val)
@@ -449,29 +377,101 @@ func (d *TeamMemberDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.InviteeName = types.StringNull()
     }
-    if obj, ok := item["inviteeEmail"].(map[string]interface{}); ok {
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.InviteeEmail = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.InviteeEmail = types.StringValue(val)
+            data.ProjectId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.InviteeEmail = types.StringValue(fmt.Sprintf("%v", val))
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.InviteeEmail = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.InviteeEmail = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := item["inviteeEmail"].([]interface{}); ok {
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.InviteeEmail = types.StringValue(string(jsonBytes))
+            data.ProjectId = types.StringValue(string(jsonBytes))
         } else {
-            data.InviteeEmail = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if val, ok := item["inviteeEmail"].(string); ok {
-        data.InviteeEmail = types.StringValue(val)
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.InviteeEmail = types.StringNull()
+        data.ProjectId = types.StringNull()
+    }
+    if obj, ok := item["teamId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.TeamId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.TeamId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.TeamId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.TeamId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TeamId = types.StringNull()
+        }
+    } else if arr, ok := item["teamId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.TeamId = types.StringValue(string(jsonBytes))
+        } else {
+            data.TeamId = types.StringNull()
+        }
+    } else if val, ok := item["teamId"].(string); ok {
+        data.TeamId = types.StringValue(val)
+    } else {
+        data.TeamId = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
+    }
+    if obj, ok := item["userId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if arr, ok := item["userId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.UserId = types.StringNull()
+        }
+    } else if val, ok := item["userId"].(string); ok {
+        data.UserId = types.StringValue(val)
+    } else {
+        data.UserId = types.StringNull()
     }
     data.UserEmail = PersonEmailAfterLookup(ctx, d.client, data.UserId, data.UserEmail)
 

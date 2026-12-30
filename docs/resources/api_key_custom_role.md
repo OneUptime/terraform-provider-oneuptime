@@ -22,8 +22,8 @@ resource "oneuptime_api_key_custom_role" "example" {
 
 ### Required
 
-- `api_key_id` (String) ID of the API key given the role. The ID of a `oneuptime_api_key`.
-- `custom_role_id` (String) ID of the custom role given to the API key. The ID of a `oneuptime_custom_role`.
+- `api_key_id` (String) ID of the API key given the role. The ID of a `oneuptime_api_key`. Changing it makes Terraform replace the resource.
+- `custom_role_id` (String) ID of the custom role given to the API key. The ID of a `oneuptime_custom_role`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

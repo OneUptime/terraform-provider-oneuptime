@@ -22,7 +22,7 @@ resource "oneuptime_cloud_waf" "example" {
 ### Optional
 
 - `client_address` (String) Where the WAF reads the client's address: the request's source address, or a header a proxy or CDN in front of it writes. Allowed values: `SourceIp`, `XForwardedFor`, `CfConnectingIp`, `TrueClientIp`, `ForwardedClient`, `UserIp`. Defaults to `SourceIp`.
-- `cloud_resource_id` (String) The WAF's row in the cloud inventory: a web ACL, Azure WAF policy or Cloud Armor policy of a connection whose blocking setting is on. The ID of a `oneuptime_cloud_resource`.
+- `cloud_resource_id` (String) The WAF's row in the cloud inventory: a web ACL, Azure WAF policy or Cloud Armor policy of a connection whose blocking setting is on. The ID of a `oneuptime_cloud_resource`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

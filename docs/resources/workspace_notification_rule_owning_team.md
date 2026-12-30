@@ -22,8 +22,8 @@ resource "oneuptime_workspace_notification_rule_owning_team" "example" {
 
 ### Required
 
-- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`.
-- `workspace_notification_rule_id` (String) ID of the workspace notification rule the team owns. The ID of a `oneuptime_workspace_notification_rule`.
+- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `workspace_notification_rule_id` (String) ID of the workspace notification rule the team owns. The ID of a `oneuptime_workspace_notification_rule`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

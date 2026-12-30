@@ -15,8 +15,8 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incoming_call_log_item" "example" {
-  last_modified_by_user_id = data.oneuptime_user.example.id
-  user_email               = "alice@example.com"
+  incoming_call_log_id = data.oneuptime_incoming_call_log.example.id
+  user_email           = "alice@example.com"
 }
 
 # Or by id:

@@ -22,12 +22,12 @@ resource "oneuptime_queue_user_owner" "example" {
 
 ### Required
 
-- `message_queue_id` (String) ID of the queue the user owns. The ID of a `oneuptime_queue`.
+- `message_queue_id` (String) ID of the queue the user owns. The ID of a `oneuptime_queue`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) ID of the user who owns the queue. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) ID of the user who owns the queue. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

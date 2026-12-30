@@ -13,8 +13,8 @@ Network discovery scans that sweep an address space — a CIDR subnet or an octe
 
 ```terraform
 resource "oneuptime_network_device_discovery_scan" "example" {
-  probe_id = oneuptime_probe.example.id
   cidr     = "192.168.1.0/24"
+  probe_id = oneuptime_probe.example.id
   name     = "Example network device discovery scan"
 }
 ```
@@ -32,7 +32,7 @@ resource "oneuptime_network_device_discovery_scan" "example" {
 - `is_recurring` (Boolean) Re-run this scan automatically every Rescan Interval minutes to keep discovery continuous. Defaults to `false`.
 - `is_snmp_enabled` (Boolean) The scan method: true for an SNMP scan (the default), which also asks each host that answers ping for its name and vendor over SNMP; false for an ICMP scan, which only pings. Defaults to `true`.
 - `name` (String) Optional name for this scan, so it can be told apart from other scans at a glance. Falls back to the scan target when empty.
-- `rescan_interval_in_minutes` (Number) How often a recurring scan re-runs, in minutes. Ignored unless Is Recurring is on.
+- `rescan_interval_in_minutes` (Number) How often a recurring scan re-runs, in minutes: at least 15. Ignored unless Is Recurring is on.
 - `snmp_community_string` (String, Sensitive) Community string tried against every host in the subnet (SNMP v1/v2c). Ignored on an ICMP scan. Kept encrypted at rest.
 - `snmp_configs` (String, Sensitive) Ordered list of SNMP credential sets tried against every host in the subnet, first match wins. Each entry carries an id, an optional name, a version, a community string or the v3 credentials, and a port. When empty, the scan uses the single flattened SNMP configuration on this row. Each entry's community string and v3 keys are kept encrypted at rest. A JSON value: write it with `jsonencode()`.
 - `snmp_port` (Number) UDP port tried against every host in the subnet. Ignored on an ICMP scan.

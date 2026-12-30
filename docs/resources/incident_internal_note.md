@@ -21,7 +21,7 @@ resource "oneuptime_incident_internal_note" "example" {
 
 ### Required
 
-- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`.
+- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

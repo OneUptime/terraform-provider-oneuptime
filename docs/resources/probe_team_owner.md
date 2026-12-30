@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_probe_team_owner" "example" {
-  team_id  = oneuptime_team.example.id
   probe_id = oneuptime_probe.example.id
+  team_id  = oneuptime_team.example.id
 }
 ```
 
@@ -31,8 +31,8 @@ resource "oneuptime_probe_team_owner" "example" {
 
 ### Required
 
-- `probe_id` (String) ID of the probe the team owns. The ID of a `oneuptime_probe`.
-- `team_id` (String) ID of the team that owns the probe. The ID of a `oneuptime_team`.
+- `probe_id` (String) ID of the probe the team owns. The ID of a `oneuptime_probe`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the probe. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

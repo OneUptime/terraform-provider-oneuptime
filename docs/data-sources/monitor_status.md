@@ -35,8 +35,8 @@ data "oneuptime_monitor_status" "by_id" {
 - `description` (String) Friendly description that will help you remember.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_archived` (Boolean) Archived statuses stay on the monitors that are in them, but can't be picked again. The operational and offline statuses can't be archived.
-- `is_offline_state` (Boolean) Is this monitor in offline state?
-- `is_operational_state` (Boolean) Is this monitor in operational state?
+- `is_offline_state` (Boolean) Does a monitor in this status count as down? A project has one or more: the last can't be deleted, and none can be archived.
+- `is_operational_state` (Boolean) Does a monitor in this status count as up? New monitors start in the first such status. A project has one or more: the last can't be deleted, and none can be archived.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).

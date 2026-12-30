@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_openstack_cloud_team_owner" "example" {
-  team_id             = oneuptime_team.example.id
   open_stack_cloud_id = oneuptime_openstack_cloud.example.id
+  team_id             = oneuptime_team.example.id
 }
 ```
 
@@ -31,8 +31,8 @@ resource "oneuptime_openstack_cloud_team_owner" "example" {
 
 ### Required
 
-- `open_stack_cloud_id` (String) ID of the OpenStack cloud the team owns. The ID of a `oneuptime_openstack_cloud`.
-- `team_id` (String) ID of the team that owns the OpenStack cloud. The ID of a `oneuptime_team`.
+- `open_stack_cloud_id` (String) ID of the OpenStack cloud the team owns. The ID of a `oneuptime_openstack_cloud`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the OpenStack cloud. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

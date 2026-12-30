@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_audit_log" "example" {
-  resource_type = "example-resource-type"
+  action = "example-action"
 }
 
 # Or by id:

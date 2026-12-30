@@ -23,7 +23,7 @@ resource "oneuptime_postmortem_action_item" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of the incident whose postmortem this action item is from. The ID of a `oneuptime_incident`.
+- `incident_id` (String) ID of the incident whose postmortem this action item is from. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 - `title` (String) What the team will do, in a line.
 
 ### Optional

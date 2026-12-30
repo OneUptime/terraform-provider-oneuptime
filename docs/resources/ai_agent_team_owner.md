@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_ai_agent_team_owner" "example" {
-  team_id     = oneuptime_team.example.id
   ai_agent_id = oneuptime_ai_agent.example.id
+  team_id     = oneuptime_team.example.id
 }
 ```
 
@@ -31,8 +31,8 @@ resource "oneuptime_ai_agent_team_owner" "example" {
 
 ### Required
 
-- `ai_agent_id` (String) ID of the AI agent the team owns. The ID of a `oneuptime_ai_agent`.
-- `team_id` (String) ID of the team that owns the AI agent. The ID of a `oneuptime_team`.
+- `ai_agent_id` (String) ID of the AI agent the team owns. The ID of a `oneuptime_ai_agent`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the AI agent. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

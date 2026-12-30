@@ -13,9 +13,9 @@ Manage footer links on your status page
 
 ```terraform
 resource "oneuptime_status_page_footer_link" "example" {
+  link           = "https://short.url/abc123"
   status_page_id = oneuptime_status_page.example.id
   title          = "Privacy Policy"
-  link           = "https://short.url/abc123"
 }
 ```
 
@@ -39,7 +39,7 @@ order = index(local.status_page_footer_links, each.key) + 1
 ### Required
 
 - `link` (String) URL to a website or any other resource on the internet.
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 - `title` (String) Title of this resource.
 
 ### Optional

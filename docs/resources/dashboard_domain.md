@@ -13,8 +13,8 @@ Manage custom domains for your dashboard
 
 ```terraform
 resource "oneuptime_dashboard_domain" "example" {
-  domain_id    = oneuptime_domain.example.id
   dashboard_id = oneuptime_dashboard.example.id
+  domain_id    = oneuptime_domain.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_dashboard_domain" "example" {
 
 ### Required
 
-- `dashboard_id` (String) ID of your Dashboard resource where this object belongs. The ID of a `oneuptime_dashboard`.
-- `domain_id` (String) The ID of a `oneuptime_domain`.
+- `dashboard_id` (String) ID of your Dashboard resource where this object belongs. The ID of a `oneuptime_dashboard`. Changing it makes Terraform replace the resource.
+- `domain_id` (String) The ID of a `oneuptime_domain`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

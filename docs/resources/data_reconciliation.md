@@ -14,10 +14,10 @@ One measure of two tables - rows, a sum, distinct values, a query's number - com
 ```terraform
 resource "oneuptime_data_reconciliation" "example" {
   name           = "Example data reconciliation"
-  tolerance_type = "Absolute"
-  tolerance      = 42
   source_measure = "Row Count"
   target_measure = "Row Count"
+  tolerance      = 42
+  tolerance_type = "Absolute"
   description    = "Managed by Terraform"
 }
 ```

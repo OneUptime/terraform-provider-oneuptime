@@ -13,8 +13,8 @@ Pull requests created by AI agents during task execution.
 
 ```terraform
 resource "oneuptime_ai_agent_task_pull_request" "example" {
-  title              = "Example short text"
   pull_request_state = "open"
+  title              = "Example short text"
   description        = "Managed by Terraform"
 }
 ```
@@ -28,17 +28,17 @@ resource "oneuptime_ai_agent_task_pull_request" "example" {
 
 ### Optional
 
-- `ai_agent_id` (String) ID of the AI Agent that created this pull request. Null when it was proposed from an AI chat conversation. The ID of a `oneuptime_ai_agent`.
-- `ai_run_id` (String) ID of the AIRun (runType CodeFix) this pull request was opened by.
-- `base_ref_name` (String) The target branch for the pull request.
-- `code_repository_id` (String) ID of the Code Repository this pull request was created in. The ID of a `oneuptime_code_repository`.
+- `ai_agent_id` (String) ID of the AI Agent that created this pull request. Null when it was proposed from an AI chat conversation. The ID of a `oneuptime_ai_agent`. Changing it makes Terraform replace the resource.
+- `ai_run_id` (String) ID of the AIRun (runType CodeFix) this pull request was opened by. Changing it makes Terraform replace the resource.
+- `base_ref_name` (String) The target branch for the pull request. Changing it makes Terraform replace the resource.
+- `code_repository_id` (String) ID of the Code Repository this pull request was created in. The ID of a `oneuptime_code_repository`. Changing it makes Terraform replace the resource.
 - `description` (String) Description/body of the pull request.
-- `head_ref_name` (String) The branch name of the pull request (source branch).
-- `pull_request_id` (Number) The unique ID of the pull request from the hosting platform.
-- `pull_request_number` (Number) The pull request number (e.g., #123).
+- `head_ref_name` (String) The branch name of the pull request (source branch). Changing it makes Terraform replace the resource.
+- `pull_request_id` (Number) The unique ID of the pull request from the hosting platform. Changing it makes Terraform replace the resource.
+- `pull_request_number` (Number) The pull request number (e.g., #123). Changing it makes Terraform replace the resource.
 - `pull_request_url` (String) URL to the pull request on the hosting platform.
-- `repo_name` (String) Name of the repository.
-- `repo_organization_name` (String) Organization or username that owns the repository.
+- `repo_name` (String) Name of the repository. Changing it makes Terraform replace the resource.
+- `repo_organization_name` (String) Organization or username that owns the repository. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 
@@ -47,7 +47,7 @@ resource "oneuptime_ai_agent_task_pull_request" "example" {
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.
 - `created_by_actor_type` (String) What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.
-- `created_by_user_id` (String) User ID who created this object (if this object was created by a User).
+- `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `deployed_at` (String) When the first recorded deploy that contains the fix ran. Written by the server.
 - `deployed_commit_sha` (String) The commit that deploy ran: the fix's merge commit or a later one. Written by the server.
 - `deployed_version` (String) The version that deploy reported, when it reported one. Written by the server.

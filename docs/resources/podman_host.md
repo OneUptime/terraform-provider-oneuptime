@@ -13,8 +13,8 @@ Podman Hosts that are being monitored in this project. Each host is auto-discove
 
 ```terraform
 resource "oneuptime_podman_host" "example" {
-  name            = "Example podman host"
   host_identifier = "podman-host-prod-1"
+  name            = "Example podman host"
   description     = "Managed by Terraform"
 }
 ```
@@ -24,7 +24,6 @@ resource "oneuptime_podman_host" "example" {
 ### Required
 
 - `host_identifier` (String) Unique identifier for this Podman host, sourced from the host.name OTel resource attribute. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it.
-- `name` (String) Friendly name for this Podman host.
 
 ### Optional
 
@@ -34,6 +33,7 @@ resource "oneuptime_podman_host" "example" {
 - `is_ai_investigation_enabled` (Boolean) When on, OneUptime AI runs read-only commands (docker ps, inspect, logs, stats, events, against the Podman API) on this Podman host, through its Podman AI agent, while investigating incidents and alerts linked to it, and uses their output, with secret values redacted, as evidence. Nothing is ever changed by an investigation. On by default. Anyone who may edit the Podman host can turn it on or off. OneUptime changes it too, on its own: left out, it keeps the value OneUptime gives it. Defaults to `true`.
 - `is_archived` (Boolean) Is this Podman host archived? Archived Podman hosts are hidden from lists but keep collecting telemetry. Defaults to `false`.
 - `labels` (Set of String) Labels to group and filter by. OneUptime adds to it too, on its own: the entries listed here are added and taken off, and every other entry stays. Left out, it keeps the entries OneUptime gives it. IDs of `oneuptime_label` resources.
+- `name` (String) Friendly name for this Podman host.
 - `retain_telemetry_data_for_days` (Number) Number of days to retain telemetry data for this Podman host. Leave blank to use the project-wide default.
 - `telemetry_retention_config` (String) Per-pillar retention overrides for this Podman host (logs by severity, traces by status, metrics, profiles). Unset fields fall back to the Podman host default, then the project's retention settings. A JSON value: write it with `jsonencode()`.
 

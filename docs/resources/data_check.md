@@ -13,9 +13,9 @@ A check on the values of a table - empty or repeated values, values outside a li
 
 ```terraform
 resource "oneuptime_data_check" "example" {
+  check_type    = "Null Percent"
   data_asset_id = oneuptime_data_asset.example.id
   name          = "Example data check"
-  check_type    = "Null Percent"
   description   = "Managed by Terraform"
 }
 ```
@@ -25,7 +25,7 @@ resource "oneuptime_data_check" "example" {
 ### Required
 
 - `check_type` (String) What the check measures. Allowed values: `Null Percent`, `Duplicate Percent`, `Distinct Count`, `Minimum`, `Maximum`, `Average`, `Sum`, `Invalid Percent`, `Format Mismatch Percent`, `Orphan Count`, `Row Count`, `Custom SQL`, `Failing Rows`, `dbt Test`.
-- `data_asset_id` (String) ID of the table the check reads. The ID of a `oneuptime_data_asset`.
+- `data_asset_id` (String) ID of the table the check reads. The ID of a `oneuptime_data_asset`. Changing it makes Terraform replace the resource.
 - `name` (String) What the check is called, as its metric and alerts name it.
 
 ### Optional

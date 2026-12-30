@@ -13,8 +13,8 @@ Configure rules that automatically add matching monitors to a status page group,
 
 ```terraform
 resource "oneuptime_status_page_monitor_rule" "example" {
-  status_page_id = oneuptime_status_page.example.id
   name           = "Example status page monitor rule"
+  status_page_id = oneuptime_status_page.example.id
   description    = "Managed by Terraform"
 }
 ```
@@ -24,16 +24,16 @@ resource "oneuptime_status_page_monitor_rule" "example" {
 ### Required
 
 - `name` (String) Name of this status page monitor rule.
-- `status_page_id` (String) ID of the status page this rule adds matching monitors to. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of the status page this rule adds matching monitors to. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this status page monitor rule.
 - `is_enabled` (Boolean) Whether this rule is enabled. A disabled rule removes the monitors it had added. Defaults to `true`.
-- `monitor_description_pattern` (String) Regex (case-insensitive) matched against the monitor description. Leave empty to skip the description filter.
-- `monitor_labels` (Set of String) Only match monitors that carry at least one of these labels. Leave empty to skip the label filter. IDs of `oneuptime_label` resources.
-- `monitor_name_pattern` (String) Regex (case-insensitive) matched against the monitor name. Leave empty to skip the name filter. Use .* to match every monitor.
+- `monitor_description_pattern` (String) Regex (case-insensitive) matched against the monitor description. Leave empty to skip the description filter. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitor_labels` (Set of String) Only match monitors that carry at least one of these labels. Leave empty to skip the label filter. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `monitor_name_pattern` (String) Regex (case-insensitive) matched against the monitor name. Leave empty to skip the name filter. Use .* to match every monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `show_current_status` (Boolean) Show current status like offline, operational or degraded on the resources this rule adds. Defaults to `true`.
 - `show_status_history_chart` (Boolean) Show a 90 day uptime history on the resources this rule adds to the status page. Defaults to `true`.
 - `show_uptime_percent` (Boolean) Show uptime percent on the resources this rule adds to the status page. Defaults to `true`.

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_status_page_subscriber" "example" {
-  created_by_actor_type = "User"
+  created_by_actor_id = "example-created-by-actor-id"
 }
 
 # Or by id:
@@ -52,7 +52,7 @@ data "oneuptime_status_page_subscriber" "by_id" {
 - `created_at` (String) Date and Time when the object was created.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
-- `status_page_event_types` (String) Which event types is the subscriber subscribed to (like Incidents, Maintenance Events, Announcements). A JSON value: read it with `jsondecode()`.
+- `status_page_event_types` (String) The kinds of events the subscriber hears of, by name: "Incident", "Announcement" and "Scheduled Event" (a maintenance event). Used while Is Subscribed to All Event Types is off, on a status page that lets subscribers choose. A JSON value: read it with `jsondecode()`.
 - `status_page_resources` (Set of String) Relation to Status Page Resources where this subscriber is subscribed to. IDs of `oneuptime_status_page_resource` resources.
 - `subscriber_email` (String) Email address of the subscriber.
 - `subscriber_phone` (String) Phone number of subscriber.

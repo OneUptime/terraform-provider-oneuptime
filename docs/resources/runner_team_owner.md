@@ -22,8 +22,8 @@ resource "oneuptime_runner_team_owner" "example" {
 
 ### Required
 
-- `runner_id` (String) ID of the runner the team owns. The ID of a `oneuptime_runner`.
-- `team_id` (String) ID of the team that owns the runner. The ID of a `oneuptime_team`.
+- `runner_id` (String) ID of the runner the team owns. The ID of a `oneuptime_runner`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the runner. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -22,7 +22,7 @@ resource "oneuptime_team_permission" "example" {
 
 ### Required
 
-- `team_id` (String) ID of Team this permission belongs in. The ID of a `oneuptime_team`.
+- `team_id` (String) ID of Team this permission belongs in. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

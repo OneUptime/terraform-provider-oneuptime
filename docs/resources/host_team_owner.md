@@ -13,8 +13,8 @@ Add teams as owners to your hosts.
 
 ```terraform
 resource "oneuptime_host_team_owner" "example" {
-  team_id = oneuptime_team.example.id
   host_id = oneuptime_host.example.id
+  team_id = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_host_team_owner" "example" {
 
 ### Required
 
-- `host_id` (String) ID of the host the team owns. The ID of a `oneuptime_host`.
-- `team_id` (String) ID of the team that owns the host. The ID of a `oneuptime_team`.
+- `host_id` (String) ID of the host the team owns. The ID of a `oneuptime_host`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the host. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

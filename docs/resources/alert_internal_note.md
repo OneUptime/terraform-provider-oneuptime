@@ -21,7 +21,7 @@ resource "oneuptime_alert_internal_note" "example" {
 
 ### Required
 
-- `alert_id` (String) Relation to Alert ID in which this resource belongs. The ID of a `oneuptime_alert`.
+- `alert_id` (String) Relation to Alert ID in which this resource belongs. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

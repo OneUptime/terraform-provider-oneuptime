@@ -51,7 +51,7 @@ data "oneuptime_data_store" "by_id" {
 - `is_content_scan_enabled` (Boolean) Whether Data Security samples the store's content. Configuration checks run either way.
 - `is_public_by_design` (Boolean) The store is meant to be public, such as a website's assets. Public access checks pass for it.
 - `is_table_health_enabled` (Boolean) Data Observability collects the store's tables every few minutes: their columns, row counts, sizes and when they last changed. Only the catalog is read, never a row.
-- `kind` (String) What kind of store it is: an S3 bucket, an RDS instance, a PostgreSQL database, a service's logs.
+- `kind` (String) What kind of store it is: an S3 bucket, an RDS instance, a PostgreSQL database, a service's logs. A create takes every kind but Security Events, Network Flows, Security Address Vault and Security User Vault: OneUptime adds those stores itself, once the project has such data.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
@@ -90,7 +90,7 @@ data "oneuptime_data_store" "by_id" {
 - `data_type_ids` (String) The data types found in the store with at least Medium confidence. A JSON value: read it with `jsondecode()`.
 - `first_seen_at` (String) When OneUptime first found the store.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.
-- `last_activity_at` (String) When the store was last read or written, when its metrics or traces say.
+- `last_activity_at` (String) When a service was last seen using the store, as the project's traces say.
 - `last_modified_at` (String) When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.
 - `last_seen_at` (String) When OneUptime last found the store.
 - `new_personal_data_columns` (String) Columns added lately whose names say they hold personal data, as a collection saw them appear. A JSON value: read it with `jsondecode()`.

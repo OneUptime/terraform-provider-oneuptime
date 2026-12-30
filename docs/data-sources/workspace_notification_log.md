@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_workspace_notification_log" "example" {
-  created_by_actor_type = "User"
+  action_type = "SendMessage"
 }
 
 # Or by id:

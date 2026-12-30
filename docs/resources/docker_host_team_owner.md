@@ -13,8 +13,8 @@ Add teams as owners to your Docker hosts.
 
 ```terraform
 resource "oneuptime_docker_host_team_owner" "example" {
-  team_id        = oneuptime_team.example.id
   docker_host_id = oneuptime_docker_host.example.id
+  team_id        = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_docker_host_team_owner" "example" {
 
 ### Required
 
-- `docker_host_id` (String) ID of the Docker host the team owns. The ID of a `oneuptime_docker_host`.
-- `team_id` (String) ID of the team that owns the Docker host. The ID of a `oneuptime_team`.
+- `docker_host_id` (String) ID of the Docker host the team owns. The ID of a `oneuptime_docker_host`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Docker host. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

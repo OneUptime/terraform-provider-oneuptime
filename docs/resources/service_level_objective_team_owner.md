@@ -13,8 +13,8 @@ Add teams as owners to your Service Level Objectives.
 
 ```terraform
 resource "oneuptime_service_level_objective_team_owner" "example" {
-  team_id                    = oneuptime_team.example.id
   service_level_objective_id = oneuptime_service_level_objective.example.id
+  team_id                    = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_service_level_objective_team_owner" "example" {
 
 ### Required
 
-- `service_level_objective_id` (String) ID of the service level objective the team owns. The ID of a `oneuptime_service_level_objective`.
-- `team_id` (String) ID of the team that owns the service level objective. The ID of a `oneuptime_team`.
+- `service_level_objective_id` (String) ID of the service level objective the team owns. The ID of a `oneuptime_service_level_objective`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the service level objective. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -61,7 +61,7 @@ data "oneuptime_status_page" "by_id" {
 - `header_html` (String) Status Page Custom HTML Header. Served only from a verified custom domain.
 - `hide_powered_by_one_uptime_branding` (Boolean) Hide Powered By OneUptime Branding?
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
-- `ip_whitelist` (String) IP Whitelist for this Status Page. One IP per line. Only used if the status page is private.
+- `ip_whitelist` (String) The networks this status page can be opened from, whoever it is open to: one IPv4 or IPv6 address, or one IPv4 or IPv6 range in CIDR notation (such as 10.0.0.0/8 or 2001:db8::/32), per line. Leave it empty to allow any network.
 - `is_archived` (Boolean) Archived status pages are hidden from the Status Pages list, are not served to visitors, and send nothing to their subscribers. Unarchiving puts them back online.
 - `is_owner_notified_of_resource_creation` (Boolean) Are owners notified of when this resource is created?
 - `is_public_status_page` (Boolean) Is this status page public?

@@ -28,40 +28,40 @@ type LlmLogDataSource struct {
 // LlmLogDataSourceModel describes the data source data model.
 type LlmLogDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AiRunId types.String `tfsdk:"ai_run_id"`
+    AlertId types.String `tfsdk:"alert_id"`
+    CacheCreationTokens types.Number `tfsdk:"cache_creation_tokens"`
+    CachedInputTokens types.Number `tfsdk:"cached_input_tokens"`
+    CompletionTokens types.Number `tfsdk:"completion_tokens"`
+    CostInUsdCents types.Number `tfsdk:"cost_in_usd_cents"`
+    CostPerMillionTokensInUsdCents types.Number `tfsdk:"cost_per_million_tokens_in_usd_cents"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    DurationMs types.Number `tfsdk:"duration_ms"`
+    Feature types.String `tfsdk:"feature"`
+    IncidentId types.String `tfsdk:"incident_id"`
+    IsGlobalProvider types.Bool `tfsdk:"is_global_provider"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
     LlmProviderId types.String `tfsdk:"llm_provider_id"`
     LlmProviderName types.String `tfsdk:"llm_provider_name"`
     LlmType types.String `tfsdk:"llm_type"`
     ModelName types.String `tfsdk:"model_name"`
-    IsGlobalProvider types.Bool `tfsdk:"is_global_provider"`
-    TotalTokens types.Number `tfsdk:"total_tokens"`
-    CompletionTokens types.Number `tfsdk:"completion_tokens"`
-    CachedInputTokens types.Number `tfsdk:"cached_input_tokens"`
-    CacheCreationTokens types.Number `tfsdk:"cache_creation_tokens"`
-    CostInUsdCents types.Number `tfsdk:"cost_in_usd_cents"`
-    CostPerMillionTokensInUsdCents types.Number `tfsdk:"cost_per_million_tokens_in_usd_cents"`
-    WasBilled types.Bool `tfsdk:"was_billed"`
+    ProjectId types.String `tfsdk:"project_id"`
+    RequestCompletedAt types.String `tfsdk:"request_completed_at"`
+    RequestPrompt types.String `tfsdk:"request_prompt"`
+    RequestStartedAt types.String `tfsdk:"request_started_at"`
+    ResponsePreview types.String `tfsdk:"response_preview"`
+    ScheduledMaintenanceId types.String `tfsdk:"scheduled_maintenance_id"`
     Status types.String `tfsdk:"status"`
     StatusMessage types.String `tfsdk:"status_message"`
-    Feature types.String `tfsdk:"feature"`
-    RequestPrompt types.String `tfsdk:"request_prompt"`
-    ResponsePreview types.String `tfsdk:"response_preview"`
-    IncidentId types.String `tfsdk:"incident_id"`
-    AlertId types.String `tfsdk:"alert_id"`
-    AiRunId types.String `tfsdk:"ai_run_id"`
-    ScheduledMaintenanceId types.String `tfsdk:"scheduled_maintenance_id"`
+    TotalTokens types.Number `tfsdk:"total_tokens"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
     UserId types.String `tfsdk:"user_id"`
-    RequestStartedAt types.String `tfsdk:"request_started_at"`
-    RequestCompletedAt types.String `tfsdk:"request_completed_at"`
-    DurationMs types.Number `tfsdk:"duration_ms"`
+    WasBilled types.Bool `tfsdk:"was_billed"`
 }
 
 func (d *LlmLogDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -78,17 +78,44 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
+            "ai_run_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the AI run this LLM call was part of (if any).",
+                Optional: true,
+                Computed: true,
+            },
+            "alert_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Alert associated with this LLM call (if any). The ID of a `oneuptime_alert`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_alert"),
+            },
+            "cache_creation_tokens": schema.NumberAttribute{
+                MarkdownDescription: "Input tokens written to the provider's prompt cache on this call.",
+                Optional: true,
+                Computed: true,
+            },
+            "cached_input_tokens": schema.NumberAttribute{
+                MarkdownDescription: "Input tokens served from the provider's prompt cache (billed at a discount).",
+                Optional: true,
+                Computed: true,
+            },
+            "completion_tokens": schema.NumberAttribute{
+                MarkdownDescription: "Output (completion) tokens generated by this call.",
+                Optional: true,
+                Computed: true,
+            },
+            "cost_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "Total cost in USD cents.",
+                Optional: true,
+                Computed: true,
+            },
+            "cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
+                MarkdownDescription: "The price per million tokens this call was billed at, in USD cents: its provider's, or its fast model's for a call on the fast model.",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -96,17 +123,43 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "duration_ms": schema.NumberAttribute{
+                MarkdownDescription: "Request duration in milliseconds.",
+                Optional: true,
+                Computed: true,
+            },
+            "feature": schema.StringAttribute{
+                MarkdownDescription: "The feature that triggered this API call (e.g., IncidentPostmortem).",
+                Optional: true,
+                Computed: true,
+            },
+            "incident_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Incident associated with this LLM call (if any). The ID of a `oneuptime_incident`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_incident"),
+            },
+            "is_global_provider": schema.BoolAttribute{
+                MarkdownDescription: "Was a global LLM provider used for this call?",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -115,10 +168,6 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
-            },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
             },
             "llm_provider_id": schema.StringAttribute{
                 MarkdownDescription: "ID of LLM Provider used for this API call. The ID of a `oneuptime_llm_provider`.",
@@ -141,45 +190,33 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
-            "is_global_provider": schema.BoolAttribute{
-                MarkdownDescription: "Was a global LLM provider used for this call?",
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
+                Computed: true,
+            },
+            "request_completed_at": schema.StringAttribute{
+                MarkdownDescription: "When the LLM request completed.",
+                Computed: true,
+            },
+            "request_prompt": schema.StringAttribute{
+                MarkdownDescription: "The prompt sent to the LLM (truncated).",
                 Optional: true,
                 Computed: true,
             },
-            "total_tokens": schema.NumberAttribute{
-                MarkdownDescription: "Total tokens used (input + output).",
+            "request_started_at": schema.StringAttribute{
+                MarkdownDescription: "When the LLM request started.",
+                Computed: true,
+            },
+            "response_preview": schema.StringAttribute{
+                MarkdownDescription: "Preview of the LLM response (truncated).",
                 Optional: true,
                 Computed: true,
             },
-            "completion_tokens": schema.NumberAttribute{
-                MarkdownDescription: "Output (completion) tokens generated by this call.",
+            "scheduled_maintenance_id": schema.StringAttribute{
+                MarkdownDescription: "ID of Scheduled Maintenance associated with this LLM call (if any). The ID of a `oneuptime_scheduled_maintenance_event`.",
                 Optional: true,
                 Computed: true,
-            },
-            "cached_input_tokens": schema.NumberAttribute{
-                MarkdownDescription: "Input tokens served from the provider's prompt cache (billed at a discount).",
-                Optional: true,
-                Computed: true,
-            },
-            "cache_creation_tokens": schema.NumberAttribute{
-                MarkdownDescription: "Input tokens written to the provider's prompt cache on this call.",
-                Optional: true,
-                Computed: true,
-            },
-            "cost_in_usd_cents": schema.NumberAttribute{
-                MarkdownDescription: "Total cost in USD cents.",
-                Optional: true,
-                Computed: true,
-            },
-            "cost_per_million_tokens_in_usd_cents": schema.NumberAttribute{
-                MarkdownDescription: "The price per million tokens this call was billed at, in USD cents: its provider's, or its fast model's for a call on the fast model.",
-                Optional: true,
-                Computed: true,
-            },
-            "was_billed": schema.BoolAttribute{
-                MarkdownDescription: "Was the project charged for this API call?",
-                Optional: true,
-                Computed: true,
+                Validators: RecordIDValidators("oneuptime_scheduled_maintenance_event"),
             },
             "status": schema.StringAttribute{
                 MarkdownDescription: "Status of the LLM API call.",
@@ -191,43 +228,14 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Optional: true,
                 Computed: true,
             },
-            "feature": schema.StringAttribute{
-                MarkdownDescription: "The feature that triggered this API call (e.g., IncidentPostmortem).",
+            "total_tokens": schema.NumberAttribute{
+                MarkdownDescription: "Total tokens used (input + output).",
                 Optional: true,
                 Computed: true,
             },
-            "request_prompt": schema.StringAttribute{
-                MarkdownDescription: "The prompt sent to the LLM (truncated).",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
-            },
-            "response_preview": schema.StringAttribute{
-                MarkdownDescription: "Preview of the LLM response (truncated).",
-                Optional: true,
-                Computed: true,
-            },
-            "incident_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Incident associated with this LLM call (if any). The ID of a `oneuptime_incident`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_incident"),
-            },
-            "alert_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Alert associated with this LLM call (if any). The ID of a `oneuptime_alert`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_alert"),
-            },
-            "ai_run_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the AI run this LLM call was part of (if any).",
-                Optional: true,
-                Computed: true,
-            },
-            "scheduled_maintenance_id": schema.StringAttribute{
-                MarkdownDescription: "ID of Scheduled Maintenance associated with this LLM call (if any). The ID of a `oneuptime_scheduled_maintenance_event`.",
-                Optional: true,
-                Computed: true,
-                Validators: RecordIDValidators("oneuptime_scheduled_maintenance_event"),
             },
             "user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of User who triggered this LLM call (if any). The ID of a `oneuptime_user` (see the data source).",
@@ -235,16 +243,8 @@ func (d *LlmLogDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "request_started_at": schema.StringAttribute{
-                MarkdownDescription: "When the LLM request started.",
-                Computed: true,
-            },
-            "request_completed_at": schema.StringAttribute{
-                MarkdownDescription: "When the LLM request completed.",
-                Computed: true,
-            },
-            "duration_ms": schema.NumberAttribute{
-                MarkdownDescription: "Request duration in milliseconds.",
+            "was_billed": schema.BoolAttribute{
+                MarkdownDescription: "Was the project charged for this API call?",
                 Optional: true,
                 Computed: true,
             },
@@ -287,21 +287,65 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AiRunId.IsNull() && !data.AiRunId.IsUnknown() {
+        filters["aiRunId"] = data.AiRunId.ValueString()
+        filterNames = append(filterNames, "ai_run_id = "+fmt.Sprintf("%q", data.AiRunId.ValueString()))
+    }
+    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
+        filters["alertId"] = data.AlertId.ValueString()
+        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
+    }
+    if !data.CacheCreationTokens.IsNull() && !data.CacheCreationTokens.IsUnknown() {
+        filters["cacheCreationTokens"] = LookupNumber(data.CacheCreationTokens)
+        filterNames = append(filterNames, "cache_creation_tokens = "+data.CacheCreationTokens.ValueBigFloat().String())
+    }
+    if !data.CachedInputTokens.IsNull() && !data.CachedInputTokens.IsUnknown() {
+        filters["cachedInputTokens"] = LookupNumber(data.CachedInputTokens)
+        filterNames = append(filterNames, "cached_input_tokens = "+data.CachedInputTokens.ValueBigFloat().String())
+    }
+    if !data.CompletionTokens.IsNull() && !data.CompletionTokens.IsUnknown() {
+        filters["completionTokens"] = LookupNumber(data.CompletionTokens)
+        filterNames = append(filterNames, "completion_tokens = "+data.CompletionTokens.ValueBigFloat().String())
+    }
+    if !data.CostInUsdCents.IsNull() && !data.CostInUsdCents.IsUnknown() {
+        filters["costInUSDCents"] = LookupNumber(data.CostInUsdCents)
+        filterNames = append(filterNames, "cost_in_usd_cents = "+data.CostInUsdCents.ValueBigFloat().String())
+    }
+    if !data.CostPerMillionTokensInUsdCents.IsNull() && !data.CostPerMillionTokensInUsdCents.IsUnknown() {
+        filters["costPerMillionTokensInUSDCents"] = LookupNumber(data.CostPerMillionTokensInUsdCents)
+        filterNames = append(filterNames, "cost_per_million_tokens_in_usd_cents = "+data.CostPerMillionTokensInUsdCents.ValueBigFloat().String())
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.DurationMs.IsNull() && !data.DurationMs.IsUnknown() {
+        filters["durationMs"] = LookupNumber(data.DurationMs)
+        filterNames = append(filterNames, "duration_ms = "+data.DurationMs.ValueBigFloat().String())
+    }
+    if !data.Feature.IsNull() && !data.Feature.IsUnknown() {
+        filters["feature"] = data.Feature.ValueString()
+        filterNames = append(filterNames, "feature = "+fmt.Sprintf("%q", data.Feature.ValueString()))
+    }
+    if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
+        filters["incidentId"] = data.IncidentId.ValueString()
+        filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
+    }
+    if !data.IsGlobalProvider.IsNull() && !data.IsGlobalProvider.IsUnknown() {
+        filters["isGlobalProvider"] = data.IsGlobalProvider.ValueBool()
+        filterNames = append(filterNames, "is_global_provider = "+fmt.Sprintf("%t", data.IsGlobalProvider.ValueBool()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -323,37 +367,17 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["modelName"] = data.ModelName.ValueString()
         filterNames = append(filterNames, "model_name = "+fmt.Sprintf("%q", data.ModelName.ValueString()))
     }
-    if !data.IsGlobalProvider.IsNull() && !data.IsGlobalProvider.IsUnknown() {
-        filters["isGlobalProvider"] = data.IsGlobalProvider.ValueBool()
-        filterNames = append(filterNames, "is_global_provider = "+fmt.Sprintf("%t", data.IsGlobalProvider.ValueBool()))
+    if !data.RequestPrompt.IsNull() && !data.RequestPrompt.IsUnknown() {
+        filters["requestPrompt"] = data.RequestPrompt.ValueString()
+        filterNames = append(filterNames, "request_prompt = "+fmt.Sprintf("%q", data.RequestPrompt.ValueString()))
     }
-    if !data.TotalTokens.IsNull() && !data.TotalTokens.IsUnknown() {
-        filters["totalTokens"] = LookupNumber(data.TotalTokens)
-        filterNames = append(filterNames, "total_tokens = "+data.TotalTokens.ValueBigFloat().String())
+    if !data.ResponsePreview.IsNull() && !data.ResponsePreview.IsUnknown() {
+        filters["responsePreview"] = data.ResponsePreview.ValueString()
+        filterNames = append(filterNames, "response_preview = "+fmt.Sprintf("%q", data.ResponsePreview.ValueString()))
     }
-    if !data.CompletionTokens.IsNull() && !data.CompletionTokens.IsUnknown() {
-        filters["completionTokens"] = LookupNumber(data.CompletionTokens)
-        filterNames = append(filterNames, "completion_tokens = "+data.CompletionTokens.ValueBigFloat().String())
-    }
-    if !data.CachedInputTokens.IsNull() && !data.CachedInputTokens.IsUnknown() {
-        filters["cachedInputTokens"] = LookupNumber(data.CachedInputTokens)
-        filterNames = append(filterNames, "cached_input_tokens = "+data.CachedInputTokens.ValueBigFloat().String())
-    }
-    if !data.CacheCreationTokens.IsNull() && !data.CacheCreationTokens.IsUnknown() {
-        filters["cacheCreationTokens"] = LookupNumber(data.CacheCreationTokens)
-        filterNames = append(filterNames, "cache_creation_tokens = "+data.CacheCreationTokens.ValueBigFloat().String())
-    }
-    if !data.CostInUsdCents.IsNull() && !data.CostInUsdCents.IsUnknown() {
-        filters["costInUSDCents"] = LookupNumber(data.CostInUsdCents)
-        filterNames = append(filterNames, "cost_in_usd_cents = "+data.CostInUsdCents.ValueBigFloat().String())
-    }
-    if !data.CostPerMillionTokensInUsdCents.IsNull() && !data.CostPerMillionTokensInUsdCents.IsUnknown() {
-        filters["costPerMillionTokensInUSDCents"] = LookupNumber(data.CostPerMillionTokensInUsdCents)
-        filterNames = append(filterNames, "cost_per_million_tokens_in_usd_cents = "+data.CostPerMillionTokensInUsdCents.ValueBigFloat().String())
-    }
-    if !data.WasBilled.IsNull() && !data.WasBilled.IsUnknown() {
-        filters["wasBilled"] = data.WasBilled.ValueBool()
-        filterNames = append(filterNames, "was_billed = "+fmt.Sprintf("%t", data.WasBilled.ValueBool()))
+    if !data.ScheduledMaintenanceId.IsNull() && !data.ScheduledMaintenanceId.IsUnknown() {
+        filters["scheduledMaintenanceId"] = data.ScheduledMaintenanceId.ValueString()
+        filterNames = append(filterNames, "scheduled_maintenance_id = "+fmt.Sprintf("%q", data.ScheduledMaintenanceId.ValueString()))
     }
     if !data.Status.IsNull() && !data.Status.IsUnknown() {
         filters["status"] = data.Status.ValueString()
@@ -363,41 +387,17 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         filters["statusMessage"] = data.StatusMessage.ValueString()
         filterNames = append(filterNames, "status_message = "+fmt.Sprintf("%q", data.StatusMessage.ValueString()))
     }
-    if !data.Feature.IsNull() && !data.Feature.IsUnknown() {
-        filters["feature"] = data.Feature.ValueString()
-        filterNames = append(filterNames, "feature = "+fmt.Sprintf("%q", data.Feature.ValueString()))
-    }
-    if !data.RequestPrompt.IsNull() && !data.RequestPrompt.IsUnknown() {
-        filters["requestPrompt"] = data.RequestPrompt.ValueString()
-        filterNames = append(filterNames, "request_prompt = "+fmt.Sprintf("%q", data.RequestPrompt.ValueString()))
-    }
-    if !data.ResponsePreview.IsNull() && !data.ResponsePreview.IsUnknown() {
-        filters["responsePreview"] = data.ResponsePreview.ValueString()
-        filterNames = append(filterNames, "response_preview = "+fmt.Sprintf("%q", data.ResponsePreview.ValueString()))
-    }
-    if !data.IncidentId.IsNull() && !data.IncidentId.IsUnknown() {
-        filters["incidentId"] = data.IncidentId.ValueString()
-        filterNames = append(filterNames, "incident_id = "+fmt.Sprintf("%q", data.IncidentId.ValueString()))
-    }
-    if !data.AlertId.IsNull() && !data.AlertId.IsUnknown() {
-        filters["alertId"] = data.AlertId.ValueString()
-        filterNames = append(filterNames, "alert_id = "+fmt.Sprintf("%q", data.AlertId.ValueString()))
-    }
-    if !data.AiRunId.IsNull() && !data.AiRunId.IsUnknown() {
-        filters["aiRunId"] = data.AiRunId.ValueString()
-        filterNames = append(filterNames, "ai_run_id = "+fmt.Sprintf("%q", data.AiRunId.ValueString()))
-    }
-    if !data.ScheduledMaintenanceId.IsNull() && !data.ScheduledMaintenanceId.IsUnknown() {
-        filters["scheduledMaintenanceId"] = data.ScheduledMaintenanceId.ValueString()
-        filterNames = append(filterNames, "scheduled_maintenance_id = "+fmt.Sprintf("%q", data.ScheduledMaintenanceId.ValueString()))
+    if !data.TotalTokens.IsNull() && !data.TotalTokens.IsUnknown() {
+        filters["totalTokens"] = LookupNumber(data.TotalTokens)
+        filterNames = append(filterNames, "total_tokens = "+data.TotalTokens.ValueBigFloat().String())
     }
     if !data.UserId.IsNull() && !data.UserId.IsUnknown() {
         filters["userId"] = data.UserId.ValueString()
         filterNames = append(filterNames, "user_id = "+fmt.Sprintf("%q", data.UserId.ValueString()))
     }
-    if !data.DurationMs.IsNull() && !data.DurationMs.IsUnknown() {
-        filters["durationMs"] = LookupNumber(data.DurationMs)
-        filterNames = append(filterNames, "duration_ms = "+data.DurationMs.ValueBigFloat().String())
+    if !data.WasBilled.IsNull() && !data.WasBilled.IsUnknown() {
+        filters["wasBilled"] = data.WasBilled.ValueBool()
+        filterNames = append(filterNames, "was_billed = "+fmt.Sprintf("%t", data.WasBilled.ValueBool()))
     }
 
     if hasId && len(filters) > 0 {
@@ -416,40 +416,40 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     }
 
     selectParam := map[string]interface{}{
+        "aiRunId": true,
+        "alertId": true,
+        "cacheCreationTokens": true,
+        "cachedInputTokens": true,
+        "completionTokens": true,
+        "costInUSDCents": true,
+        "costPerMillionTokensInUSDCents": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "durationMs": true,
+        "feature": true,
+        "incidentId": true,
+        "isGlobalProvider": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
-        "projectId": true,
         "llmProviderId": true,
         "llmProviderName": true,
         "llmType": true,
         "modelName": true,
-        "isGlobalProvider": true,
-        "totalTokens": true,
-        "completionTokens": true,
-        "cachedInputTokens": true,
-        "cacheCreationTokens": true,
-        "costInUSDCents": true,
-        "costPerMillionTokensInUSDCents": true,
-        "wasBilled": true,
+        "projectId": true,
+        "requestCompletedAt": true,
+        "requestPrompt": true,
+        "requestStartedAt": true,
+        "responsePreview": true,
+        "scheduledMaintenanceId": true,
         "status": true,
         "statusMessage": true,
-        "feature": true,
-        "requestPrompt": true,
-        "responsePreview": true,
-        "incidentId": true,
-        "alertId": true,
-        "aiRunId": true,
-        "scheduledMaintenanceId": true,
+        "totalTokens": true,
+        "updatedAt": true,
         "userId": true,
-        "requestStartedAt": true,
-        "requestCompletedAt": true,
-        "durationMs": true,
+        "wasBilled": true,
         "_id": true,
     }
 
@@ -535,6 +535,59 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["aiRunId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AiRunId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AiRunId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AiRunId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AiRunId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AiRunId = types.StringNull()
+        }
+    } else if arr, ok := item["aiRunId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AiRunId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AiRunId = types.StringNull()
+        }
+    } else if val, ok := item["aiRunId"].(string); ok {
+        data.AiRunId = types.StringValue(val)
+    } else {
+        data.AiRunId = types.StringNull()
+    }
+    if obj, ok := item["alertId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AlertId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if arr, ok := item["alertId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AlertId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AlertId = types.StringNull()
+        }
+    } else if val, ok := item["alertId"].(string); ok {
+        data.AlertId = types.StringValue(val)
+    } else {
+        data.AlertId = types.StringNull()
+    }
+    data.CacheCreationTokens = NumberFromAPI(data.CacheCreationTokens, item["cacheCreationTokens"])
+    data.CachedInputTokens = NumberFromAPI(data.CachedInputTokens, item["cachedInputTokens"])
+    data.CompletionTokens = NumberFromAPI(data.CompletionTokens, item["completionTokens"])
+    data.CostInUsdCents = NumberFromAPI(data.CostInUsdCents, item["costInUSDCents"])
+    data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, item["costPerMillionTokensInUSDCents"])
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -558,54 +611,6 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -631,6 +636,84 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    data.DurationMs = NumberFromAPI(data.DurationMs, item["durationMs"])
+    if obj, ok := item["feature"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Feature = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Feature = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Feature = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Feature = types.StringValue(string(jsonBytes))
+        } else {
+            data.Feature = types.StringNull()
+        }
+    } else if arr, ok := item["feature"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Feature = types.StringValue(string(jsonBytes))
+        } else {
+            data.Feature = types.StringNull()
+        }
+    } else if val, ok := item["feature"].(string); ok {
+        data.Feature = types.StringValue(val)
+    } else {
+        data.Feature = types.StringNull()
+    }
+    if obj, ok := item["incidentId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.IncidentId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.IncidentId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.IncidentId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.IncidentId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentId = types.StringNull()
+        }
+    } else if arr, ok := item["incidentId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.IncidentId = types.StringValue(string(jsonBytes))
+        } else {
+            data.IncidentId = types.StringNull()
+        }
+    } else if val, ok := item["incidentId"].(string); ok {
+        data.IncidentId = types.StringValue(val)
+    } else {
+        data.IncidentId = types.StringNull()
+    }
+    if val, ok := item["isGlobalProvider"].(bool); ok {
+        data.IsGlobalProvider = types.BoolValue(val)
+    } else {
+        data.IsGlobalProvider = types.BoolNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -654,30 +737,6 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.LastModifiedAt = types.StringValue(val)
     } else {
         data.LastModifiedAt = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -703,6 +762,30 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.LastModifiedByActorId = types.StringNull()
     }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByUserId = types.StringValue(val)
@@ -726,30 +809,6 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
         data.LastModifiedByUserId = types.StringValue(val)
     } else {
         data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
     }
     if obj, ok := item["llmProviderId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -847,21 +906,149 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.ModelName = types.StringNull()
     }
-    if val, ok := item["isGlobalProvider"].(bool); ok {
-        data.IsGlobalProvider = types.BoolValue(val)
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.IsGlobalProvider = types.BoolNull()
+        data.ProjectId = types.StringNull()
     }
-    data.TotalTokens = NumberFromAPI(data.TotalTokens, item["totalTokens"])
-    data.CompletionTokens = NumberFromAPI(data.CompletionTokens, item["completionTokens"])
-    data.CachedInputTokens = NumberFromAPI(data.CachedInputTokens, item["cachedInputTokens"])
-    data.CacheCreationTokens = NumberFromAPI(data.CacheCreationTokens, item["cacheCreationTokens"])
-    data.CostInUsdCents = NumberFromAPI(data.CostInUsdCents, item["costInUSDCents"])
-    data.CostPerMillionTokensInUsdCents = NumberFromAPI(data.CostPerMillionTokensInUsdCents, item["costPerMillionTokensInUSDCents"])
-    if val, ok := item["wasBilled"].(bool); ok {
-        data.WasBilled = types.BoolValue(val)
+    if obj, ok := item["requestCompletedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RequestCompletedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RequestCompletedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RequestCompletedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RequestCompletedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestCompletedAt = types.StringNull()
+        }
+    } else if arr, ok := item["requestCompletedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RequestCompletedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestCompletedAt = types.StringNull()
+        }
+    } else if val, ok := item["requestCompletedAt"].(string); ok {
+        data.RequestCompletedAt = types.StringValue(val)
     } else {
-        data.WasBilled = types.BoolNull()
+        data.RequestCompletedAt = types.StringNull()
+    }
+    if obj, ok := item["requestPrompt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RequestPrompt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RequestPrompt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RequestPrompt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RequestPrompt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestPrompt = types.StringNull()
+        }
+    } else if arr, ok := item["requestPrompt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RequestPrompt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestPrompt = types.StringNull()
+        }
+    } else if val, ok := item["requestPrompt"].(string); ok {
+        data.RequestPrompt = types.StringValue(val)
+    } else {
+        data.RequestPrompt = types.StringNull()
+    }
+    if obj, ok := item["requestStartedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.RequestStartedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.RequestStartedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.RequestStartedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.RequestStartedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestStartedAt = types.StringNull()
+        }
+    } else if arr, ok := item["requestStartedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.RequestStartedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.RequestStartedAt = types.StringNull()
+        }
+    } else if val, ok := item["requestStartedAt"].(string); ok {
+        data.RequestStartedAt = types.StringValue(val)
+    } else {
+        data.RequestStartedAt = types.StringNull()
+    }
+    if obj, ok := item["responsePreview"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ResponsePreview = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ResponsePreview = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ResponsePreview = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ResponsePreview = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResponsePreview = types.StringNull()
+        }
+    } else if arr, ok := item["responsePreview"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ResponsePreview = types.StringValue(string(jsonBytes))
+        } else {
+            data.ResponsePreview = types.StringNull()
+        }
+    } else if val, ok := item["responsePreview"].(string); ok {
+        data.ResponsePreview = types.StringValue(val)
+    } else {
+        data.ResponsePreview = types.StringNull()
+    }
+    if obj, ok := item["scheduledMaintenanceId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ScheduledMaintenanceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ScheduledMaintenanceId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ScheduledMaintenanceId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ScheduledMaintenanceId = types.StringNull()
+        }
+    } else if arr, ok := item["scheduledMaintenanceId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ScheduledMaintenanceId = types.StringNull()
+        }
+    } else if val, ok := item["scheduledMaintenanceId"].(string); ok {
+        data.ScheduledMaintenanceId = types.StringValue(val)
+    } else {
+        data.ScheduledMaintenanceId = types.StringNull()
     }
     if obj, ok := item["status"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -911,173 +1098,30 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.StatusMessage = types.StringNull()
     }
-    if obj, ok := item["feature"].(map[string]interface{}); ok {
+    data.TotalTokens = NumberFromAPI(data.TotalTokens, item["totalTokens"])
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Feature = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.Feature = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.Feature = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Feature = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.Feature = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["feature"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Feature = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.Feature = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["feature"].(string); ok {
-        data.Feature = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.Feature = types.StringNull()
-    }
-    if obj, ok := item["requestPrompt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RequestPrompt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RequestPrompt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RequestPrompt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RequestPrompt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestPrompt = types.StringNull()
-        }
-    } else if arr, ok := item["requestPrompt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RequestPrompt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestPrompt = types.StringNull()
-        }
-    } else if val, ok := item["requestPrompt"].(string); ok {
-        data.RequestPrompt = types.StringValue(val)
-    } else {
-        data.RequestPrompt = types.StringNull()
-    }
-    if obj, ok := item["responsePreview"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ResponsePreview = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ResponsePreview = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ResponsePreview = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ResponsePreview = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResponsePreview = types.StringNull()
-        }
-    } else if arr, ok := item["responsePreview"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ResponsePreview = types.StringValue(string(jsonBytes))
-        } else {
-            data.ResponsePreview = types.StringNull()
-        }
-    } else if val, ok := item["responsePreview"].(string); ok {
-        data.ResponsePreview = types.StringValue(val)
-    } else {
-        data.ResponsePreview = types.StringNull()
-    }
-    if obj, ok := item["incidentId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.IncidentId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.IncidentId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.IncidentId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.IncidentId = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentId = types.StringNull()
-        }
-    } else if arr, ok := item["incidentId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.IncidentId = types.StringValue(string(jsonBytes))
-        } else {
-            data.IncidentId = types.StringNull()
-        }
-    } else if val, ok := item["incidentId"].(string); ok {
-        data.IncidentId = types.StringValue(val)
-    } else {
-        data.IncidentId = types.StringNull()
-    }
-    if obj, ok := item["alertId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AlertId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AlertId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AlertId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertId = types.StringNull()
-        }
-    } else if arr, ok := item["alertId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AlertId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AlertId = types.StringNull()
-        }
-    } else if val, ok := item["alertId"].(string); ok {
-        data.AlertId = types.StringValue(val)
-    } else {
-        data.AlertId = types.StringNull()
-    }
-    if obj, ok := item["aiRunId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AiRunId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.AiRunId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.AiRunId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AiRunId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiRunId = types.StringNull()
-        }
-    } else if arr, ok := item["aiRunId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AiRunId = types.StringValue(string(jsonBytes))
-        } else {
-            data.AiRunId = types.StringNull()
-        }
-    } else if val, ok := item["aiRunId"].(string); ok {
-        data.AiRunId = types.StringValue(val)
-    } else {
-        data.AiRunId = types.StringNull()
-    }
-    if obj, ok := item["scheduledMaintenanceId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ScheduledMaintenanceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ScheduledMaintenanceId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ScheduledMaintenanceId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ScheduledMaintenanceId = types.StringNull()
-        }
-    } else if arr, ok := item["scheduledMaintenanceId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ScheduledMaintenanceId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ScheduledMaintenanceId = types.StringNull()
-        }
-    } else if val, ok := item["scheduledMaintenanceId"].(string); ok {
-        data.ScheduledMaintenanceId = types.StringValue(val)
-    } else {
-        data.ScheduledMaintenanceId = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
     if obj, ok := item["userId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1103,55 +1147,11 @@ func (d *LlmLogDataSource) Read(ctx context.Context, req datasource.ReadRequest,
     } else {
         data.UserId = types.StringNull()
     }
-    if obj, ok := item["requestStartedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RequestStartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RequestStartedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RequestStartedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RequestStartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestStartedAt = types.StringNull()
-        }
-    } else if arr, ok := item["requestStartedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RequestStartedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestStartedAt = types.StringNull()
-        }
-    } else if val, ok := item["requestStartedAt"].(string); ok {
-        data.RequestStartedAt = types.StringValue(val)
+    if val, ok := item["wasBilled"].(bool); ok {
+        data.WasBilled = types.BoolValue(val)
     } else {
-        data.RequestStartedAt = types.StringNull()
+        data.WasBilled = types.BoolNull()
     }
-    if obj, ok := item["requestCompletedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.RequestCompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.RequestCompletedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.RequestCompletedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.RequestCompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestCompletedAt = types.StringNull()
-        }
-    } else if arr, ok := item["requestCompletedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.RequestCompletedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.RequestCompletedAt = types.StringNull()
-        }
-    } else if val, ok := item["requestCompletedAt"].(string); ok {
-        data.RequestCompletedAt = types.StringValue(val)
-    } else {
-        data.RequestCompletedAt = types.StringNull()
-    }
-    data.DurationMs = NumberFromAPI(data.DurationMs, item["durationMs"])
 
     // Write logs using the tflog package
     tflog.Trace(ctx, "read a data source")

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_on_call_duty_execution_log" "example" {
-  created_by_actor_type = "User"
+  acknowledged_by_team_id = oneuptime_team.example.id
 }
 
 # Or by id:
@@ -51,7 +51,7 @@ data "oneuptime_on_call_duty_execution_log" "by_id" {
 - `status_message` (String) Status message of this execution.
 - `test_page_fire_drill_id` (String) For a test started by a monitor's fire drill: the drill, the same on the test of every on-call policy it started. Empty for every other run.
 - `test_page_fire_drill_monitor_id` (String) For a test started by a monitor's fire drill: ID of the monitor whose failure the drill rehearsed. Empty for every other run, and once the monitor is deleted. The ID of a `oneuptime_monitor`.
-- `test_page_record_kind` (String) For a test page: the kind of record it stands in for - Incident or Alert - whose On-Call Rules it runs. Empty for every other run.
+- `test_page_record_kind` (String) For a test page: the kind of record it stands in for - Incident, IncidentEpisode, Alert or AlertEpisode - whose On-Call Rules it runs. Empty for every other run.
 - `test_page_severity_id` (String) For a test page: the incident or alert severity whose On-Call Rules it runs. Empty for every other run.
 - `test_page_walks_escalation` (Boolean) For a test of an on-call policy: whether it walks every escalation level, each after a short wait, rather than paging the first level only.
 - `triggered_by_alert_episode_id` (String) ID of the alert episode which triggered this on-call escalation policy. The ID of a `oneuptime_alert_episode`.

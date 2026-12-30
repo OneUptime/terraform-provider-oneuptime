@@ -22,7 +22,7 @@ resource "oneuptime_monitor_group_resource" "example" {
 
 ### Required
 
-- `monitor_group_id` (String) ID of your Monitor Group resource where this object belongs. The ID of a `oneuptime_monitor_group`.
+- `monitor_group_id` (String) ID of your Monitor Group resource where this object belongs. The ID of a `oneuptime_monitor_group`. Changing it makes Terraform replace the resource.
 - `monitor_id` (String) Relation to Monitor ID Resource in which this object belongs. The ID of a `oneuptime_monitor`.
 
 ### Read-Only

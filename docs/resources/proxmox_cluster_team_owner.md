@@ -13,8 +13,8 @@ Add teams as owners to your Proxmox clusters.
 
 ```terraform
 resource "oneuptime_proxmox_cluster_team_owner" "example" {
-  team_id            = oneuptime_team.example.id
   proxmox_cluster_id = oneuptime_proxmox_cluster.example.id
+  team_id            = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_proxmox_cluster_team_owner" "example" {
 
 ### Required
 
-- `proxmox_cluster_id` (String) ID of the Proxmox cluster the team owns. The ID of a `oneuptime_proxmox_cluster`.
-- `team_id` (String) ID of the team that owns the Proxmox cluster. The ID of a `oneuptime_team`.
+- `proxmox_cluster_id` (String) ID of the Proxmox cluster the team owns. The ID of a `oneuptime_proxmox_cluster`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Proxmox cluster. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

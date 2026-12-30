@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_cloud_account_feed" "example" {
-  created_by_actor_type = "User"
+  cloud_account_feed_event_type = "CloudAccountCreated"
 }
 
 # Or by id:

@@ -13,8 +13,8 @@ Manage alerts for your project
 
 ```terraform
 resource "oneuptime_alert" "example" {
-  title             = "High CPU usage detected on production server"
   alert_severity_id = oneuptime_alert_severity.example.id
+  title             = "High CPU usage detected on production server"
   description       = "Managed by Terraform"
 }
 ```

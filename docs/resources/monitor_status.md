@@ -13,8 +13,8 @@ Manage monitor status in your project. Monitor Status are Operational, Degraded 
 
 ```terraform
 resource "oneuptime_monitor_status" "example" {
-  name        = "Example monitor status"
   color       = "#ff0000"
+  name        = "Example monitor status"
   description = "Managed by Terraform"
 }
 ```
@@ -45,8 +45,8 @@ priority = index(local.monitor_statuses, each.key) + 1
 
 - `description` (String) Friendly description that will help you remember.
 - `is_archived` (Boolean) Archived statuses stay on the monitors that are in them, but can't be picked again. The operational and offline statuses can't be archived. Defaults to `false`.
-- `is_offline_state` (Boolean) Is this monitor in offline state? Defaults to `false`.
-- `is_operational_state` (Boolean) Is this monitor in operational state? Defaults to `false`.
+- `is_offline_state` (Boolean) Does a monitor in this status count as down? A project has one or more: the last can't be deleted, and none can be archived. Defaults to `false`.
+- `is_operational_state` (Boolean) Does a monitor in this status count as up? New monitors start in the first such status. A project has one or more: the last can't be deleted, and none can be archived. Defaults to `false`.
 - `priority` (Number) Where this status sits in the project's list of monitor statuses, from the healthiest (the lowest number) down to the worst: where monitors are shown together, as on a status page or in a monitor group, the status furthest down the list wins. A new status without a number goes just above the offline status. Setting a number places the status there and moves no other: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 
 ### Read-Only

@@ -26,7 +26,7 @@ resource "oneuptime_alert_custom_field" "example" {
 
 ### Optional
 
-- `custom_field_type` (String) What kind of value the field holds, such as Text, Number or Dropdown. Allowed values: `Text`, `Number`, `Boolean`, `Dropdown`, `MultiSelectDropdown`, `Date`, `DateTime`, `LongText`, `Markdown`, `File`, `MultipleFiles`.
+- `custom_field_type` (String) What kind of value the field holds, such as Text, Number or Dropdown. Allowed values: `Text`, `Number`, `Boolean`, `Dropdown`, `MultiSelectDropdown`, `Date`, `DateTime`, `LongText`, `Markdown`, `File`, `MultipleFiles`. Changing it makes Terraform replace the resource.
 - `description` (String) Friendly description of this custom field that will help you remember.
 - `dropdown_options` (String) Options and optional colors for dropdown fields, in the order they are listed. Plain one-per-line values remain supported. Records store an option as its text: changing an option here keeps the values records already hold. To rename an option and move those values with it, send the renames with the update, in miscDataProps: {"renamedDropdownOptions": [{"from": "Old text", "to": "New text"}]}. "to" must be one of the options.
 - `map_from_custom_field_name` (String) Name of the custom field on the related resource this field copies its value from.

@@ -13,9 +13,9 @@ Manage maintenance events for your project
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_event" "example" {
-  title       = "Database Migration and Server Upgrade"
-  starts_at   = "2030-01-01T00:00:00Z"
   ends_at     = "2030-01-01T00:00:00Z"
+  starts_at   = "2030-01-01T00:00:00Z"
+  title       = "Database Migration and Server Upgrade"
   description = "Managed by Terraform"
 }
 ```
@@ -55,9 +55,9 @@ resource "oneuptime_scheduled_maintenance_event" "example" {
 - `publish_on_status_page_at` (String) When this event first shows on its status pages and their subscribers hear about it. Left empty, it shows as soon as it is created.
 - `send_subscriber_notifications_on_before_the_event` (String) Should subscribers be notified before the event? A JSON value: write it with `jsonencode()`.
 - `services` (Set of String) List of services affected by this event. IDs of `oneuptime_service` resources.
-- `should_status_page_subscribers_be_notified_on_event_created` (Boolean) Should subscribers be notified about this event creation? Defaults to `true`.
-- `should_status_page_subscribers_be_notified_when_event_changed_to_ended` (Boolean) Should subscribers be notified about this event event is changed to ended? Defaults to `true`.
-- `should_status_page_subscribers_be_notified_when_event_changed_to_ongoing` (Boolean) Should subscribers be notified about this event event is changed to ongoing? Defaults to `true`.
+- `should_status_page_subscribers_be_notified_on_event_created` (Boolean) Should subscribers be notified about this event creation? Defaults to `true`. Changing it makes Terraform replace the resource.
+- `should_status_page_subscribers_be_notified_when_event_changed_to_ended` (Boolean) Should subscribers be notified about this event event is changed to ended? Defaults to `true`. Changing it makes Terraform replace the resource.
+- `should_status_page_subscribers_be_notified_when_event_changed_to_ongoing` (Boolean) Should subscribers be notified about this event event is changed to ongoing? Defaults to `true`. Changing it makes Terraform replace the resource.
 - `status_pages` (Set of String) List of status pages to show this event on. IDs of `oneuptime_status_page` resources.
 - `storage_arrays` (Set of String) List of storage arrays affected by this event. IDs of `oneuptime_storage_array` resources.
 - `vmware_v_centers` (Set of String) List of vCenters affected by this event. IDs of `oneuptime_vcenter` resources.

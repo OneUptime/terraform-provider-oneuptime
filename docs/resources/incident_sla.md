@@ -22,8 +22,8 @@ resource "oneuptime_incident_sla" "example" {
 
 ### Required
 
-- `incident_id` (String) ID of the incident this SLA record is tracking. The ID of a `oneuptime_incident`.
-- `incident_sla_rule_id` (String) ID of the SLA rule that was applied to this incident. The ID of a `oneuptime_incident_sla_rule`.
+- `incident_id` (String) ID of the incident this SLA record is tracking. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
+- `incident_sla_rule_id` (String) ID of the SLA rule that was applied to this incident. The ID of a `oneuptime_incident_sla_rule`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

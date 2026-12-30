@@ -21,13 +21,13 @@ resource "oneuptime_runbook_execution" "example" {
 
 ### Required
 
-- `runbook_id` (String) ID of the Runbook this execution belongs to. The ID of a `oneuptime_runbook`.
+- `runbook_id` (String) ID of the Runbook this execution belongs to. The ID of a `oneuptime_runbook`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `alert_id` (String) ID of the alert that triggered or hosts this runbook execution. The ID of a `oneuptime_alert`.
-- `incident_id` (String) ID of the incident that triggered or hosts this runbook execution. The ID of a `oneuptime_incident`.
-- `scheduled_maintenance_id` (String) ID of the maintenance event that triggered this runbook execution. The ID of a `oneuptime_scheduled_maintenance_event`.
+- `alert_id` (String) ID of the alert that triggered or hosts this runbook execution. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
+- `incident_id` (String) ID of the incident that triggered or hosts this runbook execution. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
+- `scheduled_maintenance_id` (String) ID of the maintenance event that triggered this runbook execution. The ID of a `oneuptime_scheduled_maintenance_event`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

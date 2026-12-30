@@ -13,8 +13,8 @@ Budgets for what your connected clouds cost: for every account, one account, a c
 
 ```terraform
 resource "oneuptime_cloud_budget" "example" {
-  name           = "Example cloud budget"
   monthly_amount = 42
+  name           = "Example cloud budget"
   description    = "Managed by Terraform"
 }
 ```
@@ -48,9 +48,9 @@ resource "oneuptime_cloud_budget" "example" {
 - `on_call_duty_policies` (Set of String) The on-call policies the budget's alerts page. IDs of `oneuptime_on_call_policy` resources.
 - `period` (String) How long the amount is for: month (a calendar month), quarter or year. Quarters and years start in the Fiscal Year Start Month. All in UTC, as the clouds bill. Allowed values: `month`, `quarter`, `year`. Defaults to `month`.
 - `plan_split` (String) How a yearly budget's amount is spread: none (the whole year), equal (twelve equal months) or byMonth (the Monthly Plan's amounts). A split budget is checked month by month against each month's share. Allowed values: `none`, `equal`, `byMonth`. Defaults to `none`.
-- `scope` (String) What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match). Allowed values: `allAccounts`, `account`, `costGroup`, `filter`. Defaults to `allAccounts`.
-- `unusual_day_threshold` (Number) How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times).
-- `unusual_day_threshold_unit` (String) What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, with at least 10 more than usual). Allowed values: `amount`, `percent`.
+- `scope` (String) What the budget counts: allAccounts (every account), account (the Cloud Account ID's), costGroup (the Cloud Cost Group ID's, as its rules sort the spend now) or filter (the costs the Filter's rules match). When a write leaves it out, what the write gives the budget decides: a cost group, else a filter, else an account. An update that gives none of them leaves it as it is. Allowed values: `allAccounts`, `account`, `costGroup`, `filter`. Defaults to `allAccounts`.
+- `unusual_day_threshold` (Number) How far above its usual a day of the budget's scope must cost to be unusual, in the Unusual Day Threshold Unit. Empty: the project-wide rule (a service at twice its usual day, the scope at one and a half times). Changed on its own, it stays in the unit it is in. Emptied, it takes the unit along.
+- `unusual_day_threshold_unit` (String) What the Unusual Day Threshold is: amount (in the budget's currency) or percent (of the usual day, up to 1000, with at least 10 more than usual). When a write leaves it out, the threshold keeps the unit it has, and a new one is an amount. A budget without a threshold has no unit. Allowed values: `amount`, `percent`.
 
 ### Read-Only
 

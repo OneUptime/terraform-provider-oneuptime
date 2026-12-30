@@ -38,7 +38,7 @@ data "oneuptime_workflow_variable" "by_id" {
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Variable Name.
-- `oauth_client_authentication_method` (String) OAuth 2.0 variables only. How the client ID and secret are sent: in an HTTP Basic header (client_secret_basic, the default) or in the request body (client_secret_post).
+- `oauth_client_authentication_method` (String) OAuth 2.0 variables only. How the client ID and secret are sent: HTTP Basic Header (the default, client_secret_basic in OAuth) or Request Body (client_secret_post).
 - `oauth_client_id` (String) OAuth 2.0 variables only. The client ID of the application registered with your identity provider.
 - `oauth_grant_type` (String) OAuth 2.0 variables only. Client Credentials for machine-to-machine access, or Refresh Token to keep delegated access alive with a refresh token you obtained once.
 - `oauth_last_refresh_error` (String) Why the last attempt to fetch an access token failed. Cleared by the next successful refresh.

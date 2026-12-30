@@ -2,21 +2,21 @@
 page_title: "oneuptime_inventory_item_relationship Resource - oneuptime"
 subcategory: "Infrastructure"
 description: |-
-  Directed relationships between telemetry entities (runs-on, member-of, hosted-on, part-of, instance-of), inferred from resource co-occurrence.
+  Directed relationships between telemetry entities (runs-on, member-of, hosted-on, part-of, instance-of, depends-on), inferred from resource co-occurrence.
 ---
 
 # oneuptime_inventory_item_relationship (Resource)
 
-Directed relationships between telemetry entities (runs-on, member-of, hosted-on, part-of, instance-of), inferred from resource co-occurrence.
+Directed relationships between telemetry entities (runs-on, member-of, hosted-on, part-of, instance-of, depends-on), inferred from resource co-occurrence.
 
 ## Example Usage
 
 ```terraform
 resource "oneuptime_inventory_item_relationship" "example" {
   from_entity_key   = "de68fe62220ce1d5"
-  to_entity_key     = "8a238f41aaf2c179"
   relationship_type = "runs-on"
   source            = "discovered"
+  to_entity_key     = "8a238f41aaf2c179"
 }
 ```
 
@@ -24,10 +24,10 @@ resource "oneuptime_inventory_item_relationship" "example" {
 
 ### Required
 
-- `from_entity_key` (String) Stable identity key of the source entity of this edge.
-- `relationship_type` (String) The inferred relationship (runs-on, member-of, hosted-on, part-of, instance-of). Allowed values: `runs-on`, `member-of`, `hosted-on`, `part-of`, `instance-of`, `depends-on`.
-- `source` (String) Whether this edge was derived from telemetry or drawn manually by a user. Determines whether stale-edge pruning applies. Allowed values: `discovered`, `inventory`, `manual`.
-- `to_entity_key` (String) Stable identity key of the target entity of this edge.
+- `from_entity_key` (String) Stable identity key of the source entity of this edge. Changing it makes Terraform replace the resource.
+- `relationship_type` (String) The inferred relationship (runs-on, member-of, hosted-on, part-of, instance-of, depends-on). Allowed values: `runs-on`, `member-of`, `hosted-on`, `part-of`, `instance-of`, `depends-on`. Changing it makes Terraform replace the resource.
+- `source` (String) Whether this edge was derived from telemetry or drawn manually by a user. Determines whether stale-edge pruning applies. Allowed values: `discovered`, `inventory`, `manual`. Changing it makes Terraform replace the resource.
+- `to_entity_key` (String) Stable identity key of the target entity of this edge. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

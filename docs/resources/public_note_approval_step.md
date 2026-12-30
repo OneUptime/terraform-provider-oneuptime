@@ -37,7 +37,7 @@ order = index(local.public_note_approval_steps, each.key) + 1
 
 ### Required
 
-- `event_type` (String) Whose public notes this step approves: Incident (the public notes of incidents and incident episodes) or ScheduledMaintenance (the public notes of maintenance events). Allowed values: `Incident`, `ScheduledMaintenance`.
+- `event_type` (String) Whose public notes this step approves: Incident (the public notes of incidents and incident episodes) or ScheduledMaintenance (the public notes of maintenance events). Allowed values: `Incident`, `ScheduledMaintenance`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

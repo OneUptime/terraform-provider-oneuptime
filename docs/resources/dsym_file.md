@@ -22,9 +22,9 @@ moved {
 
 ```terraform
 resource "oneuptime_dsym_file" "example" {
-  debug_id     = "70B89F27-1634-3580-A695-57CDB41D7743"
-  binary_name  = "MyApp"
   architecture = "arm64"
+  binary_name  = "MyApp"
+  debug_id     = "70B89F27-1634-3580-A695-57CDB41D7743"
   symbols      = "This is an example of very long text content that might be stored in this field. It can contain a lot of information, such as detailed descriptions, comments, or any other lengthy text data that needs to be stored in the database."
 }
 ```
@@ -33,14 +33,14 @@ resource "oneuptime_dsym_file" "example" {
 
 ### Required
 
-- `architecture` (String) The architecture this build of the binary is for.
-- `binary_name` (String) The binary the symbols are of, as its dSYM names it: the app's executable or one of its frameworks.
-- `debug_id` (String) The binary's UUID (its LC_UUID), upper case with dashes: the UUID a crash's or hang's frames name the build by.
-- `symbols` (String) Every function symbol of this build of the binary: its offset from the binary's load address and its name.
+- `architecture` (String) The architecture this build of the binary is for. Changing it makes Terraform replace the resource.
+- `binary_name` (String) The binary the symbols are of, as its dSYM names it: the app's executable or one of its frameworks. Changing it makes Terraform replace the resource.
+- `debug_id` (String) The binary's UUID (its LC_UUID), upper case with dashes: the UUID a crash's or hang's frames name the build by. Changing it makes Terraform replace the resource.
+- `symbols` (String) Every function symbol of this build of the binary: its offset from the binary's load address and its name. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `app_name` (String) The app the dSYM was uploaded for, as the upload named it (its service.name). Shown beside the dSYM; a frame is matched by the binary's UUID alone.
+- `app_name` (String) The app the dSYM was uploaded for, as the upload named it (its service.name). Shown beside the dSYM; a frame is matched by the binary's UUID alone. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

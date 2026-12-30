@@ -28,22 +28,22 @@ type SourceMapDataSource struct {
 // SourceMapDataSourceModel describes the data source data model.
 type SourceMapDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    BundlePath types.String `tfsdk:"bundle_path"`
+    Content types.String `tfsdk:"content"`
+    ContentHash types.String `tfsdk:"content_hash"`
     CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
     ServiceId types.String `tfsdk:"service_id"`
     ServiceVersion types.String `tfsdk:"service_version"`
-    BundlePath types.String `tfsdk:"bundle_path"`
-    Content types.String `tfsdk:"content"`
-    ContentHash types.String `tfsdk:"content_hash"`
     SizeInBytes types.Number `tfsdk:"size_in_bytes"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
 }
 
 func (d *SourceMapDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -60,17 +60,23 @@ func (d *SourceMapDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
+            "bundle_path": schema.StringAttribute{
+                MarkdownDescription: "Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough.",
+                Optional: true,
+                Computed: true,
+            },
+            "content": schema.StringAttribute{
+                MarkdownDescription: "The source map JSON (version 3) for this bundle. Required on create.",
+                Optional: true,
+                Computed: true,
+            },
+            "content_hash": schema.StringAttribute{
+                MarkdownDescription: "SHA-256 of the source map JSON, in hex. Maps with the same JSON share one stored copy of it.",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -78,17 +84,28 @@ func (d *SourceMapDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -113,31 +130,14 @@ func (d *SourceMapDataSource) Schema(ctx context.Context, req datasource.SchemaR
                 Optional: true,
                 Computed: true,
             },
-            "bundle_path": schema.StringAttribute{
-                MarkdownDescription: "Path or file name of the minified bundle this map was generated for (for example main.a8f1b2.js). Stack frames are matched against this by path suffix, so the file name alone is enough.",
-                Optional: true,
-                Computed: true,
-            },
-            "content": schema.StringAttribute{
-                MarkdownDescription: "The source map JSON (version 3) for this bundle. Required on create.",
-                Optional: true,
-                Computed: true,
-            },
-            "content_hash": schema.StringAttribute{
-                MarkdownDescription: "SHA-256 of the source map JSON, in hex. Maps with the same JSON share one stored copy of it.",
-                Optional: true,
-                Computed: true,
-            },
             "size_in_bytes": schema.NumberAttribute{
                 MarkdownDescription: "Size of the source map JSON in bytes.",
                 Optional: true,
                 Computed: true,
             },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
         },
     }
@@ -178,21 +178,37 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.BundlePath.IsNull() && !data.BundlePath.IsUnknown() {
+        filters["bundlePath"] = data.BundlePath.ValueString()
+        filterNames = append(filterNames, "bundle_path = "+fmt.Sprintf("%q", data.BundlePath.ValueString()))
+    }
+    if !data.Content.IsNull() && !data.Content.IsUnknown() {
+        filters["content"] = data.Content.ValueString()
+        filterNames = append(filterNames, "content = "+fmt.Sprintf("%q", data.Content.ValueString()))
+    }
+    if !data.ContentHash.IsNull() && !data.ContentHash.IsUnknown() {
+        filters["contentHash"] = data.ContentHash.ValueString()
+        filterNames = append(filterNames, "content_hash = "+fmt.Sprintf("%q", data.ContentHash.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -206,25 +222,9 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         filters["serviceVersion"] = data.ServiceVersion.ValueString()
         filterNames = append(filterNames, "service_version = "+fmt.Sprintf("%q", data.ServiceVersion.ValueString()))
     }
-    if !data.BundlePath.IsNull() && !data.BundlePath.IsUnknown() {
-        filters["bundlePath"] = data.BundlePath.ValueString()
-        filterNames = append(filterNames, "bundle_path = "+fmt.Sprintf("%q", data.BundlePath.ValueString()))
-    }
-    if !data.Content.IsNull() && !data.Content.IsUnknown() {
-        filters["content"] = data.Content.ValueString()
-        filterNames = append(filterNames, "content = "+fmt.Sprintf("%q", data.Content.ValueString()))
-    }
-    if !data.ContentHash.IsNull() && !data.ContentHash.IsUnknown() {
-        filters["contentHash"] = data.ContentHash.ValueString()
-        filterNames = append(filterNames, "content_hash = "+fmt.Sprintf("%q", data.ContentHash.ValueString()))
-    }
     if !data.SizeInBytes.IsNull() && !data.SizeInBytes.IsUnknown() {
         filters["sizeInBytes"] = LookupNumber(data.SizeInBytes)
         filterNames = append(filterNames, "size_in_bytes = "+data.SizeInBytes.ValueBigFloat().String())
-    }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -243,22 +243,22 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     }
 
     selectParam := map[string]interface{}{
+        "bundlePath": true,
+        "content": true,
+        "contentHash": true,
         "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "projectId": true,
         "serviceId": true,
         "serviceVersion": true,
-        "bundlePath": true,
-        "content": true,
-        "contentHash": true,
         "sizeInBytes": true,
-        "createdByUserId": true,
+        "updatedAt": true,
         "_id": true,
     }
 
@@ -344,6 +344,78 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["bundlePath"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.BundlePath = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.BundlePath = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.BundlePath = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.BundlePath = types.StringValue(string(jsonBytes))
+        } else {
+            data.BundlePath = types.StringNull()
+        }
+    } else if arr, ok := item["bundlePath"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.BundlePath = types.StringValue(string(jsonBytes))
+        } else {
+            data.BundlePath = types.StringNull()
+        }
+    } else if val, ok := item["bundlePath"].(string); ok {
+        data.BundlePath = types.StringValue(val)
+    } else {
+        data.BundlePath = types.StringNull()
+    }
+    if obj, ok := item["content"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Content = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Content = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Content = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Content = types.StringValue(string(jsonBytes))
+        } else {
+            data.Content = types.StringNull()
+        }
+    } else if arr, ok := item["content"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Content = types.StringValue(string(jsonBytes))
+        } else {
+            data.Content = types.StringNull()
+        }
+    } else if val, ok := item["content"].(string); ok {
+        data.Content = types.StringValue(val)
+    } else {
+        data.Content = types.StringNull()
+    }
+    if obj, ok := item["contentHash"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ContentHash = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ContentHash = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ContentHash = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ContentHash = types.StringValue(string(jsonBytes))
+        } else {
+            data.ContentHash = types.StringNull()
+        }
+    } else if arr, ok := item["contentHash"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ContentHash = types.StringValue(string(jsonBytes))
+        } else {
+            data.ContentHash = types.StringNull()
+        }
+    } else if val, ok := item["contentHash"].(string); ok {
+        data.ContentHash = types.StringValue(val)
+    } else {
+        data.ContentHash = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -367,54 +439,6 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -440,6 +464,54 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.CreatedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
+    } else {
+        data.CreatedByUserId = types.StringNull()
+    }
     if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedAt = types.StringValue(val)
@@ -464,30 +536,6 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.LastModifiedAt = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
-    }
     if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.LastModifiedByActorId = types.StringValue(val)
@@ -511,6 +559,30 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -608,102 +680,30 @@ func (d *SourceMapDataSource) Read(ctx context.Context, req datasource.ReadReque
     } else {
         data.ServiceVersion = types.StringNull()
     }
-    if obj, ok := item["bundlePath"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.BundlePath = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.BundlePath = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.BundlePath = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.BundlePath = types.StringValue(string(jsonBytes))
-        } else {
-            data.BundlePath = types.StringNull()
-        }
-    } else if arr, ok := item["bundlePath"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.BundlePath = types.StringValue(string(jsonBytes))
-        } else {
-            data.BundlePath = types.StringNull()
-        }
-    } else if val, ok := item["bundlePath"].(string); ok {
-        data.BundlePath = types.StringValue(val)
-    } else {
-        data.BundlePath = types.StringNull()
-    }
-    if obj, ok := item["content"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Content = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Content = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Content = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Content = types.StringValue(string(jsonBytes))
-        } else {
-            data.Content = types.StringNull()
-        }
-    } else if arr, ok := item["content"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Content = types.StringValue(string(jsonBytes))
-        } else {
-            data.Content = types.StringNull()
-        }
-    } else if val, ok := item["content"].(string); ok {
-        data.Content = types.StringValue(val)
-    } else {
-        data.Content = types.StringNull()
-    }
-    if obj, ok := item["contentHash"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ContentHash = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ContentHash = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ContentHash = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ContentHash = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentHash = types.StringNull()
-        }
-    } else if arr, ok := item["contentHash"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ContentHash = types.StringValue(string(jsonBytes))
-        } else {
-            data.ContentHash = types.StringNull()
-        }
-    } else if val, ok := item["contentHash"].(string); ok {
-        data.ContentHash = types.StringValue(val)
-    } else {
-        data.ContentHash = types.StringNull()
-    }
     data.SizeInBytes = NumberFromAPI(data.SizeInBytes, item["sizeInBytes"])
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
+            data.UpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.CreatedByUserId = types.StringNull()
+            data.UpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
     } else {
-        data.CreatedByUserId = types.StringNull()
+        data.UpdatedAt = types.StringNull()
     }
 
     // Write logs using the tflog package

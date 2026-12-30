@@ -21,12 +21,12 @@ resource "oneuptime_status_page_private_user" "example" {
 
 ### Required
 
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `email` (String) Email.
-- `is_sso_user` (Boolean) Did this user sign up via SSO? Defaults to `false`.
+- `is_sso_user` (Boolean) Did this user sign up via SSO? Defaults to `false`. Changing it makes Terraform replace the resource.
 - `password` (String, Sensitive) Password.
 
 ### Read-Only

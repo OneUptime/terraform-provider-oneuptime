@@ -13,8 +13,8 @@ Add teams as owners to your RUM applications.
 
 ```terraform
 resource "oneuptime_rum_application_team_owner" "example" {
-  team_id            = oneuptime_team.example.id
   rum_application_id = oneuptime_rum_application.example.id
+  team_id            = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_rum_application_team_owner" "example" {
 
 ### Required
 
-- `rum_application_id` (String) ID of the RUM application the team owns. The ID of a `oneuptime_rum_application`.
-- `team_id` (String) ID of the team that owns the RUM application. The ID of a `oneuptime_team`.
+- `rum_application_id` (String) ID of the RUM application the team owns. The ID of a `oneuptime_rum_application`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the RUM application. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

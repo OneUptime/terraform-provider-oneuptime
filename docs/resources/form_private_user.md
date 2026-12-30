@@ -13,8 +13,8 @@ People who can sign in to open a form's public link when it asks its visitors to
 
 ```terraform
 resource "oneuptime_form_private_user" "example" {
-  form_id = oneuptime_form.example.id
   email   = "user@example.com"
+  form_id = oneuptime_form.example.id
 }
 ```
 
@@ -23,7 +23,7 @@ resource "oneuptime_form_private_user" "example" {
 ### Required
 
 - `email` (String) The address this private user signs in with.
-- `form_id` (String) ID of the form this private user may sign in to. The ID of a `oneuptime_form`.
+- `form_id` (String) ID of the form this private user may sign in to. The ID of a `oneuptime_form`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

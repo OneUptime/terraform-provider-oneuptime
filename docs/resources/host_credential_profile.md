@@ -13,9 +13,9 @@ Reusable encrypted credentials for agentless (probe-based) host monitoring over 
 
 ```terraform
 resource "oneuptime_host_credential_profile" "example" {
+  auth_method = "SshKey"
   name        = "Example host credential profile"
   protocol    = "SSH"
-  auth_method = "SshKey"
   description = "Managed by Terraform"
 }
 ```
@@ -26,7 +26,7 @@ resource "oneuptime_host_credential_profile" "example" {
 
 - `auth_method` (String) How the probe authenticates to the host (SshKey, SshPassword, WinRmNtlm, WinRmBasic, SnmpV2c, SnmpV3, RedfishBasic). Allowed values: `SshKey`, `SshPassword`, `WinRmNtlm`, `WinRmBasic`, `SnmpV2c`, `SnmpV3`, `RedfishBasic`.
 - `name` (String) Unique name of this credential profile within the project, shown when attaching credentials to a host.
-- `protocol` (String) Agentless host monitoring protocol this profile is for: SSH, WinRM, SNMP, or Redfish. Allowed values: `SSH`, `WinRM`, `SNMP`, `Redfish`.
+- `protocol` (String) Agentless host monitoring protocol this profile is for: SSH, WinRM, SNMP, or Redfish. Allowed values: `SSH`, `WinRM`, `SNMP`, `Redfish`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

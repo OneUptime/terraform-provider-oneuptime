@@ -27,12 +27,12 @@ resource "oneuptime_incident_owner_rule" "example" {
 ### Optional
 
 - `creator_teams` (Set of String) Teams added as owners when the person who declares a matching incident is a member of them. Incidents with no creator get none. IDs of `oneuptime_team` resources.
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this incident owner rule.
-- `incident_description_pattern` (String) Regex (case-insensitive) matched against the incident description. Leave empty to match any description.
-- `incident_labels` (Set of String) Only trigger for incidents that have at least one of these labels. Leave empty to match regardless of incident labels. IDs of `oneuptime_label` resources.
-- `incident_severities` (Set of String) Only trigger for incidents with these severities. Leave empty to match incidents of any severity. IDs of `oneuptime_incident_severity` resources.
-- `incident_title_pattern` (String) Regex (case-insensitive) matched against the incident title. Leave empty to match any title.
+- `incident_description_pattern` (String) Regex (case-insensitive) matched against the incident description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `incident_labels` (Set of String) Only trigger for incidents that have at least one of these labels. Leave empty to match regardless of incident labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `incident_severities` (Set of String) Only trigger for incidents with these severities. Leave empty to match incidents of any severity. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_incident_severity` resources.
+- `incident_title_pattern` (String) Regex (case-insensitive) matched against the incident title. Leave empty to match any title. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `inherit_owners_from_docker_hosts` (Boolean) When this rule matches, also assign every owner of the incident's affected Docker hosts to the incident. Defaults to `false`.
 - `inherit_owners_from_hosts` (Boolean) When this rule matches, also assign every owner of the incident's affected hosts to the incident. Defaults to `false`.
 - `inherit_owners_from_kubernetes_clusters` (Boolean) When this rule matches, also assign every owner of the incident's affected Kubernetes clusters to the incident. Defaults to `false`.
@@ -40,10 +40,10 @@ resource "oneuptime_incident_owner_rule" "example" {
 - `inherit_owners_from_podman_hosts` (Boolean) When this rule matches, also assign every owner of the incident's affected Podman hosts to the incident. Defaults to `false`.
 - `inherit_owners_from_services` (Boolean) When this rule matches, also assign every owner of the incident's affected services to the incident. Defaults to `false`.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
-- `monitor_description_pattern` (String) Regex (case-insensitive) matched against any of the incident's monitor descriptions. Leave empty to match any description.
-- `monitor_labels` (Set of String) Only trigger for incidents from monitors that have at least one of these labels. Leave empty to match regardless of monitor labels. IDs of `oneuptime_label` resources.
-- `monitor_name_pattern` (String) Regex (case-insensitive) matched against any of the incident's monitor names. Leave empty to match any monitor.
-- `monitors` (Set of String) Only trigger for incidents from these monitors. Leave empty to match incidents from any monitor. IDs of `oneuptime_monitor` resources.
+- `monitor_description_pattern` (String) Regex (case-insensitive) matched against any of the incident's monitor descriptions. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitor_labels` (Set of String) Only trigger for incidents from monitors that have at least one of these labels. Leave empty to match regardless of monitor labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `monitor_name_pattern` (String) Regex (case-insensitive) matched against any of the incident's monitor names. Leave empty to match any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitors` (Set of String) Only trigger for incidents from these monitors. Leave empty to match incidents from any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_monitor` resources.
 - `notify_owners` (Boolean) Send notifications to owner users and teams when they are added by this rule. Defaults to `true`.
 - `owner_teams` (Set of String) Teams to add as owners on the incident when this rule matches. IDs of `oneuptime_team` resources.
 - `owner_user_emails` (Set of String) The email addresses of the people in `owner_users`, instead of their IDs: each one of someone in this project, or invited to it. Give one of the two.

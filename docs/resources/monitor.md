@@ -77,7 +77,7 @@ resource "oneuptime_monitor" "example" {
 
 ### Required
 
-- `monitor_type` (String) What is the type of this monitor? Website? API? etc. Allowed values: `Manual`, `Website`, `API`, `Ping`, `Kubernetes`, `Docker`, `Host`, `Podman`, `Docker Swarm`, `Proxmox`, `OpenStack`, `VMware`, `XCP-ng`, `Ceph`, `Storage Array`, `IoT Device`, `IP`, `Incoming Request`, `Incoming Email`, `Port`, `Server`, `SSL Certificate`, `SQL Query`, `Database`, `Synthetic Monitor`, `Custom JavaScript Code`, `Logs`, `Metrics`, `Traces`, `Exceptions`, `Profiles`, `Security Events`, `AI / LLM`, `Network Device`, `DNS`, `DNSSEC`, `NTP`, `Domain`, `External Status Page`, `Probe Status`.
+- `monitor_type` (String) What is the type of this monitor? Website? API? etc. Allowed values: `Manual`, `Website`, `API`, `Ping`, `Kubernetes`, `Docker`, `Host`, `Podman`, `Docker Swarm`, `Proxmox`, `OpenStack`, `VMware`, `XCP-ng`, `Ceph`, `Storage Array`, `IoT Device`, `IP`, `Incoming Request`, `Incoming Email`, `Port`, `Server`, `SSL Certificate`, `SQL Query`, `Database`, `Synthetic Monitor`, `Custom JavaScript Code`, `Logs`, `Metrics`, `Traces`, `Exceptions`, `Profiles`, `Security Events`, `AI / LLM`, `Network Device`, `DNS`, `DNSSEC`, `NTP`, `Domain`, `External Status Page`, `Probe Status`. Changing it makes Terraform replace the resource.
 - `name` (String) Any friendly name for this monitor.
 
 ### Optional
@@ -183,6 +183,7 @@ Optional:
 - `request_headers` (Map of String) HTTP request headers sent by API and Website monitors. Omit instead of passing an empty map.
 - `request_timeout_in_ms` (Number) Per-step request timeout in milliseconds for probe-based monitors. The probe clamps anything above 60000 to 60000.
 - `request_type` (String) HTTP method for API monitors (`GET`, `POST`, `PUT`, `DELETE`, `HEAD`, `PATCH`). The server defaults to `GET` when omitted. Allowed values: `GET`, `POST`, `DELETE`, `PUT`, `HEAD`, `PATCH`.
+- `require_ldap_answer` (Boolean) Require an LDAP answer once the port accepts the connection (Port monitors of directory servers such as Active Directory and OpenLDAP): without one the check fails, although the port is open. Asked over TLS on ports 636 and 3269, without TLS on every other port, and without signing in.
 - `retry_count` (Number) Per-step retries for probe-based monitors when a check fails. This counts retries AFTER the first attempt: `0` runs the check once, `3` runs it up to four times. The probe clamps anything above 3 to 3.
 - `retry_count_on_error` (Number) Retries on script error (Synthetic monitors). This counts retries AFTER the first attempt: `0` runs the script once, `2` runs it up to three times. Must be `0` or greater; the dashboard caps it at 5.
 - `screen_size_types` (List of String) Screen sizes for Synthetic monitors: `Mobile`, `Tablet`, `Desktop`.

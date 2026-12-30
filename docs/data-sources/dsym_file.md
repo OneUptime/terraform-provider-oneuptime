@@ -17,7 +17,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_dsym_file" "example" {
-  created_by_actor_type = "User"
+  app_name = "example-app-name"
 }
 
 # Or by id:

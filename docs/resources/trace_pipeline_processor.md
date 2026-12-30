@@ -13,9 +13,9 @@ Individual processors within a trace pipeline that transform span data during in
 
 ```terraform
 resource "oneuptime_trace_pipeline_processor" "example" {
-  trace_pipeline_id = oneuptime_trace_pipeline.example.id
   name              = "Example trace pipeline processor"
   processor_type    = "AttributeRemapper"
+  trace_pipeline_id = oneuptime_trace_pipeline.example.id
 }
 ```
 
@@ -40,7 +40,7 @@ sort_order = index(local.trace_pipeline_processors, each.key) + 1
 
 - `name` (String) Friendly name for this processor.
 - `processor_type` (String) The type of processor: AttributeRemapper, SpanNameRemapper, StatusRemapper, SpanKindRemapper, or CategoryProcessor. Allowed values: `AttributeRemapper`, `SpanNameRemapper`, `StatusRemapper`, `SpanKindRemapper`, `CategoryProcessor`.
-- `trace_pipeline_id` (String) ID of the trace pipeline this processor belongs to. The ID of a `oneuptime_trace_pipeline`.
+- `trace_pipeline_id` (String) ID of the trace pipeline this processor belongs to. The ID of a `oneuptime_trace_pipeline`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

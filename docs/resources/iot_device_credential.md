@@ -22,8 +22,8 @@ moved {
 
 ```terraform
 resource "oneuptime_iot_device_credential" "example" {
-  iot_fleet_id = oneuptime_iot_fleet.example.id
   external_id  = "sensor-001"
+  iot_fleet_id = oneuptime_iot_fleet.example.id
   name         = "Example iot device credential"
 }
 ```
@@ -32,8 +32,8 @@ resource "oneuptime_iot_device_credential" "example" {
 
 ### Required
 
-- `external_id` (String) The device id — must match the device.id label the device stamps on its datapoints. It is also the <device> segment of the device's MQTT topics, so a device that reports directly over MQTT cannot use an id containing '/', '+', or '#' (such devices can still report through a gateway).
-- `iot_fleet_id` (String) ID of the IoT Fleet this device belongs to. The ID of a `oneuptime_iot_fleet`.
+- `external_id` (String) The device id — must match the device.id label the device stamps on its datapoints. It is also the <device> segment of the device's MQTT topics, so a device that reports directly over MQTT cannot use an id containing '/', '+', or '#' (such devices can still report through a gateway). Changing it makes Terraform replace the resource.
+- `iot_fleet_id` (String) ID of the IoT Fleet this device belongs to. The ID of a `oneuptime_iot_fleet`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

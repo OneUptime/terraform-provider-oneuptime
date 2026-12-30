@@ -9,14 +9,16 @@ description: |-
 
 Log of the entire incident state change. This is a log of all the incident state changes, public notes, more etc.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform creates a new record, with an `id` of its own. The old one stays in OneUptime, which has no delete for it either.
+
 ## Example Usage
 
 ```terraform
 resource "oneuptime_incident_feed" "example" {
-  incident_id              = oneuptime_incident.example.id
+  display_color            = "#ff0000"
   feed_info_in_markdown    = "# Heading\n\nThis is **markdown** content"
   incident_feed_event_type = "PublicNote"
-  display_color            = "#ff0000"
+  incident_id              = oneuptime_incident.example.id
 }
 ```
 
@@ -24,17 +26,17 @@ resource "oneuptime_incident_feed" "example" {
 
 ### Required
 
-- `display_color` (String) Display color for the incident log.
-- `feed_info_in_markdown` (String) Log of the entire incident state change in Markdown.
-- `incident_feed_event_type` (String) Incident Feed Event. Allowed values: `PublicNote`, `SubscriberNotificationSent`, `OwnerNotificationSent`, `OwnerUserAdded`, `OwnerTeamAdded`, `IncidentCreated`, `IncidentStateChanged`, `PrivateNote`, `IncidentUpdated`, `RootCause`, `RemediationNotes`, `PostmortemNote`, `OwnerUserRemoved`, `OwnerTeamRemoved`, `OnCallPolicy`, `OnCallNotification`, `IncidentMemberAdded`, `IncidentMemberRemoved`, `AlertLinked`, `AlertUnlinked`, `LabelRuleExecuted`, `OwnerRuleExecuted`, `PrivacyRuleExecuted`, `OnCallRuleExecuted`, `EpisodeNotOpened`, `AutoRemediation`, `VideoCallStarted`, `VideoCallFailed`, `VideoCallTranscriptAdded`, `VideoCallTranscriptRemoved`, `VideoCallSummary`, `ChannelMemberAdded`, `PublicNoteApproval`.
-- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`.
+- `display_color` (String) Display color for the incident log. Changing it makes Terraform replace the resource.
+- `feed_info_in_markdown` (String) Log of the entire incident state change in Markdown. Changing it makes Terraform replace the resource.
+- `incident_feed_event_type` (String) Incident Feed Event. Allowed values: `PublicNote`, `SubscriberNotificationSent`, `OwnerNotificationSent`, `OwnerUserAdded`, `OwnerTeamAdded`, `IncidentCreated`, `IncidentStateChanged`, `PrivateNote`, `IncidentUpdated`, `RootCause`, `RemediationNotes`, `PostmortemNote`, `OwnerUserRemoved`, `OwnerTeamRemoved`, `OnCallPolicy`, `OnCallNotification`, `IncidentMemberAdded`, `IncidentMemberRemoved`, `AlertLinked`, `AlertUnlinked`, `LabelRuleExecuted`, `OwnerRuleExecuted`, `PrivacyRuleExecuted`, `OnCallRuleExecuted`, `EpisodeNotOpened`, `AutoRemediation`, `VideoCallStarted`, `VideoCallFailed`, `VideoCallTranscriptAdded`, `VideoCallTranscriptRemoved`, `VideoCallSummary`, `ChannelMemberAdded`, `PublicNoteApproval`. Changing it makes Terraform replace the resource.
+- `incident_id` (String) Relation to Incident ID in which this resource belongs. The ID of a `oneuptime_incident`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `more_information_in_markdown` (String) More information in Markdown.
-- `posted_at` (String) Date and time when the feed was posted.
+- `more_information_in_markdown` (String) More information in Markdown. Changing it makes Terraform replace the resource.
+- `posted_at` (String) Date and time when the feed was posted. Changing it makes Terraform replace the resource.
 - `user_email` (String) The email address of the person in `user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
-- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`.
+- `user_id` (String) User who this feed belongs to (if this feed belongs to a User). The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `user_email`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

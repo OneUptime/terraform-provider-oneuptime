@@ -13,8 +13,8 @@ Daily USD spend budgets for LLM / GenAI telemetry. A worker sums the day's LLM s
 
 ```terraform
 resource "oneuptime_llm_cost_budget" "example" {
-  name                = "Example llm cost budget"
   daily_budget_in_usd = 42
+  name                = "Example llm cost budget"
   description         = "Managed by Terraform"
 }
 ```

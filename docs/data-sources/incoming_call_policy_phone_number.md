@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incoming_call_policy_phone_number" "example" {
-  created_by_actor_type = "User"
+  area_code = "example-area-code"
 }
 
 # Or by id:

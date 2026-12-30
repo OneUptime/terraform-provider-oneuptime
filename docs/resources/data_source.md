@@ -13,8 +13,8 @@ Connect external systems — Prometheus, SQL databases, ClickHouse, Loki, Elasti
 
 ```terraform
 resource "oneuptime_data_source" "example" {
-  name             = "Example data source"
   data_source_type = "Prometheus"
+  name             = "Example data source"
   description      = "Managed by Terraform"
 }
 ```

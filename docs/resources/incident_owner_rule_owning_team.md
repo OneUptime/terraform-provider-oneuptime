@@ -13,8 +13,8 @@ Teams that own an incident owner rule: only their members, and Project Admins, c
 
 ```terraform
 resource "oneuptime_incident_owner_rule_owning_team" "example" {
-  team_id                = oneuptime_team.example.id
   incident_owner_rule_id = oneuptime_incident_owner_rule.example.id
+  team_id                = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_incident_owner_rule_owning_team" "example" {
 
 ### Required
 
-- `incident_owner_rule_id` (String) ID of the incident owner rule the team owns. The ID of a `oneuptime_incident_owner_rule`.
-- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`.
+- `incident_owner_rule_id` (String) ID of the incident owner rule the team owns. The ID of a `oneuptime_incident_owner_rule`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the rule. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

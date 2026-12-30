@@ -23,7 +23,7 @@ resource "oneuptime_holiday" "example" {
 
 ### Required
 
-- `holiday_calendar_id` (String) ID of the holiday calendar this holiday is one of. The ID of a `oneuptime_holiday_calendar`.
+- `holiday_calendar_id` (String) ID of the holiday calendar this holiday is one of. The ID of a `oneuptime_holiday_calendar`. Changing it makes Terraform replace the resource.
 - `name` (String) What the holiday is called: Christmas Day.
 - `starts_on` (String) The first day of the holiday, YYYY-MM-DD. It starts at midnight on the clock of the schedule or working hours that read it.
 

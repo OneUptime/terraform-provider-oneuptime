@@ -13,8 +13,8 @@ Add teams as owners to your Docker Swarm clusters.
 
 ```terraform
 resource "oneuptime_docker_swarm_cluster_team_owner" "example" {
-  team_id                 = oneuptime_team.example.id
   docker_swarm_cluster_id = oneuptime_docker_swarm_cluster.example.id
+  team_id                 = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_docker_swarm_cluster_team_owner" "example" {
 
 ### Required
 
-- `docker_swarm_cluster_id` (String) ID of the Docker Swarm cluster the team owns. The ID of a `oneuptime_docker_swarm_cluster`.
-- `team_id` (String) ID of the team that owns the Docker Swarm cluster. The ID of a `oneuptime_team`.
+- `docker_swarm_cluster_id` (String) ID of the Docker Swarm cluster the team owns. The ID of a `oneuptime_docker_swarm_cluster`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Docker Swarm cluster. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

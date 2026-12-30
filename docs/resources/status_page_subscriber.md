@@ -21,22 +21,22 @@ resource "oneuptime_status_page_subscriber" "example" {
 
 ### Required
 
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
 - `internal_note` (String) Any notes or text you would like to add to this subscriber object. This is for internal use only.
 - `is_subscribed_to_all_event_types` (Boolean) Is Subscriber Subscribed to All Event Types (like Incidents, Maintenance Events, Announcements) on this status page? Defaults to `true`.
 - `is_subscribed_to_all_resources` (Boolean) Is Subscriber Subscribed to All Resources on this status page? Defaults to `true`.
-- `is_subscription_confirmed` (Boolean) Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email). OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent. Defaults to `false`.
-- `is_unsubscribed` (Boolean) Is Subscriber Unsubscribed? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent. Defaults to `false`.
+- `is_subscription_confirmed` (Boolean) Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email). It can become true without this too, and then stays true: a false given here is only what the record starts with, and never sets it back. Defaults to `false`.
+- `is_unsubscribed` (Boolean) Is Subscriber Unsubscribed? It can become true without this too, and then stays true: a false given here is only what the record starts with, and never sets it back. Defaults to `false`.
 - `language` (String) The language this subscriber is notified in. Empty means the status page's default language.
-- `microsoft_teams_incoming_webhook_url` (String, Sensitive) Microsoft Teams incoming webhook URL to send notifications to Teams channel. Write-only: kept encrypted and never returned by the API.
+- `microsoft_teams_incoming_webhook_url` (String, Sensitive) Microsoft Teams incoming webhook URL to send notifications to Teams channel. Write-only: kept encrypted and never returned by the API. Changing it makes Terraform replace the resource.
 - `microsoft_teams_workspace_name` (String) Name of the Microsoft Teams workspace for validation and identification.
-- `send_you_have_subscribed_message` (Boolean) Send You Have Subscribed Message when subscriber is created? Defaults to `true`.
-- `slack_incoming_webhook_url` (String, Sensitive) Slack incoming webhook URL to send notifications to Slack channel. Write-only: kept encrypted and never returned by the API.
+- `send_you_have_subscribed_message` (Boolean) Send You Have Subscribed Message when subscriber is created? Defaults to `true`. Changing it makes Terraform replace the resource.
+- `slack_incoming_webhook_url` (String, Sensitive) Slack incoming webhook URL to send notifications to Slack channel. Write-only: kept encrypted and never returned by the API. Changing it makes Terraform replace the resource.
 - `slack_workspace_name` (String) Name of the Slack workspace for validation and identification.
-- `status_page_event_types` (String) Which event types is the subscriber subscribed to (like Incidents, Maintenance Events, Announcements). A JSON value: write it with `jsonencode()`.
+- `status_page_event_types` (String) The kinds of events the subscriber hears of, by name: "Incident", "Announcement" and "Scheduled Event" (a maintenance event). Used while Is Subscribed to All Event Types is off, on a status page that lets subscribers choose. A JSON value: write it with `jsonencode()`.
 - `status_page_resources` (Set of String) Relation to Status Page Resources where this subscriber is subscribed to. IDs of `oneuptime_status_page_resource` resources.
 - `subscriber_email` (String) Email address of the subscriber.
 - `subscriber_phone` (String) Phone number of subscriber.

@@ -9,6 +9,8 @@ description: |-
 
 Video calls for an alert: a Zoom, Google Meet or Microsoft Teams meeting, a Slack huddle, or a meeting link.
 
+~> **A change replaces it:** OneUptime has no update for this resource. When you change an attribute, Terraform deletes the record and creates a new one, with an `id` of its own.
+
 ## Example Usage
 
 ```terraform
@@ -21,14 +23,14 @@ resource "oneuptime_alert_video_call" "example" {
 
 ### Required
 
-- `alert_id` (String) ID of the alert this call is for. The ID of a `oneuptime_alert`.
+- `alert_id` (String) ID of the alert this call is for. The ID of a `oneuptime_alert`. Changing it makes Terraform replace the resource.
 
 ### Optional
 
-- `join_url` (String) The link responders open to join the call. Set by OneUptime for a call started with a connection or a Slack huddle; required, as an https link, when you add a link of your own.
-- `provider_value` (String) Where the call is held: Zoom, GoogleMeet, MicrosoftTeams, SlackHuddle, or CustomLink for a link a person provided. Taken from the connection when one is given. Allowed values: `Zoom`, `GoogleMeet`, `MicrosoftTeams`, `SlackHuddle`, `CustomLink`.
-- `title` (String) What the call is called. A meeting a provider creates is named for the alert.
-- `video_call_connection_id` (String) ID of the Zoom, Google Meet, Microsoft Teams or meeting link connection to start the call with. Leave it out to add a link of your own, or to start the huddle of the alert's Slack channel. The ID of a `oneuptime_video_call_connection`.
+- `join_url` (String) The link responders open to join the call. Set by OneUptime for a call started with a connection or a Slack huddle; required, as an https link, when you add a link of your own. Changing it makes Terraform replace the resource.
+- `provider_value` (String) Where the call is held: Zoom, GoogleMeet, MicrosoftTeams, SlackHuddle, or CustomLink for a link a person provided. Taken from the connection when one is given. Allowed values: `Zoom`, `GoogleMeet`, `MicrosoftTeams`, `SlackHuddle`, `CustomLink`. Changing it makes Terraform replace the resource.
+- `title` (String) What the call is called. A meeting a provider creates is named for the alert. Changing it makes Terraform replace the resource.
+- `video_call_connection_id` (String) ID of the Zoom, Google Meet, Microsoft Teams or meeting link connection to start the call with. Leave it out to add a link of your own, or to start the huddle of the alert's Slack channel. The ID of a `oneuptime_video_call_connection`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -46,22 +46,22 @@ type CloudCostSettingResource struct {
 // CloudCostSettingResourceModel describes the resource data model.
 type CloudCostSettingResourceModel struct {
     Id types.String `tfsdk:"id"`
-    ProjectId types.String `tfsdk:"project_id"`
+    CommitmentAlertOwnerTeams types.Set `tfsdk:"commitment_alert_owner_teams"`
+    CommitmentAlertOwnerUsers types.Set `tfsdk:"commitment_alert_owner_users"`
+    CommitmentAlertSeverityId types.String `tfsdk:"commitment_alert_severity_id"`
+    CommitmentCoverageThreshold types.Number `tfsdk:"commitment_coverage_threshold"`
+    CommitmentExpiryAlertDays types.String `tfsdk:"commitment_expiry_alert_days"`
+    CommitmentOnCallDutyPolicies types.Set `tfsdk:"commitment_on_call_duty_policies"`
+    CommitmentUtilizationThreshold types.Number `tfsdk:"commitment_utilization_threshold"`
     CostBasis types.String `tfsdk:"cost_basis"`
     IsCommitmentAlertsEnabled types.Bool `tfsdk:"is_commitment_alerts_enabled"`
-    CommitmentExpiryAlertDays types.String `tfsdk:"commitment_expiry_alert_days"`
-    CommitmentUtilizationThreshold types.Number `tfsdk:"commitment_utilization_threshold"`
-    CommitmentCoverageThreshold types.Number `tfsdk:"commitment_coverage_threshold"`
-    CommitmentAlertSeverityId types.String `tfsdk:"commitment_alert_severity_id"`
-    CommitmentOnCallDutyPolicies types.Set `tfsdk:"commitment_on_call_duty_policies"`
-    CommitmentAlertOwnerUsers types.Set `tfsdk:"commitment_alert_owner_users"`
-    CommitmentAlertOwnerTeams types.Set `tfsdk:"commitment_alert_owner_teams"`
+    ProjectId types.String `tfsdk:"project_id"`
     CreatedAt RFC3339Value `tfsdk:"created_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     LastModifiedAt RFC3339Value `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     CommitmentAlertOwnerUserEmails types.Set `tfsdk:"commitment_alert_owner_user_emails"`
 }
@@ -86,11 +86,71 @@ func (r *CloudCostSettingResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
+            "commitment_alert_owner_teams": schema.SetAttribute{
+                MarkdownDescription: "Teams who own the alerts commitments raise, and are told of them. IDs of `oneuptime_team` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_team"),
+            },
+            "commitment_alert_owner_users": schema.SetAttribute{
+                MarkdownDescription: "People who own the alerts commitments raise, and are told of them. IDs of `oneuptime_user` records. Or name them by email address, in `commitment_alert_owner_user_emails`.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                Validators: PersonIDsValidators("commitment_alert_owner_user_emails", false),
+            },
+            "commitment_alert_severity_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the severity of the alerts commitments raise. Empty: the project's least severe. The ID of a `oneuptime_alert_severity`.",
+                Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
+                    KeepSpelling("ID"),
                     stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_alert_severity"),
+            },
+            "commitment_coverage_threshold": schema.NumberAttribute{
+                MarkdownDescription: "An account whose commitments' coverage falls below this percent alerts. Empty: coverage does not alert.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(60)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "commitment_expiry_alert_days": schema.StringAttribute{
+                MarkdownDescription: "How many days before a commitment ends to alert, separated by commas. Each is one alert.",
+                Optional: true,
+                Computed: true,
+                Default: stringdefault.StaticString("90, 30, 7"),
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "commitment_on_call_duty_policies": schema.SetAttribute{
+                MarkdownDescription: "The on-call policies the alerts commitments raise page. IDs of `oneuptime_on_call_policy` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_on_call_policy"),
+            },
+            "commitment_utilization_threshold": schema.NumberAttribute{
+                MarkdownDescription: "A commitment whose last 7 days' utilization is below this percent alerts, with what its unused part cost.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(80)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
                 },
             },
             "cost_basis": schema.StringAttribute{
@@ -114,81 +174,16 @@ func (r *CloudCostSettingResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
-            "commitment_expiry_alert_days": schema.StringAttribute{
-                MarkdownDescription: "How many days before a commitment ends to alert, separated by commas. Each is one alert.",
-                Optional: true,
-                Computed: true,
-                Default: stringdefault.StaticString("90, 30, 7"),
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "commitment_utilization_threshold": schema.NumberAttribute{
-                MarkdownDescription: "A commitment whose last 7 days' utilization is below this percent alerts, with what its unused part cost.",
-                Optional: true,
-                Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(80)),
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "commitment_coverage_threshold": schema.NumberAttribute{
-                MarkdownDescription: "An account whose commitments' coverage falls below this percent alerts. Empty: coverage does not alert.",
-                Optional: true,
-                Computed: true,
-                Default: numberdefault.StaticBigFloat(big.NewFloat(60)),
-                PlanModifiers: []planmodifier.Number{
-                    NumberKeepSameAPINumber(),
-                    numberplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "commitment_alert_severity_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the severity of the alerts commitments raise. Empty: the project's least severe. The ID of a `oneuptime_alert_severity`.",
-                Optional: true,
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the project these settings belong to. The ID of a `oneuptime_project`.",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
                 },
-                Validators: RecordIDValidators("oneuptime_alert_severity"),
-            },
-            "commitment_on_call_duty_policies": schema.SetAttribute{
-                MarkdownDescription: "The on-call policies the alerts commitments raise page. IDs of `oneuptime_on_call_policy` resources.",
-                Optional: true,
-                Computed: true,
-                ElementType: types.StringType,
-                PlanModifiers: []planmodifier.Set{
-                    setplanmodifier.UseStateForUnknown(),
-                },
-                Validators: RecordIDSetValidators("oneuptime_on_call_policy"),
-            },
-            "commitment_alert_owner_users": schema.SetAttribute{
-                MarkdownDescription: "People who own the alerts commitments raise, and are told of them. IDs of `oneuptime_user` records. Or name them by email address, in `commitment_alert_owner_user_emails`.",
-                Optional: true,
-                Computed: true,
-                ElementType: types.StringType,
-                Validators: PersonIDsValidators("commitment_alert_owner_user_emails", false),
-            },
-            "commitment_alert_owner_teams": schema.SetAttribute{
-                MarkdownDescription: "Teams who own the alerts commitments raise, and are told of them. IDs of `oneuptime_team` resources.",
-                Optional: true,
-                Computed: true,
-                ElementType: types.StringType,
-                PlanModifiers: []planmodifier.Set{
-                    setplanmodifier.UseStateForUnknown(),
-                },
-                Validators: RecordIDSetValidators("oneuptime_team"),
             },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
                 CustomType: RFC3339Type{},
-                Computed: true,
-                PlanModifiers: []planmodifier.String{
-                    stringplanmodifier.UseStateForUnknown(),
-                },
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
                     stringplanmodifier.UseStateForUnknown(),
@@ -201,17 +196,24 @@ func (r *CloudCostSettingResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.UseStateForUnknown(),
                 },
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 CustomType: RFC3339Type{},
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
-                Computed: true,
-            },
             "last_modified_by_actor_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+                Computed: true,
+            },
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Computed: true,
             },
             "last_modified_by_user_id": schema.StringAttribute{
@@ -309,32 +311,32 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
     }
     requestDataMap := cloudCostSettingRequest["data"].(map[string]interface{})
 
+    if !data.CommitmentAlertOwnerTeams.IsNull() && !data.CommitmentAlertOwnerTeams.IsUnknown() {
+        requestDataMap["commitmentAlertOwnerTeams"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerTeams)
+    }
+    if !data.CommitmentAlertOwnerUsers.IsNull() && !data.CommitmentAlertOwnerUsers.IsUnknown() {
+        requestDataMap["commitmentAlertOwnerUsers"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerUsers)
+    }
+    if !data.CommitmentAlertSeverityId.IsNull() && !data.CommitmentAlertSeverityId.IsUnknown() {
+        requestDataMap["commitmentAlertSeverityId"] = data.CommitmentAlertSeverityId.ValueString()
+    }
+    if !data.CommitmentCoverageThreshold.IsNull() && !data.CommitmentCoverageThreshold.IsUnknown() {
+        requestDataMap["commitmentCoverageThreshold"] = r.bigFloatToFloat64(data.CommitmentCoverageThreshold.ValueBigFloat())
+    }
+    if !data.CommitmentExpiryAlertDays.IsNull() && !data.CommitmentExpiryAlertDays.IsUnknown() {
+        requestDataMap["commitmentExpiryAlertDays"] = data.CommitmentExpiryAlertDays.ValueString()
+    }
+    if !data.CommitmentOnCallDutyPolicies.IsNull() && !data.CommitmentOnCallDutyPolicies.IsUnknown() {
+        requestDataMap["commitmentOnCallDutyPolicies"] = r.convertTerraformSetToInterface(data.CommitmentOnCallDutyPolicies)
+    }
+    if !data.CommitmentUtilizationThreshold.IsNull() && !data.CommitmentUtilizationThreshold.IsUnknown() {
+        requestDataMap["commitmentUtilizationThreshold"] = r.bigFloatToFloat64(data.CommitmentUtilizationThreshold.ValueBigFloat())
+    }
     if !data.CostBasis.IsNull() && !data.CostBasis.IsUnknown() {
         requestDataMap["costBasis"] = data.CostBasis.ValueString()
     }
     if !data.IsCommitmentAlertsEnabled.IsNull() && !data.IsCommitmentAlertsEnabled.IsUnknown() {
         requestDataMap["isCommitmentAlertsEnabled"] = data.IsCommitmentAlertsEnabled.ValueBool()
-    }
-    if !data.CommitmentExpiryAlertDays.IsNull() && !data.CommitmentExpiryAlertDays.IsUnknown() {
-        requestDataMap["commitmentExpiryAlertDays"] = data.CommitmentExpiryAlertDays.ValueString()
-    }
-    if !data.CommitmentUtilizationThreshold.IsNull() && !data.CommitmentUtilizationThreshold.IsUnknown() {
-        requestDataMap["commitmentUtilizationThreshold"] = r.bigFloatToFloat64(data.CommitmentUtilizationThreshold.ValueBigFloat())
-    }
-    if !data.CommitmentCoverageThreshold.IsNull() && !data.CommitmentCoverageThreshold.IsUnknown() {
-        requestDataMap["commitmentCoverageThreshold"] = r.bigFloatToFloat64(data.CommitmentCoverageThreshold.ValueBigFloat())
-    }
-    if !data.CommitmentAlertSeverityId.IsNull() && !data.CommitmentAlertSeverityId.IsUnknown() {
-        requestDataMap["commitmentAlertSeverityId"] = data.CommitmentAlertSeverityId.ValueString()
-    }
-    if !data.CommitmentOnCallDutyPolicies.IsNull() && !data.CommitmentOnCallDutyPolicies.IsUnknown() {
-        requestDataMap["commitmentOnCallDutyPolicies"] = r.convertTerraformSetToInterface(data.CommitmentOnCallDutyPolicies)
-    }
-    if !data.CommitmentAlertOwnerUsers.IsNull() && !data.CommitmentAlertOwnerUsers.IsUnknown() {
-        requestDataMap["commitmentAlertOwnerUsers"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerUsers)
-    }
-    if !data.CommitmentAlertOwnerTeams.IsNull() && !data.CommitmentAlertOwnerTeams.IsUnknown() {
-        requestDataMap["commitmentAlertOwnerTeams"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerTeams)
     }
 
     // Make API call
@@ -388,22 +390,22 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
 
     // Re-read the resource so state reflects server-normalized values.
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "commitmentAlertOwnerTeams": true,
+        "commitmentAlertOwnerUsers": true,
+        "commitmentAlertSeverityId": true,
+        "commitmentCoverageThreshold": true,
+        "commitmentExpiryAlertDays": true,
+        "commitmentOnCallDutyPolicies": true,
+        "commitmentUtilizationThreshold": true,
         "costBasis": true,
         "isCommitmentAlertsEnabled": true,
-        "commitmentExpiryAlertDays": true,
-        "commitmentUtilizationThreshold": true,
-        "commitmentCoverageThreshold": true,
-        "commitmentAlertSeverityId": true,
-        "commitmentOnCallDutyPolicies": true,
-        "commitmentAlertOwnerUsers": true,
-        "commitmentAlertOwnerTeams": true,
+        "projectId": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -437,17 +439,192 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
         dataMap = readResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
+    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
         }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
     } else {
-        data.ProjectId = types.StringNull()
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
+        data.CommitmentAlertSeverityId = types.StringValue(val)
+    } else {
+        data.CommitmentAlertSeverityId = types.StringNull()
+    }
+    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
+    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
+        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else {
+        data.CommitmentExpiryAlertDays = types.StringNull()
+    }
+    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
     if obj, ok := dataMap["costBasis"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -495,191 +672,16 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
     if val, ok := dataMap["isCommitmentAlertsEnabled"].(bool); ok {
         data.IsCommitmentAlertsEnabled = types.BoolValue(val)
     }
-    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
-        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.CommitmentExpiryAlertDays = types.StringNull()
-    }
-    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
-    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
-    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
-        data.CommitmentAlertSeverityId = types.StringValue(val)
-    } else {
-        data.CommitmentAlertSeverityId = types.StringNull()
-    }
-    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
+        data.ProjectId = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -691,50 +693,6 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -780,6 +738,50 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -790,50 +792,6 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -878,6 +836,50 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -942,6 +944,12 @@ func (r *CloudCostSettingResource) Create(ctx context.Context, req resource.Crea
 
     // Save data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, nil, &resp.State, nil, resp.Private)...)
 }
 
 func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -956,22 +964,22 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
 
     // Create select parameter to get full object
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "commitmentAlertOwnerTeams": true,
+        "commitmentAlertOwnerUsers": true,
+        "commitmentAlertSeverityId": true,
+        "commitmentCoverageThreshold": true,
+        "commitmentExpiryAlertDays": true,
+        "commitmentOnCallDutyPolicies": true,
+        "commitmentUtilizationThreshold": true,
         "costBasis": true,
         "isCommitmentAlertsEnabled": true,
-        "commitmentExpiryAlertDays": true,
-        "commitmentUtilizationThreshold": true,
-        "commitmentCoverageThreshold": true,
-        "commitmentAlertSeverityId": true,
-        "commitmentOnCallDutyPolicies": true,
-        "commitmentAlertOwnerUsers": true,
-        "commitmentAlertOwnerTeams": true,
+        "projectId": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -1010,17 +1018,192 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
         dataMap = cloudCostSettingResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
+    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
         }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
     } else {
-        data.ProjectId = types.StringNull()
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
+        data.CommitmentAlertSeverityId = types.StringValue(val)
+    } else {
+        data.CommitmentAlertSeverityId = types.StringNull()
+    }
+    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
+    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
+        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else {
+        data.CommitmentExpiryAlertDays = types.StringNull()
+    }
+    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
     if obj, ok := dataMap["costBasis"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1068,191 +1251,16 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
     if val, ok := dataMap["isCommitmentAlertsEnabled"].(bool); ok {
         data.IsCommitmentAlertsEnabled = types.BoolValue(val)
     }
-    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
-        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.CommitmentExpiryAlertDays = types.StringNull()
-    }
-    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
-    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
-    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
-        data.CommitmentAlertSeverityId = types.StringValue(val)
-    } else {
-        data.CommitmentAlertSeverityId = types.StringNull()
-    }
-    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
+        data.ProjectId = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1264,50 +1272,6 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1353,6 +1317,50 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -1363,50 +1371,6 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1451,6 +1415,50 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1506,6 +1514,12 @@ func (r *CloudCostSettingResource) Read(ctx context.Context, req resource.ReadRe
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterRead(ctx, req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -1549,32 +1563,32 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
     }
     requestDataMap := cloudCostSettingRequest["data"].(map[string]interface{})
 
+    if !data.CommitmentAlertOwnerTeams.IsUnknown() && !state.CommitmentAlertOwnerTeams.IsUnknown() && !data.CommitmentAlertOwnerTeams.Equal(state.CommitmentAlertOwnerTeams) {
+        requestDataMap["commitmentAlertOwnerTeams"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerTeams)
+    }
+    if !data.CommitmentAlertOwnerUsers.IsUnknown() && !state.CommitmentAlertOwnerUsers.IsUnknown() && !data.CommitmentAlertOwnerUsers.Equal(state.CommitmentAlertOwnerUsers) {
+        requestDataMap["commitmentAlertOwnerUsers"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerUsers)
+    }
+    if !data.CommitmentAlertSeverityId.IsUnknown() && !state.CommitmentAlertSeverityId.IsUnknown() && !data.CommitmentAlertSeverityId.Equal(state.CommitmentAlertSeverityId) {
+        requestDataMap["commitmentAlertSeverityId"] = data.CommitmentAlertSeverityId.ValueString()
+    }
+    if !data.CommitmentCoverageThreshold.IsUnknown() && !state.CommitmentCoverageThreshold.IsUnknown() && !data.CommitmentCoverageThreshold.Equal(state.CommitmentCoverageThreshold) {
+        requestDataMap["commitmentCoverageThreshold"] = r.bigFloatToFloat64(data.CommitmentCoverageThreshold.ValueBigFloat())
+    }
+    if !data.CommitmentExpiryAlertDays.IsUnknown() && !state.CommitmentExpiryAlertDays.IsUnknown() && !data.CommitmentExpiryAlertDays.Equal(state.CommitmentExpiryAlertDays) {
+        requestDataMap["commitmentExpiryAlertDays"] = data.CommitmentExpiryAlertDays.ValueString()
+    }
+    if !data.CommitmentOnCallDutyPolicies.IsUnknown() && !state.CommitmentOnCallDutyPolicies.IsUnknown() && !data.CommitmentOnCallDutyPolicies.Equal(state.CommitmentOnCallDutyPolicies) {
+        requestDataMap["commitmentOnCallDutyPolicies"] = r.convertTerraformSetToInterface(data.CommitmentOnCallDutyPolicies)
+    }
+    if !data.CommitmentUtilizationThreshold.IsUnknown() && !state.CommitmentUtilizationThreshold.IsUnknown() && !data.CommitmentUtilizationThreshold.Equal(state.CommitmentUtilizationThreshold) {
+        requestDataMap["commitmentUtilizationThreshold"] = r.bigFloatToFloat64(data.CommitmentUtilizationThreshold.ValueBigFloat())
+    }
     if !data.CostBasis.IsUnknown() && !state.CostBasis.IsUnknown() && !data.CostBasis.Equal(state.CostBasis) {
         requestDataMap["costBasis"] = data.CostBasis.ValueString()
     }
     if !data.IsCommitmentAlertsEnabled.IsUnknown() && !state.IsCommitmentAlertsEnabled.IsUnknown() && !data.IsCommitmentAlertsEnabled.Equal(state.IsCommitmentAlertsEnabled) {
         requestDataMap["isCommitmentAlertsEnabled"] = data.IsCommitmentAlertsEnabled.ValueBool()
-    }
-    if !data.CommitmentExpiryAlertDays.IsUnknown() && !state.CommitmentExpiryAlertDays.IsUnknown() && !data.CommitmentExpiryAlertDays.Equal(state.CommitmentExpiryAlertDays) {
-        requestDataMap["commitmentExpiryAlertDays"] = data.CommitmentExpiryAlertDays.ValueString()
-    }
-    if !data.CommitmentUtilizationThreshold.IsUnknown() && !state.CommitmentUtilizationThreshold.IsUnknown() && !data.CommitmentUtilizationThreshold.Equal(state.CommitmentUtilizationThreshold) {
-        requestDataMap["commitmentUtilizationThreshold"] = r.bigFloatToFloat64(data.CommitmentUtilizationThreshold.ValueBigFloat())
-    }
-    if !data.CommitmentCoverageThreshold.IsUnknown() && !state.CommitmentCoverageThreshold.IsUnknown() && !data.CommitmentCoverageThreshold.Equal(state.CommitmentCoverageThreshold) {
-        requestDataMap["commitmentCoverageThreshold"] = r.bigFloatToFloat64(data.CommitmentCoverageThreshold.ValueBigFloat())
-    }
-    if !data.CommitmentAlertSeverityId.IsUnknown() && !state.CommitmentAlertSeverityId.IsUnknown() && !data.CommitmentAlertSeverityId.Equal(state.CommitmentAlertSeverityId) {
-        requestDataMap["commitmentAlertSeverityId"] = data.CommitmentAlertSeverityId.ValueString()
-    }
-    if !data.CommitmentOnCallDutyPolicies.IsUnknown() && !state.CommitmentOnCallDutyPolicies.IsUnknown() && !data.CommitmentOnCallDutyPolicies.Equal(state.CommitmentOnCallDutyPolicies) {
-        requestDataMap["commitmentOnCallDutyPolicies"] = r.convertTerraformSetToInterface(data.CommitmentOnCallDutyPolicies)
-    }
-    if !data.CommitmentAlertOwnerUsers.IsUnknown() && !state.CommitmentAlertOwnerUsers.IsUnknown() && !data.CommitmentAlertOwnerUsers.Equal(state.CommitmentAlertOwnerUsers) {
-        requestDataMap["commitmentAlertOwnerUsers"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerUsers)
-    }
-    if !data.CommitmentAlertOwnerTeams.IsUnknown() && !state.CommitmentAlertOwnerTeams.IsUnknown() && !data.CommitmentAlertOwnerTeams.Equal(state.CommitmentAlertOwnerTeams) {
-        requestDataMap["commitmentAlertOwnerTeams"] = r.convertTerraformSetToInterface(data.CommitmentAlertOwnerTeams)
     }
 
     // Only call the API when there are changed fields to send. An empty
@@ -1602,22 +1616,22 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
 
     // After successful update, fetch the current state by calling Read with select parameter
     selectParam := map[string]interface{}{
-        "projectId": true,
+        "commitmentAlertOwnerTeams": true,
+        "commitmentAlertOwnerUsers": true,
+        "commitmentAlertSeverityId": true,
+        "commitmentCoverageThreshold": true,
+        "commitmentExpiryAlertDays": true,
+        "commitmentOnCallDutyPolicies": true,
+        "commitmentUtilizationThreshold": true,
         "costBasis": true,
         "isCommitmentAlertsEnabled": true,
-        "commitmentExpiryAlertDays": true,
-        "commitmentUtilizationThreshold": true,
-        "commitmentCoverageThreshold": true,
-        "commitmentAlertSeverityId": true,
-        "commitmentOnCallDutyPolicies": true,
-        "commitmentAlertOwnerUsers": true,
-        "commitmentAlertOwnerTeams": true,
+        "projectId": true,
         "createdAt": true,
-        "createdByActorType": true,
         "createdByActorId": true,
+        "createdByActorType": true,
         "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
         "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "_id": true,
     }
@@ -1646,17 +1660,192 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
         dataMap = readResponse
     }
 
-    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else {
-            data.ProjectId = types.StringNull()
+    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
         }
-    } else if val, ok := dataMap["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
     } else {
-        data.ProjectId = types.StringNull()
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
     }
+    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentAlertSeverityId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentAlertSeverityId = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
+        data.CommitmentAlertSeverityId = types.StringValue(val)
+    } else {
+        data.CommitmentAlertSeverityId = types.StringNull()
+    }
+    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
+    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CommitmentExpiryAlertDays = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+            } else {
+                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+        } else {
+            data.CommitmentExpiryAlertDays = types.StringNull()
+        }
+    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
+        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else {
+        data.CommitmentExpiryAlertDays = types.StringNull()
+    }
+    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
     if obj, ok := dataMap["costBasis"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -1704,191 +1893,16 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
     if val, ok := dataMap["isCommitmentAlertsEnabled"].(bool); ok {
         data.IsCommitmentAlertsEnabled = types.BoolValue(val)
     }
-    if obj, ok := dataMap["commitmentExpiryAlertDays"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentExpiryAlertDays = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentExpiryAlertDays = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
+    if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
         } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
+            data.ProjectId = types.StringNull()
         }
-    } else if arr, ok := dataMap["commitmentExpiryAlertDays"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentExpiryAlertDays = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentExpiryAlertDays = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentExpiryAlertDays"].(string); ok {
-        data.CommitmentExpiryAlertDays = types.StringValue(val)
+    } else if val, ok := dataMap["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
     } else {
-        data.CommitmentExpiryAlertDays = types.StringNull()
-    }
-    data.CommitmentUtilizationThreshold = NumberFromAPI(data.CommitmentUtilizationThreshold, dataMap["commitmentUtilizationThreshold"])
-    data.CommitmentCoverageThreshold = NumberFromAPI(data.CommitmentCoverageThreshold, dataMap["commitmentCoverageThreshold"])
-    if obj, ok := dataMap["commitmentAlertSeverityId"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CommitmentAlertSeverityId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-            } else {
-                data.CommitmentAlertSeverityId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if arr, ok := dataMap["commitmentAlertSeverityId"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CommitmentAlertSeverityId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CommitmentAlertSeverityId = types.StringNull()
-        }
-    } else if val, ok := dataMap["commitmentAlertSeverityId"].(string); ok {
-        data.CommitmentAlertSeverityId = types.StringValue(val)
-    } else {
-        data.CommitmentAlertSeverityId = types.StringNull()
-    }
-    if val, ok := dataMap["commitmentOnCallDutyPolicies"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentOnCallDutyPolicies = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerUsers"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerUsers = types.SetValueMust(types.StringType, []attr.Value{})
-    }
-    if val, ok := dataMap["commitmentAlertOwnerTeams"].([]interface{}); ok {
-        // Convert API response list to Terraform set
-        var setItems []attr.Value
-        for _, item := range val {
-            if itemMap, ok := item.(map[string]interface{}); ok {
-                // Handle objects with _id field (OneUptime format)
-                if id, ok := itemMap["_id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else if id, ok := itemMap["id"].(string); ok {
-                    setItems = append(setItems, types.StringValue(id))
-                } else {
-                    // Convert entire object to JSON string if no id field
-                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
-                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
-                    }
-                }
-            } else if str, ok := item.(string); ok {
-                // Handle direct string values
-                setItems = append(setItems, types.StringValue(str))
-            }
-        }
-        // Sort set items for deterministic state representation
-        sort.Slice(setItems, func(i, j int) bool {
-            iStr := setItems[i].(types.String).ValueString()
-            jStr := setItems[j].(types.String).ValueString()
-            return iStr < jStr
-        })
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, setItems)
-    } else {
-        // For sets, always use empty set instead of null to match default values
-        data.CommitmentAlertOwnerTeams = types.SetValueMust(types.StringType, []attr.Value{})
+        data.ProjectId = types.StringNull()
     }
     if obj, ok := dataMap["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
@@ -1900,50 +1914,6 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
         data.CreatedAt = NewRFC3339Value(val)
     } else {
         data.CreatedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.CreatedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["createdByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1989,6 +1959,50 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
     } else {
         data.CreatedByActorId = types.StringNull()
     }
+    if obj, ok := dataMap["createdByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.CreatedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.CreatedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["createdByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.CreatedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
+    } else {
+        data.CreatedByActorType = types.StringNull()
+    }
     if obj, ok := dataMap["lastModifiedAt"].(map[string]interface{}); ok {
         if val, ok := obj["value"].(string); ok && val != "" {
             data.LastModifiedAt = NewRFC3339Value(val)
@@ -1999,50 +2013,6 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
         data.LastModifiedAt = NewRFC3339Value(val)
     } else {
         data.LastModifiedAt = NewRFC3339Null()
-    }
-    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
-        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
-            data.LastModifiedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            // Handle numeric values that might be returned as float64
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
-            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
-            normalizedObj := r.normalizeURLWrappers(obj)
-            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
-            }
-        } else if obj["value"] != nil {
-            // Handle complex value types (maps, arrays) by marshaling to JSON
-            normalizedValue := r.normalizeURLWrappers(obj["value"])
-            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
-                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-            } else {
-                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
-            }
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            // Fallback to JSON marshaling for other complex objects
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
-        // A JSON array column: the array, as JSON
-        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByActorType = types.StringNull()
-        }
-    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
-    } else {
-        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByActorId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2087,6 +2057,50 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
         data.LastModifiedByActorId = types.StringValue(val)
     } else {
         data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := dataMap["lastModifiedByActorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
     }
     if obj, ok := dataMap["lastModifiedByUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2146,6 +2160,12 @@ func (r *CloudCostSettingResource) Update(ctx context.Context, req resource.Upda
 
     // Save updated data into Terraform state
     resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+    if resp.Diagnostics.HasError() {
+        return
+    }
+
+    // A text OneUptime keeps in another spelling stays as the configuration writes it (see spelling.go).
+    resp.Diagnostics.Append(KeepSpellingAfterWrite(ctx, req.Plan, &req.State, &resp.State, req.Private, resp.Private)...)
 }
 
 func (r *CloudCostSettingResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -2175,6 +2195,9 @@ func (r *CloudCostSettingResource) Delete(ctx context.Context, req resource.Dele
     if httpResp.Body != nil {
         httpResp.Body.Close()
     }
+
+    // Nothing is remembered of a record that is gone (see spelling.go).
+    ForgetSpellings(data.Id.ValueString())
 }
 
 
@@ -2191,32 +2214,32 @@ func (r *CloudCostSettingResource) ImportState(ctx context.Context, req resource
 // "Provider produced inconsistent result after apply". The next refresh reads
 // the server's value, which is never a diff for an attribute nobody configured.
 func (r *CloudCostSettingResource) keepPlannedValues(data *CloudCostSettingResourceModel, plan *CloudCostSettingResourceModel, config *CloudCostSettingResourceModel) {
+    if config.CommitmentAlertOwnerTeams.IsNull() && !plan.CommitmentAlertOwnerTeams.IsUnknown() {
+        data.CommitmentAlertOwnerTeams = plan.CommitmentAlertOwnerTeams
+    }
+    if config.CommitmentAlertOwnerUsers.IsNull() && !plan.CommitmentAlertOwnerUsers.IsUnknown() {
+        data.CommitmentAlertOwnerUsers = plan.CommitmentAlertOwnerUsers
+    }
+    if config.CommitmentAlertSeverityId.IsNull() && !plan.CommitmentAlertSeverityId.IsUnknown() {
+        data.CommitmentAlertSeverityId = plan.CommitmentAlertSeverityId
+    }
+    if config.CommitmentCoverageThreshold.IsNull() && !plan.CommitmentCoverageThreshold.IsUnknown() {
+        data.CommitmentCoverageThreshold = plan.CommitmentCoverageThreshold
+    }
+    if config.CommitmentExpiryAlertDays.IsNull() && !plan.CommitmentExpiryAlertDays.IsUnknown() {
+        data.CommitmentExpiryAlertDays = plan.CommitmentExpiryAlertDays
+    }
+    if config.CommitmentOnCallDutyPolicies.IsNull() && !plan.CommitmentOnCallDutyPolicies.IsUnknown() {
+        data.CommitmentOnCallDutyPolicies = plan.CommitmentOnCallDutyPolicies
+    }
+    if config.CommitmentUtilizationThreshold.IsNull() && !plan.CommitmentUtilizationThreshold.IsUnknown() {
+        data.CommitmentUtilizationThreshold = plan.CommitmentUtilizationThreshold
+    }
     if config.CostBasis.IsNull() && !plan.CostBasis.IsUnknown() {
         data.CostBasis = plan.CostBasis
     }
     if config.IsCommitmentAlertsEnabled.IsNull() && !plan.IsCommitmentAlertsEnabled.IsUnknown() {
         data.IsCommitmentAlertsEnabled = plan.IsCommitmentAlertsEnabled
-    }
-    if config.CommitmentExpiryAlertDays.IsNull() && !plan.CommitmentExpiryAlertDays.IsUnknown() {
-        data.CommitmentExpiryAlertDays = plan.CommitmentExpiryAlertDays
-    }
-    if config.CommitmentUtilizationThreshold.IsNull() && !plan.CommitmentUtilizationThreshold.IsUnknown() {
-        data.CommitmentUtilizationThreshold = plan.CommitmentUtilizationThreshold
-    }
-    if config.CommitmentCoverageThreshold.IsNull() && !plan.CommitmentCoverageThreshold.IsUnknown() {
-        data.CommitmentCoverageThreshold = plan.CommitmentCoverageThreshold
-    }
-    if config.CommitmentAlertSeverityId.IsNull() && !plan.CommitmentAlertSeverityId.IsUnknown() {
-        data.CommitmentAlertSeverityId = plan.CommitmentAlertSeverityId
-    }
-    if config.CommitmentOnCallDutyPolicies.IsNull() && !plan.CommitmentOnCallDutyPolicies.IsUnknown() {
-        data.CommitmentOnCallDutyPolicies = plan.CommitmentOnCallDutyPolicies
-    }
-    if config.CommitmentAlertOwnerUsers.IsNull() && !plan.CommitmentAlertOwnerUsers.IsUnknown() {
-        data.CommitmentAlertOwnerUsers = plan.CommitmentAlertOwnerUsers
-    }
-    if config.CommitmentAlertOwnerTeams.IsNull() && !plan.CommitmentAlertOwnerTeams.IsUnknown() {
-        data.CommitmentAlertOwnerTeams = plan.CommitmentAlertOwnerTeams
     }
     if config.CommitmentAlertOwnerUserEmails.IsNull() && !plan.CommitmentAlertOwnerUserEmails.IsUnknown() {
         data.CommitmentAlertOwnerUserEmails = plan.CommitmentAlertOwnerUserEmails

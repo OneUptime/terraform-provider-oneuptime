@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_status_page_history_chart_bar_color" "example" {
-  created_by_actor_type = "User"
+  created_by_actor_id = "example-created-by-actor-id"
 }
 
 # Or by id:

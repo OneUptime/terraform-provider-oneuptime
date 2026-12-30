@@ -27,14 +27,14 @@ resource "oneuptime_cloud_resource_label_rule" "example" {
 ### Optional
 
 - `cloud_resource_kind` (String) environment: App Platforms' environments. resource: the resources of Cloud's accounts. Empty: both, as rules made before the two products split. Allowed values: `environment`, `resource`.
-- `cloud_tag_pattern` (String) Regex (case-insensitive) matched against each of the resource's cloud tags, written key=value: ^team=payments$ matches every resource tagged team=payments, ^env= every resource with an env tag. Leave empty to match any tags.
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `cloud_tag_pattern` (String) Regex (case-insensitive) matched against each of the resource's cloud tags, written key=value: ^team=payments$ matches every resource tagged team=payments, ^env= every resource with an env tag. Leave empty to match any tags. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this rule.
-- `description_regex_pattern` (String) Regex (case-insensitive) matched against the resource description. Leave empty to match any description.
+- `description_regex_pattern` (String) Regex (case-insensitive) matched against the resource description. Leave empty to match any description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `labels_to_add` (Set of String) Labels to attach to the resource when this rule matches. Already-attached labels are not duplicated. IDs of `oneuptime_label` resources.
-- `match_labels` (Set of String) Only trigger for resources that already have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
-- `name_regex_pattern` (String) Regex (case-insensitive) matched against the resource name. Leave empty to match any name.
+- `match_labels` (Set of String) Only trigger for resources that already have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `name_regex_pattern` (String) Regex (case-insensitive) matched against the resource name. Leave empty to match any name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 
 ### Read-Only
 

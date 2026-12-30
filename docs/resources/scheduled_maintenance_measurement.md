@@ -13,9 +13,9 @@ A named duration between two points in a maintenance event's life, computed auto
 
 ```terraform
 resource "oneuptime_scheduled_maintenance_measurement" "example" {
+  end_anchor_type   = "Created At"
   name              = "Example scheduled maintenance measurement"
   start_anchor_type = "Created At"
-  end_anchor_type   = "Created At"
   description       = "Managed by Terraform"
 }
 ```
@@ -50,8 +50,8 @@ order = index(local.scheduled_maintenance_measurements, each.key) + 1
 - `end_scheduled_maintenance_state_id` (String) ID of the state whose entry ends this measurement, when the end anchor is a specific state. The ID of a `oneuptime_scheduled_maintenance_state`.
 - `end_scheduled_maintenance_state_role` (String) The role of the state that ends this measurement (Scheduled, Ongoing, Ended or Resolved), when the end anchor is a state role. Resolving by role keeps working when a project renames or replaces the state. Allowed values: `Scheduled`, `Ongoing`, `Ended`, `Resolved`.
 - `end_state_occurrence` (String) Which entry to use when the end state is entered more than once - the first time it was entered, or the last. Allowed values: `First`, `Last`. Defaults to `First`.
-- `is_enabled` (Boolean) Whether this measurement is computed for maintenance events. Defaults to `true`.
-- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Start becomes time-to-start, with -2, -3 and so on added when another measurement already has it. It is part of the metric name, so it cannot be changed once the measurement is created; to rename a measurement, change the Name instead.
+- `is_enabled` (Boolean) Whether maintenance events are measured by it. While it is off, its numbers are neither on charts nor on the events' pages, past ones included. They come back when it is on again. Defaults to `true`.
+- `key` (String) Stable, machine readable identifier for this measurement, unique within the project: lowercase letters, numbers and hyphens. Leave it out and it is made from the name - Time to Start becomes time-to-start, with -2, -3 and so on added when another measurement already has it. It is part of the metric name, so it cannot be changed once the measurement is created; to rename a measurement, change the Name instead. Changing it makes Terraform replace the resource.
 - `order` (Number) Where this measurement appears in the list of measurements, lowest number first. A new measurement is added to the end of the list. Setting a number places it there and moves no other one: two at one number are read the older first. In the dashboard, drag the rows to reorder them. See [Order](#order).
 - `show_on_scheduled_maintenance_view` (Boolean) Whether this measurement is shown on the maintenance event page. Defaults to `true`.
 - `start_scheduled_maintenance_state_id` (String) ID of the state whose entry starts this measurement, when the start anchor is a specific state. The ID of a `oneuptime_scheduled_maintenance_state`.

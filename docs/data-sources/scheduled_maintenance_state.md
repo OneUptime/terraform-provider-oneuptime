@@ -35,10 +35,10 @@ data "oneuptime_scheduled_maintenance_state" "by_id" {
 - `description` (String) Friendly description that will help you remember.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `is_archived` (Boolean) Archived states stay on the maintenance events that are in them, but can't be picked again. The scheduled, ongoing, ended and completed states can't be archived.
-- `is_ended_state` (Boolean) Is this state a ended state?
-- `is_ongoing_state` (Boolean) Is this state a ongoing state?
-- `is_resolved_state` (Boolean) Is this state a resolved state?
-- `is_scheduled_state` (Boolean) Is this state a scheduled state?
+- `is_ended_state` (Boolean) Is it the state an event moves to when its maintenance ends? A project has one, and it can't be deleted or archived.
+- `is_ongoing_state` (Boolean) Is it the state an event moves to when its maintenance starts? A project has one, and it can't be deleted or archived.
+- `is_resolved_state` (Boolean) Is it the state completing an event moves it to? From it down, an event counts as completed. A project has one, and it can't be deleted or archived.
+- `is_scheduled_state` (Boolean) Is it the state new maintenance events start in? A project has one, and it can't be deleted or archived.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).

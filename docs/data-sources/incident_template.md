@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incident_template" "example" {
-  created_by_actor_type = "User"
+  change_monitor_status_to_id = oneuptime_monitor_status.example.id
 }
 
 # Or by id:

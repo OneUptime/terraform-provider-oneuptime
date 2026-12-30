@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_data_store_access_entry" "example" {
-  created_by_actor_type = "User"
+  access_key = "example-access-key"
 }
 
 # Or by id:

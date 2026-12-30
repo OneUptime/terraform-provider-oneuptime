@@ -40,8 +40,8 @@ To set the layers' order and who takes turns in each in one write, use [`oneupti
 
 ### Required
 
-- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the layer is in. The ID of a `oneuptime_on_call_policy_schedule`.
-- `on_call_duty_policy_schedule_layer_id` (String) ID of the layer the person takes turns on call in. The ID of a `oneuptime_on_call_schedule_layer`.
+- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule the layer is in. The ID of a `oneuptime_on_call_policy_schedule`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_schedule_layer_id` (String) ID of the layer the person takes turns on call in. The ID of a `oneuptime_on_call_schedule_layer`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

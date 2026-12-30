@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_slo_history" "example" {
-  slo_id = "example-slo-id"
+  metric_name = "example-metric-name"
 }
 
 # Or by id:

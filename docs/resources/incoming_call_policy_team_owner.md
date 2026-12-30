@@ -13,8 +13,8 @@ Add teams as owners to your incoming call policies.
 
 ```terraform
 resource "oneuptime_incoming_call_policy_team_owner" "example" {
-  team_id                 = oneuptime_team.example.id
   incoming_call_policy_id = oneuptime_incoming_call_policy.example.id
+  team_id                 = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_incoming_call_policy_team_owner" "example" {
 
 ### Required
 
-- `incoming_call_policy_id` (String) ID of the incoming call policy the team owns. The ID of a `oneuptime_incoming_call_policy`.
-- `team_id` (String) ID of the team that owns the incoming call policy. The ID of a `oneuptime_team`.
+- `incoming_call_policy_id` (String) ID of the incoming call policy the team owns. The ID of a `oneuptime_incoming_call_policy`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the incoming call policy. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -13,8 +13,8 @@ Add teams as owners to your Ceph clusters.
 
 ```terraform
 resource "oneuptime_ceph_cluster_team_owner" "example" {
-  team_id         = oneuptime_team.example.id
   ceph_cluster_id = oneuptime_ceph_cluster.example.id
+  team_id         = oneuptime_team.example.id
 }
 ```
 
@@ -22,8 +22,8 @@ resource "oneuptime_ceph_cluster_team_owner" "example" {
 
 ### Required
 
-- `ceph_cluster_id` (String) ID of the Ceph cluster the team owns. The ID of a `oneuptime_ceph_cluster`.
-- `team_id` (String) ID of the team that owns the Ceph cluster. The ID of a `oneuptime_team`.
+- `ceph_cluster_id` (String) ID of the Ceph cluster the team owns. The ID of a `oneuptime_ceph_cluster`. Changing it makes Terraform replace the resource.
+- `team_id` (String) ID of the team that owns the Ceph cluster. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_data_security_ai_proposal" "example" {
-  created_by_actor_type = "User"
+  ai_run_id = "example-ai-run-id"
 }
 
 # Or by id:

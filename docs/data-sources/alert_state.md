@@ -34,10 +34,10 @@ data "oneuptime_alert_state" "by_id" {
 - `created_by_user_id` (String) User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).
 - `description` (String) Friendly description that will help you remember.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
-- `is_acknowledged_state` (Boolean) Is it the acknowledged state of the alert?
+- `is_acknowledged_state` (Boolean) Is it the state acknowledging an alert moves it to? From it down, an alert counts as acknowledged. A project has one, and it can't be deleted or archived.
 - `is_archived` (Boolean) Archived states stay on the alerts and episodes that are in them, but can't be picked again. The created, acknowledged and resolved states can't be archived.
-- `is_created_state` (Boolean) Is it the created state of the alert?
-- `is_resolved_state` (Boolean) Is it the resolved state of the alert?
+- `is_created_state` (Boolean) Is it the state new alerts start in? A project has one, and it can't be deleted or archived.
+- `is_resolved_state` (Boolean) Is it the state resolving an alert moves it to? From it down, an alert counts as resolved. A project has one, and it can't be deleted or archived.
 - `last_modified_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.
 - `last_modified_by_actor_type` (String) What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).

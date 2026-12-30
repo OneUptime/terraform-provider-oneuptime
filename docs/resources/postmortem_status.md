@@ -13,8 +13,8 @@ Manage the statuses an incident's postmortem moves through (Not Started, Draft, 
 
 ```terraform
 resource "oneuptime_postmortem_status" "example" {
-  name        = "Example postmortem status"
   color       = "#ff0000"
+  name        = "Example postmortem status"
   description = "Managed by Terraform"
 }
 ```

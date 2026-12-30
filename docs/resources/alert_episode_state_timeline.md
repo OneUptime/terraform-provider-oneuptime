@@ -22,14 +22,14 @@ resource "oneuptime_alert_episode_state_timeline" "example" {
 
 ### Required
 
-- `alert_episode_id` (String) Relation to Alert Episode ID in which this resource belongs. The ID of a `oneuptime_alert_episode`.
+- `alert_episode_id` (String) Relation to Alert Episode ID in which this resource belongs. The ID of a `oneuptime_alert_episode`. Changing it makes Terraform replace the resource.
 - `alert_state_id` (String) Alert State ID Relation. Which alert state does this episode change to? The ID of a `oneuptime_alert_state`.
 
 ### Optional
 
 - `ends_at` (String) When did this status change end? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `root_cause` (String) What is the root cause of this status change?
-- `starts_at` (String) When did this status change?
+- `root_cause` (String) What is the root cause of this status change? Changing it makes Terraform replace the resource.
+- `starts_at` (String) When did this status change? Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

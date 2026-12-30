@@ -9,17 +9,17 @@ import (
 // shards.go).
 func init() {
     RegisterDataSources("shard12", []OrderedDataSource{
-        {Order: 15, New: NewMetricSavedViewDataSource},
-        {Order: 38, New: NewSecurityCasePriorityDataSource},
-        {Order: 76, New: NewDataReconciliationDataSource},
-        {Order: 212, New: NewIncidentEpisodeOnCallRuleDataSource},
-        {Order: 222, New: NewScheduledMaintenanceMeasurementDataSource},
-        {Order: 322, New: NewStatusPageSsoDataSource},
-        {Order: 366, New: NewIncomingCallPolicyTeamOwnerDataSource},
-        {Order: 398, New: NewSourceMapDataSource},
-        {Order: 408, New: NewDashboardSsoDataSource},
-        {Order: 503, New: NewHostUserOwnerDataSource},
-        {Order: 524, New: NewCloudCostSettingDataSource},
-        {Order: 526, New: NewCloudSavingsActionDataSource},
+        {Order: 69, New: NewCloudCostSettingDataSource},
+        {Order: 80, New: NewCloudSavingsActionDataSource},
+        {Order: 96, New: NewDashboardSsoDataSource},
+        {Order: 117, New: NewDataReconciliationDataSource},
+        {Order: 184, New: NewHostUserOwnerDataSource},
+        {Order: 193, New: NewIncidentEpisodeOnCallRuleDataSource},
+        {Order: 240, New: NewIncomingCallPolicyTeamOwnerDataSource},
+        {Order: 280, New: NewMetricSavedViewDataSource},
+        {Order: 401, New: NewScheduledMaintenanceMeasurementDataSource},
+        {Order: 428, New: NewSecurityCasePriorityDataSource},
+        {Order: 495, New: NewStatusPageSsoDataSource},
+        {Order: 521, New: NewSourceMapDataSource},
     }, nil)
 }

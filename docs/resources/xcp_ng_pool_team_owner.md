@@ -22,8 +22,8 @@ resource "oneuptime_xcp_ng_pool_team_owner" "example" {
 
 ### Required
 
-- `team_id` (String) ID of the team that owns the XCP-ng pool. The ID of a `oneuptime_team`.
-- `xcp_ng_pool_id` (String) ID of the XCP-ng pool the team owns. The ID of a `oneuptime_xcp_ng_pool`.
+- `team_id` (String) ID of the team that owns the XCP-ng pool. The ID of a `oneuptime_team`. Changing it makes Terraform replace the resource.
+- `xcp_ng_pool_id` (String) ID of the XCP-ng pool the team owns. The ID of a `oneuptime_xcp_ng_pool`. Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

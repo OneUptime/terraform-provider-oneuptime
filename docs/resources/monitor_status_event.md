@@ -22,14 +22,14 @@ resource "oneuptime_monitor_status_event" "example" {
 
 ### Required
 
-- `monitor_id` (String) Relation to Monitor ID Resource in which this object belongs. The ID of a `oneuptime_monitor`.
+- `monitor_id` (String) Relation to Monitor ID Resource in which this object belongs. The ID of a `oneuptime_monitor`. Changing it makes Terraform replace the resource.
 - `monitor_status_id` (String) Relation to Monitor Status ID Resource in which this object belongs. The ID of a `oneuptime_monitor_status`.
 
 ### Optional
 
 - `ends_at` (String) When did this status change end? OneUptime keeps it up to date once the record exists: the value given here is the one the record starts with, and a later change of it is never sent.
-- `root_cause` (String) What is the root cause of this status change?
-- `starts_at` (String) When did this status change?
+- `root_cause` (String) What is the root cause of this status change? Changing it makes Terraform replace the resource.
+- `starts_at` (String) When did this status change? Changing it makes Terraform replace the resource.
 
 ### Read-Only
 

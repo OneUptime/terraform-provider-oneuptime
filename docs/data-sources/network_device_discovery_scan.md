@@ -41,7 +41,7 @@ data "oneuptime_network_device_discovery_scan" "by_id" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `name` (String) Optional name for this scan, so it can be told apart from other scans at a glance. Falls back to the scan target when empty.
 - `probe_id` (String) ID of the Probe that runs this discovery scan. The ID of a `oneuptime_probe`.
-- `rescan_interval_in_minutes` (Number) How often a recurring scan re-runs, in minutes. Ignored unless Is Recurring is on.
+- `rescan_interval_in_minutes` (Number) How often a recurring scan re-runs, in minutes: at least 15. Ignored unless Is Recurring is on.
 - `responded_host_count` (Number) Number of hosts that answered the check this scan performed: SNMP responders on an SNMP scan, hosts that answered the ping sweep on an ICMP scan. Managed by the scanning probe.
 - `run_requested_by_user_id` (String) ID of the User who last ran this scan again on demand, for the run it is on now or ran last. Empty when that run started by itself, when an API key asked for it, or once the user is deleted. Managed by the server. The ID of a `oneuptime_user` (see the data source).
 - `scanned_host_count` (Number) Total number of host addresses swept in the subnet. Managed by the scanning probe.

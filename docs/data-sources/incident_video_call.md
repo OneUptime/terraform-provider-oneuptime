@@ -15,7 +15,7 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incident_video_call" "example" {
-  created_by_actor_type = "User"
+  call_summary_status = "Pending"
 }
 
 # Or by id:

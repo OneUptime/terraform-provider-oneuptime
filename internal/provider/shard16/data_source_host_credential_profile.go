@@ -28,32 +28,32 @@ type HostCredentialProfileDataSource struct {
 // HostCredentialProfileDataSourceModel describes the data source data model.
 type HostCredentialProfileDataSourceModel struct {
     Id types.String `tfsdk:"id"`
-    CreatedAt types.String `tfsdk:"created_at"`
-    UpdatedAt types.String `tfsdk:"updated_at"`
-    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
-    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
-    LastModifiedAt types.String `tfsdk:"last_modified_at"`
-    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
-    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
-    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
-    ProjectId types.String `tfsdk:"project_id"`
-    Name types.String `tfsdk:"name"`
-    Description types.String `tfsdk:"description"`
-    Protocol types.String `tfsdk:"protocol"`
     AuthMethod types.String `tfsdk:"auth_method"`
+    CreatedAt types.String `tfsdk:"created_at"`
+    CreatedByActorId types.String `tfsdk:"created_by_actor_id"`
+    CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
+    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
+    CredentialsUpdatedAt types.String `tfsdk:"credentials_updated_at"`
+    Description types.String `tfsdk:"description"`
+    IsPasswordSet types.Bool `tfsdk:"is_password_set"`
+    IsSnmpCommunitySet types.Bool `tfsdk:"is_snmp_community_set"`
+    IsSnmpV3AuthKeySet types.Bool `tfsdk:"is_snmp_v3_auth_key_set"`
+    IsSnmpV3PrivKeySet types.Bool `tfsdk:"is_snmp_v3_priv_key_set"`
+    IsSshPassphraseSet types.Bool `tfsdk:"is_ssh_passphrase_set"`
+    IsSshPrivateKeySet types.Bool `tfsdk:"is_ssh_private_key_set"`
+    LastModifiedAt types.String `tfsdk:"last_modified_at"`
+    LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
+    LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
+    LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Name types.String `tfsdk:"name"`
+    ProjectId types.String `tfsdk:"project_id"`
+    Protocol types.String `tfsdk:"protocol"`
+    SnmpV3AuthProtocol types.String `tfsdk:"snmp_v3_auth_protocol"`
+    SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
+    SnmpV3SecurityLevel types.String `tfsdk:"snmp_v3_security_level"`
+    UpdatedAt types.String `tfsdk:"updated_at"`
     Username types.String `tfsdk:"username"`
     WinRmDomain types.String `tfsdk:"win_rm_domain"`
-    IsPasswordSet types.Bool `tfsdk:"is_password_set"`
-    IsSshPrivateKeySet types.Bool `tfsdk:"is_ssh_private_key_set"`
-    IsSshPassphraseSet types.Bool `tfsdk:"is_ssh_passphrase_set"`
-    IsSnmpCommunitySet types.Bool `tfsdk:"is_snmp_community_set"`
-    SnmpV3SecurityLevel types.String `tfsdk:"snmp_v3_security_level"`
-    SnmpV3AuthProtocol types.String `tfsdk:"snmp_v3_auth_protocol"`
-    IsSnmpV3AuthKeySet types.Bool `tfsdk:"is_snmp_v3_auth_key_set"`
-    SnmpV3PrivProtocol types.String `tfsdk:"snmp_v3_priv_protocol"`
-    IsSnmpV3PrivKeySet types.Bool `tfsdk:"is_snmp_v3_priv_key_set"`
-    CredentialsUpdatedAt types.String `tfsdk:"credentials_updated_at"`
-    CreatedByUserId types.String `tfsdk:"created_by_user_id"`
 }
 
 func (d *HostCredentialProfileDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -70,17 +70,13 @@ func (d *HostCredentialProfileDataSource) Schema(ctx context.Context, req dataso
                 Optional: true,
                 Computed: true,
             },
+            "auth_method": schema.StringAttribute{
+                MarkdownDescription: "How the probe authenticates to the host (SshKey, SshPassword, WinRmNtlm, WinRmBasic, SnmpV2c, SnmpV3, RedfishBasic).",
+                Optional: true,
+                Computed: true,
+            },
             "created_at": schema.StringAttribute{
                 MarkdownDescription: "Date and Time when the object was created.",
-                Computed: true,
-            },
-            "updated_at": schema.StringAttribute{
-                MarkdownDescription: "Date and Time when the object was updated.",
-                Computed: true,
-            },
-            "created_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
-                Optional: true,
                 Computed: true,
             },
             "created_by_actor_id": schema.StringAttribute{
@@ -88,17 +84,67 @@ func (d *HostCredentialProfileDataSource) Schema(ctx context.Context, req dataso
                 Optional: true,
                 Computed: true,
             },
+            "created_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What created this object: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Empty if made before it was recorded.",
+                Optional: true,
+                Computed: true,
+            },
+            "created_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
+            },
+            "credentials_updated_at": schema.StringAttribute{
+                MarkdownDescription: "When the credentials in this profile were last updated. Set by the server.",
+                Computed: true,
+            },
+            "description": schema.StringAttribute{
+                MarkdownDescription: "Friendly description for this credential profile.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_password_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether a password is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_snmp_community_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether an SNMP community string is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_snmp_v3_auth_key_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether an SNMPv3 authentication key is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_snmp_v3_priv_key_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether an SNMPv3 privacy key is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_ssh_passphrase_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether an SSH key passphrase is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
+            "is_ssh_private_key_set": schema.BoolAttribute{
+                MarkdownDescription: "Whether an SSH private key is saved in this profile. Set by the server.",
+                Optional: true,
+                Computed: true,
+            },
             "last_modified_at": schema.StringAttribute{
                 MarkdownDescription: "When a person, an API key, a workflow or an MCP client last changed this object. OneUptime's own updates do not count. Empty until it is changed.",
                 Computed: true,
             },
-            "last_modified_by_actor_type": schema.StringAttribute{
-                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
+            "last_modified_by_actor_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
                 Optional: true,
                 Computed: true,
             },
-            "last_modified_by_actor_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the API key, workflow or MCP client authorization that last changed this object. Empty when a person last changed it.",
+            "last_modified_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What last changed this object: User, ApiKey, Workflow, McpClient (for a person) or MasterAdmin. Empty until it is changed after it is created.",
                 Optional: true,
                 Computed: true,
             },
@@ -108,18 +154,13 @@ func (d *HostCredentialProfileDataSource) Schema(ctx context.Context, req dataso
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
-            "project_id": schema.StringAttribute{
-                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
-                Computed: true,
-            },
             "name": schema.StringAttribute{
                 MarkdownDescription: "Unique name of this credential profile within the project, shown when attaching credentials to a host.",
                 Optional: true,
                 Computed: true,
             },
-            "description": schema.StringAttribute{
-                MarkdownDescription: "Friendly description for this credential profile.",
-                Optional: true,
+            "project_id": schema.StringAttribute{
+                MarkdownDescription: "ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.",
                 Computed: true,
             },
             "protocol": schema.StringAttribute{
@@ -127,9 +168,23 @@ func (d *HostCredentialProfileDataSource) Schema(ctx context.Context, req dataso
                 Optional: true,
                 Computed: true,
             },
-            "auth_method": schema.StringAttribute{
-                MarkdownDescription: "How the probe authenticates to the host (SshKey, SshPassword, WinRmNtlm, WinRmBasic, SnmpV2c, SnmpV3, RedfishBasic).",
+            "snmp_v3_auth_protocol": schema.StringAttribute{
+                MarkdownDescription: "SNMPv3 authentication hash algorithm (SHA, SHA256, etc.).",
                 Optional: true,
+                Computed: true,
+            },
+            "snmp_v3_priv_protocol": schema.StringAttribute{
+                MarkdownDescription: "SNMPv3 encryption cipher (AES, AES256, etc.).",
+                Optional: true,
+                Computed: true,
+            },
+            "snmp_v3_security_level": schema.StringAttribute{
+                MarkdownDescription: "SNMPv3 USM security level: noAuthNoPriv, authNoPriv, or authPriv.",
+                Optional: true,
+                Computed: true,
+            },
+            "updated_at": schema.StringAttribute{
+                MarkdownDescription: "Date and Time when the object was updated.",
                 Computed: true,
             },
             "username": schema.StringAttribute{
@@ -141,61 +196,6 @@ func (d *HostCredentialProfileDataSource) Schema(ctx context.Context, req dataso
                 MarkdownDescription: "Optional Active Directory domain for WinRM NTLM authentication (leave empty for local or UPN accounts).",
                 Optional: true,
                 Computed: true,
-            },
-            "is_password_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether a password is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_ssh_private_key_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether an SSH private key is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_ssh_passphrase_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether an SSH key passphrase is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "is_snmp_community_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether an SNMP community string is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "snmp_v3_security_level": schema.StringAttribute{
-                MarkdownDescription: "SNMPv3 USM security level: noAuthNoPriv, authNoPriv, or authPriv.",
-                Optional: true,
-                Computed: true,
-            },
-            "snmp_v3_auth_protocol": schema.StringAttribute{
-                MarkdownDescription: "SNMPv3 authentication hash algorithm (SHA, SHA256, etc.).",
-                Optional: true,
-                Computed: true,
-            },
-            "is_snmp_v3_auth_key_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether an SNMPv3 authentication key is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "snmp_v3_priv_protocol": schema.StringAttribute{
-                MarkdownDescription: "SNMPv3 encryption cipher (AES, AES256, etc.).",
-                Optional: true,
-                Computed: true,
-            },
-            "is_snmp_v3_priv_key_set": schema.BoolAttribute{
-                MarkdownDescription: "Whether an SNMPv3 privacy key is saved in this profile. Set by the server.",
-                Optional: true,
-                Computed: true,
-            },
-            "credentials_updated_at": schema.StringAttribute{
-                MarkdownDescription: "When the credentials in this profile were last updated. Set by the server.",
-                Computed: true,
-            },
-            "created_by_user_id": schema.StringAttribute{
-                MarkdownDescription: "User ID who created this object (if this object was created by a User). The ID of a `oneuptime_user` (see the data source).",
-                Optional: true,
-                Computed: true,
-                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
         },
     }
@@ -236,21 +236,57 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
-    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
-        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
-        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    if !data.AuthMethod.IsNull() && !data.AuthMethod.IsUnknown() {
+        filters["authMethod"] = data.AuthMethod.ValueString()
+        filterNames = append(filterNames, "auth_method = "+fmt.Sprintf("%q", data.AuthMethod.ValueString()))
     }
     if !data.CreatedByActorId.IsNull() && !data.CreatedByActorId.IsUnknown() {
         filters["createdByActorId"] = data.CreatedByActorId.ValueString()
         filterNames = append(filterNames, "created_by_actor_id = "+fmt.Sprintf("%q", data.CreatedByActorId.ValueString()))
     }
-    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
-        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
-        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
+    if !data.CreatedByActorType.IsNull() && !data.CreatedByActorType.IsUnknown() {
+        filters["createdByActorType"] = data.CreatedByActorType.ValueString()
+        filterNames = append(filterNames, "created_by_actor_type = "+fmt.Sprintf("%q", data.CreatedByActorType.ValueString()))
+    }
+    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
+        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
+        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
+    }
+    if !data.Description.IsNull() && !data.Description.IsUnknown() {
+        filters["description"] = data.Description.ValueString()
+        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
+    }
+    if !data.IsPasswordSet.IsNull() && !data.IsPasswordSet.IsUnknown() {
+        filters["isPasswordSet"] = data.IsPasswordSet.ValueBool()
+        filterNames = append(filterNames, "is_password_set = "+fmt.Sprintf("%t", data.IsPasswordSet.ValueBool()))
+    }
+    if !data.IsSnmpCommunitySet.IsNull() && !data.IsSnmpCommunitySet.IsUnknown() {
+        filters["isSnmpCommunitySet"] = data.IsSnmpCommunitySet.ValueBool()
+        filterNames = append(filterNames, "is_snmp_community_set = "+fmt.Sprintf("%t", data.IsSnmpCommunitySet.ValueBool()))
+    }
+    if !data.IsSnmpV3AuthKeySet.IsNull() && !data.IsSnmpV3AuthKeySet.IsUnknown() {
+        filters["isSnmpV3AuthKeySet"] = data.IsSnmpV3AuthKeySet.ValueBool()
+        filterNames = append(filterNames, "is_snmp_v3_auth_key_set = "+fmt.Sprintf("%t", data.IsSnmpV3AuthKeySet.ValueBool()))
+    }
+    if !data.IsSnmpV3PrivKeySet.IsNull() && !data.IsSnmpV3PrivKeySet.IsUnknown() {
+        filters["isSnmpV3PrivKeySet"] = data.IsSnmpV3PrivKeySet.ValueBool()
+        filterNames = append(filterNames, "is_snmp_v3_priv_key_set = "+fmt.Sprintf("%t", data.IsSnmpV3PrivKeySet.ValueBool()))
+    }
+    if !data.IsSshPassphraseSet.IsNull() && !data.IsSshPassphraseSet.IsUnknown() {
+        filters["isSshPassphraseSet"] = data.IsSshPassphraseSet.ValueBool()
+        filterNames = append(filterNames, "is_ssh_passphrase_set = "+fmt.Sprintf("%t", data.IsSshPassphraseSet.ValueBool()))
+    }
+    if !data.IsSshPrivateKeySet.IsNull() && !data.IsSshPrivateKeySet.IsUnknown() {
+        filters["isSshPrivateKeySet"] = data.IsSshPrivateKeySet.ValueBool()
+        filterNames = append(filterNames, "is_ssh_private_key_set = "+fmt.Sprintf("%t", data.IsSshPrivateKeySet.ValueBool()))
     }
     if !data.LastModifiedByActorId.IsNull() && !data.LastModifiedByActorId.IsUnknown() {
         filters["lastModifiedByActorId"] = data.LastModifiedByActorId.ValueString()
         filterNames = append(filterNames, "last_modified_by_actor_id = "+fmt.Sprintf("%q", data.LastModifiedByActorId.ValueString()))
+    }
+    if !data.LastModifiedByActorType.IsNull() && !data.LastModifiedByActorType.IsUnknown() {
+        filters["lastModifiedByActorType"] = data.LastModifiedByActorType.ValueString()
+        filterNames = append(filterNames, "last_modified_by_actor_type = "+fmt.Sprintf("%q", data.LastModifiedByActorType.ValueString()))
     }
     if !data.LastModifiedByUserId.IsNull() && !data.LastModifiedByUserId.IsUnknown() {
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
@@ -260,17 +296,21 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
         filters["name"] = data.Name.ValueString()
         filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
     }
-    if !data.Description.IsNull() && !data.Description.IsUnknown() {
-        filters["description"] = data.Description.ValueString()
-        filterNames = append(filterNames, "description = "+fmt.Sprintf("%q", data.Description.ValueString()))
-    }
     if !data.Protocol.IsNull() && !data.Protocol.IsUnknown() {
         filters["protocol"] = data.Protocol.ValueString()
         filterNames = append(filterNames, "protocol = "+fmt.Sprintf("%q", data.Protocol.ValueString()))
     }
-    if !data.AuthMethod.IsNull() && !data.AuthMethod.IsUnknown() {
-        filters["authMethod"] = data.AuthMethod.ValueString()
-        filterNames = append(filterNames, "auth_method = "+fmt.Sprintf("%q", data.AuthMethod.ValueString()))
+    if !data.SnmpV3AuthProtocol.IsNull() && !data.SnmpV3AuthProtocol.IsUnknown() {
+        filters["snmpV3AuthProtocol"] = data.SnmpV3AuthProtocol.ValueString()
+        filterNames = append(filterNames, "snmp_v3_auth_protocol = "+fmt.Sprintf("%q", data.SnmpV3AuthProtocol.ValueString()))
+    }
+    if !data.SnmpV3PrivProtocol.IsNull() && !data.SnmpV3PrivProtocol.IsUnknown() {
+        filters["snmpV3PrivProtocol"] = data.SnmpV3PrivProtocol.ValueString()
+        filterNames = append(filterNames, "snmp_v3_priv_protocol = "+fmt.Sprintf("%q", data.SnmpV3PrivProtocol.ValueString()))
+    }
+    if !data.SnmpV3SecurityLevel.IsNull() && !data.SnmpV3SecurityLevel.IsUnknown() {
+        filters["snmpV3SecurityLevel"] = data.SnmpV3SecurityLevel.ValueString()
+        filterNames = append(filterNames, "snmp_v3_security_level = "+fmt.Sprintf("%q", data.SnmpV3SecurityLevel.ValueString()))
     }
     if !data.Username.IsNull() && !data.Username.IsUnknown() {
         filters["username"] = data.Username.ValueString()
@@ -279,46 +319,6 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     if !data.WinRmDomain.IsNull() && !data.WinRmDomain.IsUnknown() {
         filters["winRmDomain"] = data.WinRmDomain.ValueString()
         filterNames = append(filterNames, "win_rm_domain = "+fmt.Sprintf("%q", data.WinRmDomain.ValueString()))
-    }
-    if !data.IsPasswordSet.IsNull() && !data.IsPasswordSet.IsUnknown() {
-        filters["isPasswordSet"] = data.IsPasswordSet.ValueBool()
-        filterNames = append(filterNames, "is_password_set = "+fmt.Sprintf("%t", data.IsPasswordSet.ValueBool()))
-    }
-    if !data.IsSshPrivateKeySet.IsNull() && !data.IsSshPrivateKeySet.IsUnknown() {
-        filters["isSshPrivateKeySet"] = data.IsSshPrivateKeySet.ValueBool()
-        filterNames = append(filterNames, "is_ssh_private_key_set = "+fmt.Sprintf("%t", data.IsSshPrivateKeySet.ValueBool()))
-    }
-    if !data.IsSshPassphraseSet.IsNull() && !data.IsSshPassphraseSet.IsUnknown() {
-        filters["isSshPassphraseSet"] = data.IsSshPassphraseSet.ValueBool()
-        filterNames = append(filterNames, "is_ssh_passphrase_set = "+fmt.Sprintf("%t", data.IsSshPassphraseSet.ValueBool()))
-    }
-    if !data.IsSnmpCommunitySet.IsNull() && !data.IsSnmpCommunitySet.IsUnknown() {
-        filters["isSnmpCommunitySet"] = data.IsSnmpCommunitySet.ValueBool()
-        filterNames = append(filterNames, "is_snmp_community_set = "+fmt.Sprintf("%t", data.IsSnmpCommunitySet.ValueBool()))
-    }
-    if !data.SnmpV3SecurityLevel.IsNull() && !data.SnmpV3SecurityLevel.IsUnknown() {
-        filters["snmpV3SecurityLevel"] = data.SnmpV3SecurityLevel.ValueString()
-        filterNames = append(filterNames, "snmp_v3_security_level = "+fmt.Sprintf("%q", data.SnmpV3SecurityLevel.ValueString()))
-    }
-    if !data.SnmpV3AuthProtocol.IsNull() && !data.SnmpV3AuthProtocol.IsUnknown() {
-        filters["snmpV3AuthProtocol"] = data.SnmpV3AuthProtocol.ValueString()
-        filterNames = append(filterNames, "snmp_v3_auth_protocol = "+fmt.Sprintf("%q", data.SnmpV3AuthProtocol.ValueString()))
-    }
-    if !data.IsSnmpV3AuthKeySet.IsNull() && !data.IsSnmpV3AuthKeySet.IsUnknown() {
-        filters["isSnmpV3AuthKeySet"] = data.IsSnmpV3AuthKeySet.ValueBool()
-        filterNames = append(filterNames, "is_snmp_v3_auth_key_set = "+fmt.Sprintf("%t", data.IsSnmpV3AuthKeySet.ValueBool()))
-    }
-    if !data.SnmpV3PrivProtocol.IsNull() && !data.SnmpV3PrivProtocol.IsUnknown() {
-        filters["snmpV3PrivProtocol"] = data.SnmpV3PrivProtocol.ValueString()
-        filterNames = append(filterNames, "snmp_v3_priv_protocol = "+fmt.Sprintf("%q", data.SnmpV3PrivProtocol.ValueString()))
-    }
-    if !data.IsSnmpV3PrivKeySet.IsNull() && !data.IsSnmpV3PrivKeySet.IsUnknown() {
-        filters["isSnmpV3PrivKeySet"] = data.IsSnmpV3PrivKeySet.ValueBool()
-        filterNames = append(filterNames, "is_snmp_v3_priv_key_set = "+fmt.Sprintf("%t", data.IsSnmpV3PrivKeySet.ValueBool()))
-    }
-    if !data.CreatedByUserId.IsNull() && !data.CreatedByUserId.IsUnknown() {
-        filters["createdByUserId"] = data.CreatedByUserId.ValueString()
-        filterNames = append(filterNames, "created_by_user_id = "+fmt.Sprintf("%q", data.CreatedByUserId.ValueString()))
     }
 
     if hasId && len(filters) > 0 {
@@ -337,32 +337,32 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     }
 
     selectParam := map[string]interface{}{
-        "createdAt": true,
-        "updatedAt": true,
-        "createdByActorType": true,
-        "createdByActorId": true,
-        "lastModifiedAt": true,
-        "lastModifiedByActorType": true,
-        "lastModifiedByActorId": true,
-        "lastModifiedByUserId": true,
-        "projectId": true,
-        "name": true,
-        "description": true,
-        "protocol": true,
         "authMethod": true,
+        "createdAt": true,
+        "createdByActorId": true,
+        "createdByActorType": true,
+        "createdByUserId": true,
+        "credentialsUpdatedAt": true,
+        "description": true,
+        "isPasswordSet": true,
+        "isSnmpCommunitySet": true,
+        "isSnmpV3AuthKeySet": true,
+        "isSnmpV3PrivKeySet": true,
+        "isSshPassphraseSet": true,
+        "isSshPrivateKeySet": true,
+        "lastModifiedAt": true,
+        "lastModifiedByActorId": true,
+        "lastModifiedByActorType": true,
+        "lastModifiedByUserId": true,
+        "name": true,
+        "projectId": true,
+        "protocol": true,
+        "snmpV3AuthProtocol": true,
+        "snmpV3PrivProtocol": true,
+        "snmpV3SecurityLevel": true,
+        "updatedAt": true,
         "username": true,
         "winRmDomain": true,
-        "isPasswordSet": true,
-        "isSshPrivateKeySet": true,
-        "isSshPassphraseSet": true,
-        "isSnmpCommunitySet": true,
-        "snmpV3SecurityLevel": true,
-        "snmpV3AuthProtocol": true,
-        "isSnmpV3AuthKeySet": true,
-        "snmpV3PrivProtocol": true,
-        "isSnmpV3PrivKeySet": true,
-        "credentialsUpdatedAt": true,
-        "createdByUserId": true,
         "_id": true,
     }
 
@@ -448,6 +448,30 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     } else {
         data.Id = types.StringNull()
     }
+    if obj, ok := item["authMethod"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AuthMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AuthMethod = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AuthMethod = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AuthMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.AuthMethod = types.StringNull()
+        }
+    } else if arr, ok := item["authMethod"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AuthMethod = types.StringValue(string(jsonBytes))
+        } else {
+            data.AuthMethod = types.StringNull()
+        }
+    } else if val, ok := item["authMethod"].(string); ok {
+        data.AuthMethod = types.StringValue(val)
+    } else {
+        data.AuthMethod = types.StringNull()
+    }
     if obj, ok := item["createdAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.CreatedAt = types.StringValue(val)
@@ -471,54 +495,6 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
         data.CreatedAt = types.StringValue(val)
     } else {
         data.CreatedAt = types.StringNull()
-    }
-    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.UpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.UpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.UpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["updatedAt"].(string); ok {
-        data.UpdatedAt = types.StringValue(val)
-    } else {
-        data.UpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByActorType = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByActorType = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByActorType = types.StringNull()
-        }
-    } else if val, ok := item["createdByActorType"].(string); ok {
-        data.CreatedByActorType = types.StringValue(val)
-    } else {
-        data.CreatedByActorType = types.StringNull()
     }
     if obj, ok := item["createdByActorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -544,149 +520,77 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     } else {
         data.CreatedByActorId = types.StringNull()
     }
-    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByActorType"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedAt = types.StringValue(val)
+            data.CreatedByActorType = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByActorType = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+    } else if arr, ok := item["createdByActorType"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+            data.CreatedByActorType = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedAt = types.StringNull()
+            data.CreatedByActorType = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedAt"].(string); ok {
-        data.LastModifiedAt = types.StringValue(val)
+    } else if val, ok := item["createdByActorType"].(string); ok {
+        data.CreatedByActorType = types.StringValue(val)
     } else {
-        data.LastModifiedAt = types.StringNull()
+        data.CreatedByActorType = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorType = types.StringValue(val)
+            data.CreatedByUserId = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+            data.CreatedByUserId = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorType = types.StringNull()
+            data.CreatedByUserId = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
-        data.LastModifiedByActorType = types.StringValue(val)
+    } else if val, ok := item["createdByUserId"].(string); ok {
+        data.CreatedByUserId = types.StringValue(val)
     } else {
-        data.LastModifiedByActorType = types.StringNull()
+        data.CreatedByUserId = types.StringNull()
     }
-    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+    if obj, ok := item["credentialsUpdatedAt"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByActorId = types.StringValue(val)
+            data.CredentialsUpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByActorId = types.StringValue(val)
+            data.CredentialsUpdatedAt = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+            data.CredentialsUpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+            data.CredentialsUpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorId = types.StringNull()
+            data.CredentialsUpdatedAt = types.StringNull()
         }
-    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+    } else if arr, ok := item["credentialsUpdatedAt"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+            data.CredentialsUpdatedAt = types.StringValue(string(jsonBytes))
         } else {
-            data.LastModifiedByActorId = types.StringNull()
+            data.CredentialsUpdatedAt = types.StringNull()
         }
-    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
-        data.LastModifiedByActorId = types.StringValue(val)
+    } else if val, ok := item["credentialsUpdatedAt"].(string); ok {
+        data.CredentialsUpdatedAt = types.StringValue(val)
     } else {
-        data.LastModifiedByActorId = types.StringNull()
-    }
-    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.LastModifiedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.LastModifiedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
-        data.LastModifiedByUserId = types.StringValue(val)
-    } else {
-        data.LastModifiedByUserId = types.StringNull()
-    }
-    if obj, ok := item["projectId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.ProjectId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if arr, ok := item["projectId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.ProjectId = types.StringValue(string(jsonBytes))
-        } else {
-            data.ProjectId = types.StringNull()
-        }
-    } else if val, ok := item["projectId"].(string); ok {
-        data.ProjectId = types.StringValue(val)
-    } else {
-        data.ProjectId = types.StringNull()
-    }
-    if obj, ok := item["name"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.Name = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.Name = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if arr, ok := item["name"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.Name = types.StringValue(string(jsonBytes))
-        } else {
-            data.Name = types.StringNull()
-        }
-    } else if val, ok := item["name"].(string); ok {
-        data.Name = types.StringValue(val)
-    } else {
-        data.Name = types.StringNull()
+        data.CredentialsUpdatedAt = types.StringNull()
     }
     if obj, ok := item["description"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -712,6 +616,180 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     } else {
         data.Description = types.StringNull()
     }
+    if val, ok := item["isPasswordSet"].(bool); ok {
+        data.IsPasswordSet = types.BoolValue(val)
+    } else {
+        data.IsPasswordSet = types.BoolNull()
+    }
+    if val, ok := item["isSnmpCommunitySet"].(bool); ok {
+        data.IsSnmpCommunitySet = types.BoolValue(val)
+    } else {
+        data.IsSnmpCommunitySet = types.BoolNull()
+    }
+    if val, ok := item["isSnmpV3AuthKeySet"].(bool); ok {
+        data.IsSnmpV3AuthKeySet = types.BoolValue(val)
+    } else {
+        data.IsSnmpV3AuthKeySet = types.BoolNull()
+    }
+    if val, ok := item["isSnmpV3PrivKeySet"].(bool); ok {
+        data.IsSnmpV3PrivKeySet = types.BoolValue(val)
+    } else {
+        data.IsSnmpV3PrivKeySet = types.BoolNull()
+    }
+    if val, ok := item["isSshPassphraseSet"].(bool); ok {
+        data.IsSshPassphraseSet = types.BoolValue(val)
+    } else {
+        data.IsSshPassphraseSet = types.BoolNull()
+    }
+    if val, ok := item["isSshPrivateKeySet"].(bool); ok {
+        data.IsSshPrivateKeySet = types.BoolValue(val)
+    } else {
+        data.IsSshPrivateKeySet = types.BoolNull()
+    }
+    if obj, ok := item["lastModifiedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedAt = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedAt"].(string); ok {
+        data.LastModifiedAt = types.StringValue(val)
+    } else {
+        data.LastModifiedAt = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorId"].(string); ok {
+        data.LastModifiedByActorId = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorId = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByActorType"].(string); ok {
+        data.LastModifiedByActorType = types.StringValue(val)
+    } else {
+        data.LastModifiedByActorType = types.StringNull()
+    }
+    if obj, ok := item["lastModifiedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.LastModifiedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.LastModifiedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["lastModifiedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.LastModifiedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.LastModifiedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["lastModifiedByUserId"].(string); ok {
+        data.LastModifiedByUserId = types.StringValue(val)
+    } else {
+        data.LastModifiedByUserId = types.StringNull()
+    }
+    if obj, ok := item["name"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Name = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Name = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if arr, ok := item["name"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Name = types.StringValue(string(jsonBytes))
+        } else {
+            data.Name = types.StringNull()
+        }
+    } else if val, ok := item["name"].(string); ok {
+        data.Name = types.StringValue(val)
+    } else {
+        data.Name = types.StringNull()
+    }
+    if obj, ok := item["projectId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ProjectId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ProjectId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if arr, ok := item["projectId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ProjectId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ProjectId = types.StringNull()
+        }
+    } else if val, ok := item["projectId"].(string); ok {
+        data.ProjectId = types.StringValue(val)
+    } else {
+        data.ProjectId = types.StringNull()
+    }
     if obj, ok := item["protocol"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.Protocol = types.StringValue(val)
@@ -736,29 +814,101 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
     } else {
         data.Protocol = types.StringNull()
     }
-    if obj, ok := item["authMethod"].(map[string]interface{}); ok {
+    if obj, ok := item["snmpV3AuthProtocol"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
-            data.AuthMethod = types.StringValue(val)
+            data.SnmpV3AuthProtocol = types.StringValue(val)
         } else if val, ok := obj["value"].(string); ok {
-            data.AuthMethod = types.StringValue(val)
+            data.SnmpV3AuthProtocol = types.StringValue(val)
         } else if val, ok := obj["value"].(float64); ok {
-            data.AuthMethod = types.StringValue(fmt.Sprintf("%v", val))
+            data.SnmpV3AuthProtocol = types.StringValue(fmt.Sprintf("%v", val))
         } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.AuthMethod = types.StringValue(string(jsonBytes))
+            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
         } else {
-            data.AuthMethod = types.StringNull()
+            data.SnmpV3AuthProtocol = types.StringNull()
         }
-    } else if arr, ok := item["authMethod"].([]interface{}); ok {
+    } else if arr, ok := item["snmpV3AuthProtocol"].([]interface{}); ok {
         // A JSON array column, such as a runbook's steps: the array, as JSON
         if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.AuthMethod = types.StringValue(string(jsonBytes))
+            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
         } else {
-            data.AuthMethod = types.StringNull()
+            data.SnmpV3AuthProtocol = types.StringNull()
         }
-    } else if val, ok := item["authMethod"].(string); ok {
-        data.AuthMethod = types.StringValue(val)
+    } else if val, ok := item["snmpV3AuthProtocol"].(string); ok {
+        data.SnmpV3AuthProtocol = types.StringValue(val)
     } else {
-        data.AuthMethod = types.StringNull()
+        data.SnmpV3AuthProtocol = types.StringNull()
+    }
+    if obj, ok := item["snmpV3PrivProtocol"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3PrivProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3PrivProtocol = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3PrivProtocol = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivProtocol = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3PrivProtocol"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3PrivProtocol = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3PrivProtocol"].(string); ok {
+        data.SnmpV3PrivProtocol = types.StringValue(val)
+    } else {
+        data.SnmpV3PrivProtocol = types.StringNull()
+    }
+    if obj, ok := item["snmpV3SecurityLevel"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SnmpV3SecurityLevel = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SnmpV3SecurityLevel = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SnmpV3SecurityLevel = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SnmpV3SecurityLevel = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3SecurityLevel = types.StringNull()
+        }
+    } else if arr, ok := item["snmpV3SecurityLevel"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SnmpV3SecurityLevel = types.StringValue(string(jsonBytes))
+        } else {
+            data.SnmpV3SecurityLevel = types.StringNull()
+        }
+    } else if val, ok := item["snmpV3SecurityLevel"].(string); ok {
+        data.SnmpV3SecurityLevel = types.StringValue(val)
+    } else {
+        data.SnmpV3SecurityLevel = types.StringNull()
+    }
+    if obj, ok := item["updatedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.UpdatedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.UpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if arr, ok := item["updatedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.UpdatedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.UpdatedAt = types.StringNull()
+        }
+    } else if val, ok := item["updatedAt"].(string); ok {
+        data.UpdatedAt = types.StringValue(val)
+    } else {
+        data.UpdatedAt = types.StringNull()
     }
     if obj, ok := item["username"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
@@ -807,156 +957,6 @@ func (d *HostCredentialProfileDataSource) Read(ctx context.Context, req datasour
         data.WinRmDomain = types.StringValue(val)
     } else {
         data.WinRmDomain = types.StringNull()
-    }
-    if val, ok := item["isPasswordSet"].(bool); ok {
-        data.IsPasswordSet = types.BoolValue(val)
-    } else {
-        data.IsPasswordSet = types.BoolNull()
-    }
-    if val, ok := item["isSshPrivateKeySet"].(bool); ok {
-        data.IsSshPrivateKeySet = types.BoolValue(val)
-    } else {
-        data.IsSshPrivateKeySet = types.BoolNull()
-    }
-    if val, ok := item["isSshPassphraseSet"].(bool); ok {
-        data.IsSshPassphraseSet = types.BoolValue(val)
-    } else {
-        data.IsSshPassphraseSet = types.BoolNull()
-    }
-    if val, ok := item["isSnmpCommunitySet"].(bool); ok {
-        data.IsSnmpCommunitySet = types.BoolValue(val)
-    } else {
-        data.IsSnmpCommunitySet = types.BoolNull()
-    }
-    if obj, ok := item["snmpV3SecurityLevel"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3SecurityLevel = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3SecurityLevel = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3SecurityLevel = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3SecurityLevel = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3SecurityLevel = types.StringNull()
-        }
-    } else if arr, ok := item["snmpV3SecurityLevel"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3SecurityLevel = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3SecurityLevel = types.StringNull()
-        }
-    } else if val, ok := item["snmpV3SecurityLevel"].(string); ok {
-        data.SnmpV3SecurityLevel = types.StringValue(val)
-    } else {
-        data.SnmpV3SecurityLevel = types.StringNull()
-    }
-    if obj, ok := item["snmpV3AuthProtocol"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3AuthProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3AuthProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3AuthProtocol = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3AuthProtocol = types.StringNull()
-        }
-    } else if arr, ok := item["snmpV3AuthProtocol"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3AuthProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3AuthProtocol = types.StringNull()
-        }
-    } else if val, ok := item["snmpV3AuthProtocol"].(string); ok {
-        data.SnmpV3AuthProtocol = types.StringValue(val)
-    } else {
-        data.SnmpV3AuthProtocol = types.StringNull()
-    }
-    if val, ok := item["isSnmpV3AuthKeySet"].(bool); ok {
-        data.IsSnmpV3AuthKeySet = types.BoolValue(val)
-    } else {
-        data.IsSnmpV3AuthKeySet = types.BoolNull()
-    }
-    if obj, ok := item["snmpV3PrivProtocol"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.SnmpV3PrivProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.SnmpV3PrivProtocol = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.SnmpV3PrivProtocol = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivProtocol = types.StringNull()
-        }
-    } else if arr, ok := item["snmpV3PrivProtocol"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.SnmpV3PrivProtocol = types.StringValue(string(jsonBytes))
-        } else {
-            data.SnmpV3PrivProtocol = types.StringNull()
-        }
-    } else if val, ok := item["snmpV3PrivProtocol"].(string); ok {
-        data.SnmpV3PrivProtocol = types.StringValue(val)
-    } else {
-        data.SnmpV3PrivProtocol = types.StringNull()
-    }
-    if val, ok := item["isSnmpV3PrivKeySet"].(bool); ok {
-        data.IsSnmpV3PrivKeySet = types.BoolValue(val)
-    } else {
-        data.IsSnmpV3PrivKeySet = types.BoolNull()
-    }
-    if obj, ok := item["credentialsUpdatedAt"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CredentialsUpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CredentialsUpdatedAt = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CredentialsUpdatedAt = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CredentialsUpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CredentialsUpdatedAt = types.StringNull()
-        }
-    } else if arr, ok := item["credentialsUpdatedAt"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CredentialsUpdatedAt = types.StringValue(string(jsonBytes))
-        } else {
-            data.CredentialsUpdatedAt = types.StringNull()
-        }
-    } else if val, ok := item["credentialsUpdatedAt"].(string); ok {
-        data.CredentialsUpdatedAt = types.StringValue(val)
-    } else {
-        data.CredentialsUpdatedAt = types.StringNull()
-    }
-    if obj, ok := item["createdByUserId"].(map[string]interface{}); ok {
-        if val, ok := obj["_id"].(string); ok && val != "" {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(string); ok {
-            data.CreatedByUserId = types.StringValue(val)
-        } else if val, ok := obj["value"].(float64); ok {
-            data.CreatedByUserId = types.StringValue(fmt.Sprintf("%v", val))
-        } else if jsonBytes, err := json.Marshal(obj); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if arr, ok := item["createdByUserId"].([]interface{}); ok {
-        // A JSON array column, such as a runbook's steps: the array, as JSON
-        if jsonBytes, err := json.Marshal(arr); err == nil {
-            data.CreatedByUserId = types.StringValue(string(jsonBytes))
-        } else {
-            data.CreatedByUserId = types.StringNull()
-        }
-    } else if val, ok := item["createdByUserId"].(string); ok {
-        data.CreatedByUserId = types.StringValue(val)
-    } else {
-        data.CreatedByUserId = types.StringNull()
     }
 
     // Write logs using the tflog package

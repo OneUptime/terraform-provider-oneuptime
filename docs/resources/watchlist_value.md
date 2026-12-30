@@ -22,7 +22,7 @@ resource "oneuptime_watchlist_value" "example" {
 
 ### Required
 
-- `security_watchlist_id` (String) ID of the watchlist this value is on. The ID of a `oneuptime_watchlist`.
+- `security_watchlist_id` (String) ID of the watchlist this value is on. The ID of a `oneuptime_watchlist`. Changing it makes Terraform replace the resource.
 - `value` (String) The value, at most 256 characters, matched whatever the case. * stands for any run of characters (svc-* is every service account), and an IP address list takes ranges such as 10.20.0.0/16.
 
 ### Optional

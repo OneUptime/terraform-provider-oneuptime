@@ -13,8 +13,8 @@ Add resources like monitors to your status page
 
 ```terraform
 resource "oneuptime_status_page_resource" "example" {
-  status_page_id = oneuptime_status_page.example.id
   display_name   = "API Server"
+  status_page_id = oneuptime_status_page.example.id
 }
 ```
 
@@ -38,7 +38,7 @@ order = index(local.resources, each.key) + 1
 ### Required
 
 - `display_name` (String) Display name of the monitor on the Status Page.
-- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`.
+- `status_page_id` (String) ID of your Status Page resource where this object belongs. The ID of a `oneuptime_status_page`. Changing it makes Terraform replace the resource.
 
 ### Optional
 

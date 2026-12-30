@@ -27,12 +27,12 @@ resource "oneuptime_incident_episode_on_call_rule" "example" {
 ### Optional
 
 - `ai_hold_time_in_minutes` (Number) When When to Page is After OneUptime AI: how many minutes OneUptime AI may hold the page while it investigates and fixes (1 to 30). Empty: 10. If OneUptime AI has not resolved the record by then, the policies page as usual.
-- `criteria` (String) Versioned conditions that determine whether this rule matches a resource. A JSON value: write it with `jsonencode()`.
+- `criteria` (String) The conditions that decide what this rule applies to. While a rule has them, it goes by them alone, and its settings (the patterns and lists it can match by) say the same or are empty. What is written last counts: a setting written without criteria changes what the rule applies to, the other settings then hold what the conditions said, and criteria becomes null. A change that settings cannot say, such as one to a rule whose conditions are combined with Any or compared with DoesNotContain, is refused. So is a write of criteria and settings that say different things. To go by settings again, send them together with criteria as null. A JSON value: write it with `jsonencode()`.
 - `description` (String) Description of this incident episode on-call rule.
-- `episode_description_pattern` (String) Regex (case-insensitive) matched against the episode description.
-- `episode_labels` (Set of String) Only trigger for episodes that have at least one of these labels. Leave empty to match regardless of labels. IDs of `oneuptime_label` resources.
-- `episode_title_pattern` (String) Regex (case-insensitive) matched against the episode title.
-- `incident_severities` (Set of String) Only trigger for episodes with these severities. Leave empty to match any severity. IDs of `oneuptime_incident_severity` resources.
+- `episode_description_pattern` (String) Regex (case-insensitive) matched against the episode description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `episode_labels` (Set of String) Only trigger for episodes that have at least one of these labels. Leave empty to match regardless of labels. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_label` resources.
+- `episode_title_pattern` (String) Regex (case-insensitive) matched against the episode title. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `incident_severities` (Set of String) Only trigger for episodes with these severities. Leave empty to match any severity. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_incident_severity` resources.
 - `is_enabled` (Boolean) Whether this rule is enabled. Defaults to `true`.
 - `on_call_duty_policies` (Set of String) On-call policies to execute when an incident episode matches this rule. IDs of `oneuptime_on_call_policy` resources.
 - `page_as` (String) What the people this rule's on-call policies page are asked to do: Responders take the record on - acknowledging their page acknowledges it and stops every other page about it; Observers are kept informed while somebody else responds - acknowledging their page only says they have seen it, and the record is not acknowledged. Allowed values: `Responders`, `Observers`. Defaults to `Responders`.
