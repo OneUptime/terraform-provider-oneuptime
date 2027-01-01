@@ -2,12 +2,12 @@
 page_title: "oneuptime_runner_team_owner Resource - oneuptime"
 subcategory: "Runbooks & Runners"
 description: |-
-  Add teams as owners to your runbook agents.
+  Add teams as owners to your Runners.
 ---
 
 # oneuptime_runner_team_owner (Resource)
 
-Add teams as owners to your runbook agents.
+Add teams as owners to your Runners.
 
 ## Example Usage
 

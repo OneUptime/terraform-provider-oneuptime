@@ -60,6 +60,9 @@ type ServiceLevelObjectiveResourceModel struct {
     Name types.String `tfsdk:"name"`
     ProjectId types.String `tfsdk:"project_id"`
     RequestFilter types.String `tfsdk:"request_filter"`
+    ServiceHours JSONSubsetValue `tfsdk:"service_hours"`
+    ServiceHoursHolidayCalendarId types.String `tfsdk:"service_hours_holiday_calendar_id"`
+    ServiceHoursTimezone types.String `tfsdk:"service_hours_timezone"`
     Services types.Set `tfsdk:"services"`
     SliType types.String `tfsdk:"sli_type"`
     TargetPercentage types.Number `tfsdk:"target_percentage"`
@@ -239,6 +242,38 @@ func (r *ServiceLevelObjectiveResource) schemaDefinition() schema.Schema {
             },
             "request_filter": schema.StringAttribute{
                 MarkdownDescription: "For request SLI types: count only the requests that match this traces search of span attributes and the span's name, such as @http.route:/checkout* -@http.route:/health. Empty counts every request of the SLO's services.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("Text"),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "service_hours": schema.StringAttribute{
+                MarkdownDescription: "When the service this objective is about is promised to work: daily or weekly windows, in the same form as an on-call schedule layer's restriction times, read in the time zone of the service hours. Only this time counts for the SLI, the error budget, the burn rates and the monthly report: an outage outside it costs nothing, and a night without one earns nothing. Checks, incidents and alerts go on around the clock. Empty: around the clock. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "service_hours_holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "The ID of a holiday calendar whose holidays are outside the service hours: nothing on them counts. Empty: the service hours of every day count. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("ID"),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
+            },
+            "service_hours_timezone": schema.StringAttribute{
+                MarkdownDescription: "The IANA time zone the service hours are in: Europe/London. Written without the service hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -541,6 +576,15 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
     if !data.RequestFilter.IsNull() && !data.RequestFilter.IsUnknown() {
         requestDataMap["requestFilter"] = data.RequestFilter.ValueString()
     }
+    if parsedServiceHours := r.parseJSONField(data.ServiceHours); parsedServiceHours != nil {
+        requestDataMap["serviceHours"] = parsedServiceHours
+    }
+    if !data.ServiceHoursHolidayCalendarId.IsNull() && !data.ServiceHoursHolidayCalendarId.IsUnknown() {
+        requestDataMap["serviceHoursHolidayCalendarId"] = data.ServiceHoursHolidayCalendarId.ValueString()
+    }
+    if !data.ServiceHoursTimezone.IsNull() && !data.ServiceHoursTimezone.IsUnknown() {
+        requestDataMap["serviceHoursTimezone"] = data.ServiceHoursTimezone.ValueString()
+    }
     if !data.Services.IsNull() && !data.Services.IsUnknown() {
         requestDataMap["services"] = r.convertTerraformSetToInterface(data.Services)
     }
@@ -625,6 +669,9 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         "name": true,
         "projectId": true,
         "requestFilter": true,
+        "serviceHours": true,
+        "serviceHoursHolidayCalendarId": true,
+        "serviceHoursTimezone": true,
         "services": true,
         "sliType": true,
         "targetPercentage": true,
@@ -1053,6 +1100,138 @@ func (r *ServiceLevelObjectiveResource) Create(ctx context.Context, req resource
         data.RequestFilter = types.StringValue(val)
     } else {
         data.RequestFilter = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHours"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["serviceHours"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["serviceHours"].(string); ok {
+        data.ServiceHours = NewJSONSubsetValue(val)
+    } else {
+        data.ServiceHours = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["serviceHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursHolidayCalendarId"].(string); ok {
+        data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.ServiceHoursHolidayCalendarId = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHoursTimezone"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursTimezone"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursTimezone"].(string); ok {
+        data.ServiceHoursTimezone = types.StringValue(val)
+    } else {
+        data.ServiceHoursTimezone = types.StringNull()
     }
     if val, ok := dataMap["services"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -1836,6 +2015,9 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         "name": true,
         "projectId": true,
         "requestFilter": true,
+        "serviceHours": true,
+        "serviceHoursHolidayCalendarId": true,
+        "serviceHoursTimezone": true,
         "services": true,
         "sliType": true,
         "targetPercentage": true,
@@ -2265,6 +2447,138 @@ func (r *ServiceLevelObjectiveResource) Read(ctx context.Context, req resource.R
         data.RequestFilter = types.StringValue(val)
     } else {
         data.RequestFilter = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHours"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["serviceHours"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["serviceHours"].(string); ok {
+        data.ServiceHours = NewJSONSubsetValue(val)
+    } else {
+        data.ServiceHours = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["serviceHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursHolidayCalendarId"].(string); ok {
+        data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.ServiceHoursHolidayCalendarId = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHoursTimezone"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursTimezone"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursTimezone"].(string); ok {
+        data.ServiceHoursTimezone = types.StringValue(val)
+    } else {
+        data.ServiceHoursTimezone = types.StringNull()
     }
     if val, ok := dataMap["services"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -3033,6 +3347,7 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
     // The attributes this update writes from the configuration (see importsettle.go).
     writtenFromConfig := map[string]bool{
         "metric_query_config": !data.MetricQueryConfig.Equal(state.MetricQueryConfig),
+        "service_hours": !data.ServiceHours.Equal(state.ServiceHours),
     }
 
     // What the configuration sets, and what Terraform planned (see keepPlannedValues).
@@ -3103,6 +3418,20 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
     if !data.RequestFilter.IsUnknown() && !state.RequestFilter.IsUnknown() && !data.RequestFilter.Equal(state.RequestFilter) {
         requestDataMap["requestFilter"] = data.RequestFilter.ValueString()
     }
+    if !data.ServiceHours.IsUnknown() && !state.ServiceHours.IsUnknown() && !data.ServiceHours.Equal(state.ServiceHours) {
+        var servicehoursData interface{}
+        if err := json.Unmarshal([]byte(data.ServiceHours.ValueString()), &servicehoursData); err == nil {
+            requestDataMap["serviceHours"] = servicehoursData
+        } else {
+            requestDataMap["serviceHours"] = data.ServiceHours.ValueString()
+        }
+    }
+    if !data.ServiceHoursHolidayCalendarId.IsUnknown() && !state.ServiceHoursHolidayCalendarId.IsUnknown() && !data.ServiceHoursHolidayCalendarId.Equal(state.ServiceHoursHolidayCalendarId) {
+        requestDataMap["serviceHoursHolidayCalendarId"] = data.ServiceHoursHolidayCalendarId.ValueString()
+    }
+    if !data.ServiceHoursTimezone.IsUnknown() && !state.ServiceHoursTimezone.IsUnknown() && !data.ServiceHoursTimezone.Equal(state.ServiceHoursTimezone) {
+        requestDataMap["serviceHoursTimezone"] = data.ServiceHoursTimezone.ValueString()
+    }
     if !data.Services.IsUnknown() && !state.Services.IsUnknown() && !data.Services.Equal(state.Services) {
         requestDataMap["services"] = r.convertTerraformSetToInterface(data.Services)
     }
@@ -3162,6 +3491,9 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         "name": true,
         "projectId": true,
         "requestFilter": true,
+        "serviceHours": true,
+        "serviceHoursHolidayCalendarId": true,
+        "serviceHoursTimezone": true,
         "services": true,
         "sliType": true,
         "targetPercentage": true,
@@ -3585,6 +3917,138 @@ func (r *ServiceLevelObjectiveResource) Update(ctx context.Context, req resource
         data.RequestFilter = types.StringValue(val)
     } else {
         data.RequestFilter = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHours"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHours = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.ServiceHours = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["serviceHours"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHours = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["serviceHours"].(string); ok {
+        data.ServiceHours = NewJSONSubsetValue(val)
+    } else {
+        data.ServiceHours = NewJSONSubsetNull()
+    }
+    if obj, ok := dataMap["serviceHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursHolidayCalendarId"].(string); ok {
+        data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.ServiceHoursHolidayCalendarId = types.StringNull()
+    }
+    if obj, ok := dataMap["serviceHoursTimezone"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+            } else {
+                data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if arr, ok := dataMap["serviceHoursTimezone"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if val, ok := dataMap["serviceHoursTimezone"].(string); ok {
+        data.ServiceHoursTimezone = types.StringValue(val)
+    } else {
+        data.ServiceHoursTimezone = types.StringNull()
     }
     if val, ok := dataMap["services"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -4379,7 +4843,7 @@ func (r *ServiceLevelObjectiveResource) ImportState(ctx context.Context, req res
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
     // These hold the record as OneUptime keeps it, keys it fills in itself
     // included, until an update writes them (see importsettle.go).
-    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"metric_query_config"})...)
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"metric_query_config", "service_hours"})...)
 
     // An import adopts the record's entries of each list OneUptime adds to as well (see entries.go).
     if r.client.HoldsDeclaredEntries() {
@@ -4431,6 +4895,15 @@ func (r *ServiceLevelObjectiveResource) keepPlannedValues(data *ServiceLevelObje
     }
     if config.RequestFilter.IsNull() && !plan.RequestFilter.IsUnknown() {
         data.RequestFilter = plan.RequestFilter
+    }
+    if config.ServiceHours.IsNull() && !plan.ServiceHours.IsUnknown() {
+        data.ServiceHours = plan.ServiceHours
+    }
+    if config.ServiceHoursHolidayCalendarId.IsNull() && !plan.ServiceHoursHolidayCalendarId.IsUnknown() {
+        data.ServiceHoursHolidayCalendarId = plan.ServiceHoursHolidayCalendarId
+    }
+    if config.ServiceHoursTimezone.IsNull() && !plan.ServiceHoursTimezone.IsUnknown() {
+        data.ServiceHoursTimezone = plan.ServiceHoursTimezone
     }
     if config.Services.IsNull() && !plan.Services.IsUnknown() {
         data.Services = plan.Services

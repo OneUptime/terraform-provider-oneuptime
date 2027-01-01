@@ -27,9 +27,9 @@ func init() {
         {Order: 398, New: NewScheduledMaintenanceExternalCalendarDataSource},
         {Order: 459, New: NewServiceLevelObjectiveDataSource},
         {Order: 516, New: NewDsymFileDataSource},
-        {Order: 558, New: NewWorkspaceNotificationSummaryDataSource},
-        {Order: 576, New: NewEscalationRuleUserLegacyDataSource},
-        {Order: 584, New: NewDsymFileLegacyDataSource},
+        {Order: 557, New: NewWorkspaceNotificationSummaryDataSource},
+        {Order: 575, New: NewEscalationRuleUserLegacyDataSource},
+        {Order: 583, New: NewDsymFileLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 332, Name: "escalation_rule_user", LegacyName: "users_on_call_duty_escalation_rule", New: NewEscalationRuleUserDataSource, NewLegacy: NewEscalationRuleUserLegacyDataSource},
         {Order: 516, Name: "dsym_file", LegacyName: "d_sym", New: NewDsymFileDataSource, NewLegacy: NewDsymFileLegacyDataSource},

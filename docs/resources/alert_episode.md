@@ -41,6 +41,9 @@ resource "oneuptime_alert_episode" "example" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this alert episode was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
+- `acknowledged_by_actor_type` (String) What acknowledged this alert episode: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this alert episode (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `alert_grouping_rule_id` (String) Alert Grouping Rule ID that created this episode. The ID of a `oneuptime_alert_grouping_rule`.
 - `all_alerts_resolved_at` (String) When all alerts in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.

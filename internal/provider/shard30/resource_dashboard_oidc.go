@@ -2099,6 +2099,13 @@ func (r *DashboardOidcResource) Update(ctx context.Context, req resource.UpdateR
         requestDataMap["scopes"] = data.Scopes.ValueString()
     }
 
+    // A saved credential is only sent to the address it was entered for: another one takes what is configured along (see savedcredentials.go).
+    if ValueChanged(data.DiscoveryUrl, state.DiscoveryUrl) || ValueChanged(data.IssuerUrl, state.IssuerUrl) {
+        if !data.ClientSecret.IsNull() && !data.ClientSecret.IsUnknown() {
+            requestDataMap["clientSecret"] = data.ClientSecret.ValueString()
+        }
+    }
+
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
     // this method never writes unverified plan values into state.

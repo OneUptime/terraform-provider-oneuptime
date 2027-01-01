@@ -29,7 +29,7 @@ func init() {
         {Order: 466, New: NewServiceLevelObjectiveTeamOwnerDataSource},
         {Order: 515, New: NewTelegramLogDataSource},
         {Order: 531, New: NewUserNotificationLogDataSource},
-        {Order: 577, New: NewOpenstackCloudLegacyDataSource},
+        {Order: 576, New: NewOpenstackCloudLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 349, Name: "openstack_cloud", LegacyName: "open_stack_cloud", New: NewOpenstackCloudDataSource, NewLegacy: NewOpenstackCloudLegacyDataSource},
     })

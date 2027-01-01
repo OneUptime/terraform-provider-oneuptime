@@ -24,6 +24,6 @@ func init() {
         {Order: 406, New: NewScheduledMaintenanceUserOwnerDataSource},
         {Order: 441, New: NewHuntRunDataSource},
         {Order: 518, New: NewExceptionActivityDataSource},
-        {Order: 534, New: NewWebAuthnCredentialDataSource},
+        {Order: 533, New: NewWebAuthnCredentialDataSource},
     }, nil)
 }

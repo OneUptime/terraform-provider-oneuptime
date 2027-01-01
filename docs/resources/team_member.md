@@ -54,7 +54,7 @@ OneUptime keeps addresses in lower case, and finds a person by theirs in any cas
 ### Read-Only
 
 - `created_at` (String) Date and Time when the object was created.
-- `has_accepted_invitation` (Boolean) Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once.
+- `has_accepted_invitation` (Boolean) Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once, and so does everyone on a server whose master admin has people added without an invitation.
 - `id` (String) Unique identifier for the resource.
 - `invitation_accepted_at` (String) When the person accepted their invitation.
 - `invitee_email` (String) The address the person was invited at, shown in place of their account's own until they accept.

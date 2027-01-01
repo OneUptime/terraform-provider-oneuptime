@@ -38,6 +38,7 @@ type UserOverrideDataSourceModel struct {
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     OnCallDutyPolicyId types.String `tfsdk:"on_call_duty_policy_id"`
+    OnCallDutyPolicyScheduleId types.String `tfsdk:"on_call_duty_policy_schedule_id"`
     OverrideUserId types.String `tfsdk:"override_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
     RouteAlertsToUserId types.String `tfsdk:"route_alerts_to_user_id"`
@@ -53,7 +54,7 @@ func (d *UserOverrideDataSource) Metadata(ctx context.Context, req datasource.Me
 
 func (d *UserOverrideDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call policy applies to that policy only; one without a policy applies to every on-call policy. One person's overrides on the same policy, or their global ones, may not overlap in time. Look up an existing user override by `id`, or by any of its other arguments (`created_by_actor_id`, `created_by_actor_type`, `created_by_user_id`, ...): each one set must match, and exactly one user override may match them all.",
+        MarkdownDescription: "While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call schedule applies to their shifts on that schedule only, whichever on-call policies page it. An override on an on-call policy applies to that policy only. One on neither applies to every on-call policy. Where several apply at once, the one on the schedule is used, then the one on the policy, then the one for every policy. One person's overrides on the same schedule, on the same policy, or for every policy, may not overlap in time. Look up an existing user override by `id`, or by any of its other arguments (`created_by_actor_id`, `created_by_actor_type`, `created_by_user_id`, ...): each one set must match, and exactly one user override may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -106,10 +107,16 @@ func (d *UserOverrideDataSource) Schema(ctx context.Context, req datasource.Sche
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
             "on_call_duty_policy_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the on-call policy this override applies to. Leave it empty for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`.",
+                MarkdownDescription: "ID of the on-call policy this override applies to. Leave it empty for an override on an on-call schedule, or for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`.",
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "on_call_duty_policy_schedule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the on-call schedule this override applies to: the shifts of the user who is away on this schedule, and nothing else, whichever on-call policies page it, now or later. An override is on a schedule, on an on-call policy, or on neither for a global override, never on both. The ID of a `oneuptime_on_call_policy_schedule`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_on_call_policy_schedule"),
             },
             "override_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the user who is away. While the override is in force, alerts that would page this user go to the user in Route Alerts To User ID instead. With no Route Alerts To User ID, they are skipped: each of their turns in an on-call schedule goes to the next person in the rotation who is not away. The ID of a `oneuptime_user` (see the data source). Or look them up by email address, in `override_user_email`.",
@@ -214,6 +221,10 @@ func (d *UserOverrideDataSource) Read(ctx context.Context, req datasource.ReadRe
         filters["onCallDutyPolicyId"] = data.OnCallDutyPolicyId.ValueString()
         filterNames = append(filterNames, "on_call_duty_policy_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyId.ValueString()))
     }
+    if !data.OnCallDutyPolicyScheduleId.IsNull() && !data.OnCallDutyPolicyScheduleId.IsUnknown() {
+        filters["onCallDutyPolicyScheduleId"] = data.OnCallDutyPolicyScheduleId.ValueString()
+        filterNames = append(filterNames, "on_call_duty_policy_schedule_id = "+fmt.Sprintf("%q", data.OnCallDutyPolicyScheduleId.ValueString()))
+    }
     if !data.OverrideUserId.IsNull() && !data.OverrideUserId.IsUnknown() {
         filters["overrideUserId"] = data.OverrideUserId.ValueString()
         filterNames = append(filterNames, "override_user_id = "+fmt.Sprintf("%q", data.OverrideUserId.ValueString()))
@@ -265,6 +276,7 @@ func (d *UserOverrideDataSource) Read(ctx context.Context, req datasource.ReadRe
         "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "onCallDutyPolicyId": true,
+        "onCallDutyPolicyScheduleId": true,
         "overrideUserId": true,
         "projectId": true,
         "routeAlertsToUserId": true,
@@ -594,6 +606,30 @@ func (d *UserOverrideDataSource) Read(ctx context.Context, req datasource.ReadRe
         data.OnCallDutyPolicyId = types.StringValue(val)
     } else {
         data.OnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := item["onCallDutyPolicyScheduleId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if arr, ok := item["onCallDutyPolicyScheduleId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if val, ok := item["onCallDutyPolicyScheduleId"].(string); ok {
+        data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+    } else {
+        data.OnCallDutyPolicyScheduleId = types.StringNull()
     }
     if obj, ok := item["overrideUserId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

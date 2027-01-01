@@ -73,6 +73,7 @@ type MonitorResourceModel struct {
     ProjectId types.String `tfsdk:"project_id"`
     ProxmoxClusters types.Set `tfsdk:"proxmox_clusters"`
     Services types.Set `tfsdk:"services"`
+    SiteId types.String `tfsdk:"site_id"`
     StorageArrays types.Set `tfsdk:"storage_arrays"`
     SuppressAlertsWhenParentMonitorStatuses types.Set `tfsdk:"suppress_alerts_when_parent_monitor_statuses"`
     VmwareVCenters types.Set `tfsdk:"vmware_v_centers"`
@@ -391,6 +392,16 @@ func (r *MonitorResource) schemaDefinition() schema.Schema {
                     setplanmodifier.UseStateForUnknown(),
                 },
                 Validators: RecordIDSetValidators("oneuptime_service"),
+            },
+            "site_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the network site this monitor is at. Null for a monitor that is at no site. The ID of a `oneuptime_network_site`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("ID"),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDValidators("oneuptime_network_site"),
             },
             "storage_arrays": schema.SetAttribute{
                 MarkdownDescription: "Storage arrays this monitor watches. Incidents and alerts it creates are linked to them. IDs of `oneuptime_storage_array` resources.",
@@ -713,6 +724,9 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     if !data.Services.IsNull() && !data.Services.IsUnknown() {
         requestDataMap["services"] = r.convertTerraformSetToInterface(data.Services)
     }
+    if !data.SiteId.IsNull() && !data.SiteId.IsUnknown() {
+        requestDataMap["siteId"] = data.SiteId.ValueString()
+    }
     if !data.StorageArrays.IsNull() && !data.StorageArrays.IsUnknown() {
         requestDataMap["storageArrays"] = r.convertTerraformSetToInterface(data.StorageArrays)
     }
@@ -811,6 +825,7 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
         "projectId": true,
         "proxmoxClusters": true,
         "services": true,
+        "siteId": true,
         "storageArrays": true,
         "suppressAlertsWhenParentMonitorStatuses": true,
         "vmwareVCenters": true,
@@ -1697,6 +1712,50 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Services = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["siteId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SiteId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["siteId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if val, ok := dataMap["siteId"].(string); ok {
+        data.SiteId = types.StringValue(val)
+    } else {
+        data.SiteId = types.StringNull()
     }
     if val, ok := dataMap["storageArrays"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -2695,6 +2754,7 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
         "projectId": true,
         "proxmoxClusters": true,
         "services": true,
+        "siteId": true,
         "storageArrays": true,
         "suppressAlertsWhenParentMonitorStatuses": true,
         "vmwareVCenters": true,
@@ -3582,6 +3642,50 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Services = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["siteId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SiteId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["siteId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if val, ok := dataMap["siteId"].(string); ok {
+        data.SiteId = types.StringValue(val)
+    } else {
+        data.SiteId = types.StringNull()
     }
     if val, ok := dataMap["storageArrays"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -4677,6 +4781,9 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.Services.IsUnknown() && !state.Services.IsUnknown() && !data.Services.Equal(state.Services) {
         requestDataMap["services"] = r.convertTerraformSetToInterface(data.Services)
     }
+    if !data.SiteId.IsUnknown() && !state.SiteId.IsUnknown() && !data.SiteId.Equal(state.SiteId) {
+        requestDataMap["siteId"] = data.SiteId.ValueString()
+    }
     if !data.StorageArrays.IsUnknown() && !state.StorageArrays.IsUnknown() && !data.StorageArrays.Equal(state.StorageArrays) {
         requestDataMap["storageArrays"] = r.convertTerraformSetToInterface(data.StorageArrays)
     }
@@ -4745,6 +4852,7 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
         "projectId": true,
         "proxmoxClusters": true,
         "services": true,
+        "siteId": true,
         "storageArrays": true,
         "suppressAlertsWhenParentMonitorStatuses": true,
         "vmwareVCenters": true,
@@ -5626,6 +5734,50 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
     } else {
         // For sets, always use empty set instead of null to match default values
         data.Services = types.SetValueMust(types.StringType, []attr.Value{})
+    }
+    if obj, ok := dataMap["siteId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.SiteId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.SiteId = types.StringValue(string(jsonBytes))
+            } else {
+                data.SiteId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["siteId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if val, ok := dataMap["siteId"].(string); ok {
+        data.SiteId = types.StringValue(val)
+    } else {
+        data.SiteId = types.StringNull()
     }
     if val, ok := dataMap["storageArrays"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -6718,6 +6870,9 @@ func (r *MonitorResource) keepPlannedValues(data *MonitorResourceModel, plan *Mo
     }
     if config.Services.IsNull() && !plan.Services.IsUnknown() {
         data.Services = plan.Services
+    }
+    if config.SiteId.IsNull() && !plan.SiteId.IsUnknown() {
+        data.SiteId = plan.SiteId
     }
     if config.StorageArrays.IsNull() && !plan.StorageArrays.IsUnknown() {
         data.StorageArrays = plan.StorageArrays

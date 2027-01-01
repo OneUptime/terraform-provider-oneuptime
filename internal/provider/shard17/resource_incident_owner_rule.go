@@ -23,6 +23,7 @@ import (
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/schema/validator"
+    "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -59,6 +60,7 @@ type IncidentOwnerRuleResourceModel struct {
     MonitorDescriptionPattern types.String `tfsdk:"monitor_description_pattern"`
     MonitorLabels types.Set `tfsdk:"monitor_labels"`
     MonitorNamePattern types.String `tfsdk:"monitor_name_pattern"`
+    MonitorType types.String `tfsdk:"monitor_type"`
     Monitors types.Set `tfsdk:"monitors"`
     Name types.String `tfsdk:"name"`
     NotifyOwners types.Bool `tfsdk:"notify_owners"`
@@ -256,6 +258,17 @@ func (r *IncidentOwnerRuleResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     KeepSpelling("Text"),
                     stringplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "monitor_type": schema.StringAttribute{
+                MarkdownDescription: "Only trigger for incidents that affect a monitor of this type (for example, SSL Certificate or Ping). Leave empty to trigger for incidents with monitors of any type, or with none. A rule that has criteria goes by them until a setting like this one is written: see criteria.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    stringvalidator.OneOf("Manual", "Website", "API", "Ping", "Kubernetes", "Docker", "Host", "Podman", "Docker Swarm", "Proxmox", "OpenStack", "VMware", "XCP-ng", "Ceph", "Storage Array", "IoT Device", "IP", "Incoming Request", "Incoming Email", "Port", "Server", "SSL Certificate", "SQL Query", "Database", "Synthetic Monitor", "Custom JavaScript Code", "Logs", "Metrics", "Traces", "Exceptions", "Profiles", "Security Events", "AI / LLM", "Network Device", "DNS", "DNSSEC", "NTP", "Domain", "External Status Page", "Probe Status"),
                 },
             },
             "monitors": schema.SetAttribute{
@@ -501,6 +514,9 @@ func (r *IncidentOwnerRuleResource) Create(ctx context.Context, req resource.Cre
     if !data.MonitorNamePattern.IsNull() && !data.MonitorNamePattern.IsUnknown() {
         requestDataMap["monitorNamePattern"] = data.MonitorNamePattern.ValueString()
     }
+    if !data.MonitorType.IsNull() && !data.MonitorType.IsUnknown() {
+        requestDataMap["monitorType"] = data.MonitorType.ValueString()
+    }
     if !data.Monitors.IsNull() && !data.Monitors.IsUnknown() {
         requestDataMap["monitors"] = r.convertTerraformSetToInterface(data.Monitors)
     }
@@ -585,6 +601,7 @@ func (r *IncidentOwnerRuleResource) Create(ctx context.Context, req resource.Cre
         "monitorDescriptionPattern": true,
         "monitorLabels": true,
         "monitorNamePattern": true,
+        "monitorType": true,
         "monitors": true,
         "name": true,
         "notifyOwners": true,
@@ -1044,6 +1061,50 @@ func (r *IncidentOwnerRuleResource) Create(ctx context.Context, req resource.Cre
         data.MonitorNamePattern = types.StringValue(val)
     } else {
         data.MonitorNamePattern = types.StringNull()
+    }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
     }
     if val, ok := dataMap["monitors"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -1587,6 +1648,7 @@ func (r *IncidentOwnerRuleResource) Read(ctx context.Context, req resource.ReadR
         "monitorDescriptionPattern": true,
         "monitorLabels": true,
         "monitorNamePattern": true,
+        "monitorType": true,
         "monitors": true,
         "name": true,
         "notifyOwners": true,
@@ -2051,6 +2113,50 @@ func (r *IncidentOwnerRuleResource) Read(ctx context.Context, req resource.ReadR
         data.MonitorNamePattern = types.StringValue(val)
     } else {
         data.MonitorNamePattern = types.StringNull()
+    }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
     }
     if val, ok := dataMap["monitors"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -2656,6 +2762,9 @@ func (r *IncidentOwnerRuleResource) Update(ctx context.Context, req resource.Upd
     if !data.MonitorNamePattern.IsUnknown() && !state.MonitorNamePattern.IsUnknown() && !data.MonitorNamePattern.Equal(state.MonitorNamePattern) {
         requestDataMap["monitorNamePattern"] = data.MonitorNamePattern.ValueString()
     }
+    if !data.MonitorType.IsUnknown() && !state.MonitorType.IsUnknown() && !data.MonitorType.Equal(state.MonitorType) {
+        requestDataMap["monitorType"] = data.MonitorType.ValueString()
+    }
     if !data.Monitors.IsUnknown() && !state.Monitors.IsUnknown() && !data.Monitors.Equal(state.Monitors) {
         requestDataMap["monitors"] = r.convertTerraformSetToInterface(data.Monitors)
     }
@@ -2714,6 +2823,7 @@ func (r *IncidentOwnerRuleResource) Update(ctx context.Context, req resource.Upd
         "monitorDescriptionPattern": true,
         "monitorLabels": true,
         "monitorNamePattern": true,
+        "monitorType": true,
         "monitors": true,
         "name": true,
         "notifyOwners": true,
@@ -3168,6 +3278,50 @@ func (r *IncidentOwnerRuleResource) Update(ctx context.Context, req resource.Upd
         data.MonitorNamePattern = types.StringValue(val)
     } else {
         data.MonitorNamePattern = types.StringNull()
+    }
+    if obj, ok := dataMap["monitorType"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.MonitorType = types.StringValue(string(jsonBytes))
+            } else {
+                data.MonitorType = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := dataMap["monitorType"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := dataMap["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
     }
     if val, ok := dataMap["monitors"].([]interface{}); ok {
         // Convert API response list to Terraform set
@@ -3777,6 +3931,9 @@ func (r *IncidentOwnerRuleResource) keepPlannedValues(data *IncidentOwnerRuleRes
     }
     if config.MonitorNamePattern.IsNull() && !plan.MonitorNamePattern.IsUnknown() {
         data.MonitorNamePattern = plan.MonitorNamePattern
+    }
+    if config.MonitorType.IsNull() && !plan.MonitorType.IsUnknown() {
+        data.MonitorType = plan.MonitorType
     }
     if config.Monitors.IsNull() && !plan.Monitors.IsUnknown() {
         data.Monitors = plan.Monitors

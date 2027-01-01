@@ -99,7 +99,11 @@ type StatusPageDataSourceModel struct {
     ReportTimezone types.String `tfsdk:"report_timezone"`
     RequireSsoForLogin types.Bool `tfsdk:"require_sso_for_login"`
     SendNextReportBy types.String `tfsdk:"send_next_report_by"`
+    SendReportsToNewSubscribers types.Bool `tfsdk:"send_reports_to_new_subscribers"`
     SendSubscriberNotifications types.Bool `tfsdk:"send_subscriber_notifications"`
+    ServiceHours types.String `tfsdk:"service_hours"`
+    ServiceHoursHolidayCalendarId types.String `tfsdk:"service_hours_holiday_calendar_id"`
+    ServiceHoursTimezone types.String `tfsdk:"service_hours_timezone"`
     ShowAnnouncementHistoryInDays types.Number `tfsdk:"show_announcement_history_in_days"`
     ShowAnnouncementsOnStatusPage types.Bool `tfsdk:"show_announcements_on_status_page"`
     ShowEpisodeHistoryInDays types.Number `tfsdk:"show_episode_history_in_days"`
@@ -481,8 +485,28 @@ func (d *StatusPageDataSource) Schema(ctx context.Context, req datasource.Schema
                 MarkdownDescription: "When the next report goes out. The server works it out from the schedule.",
                 Computed: true,
             },
+            "send_reports_to_new_subscribers": schema.BoolAttribute{
+                MarkdownDescription: "Whether a new email subscriber gets this status page's reports when nobody chooses for them. Each subscriber can change it for themselves, and those who are subscribed already keep what they have.",
+                Optional: true,
+                Computed: true,
+            },
             "send_subscriber_notifications": schema.BoolAttribute{
                 MarkdownDescription: "Does this status page tell its subscribers anything? Off, it sends them nothing - no message about an incident, an episode, scheduled maintenance or an announcement, and no report - however the event was created. Its subscribers are kept, and the channel switches still decide how visitors can sign up.",
+                Optional: true,
+                Computed: true,
+            },
+            "service_hours": schema.StringAttribute{
+                MarkdownDescription: "When the services on this status page are promised to work: daily or weekly windows, in the same form as an on-call schedule layer's restriction times, read in the time zone of the service hours. Only this time counts for the uptime the page shows, its percentages and daily bars, and for its report. Incidents, their updates and the current status show around the clock. Empty: around the clock. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "service_hours_holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "The ID of a holiday calendar whose holidays are outside the service hours: nothing on them counts. Empty: the service hours of every day count. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
+            },
+            "service_hours_timezone": schema.StringAttribute{
+                MarkdownDescription: "The IANA time zone the service hours are in: Europe/London. Written without the service hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.",
                 Optional: true,
                 Computed: true,
             },
@@ -850,9 +874,21 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         filters["requireSsoForLogin"] = data.RequireSsoForLogin.ValueBool()
         filterNames = append(filterNames, "require_sso_for_login = "+fmt.Sprintf("%t", data.RequireSsoForLogin.ValueBool()))
     }
+    if !data.SendReportsToNewSubscribers.IsNull() && !data.SendReportsToNewSubscribers.IsUnknown() {
+        filters["sendReportsToNewSubscribers"] = data.SendReportsToNewSubscribers.ValueBool()
+        filterNames = append(filterNames, "send_reports_to_new_subscribers = "+fmt.Sprintf("%t", data.SendReportsToNewSubscribers.ValueBool()))
+    }
     if !data.SendSubscriberNotifications.IsNull() && !data.SendSubscriberNotifications.IsUnknown() {
         filters["sendSubscriberNotifications"] = data.SendSubscriberNotifications.ValueBool()
         filterNames = append(filterNames, "send_subscriber_notifications = "+fmt.Sprintf("%t", data.SendSubscriberNotifications.ValueBool()))
+    }
+    if !data.ServiceHoursHolidayCalendarId.IsNull() && !data.ServiceHoursHolidayCalendarId.IsUnknown() {
+        filters["serviceHoursHolidayCalendarId"] = data.ServiceHoursHolidayCalendarId.ValueString()
+        filterNames = append(filterNames, "service_hours_holiday_calendar_id = "+fmt.Sprintf("%q", data.ServiceHoursHolidayCalendarId.ValueString()))
+    }
+    if !data.ServiceHoursTimezone.IsNull() && !data.ServiceHoursTimezone.IsUnknown() {
+        filters["serviceHoursTimezone"] = data.ServiceHoursTimezone.ValueString()
+        filterNames = append(filterNames, "service_hours_timezone = "+fmt.Sprintf("%q", data.ServiceHoursTimezone.ValueString()))
     }
     if !data.ShowAnnouncementHistoryInDays.IsNull() && !data.ShowAnnouncementHistoryInDays.IsUnknown() {
         filters["showAnnouncementHistoryInDays"] = LookupNumber(data.ShowAnnouncementHistoryInDays)
@@ -1020,7 +1056,11 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "reportTimezone": true,
         "requireSsoForLogin": true,
         "sendNextReportBy": true,
+        "sendReportsToNewSubscribers": true,
         "sendSubscriberNotifications": true,
+        "serviceHours": true,
+        "serviceHoursHolidayCalendarId": true,
+        "serviceHoursTimezone": true,
         "showAnnouncementHistoryInDays": true,
         "showAnnouncementsOnStatusPage": true,
         "showEpisodeHistoryInDays": true,
@@ -2320,10 +2360,87 @@ func (d *StatusPageDataSource) Read(ctx context.Context, req datasource.ReadRequ
     } else {
         data.SendNextReportBy = types.StringNull()
     }
+    if val, ok := item["sendReportsToNewSubscribers"].(bool); ok {
+        data.SendReportsToNewSubscribers = types.BoolValue(val)
+    } else {
+        data.SendReportsToNewSubscribers = types.BoolNull()
+    }
     if val, ok := item["sendSubscriberNotifications"].(bool); ok {
         data.SendSubscriberNotifications = types.BoolValue(val)
     } else {
         data.SendSubscriberNotifications = types.BoolNull()
+    }
+    if obj, ok := item["serviceHours"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHours = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHours = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHours = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHours = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHours"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHours = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = types.StringNull()
+        }
+    } else if val, ok := item["serviceHours"].(string); ok {
+        data.ServiceHours = types.StringValue(val)
+    } else {
+        data.ServiceHours = types.StringNull()
+    }
+    if obj, ok := item["serviceHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := item["serviceHoursHolidayCalendarId"].(string); ok {
+        data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.ServiceHoursHolidayCalendarId = types.StringNull()
+    }
+    if obj, ok := item["serviceHoursTimezone"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHoursTimezone"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if val, ok := item["serviceHoursTimezone"].(string); ok {
+        data.ServiceHoursTimezone = types.StringValue(val)
+    } else {
+        data.ServiceHoursTimezone = types.StringNull()
     }
     data.ShowAnnouncementHistoryInDays = NumberFromAPI(data.ShowAnnouncementHistoryInDays, item["showAnnouncementHistoryInDays"])
     if val, ok := item["showAnnouncementsOnStatusPage"].(bool); ok {

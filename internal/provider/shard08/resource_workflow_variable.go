@@ -90,8 +90,9 @@ func (r *WorkflowVariableResource) schemaDefinition() schema.Schema {
             "content": schema.StringAttribute{
                 MarkdownDescription: "Content of the variable. Required for Static variables. Not used by OAuth 2.0 variables, whose value is the access token OneUptime fetches.",
                 Optional: true,
+                Sensitive: true,
                 PlanModifiers: []planmodifier.String{
-                    KeepSpelling("Text"),
+                    KeepSpelling("Secret"),
                 },
             },
             "description": schema.StringAttribute{

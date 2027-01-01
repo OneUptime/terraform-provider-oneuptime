@@ -6,6 +6,8 @@ import (
     "encoding/json"
     "fmt"
     "net/http"
+    "github.com/hashicorp/terraform-plugin-framework/attr"
+    "sort"
 
     "github.com/hashicorp/terraform-plugin-framework/datasource"
     "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -45,6 +47,7 @@ type AlertStateDataSourceModel struct {
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
     Name types.String `tfsdk:"name"`
+    OnlyForLabels types.Set `tfsdk:"only_for_labels"`
     Order types.Number `tfsdk:"order"`
     ProjectId types.String `tfsdk:"project_id"`
     UpdatedAt types.String `tfsdk:"updated_at"`
@@ -147,6 +150,11 @@ func (d *AlertStateDataSource) Schema(ctx context.Context, req datasource.Schema
                 MarkdownDescription: "Any friendly name of this object.",
                 Optional: true,
                 Computed: true,
+            },
+            "only_for_labels": schema.SetAttribute{
+                MarkdownDescription: "Offer this state only on alerts and alert episodes that have at least one of these labels. Leave it empty to offer it on all of them. It limits what people are offered, in the dashboard, in the mobile app and in chat: the API and workflows can still move any alert into it. The created, acknowledged and resolved states are offered on every alert, so they can't have labels here. IDs of `oneuptime_label` resources.",
+                Computed: true,
+                ElementType: types.StringType,
             },
             "order": schema.NumberAttribute{
                 MarkdownDescription: "Where this state sits in the project's list of alert states: 1 is the top. Alerts only ever move down the list, and an alert in a state at or below the acknowledged (or resolved) state counts as acknowledged (or resolved), so the created, acknowledged and resolved states have to stay in that order. A new state without a number goes just above the resolved state. Setting a number places the state there and moves no other: two at one number are read the older first. In the dashboard, drag the rows to reorder them.",
@@ -290,6 +298,7 @@ func (d *AlertStateDataSource) Read(ctx context.Context, req datasource.ReadRequ
         "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
         "name": true,
+        "onlyForLabels": true,
         "order": true,
         "projectId": true,
         "updatedAt": true,
@@ -709,6 +718,30 @@ func (d *AlertStateDataSource) Read(ctx context.Context, req datasource.ReadRequ
         data.Name = types.StringValue(val)
     } else {
         data.Name = types.StringNull()
+    }
+    if val, ok := item["onlyForLabels"].([]interface{}); ok {
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                    setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                }
+            } else if str, ok := item.(string); ok {
+                setItems = append(setItems, types.StringValue(str))
+            } else {
+                setItems = append(setItems, types.StringValue(fmt.Sprintf("%v", item)))
+            }
+        }
+        sort.Slice(setItems, func(i, j int) bool {
+            return setItems[i].(types.String).ValueString() < setItems[j].(types.String).ValueString()
+        })
+        data.OnlyForLabels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        data.OnlyForLabels = types.SetNull(types.StringType)
     }
     data.Order = NumberFromAPI(data.Order, item["order"])
     if obj, ok := item["projectId"].(map[string]interface{}); ok {

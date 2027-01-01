@@ -23,14 +23,14 @@ func init() {
         {Order: 438, New: NewSecurityEventDestinationDataSource},
         {Order: 460, New: NewSloBurnRateRuleDataSource},
         {Order: 490, New: NewStatusPageUserOwnerDataSource},
-        {Order: 542, New: NewVcenterOwnerRuleDataSource},
-        {Order: 564, New: NewXcpNgPoolTeamOwnerDataSource},
-        {Order: 571, New: NewIotFleetOwnerRuleLegacyDataSource},
-        {Order: 583, New: NewProbeTeamOwnerLegacyDataSource},
-        {Order: 590, New: NewVcenterOwnerRuleLegacyDataSource},
+        {Order: 541, New: NewVcenterOwnerRuleDataSource},
+        {Order: 563, New: NewXcpNgPoolTeamOwnerDataSource},
+        {Order: 570, New: NewIotFleetOwnerRuleLegacyDataSource},
+        {Order: 582, New: NewProbeTeamOwnerLegacyDataSource},
+        {Order: 589, New: NewVcenterOwnerRuleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 250, Name: "iot_fleet_owner_rule", LegacyName: "io_t_fleet_owner_rule", New: NewIotFleetOwnerRuleDataSource, NewLegacy: NewIotFleetOwnerRuleLegacyDataSource},
         {Order: 363, Name: "probe_team_owner", LegacyName: "probe_owner_team", New: NewProbeTeamOwnerDataSource, NewLegacy: NewProbeTeamOwnerLegacyDataSource},
-        {Order: 542, Name: "vcenter_owner_rule", LegacyName: "v_center_owner_rule", New: NewVcenterOwnerRuleDataSource, NewLegacy: NewVcenterOwnerRuleLegacyDataSource},
+        {Order: 541, Name: "vcenter_owner_rule", LegacyName: "v_center_owner_rule", New: NewVcenterOwnerRuleDataSource, NewLegacy: NewVcenterOwnerRuleLegacyDataSource},
     })
 }

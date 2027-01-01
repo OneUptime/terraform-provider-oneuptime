@@ -2,12 +2,12 @@
 page_title: "oneuptime_runner_user_owner Data Source - oneuptime"
 subcategory: "Runbooks & Runners"
 description: |-
-  Add users as owners to your runbook agents.
+  Add users as owners to your Runners.
 ---
 
 # oneuptime_runner_user_owner (Data Source)
 
-Add users as owners to your runbook agents.
+Add users as owners to your Runners.
 
 Look one up by `id`, or by any of its other arguments: every argument you set must match, and exactly one runner user owner may match them all - none, or more than one, is an error rather than an empty or arbitrary result.
 

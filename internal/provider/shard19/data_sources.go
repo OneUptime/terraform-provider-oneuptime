@@ -24,8 +24,8 @@ func init() {
         {Order: 448, New: NewWatchlistValueDataSource},
         {Order: 479, New: NewStatusPageDomainDataSource},
         {Order: 482, New: NewStatusPageHeaderLinkDataSource},
-        {Order: 547, New: NewWorkflowDataSource},
-        {Order: 568, New: NewIotDeviceCredentialLegacyDataSource},
+        {Order: 546, New: NewWorkflowDataSource},
+        {Order: 567, New: NewIotDeviceCredentialLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 247, Name: "iot_device_credential", LegacyName: "io_t_device_credential", New: NewIotDeviceCredentialDataSource, NewLegacy: NewIotDeviceCredentialLegacyDataSource},
     })

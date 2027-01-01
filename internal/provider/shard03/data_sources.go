@@ -22,14 +22,14 @@ func init() {
         {Order: 304, New: NewNetworkDeviceDiagnosticDataSource},
         {Order: 352, New: NewOpenstackCloudOwnerRuleDataSource},
         {Order: 514, New: NewTeamPermissionDataSource},
-        {Order: 536, New: NewVideoCallConnectionDataSource},
-        {Order: 541, New: NewVcenterLabelRuleDataSource},
-        {Order: 570, New: NewIotFleetLabelRuleLegacyDataSource},
-        {Order: 580, New: NewOpenstackCloudOwnerRuleLegacyDataSource},
-        {Order: 589, New: NewVcenterLabelRuleLegacyDataSource},
+        {Order: 535, New: NewVideoCallConnectionDataSource},
+        {Order: 540, New: NewVcenterLabelRuleDataSource},
+        {Order: 569, New: NewIotFleetLabelRuleLegacyDataSource},
+        {Order: 579, New: NewOpenstackCloudOwnerRuleLegacyDataSource},
+        {Order: 588, New: NewVcenterLabelRuleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 249, Name: "iot_fleet_label_rule", LegacyName: "io_t_fleet_label_rule", New: NewIotFleetLabelRuleDataSource, NewLegacy: NewIotFleetLabelRuleLegacyDataSource},
         {Order: 352, Name: "openstack_cloud_owner_rule", LegacyName: "open_stack_cloud_owner_rule", New: NewOpenstackCloudOwnerRuleDataSource, NewLegacy: NewOpenstackCloudOwnerRuleLegacyDataSource},
-        {Order: 541, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleDataSource, NewLegacy: NewVcenterLabelRuleLegacyDataSource},
+        {Order: 540, Name: "vcenter_label_rule", LegacyName: "v_center_label_rule", New: NewVcenterLabelRuleDataSource, NewLegacy: NewVcenterLabelRuleLegacyDataSource},
     })
 }

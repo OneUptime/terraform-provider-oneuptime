@@ -32,9 +32,9 @@ func init() {
         {Order: 489, New: NewStatusPageTeamOwnerDataSource},
         {Order: 529, New: NewTraceScrubRuleDataSource},
         {Order: 532, New: NewTotpAuthDataSource},
-        {Order: 549, New: NewWorkflowLogDataSource},
-        {Order: 559, New: NewOnCallUserGroupDataSource},
-        {Order: 574, New: NewEscalationRuleScheduleLegacyDataSource},
+        {Order: 548, New: NewWorkflowLogDataSource},
+        {Order: 558, New: NewOnCallUserGroupDataSource},
+        {Order: 573, New: NewEscalationRuleScheduleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 330, Name: "escalation_rule_schedule", LegacyName: "schedules_on_call_duty_escalation_rule", New: NewEscalationRuleScheduleDataSource, NewLegacy: NewEscalationRuleScheduleLegacyDataSource},
     })

@@ -76,6 +76,9 @@ resource "oneuptime_incident" "example" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this incident was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
+- `acknowledged_by_actor_type` (String) What acknowledged this incident: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this incident (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `alert_incident_grouping_key` (String) Grouping key computed by the alert incident rule when this incident was declared, used to attach subsequent related alerts to this open incident. Read-only.
 - `alert_incident_rule_id` (String) ID of the alert incident rule that automatically declared this incident, if any. Read-only. The ID of a `oneuptime_alert_incident_rule`.
 - `created_at` (String) Date and Time when the object was created.

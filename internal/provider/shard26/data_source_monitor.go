@@ -95,6 +95,7 @@ type MonitorDataSourceModel struct {
     ServerMonitorResponse types.String `tfsdk:"server_monitor_response"`
     ServerMonitorSecretKey types.String `tfsdk:"server_monitor_secret_key"`
     Services types.Set `tfsdk:"services"`
+    SiteId types.String `tfsdk:"site_id"`
     Slug types.String `tfsdk:"slug"`
     StorageArrays types.Set `tfsdk:"storage_arrays"`
     SuppressAlertsWhenParentMonitorStatuses types.Set `tfsdk:"suppress_alerts_when_parent_monitor_statuses"`
@@ -436,6 +437,12 @@ func (d *MonitorDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Computed: true,
                 ElementType: types.StringType,
             },
+            "site_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the network site this monitor is at. Null for a monitor that is at no site. The ID of a `oneuptime_network_site`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_network_site"),
+            },
             "slug": schema.StringAttribute{
                 MarkdownDescription: "Friendly globally unique name for your object.",
                 Optional: true,
@@ -640,6 +647,10 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["releasedFromNetworkAlertPolicyId"] = data.ReleasedFromNetworkAlertPolicyId.ValueString()
         filterNames = append(filterNames, "released_from_network_alert_policy_id = "+fmt.Sprintf("%q", data.ReleasedFromNetworkAlertPolicyId.ValueString()))
     }
+    if !data.SiteId.IsNull() && !data.SiteId.IsUnknown() {
+        filters["siteId"] = data.SiteId.ValueString()
+        filterNames = append(filterNames, "site_id = "+fmt.Sprintf("%q", data.SiteId.ValueString()))
+    }
     if !data.Slug.IsNull() && !data.Slug.IsUnknown() {
         filters["slug"] = data.Slug.ValueString()
         filterNames = append(filterNames, "slug = "+fmt.Sprintf("%q", data.Slug.ValueString()))
@@ -726,6 +737,7 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "serverMonitorResponse": true,
         "serverMonitorSecretKey": true,
         "services": true,
+        "siteId": true,
         "slug": true,
         "storageArrays": true,
         "suppressAlertsWhenParentMonitorStatuses": true,
@@ -2184,6 +2196,30 @@ func (d *MonitorDataSource) Read(ctx context.Context, req datasource.ReadRequest
         data.Services = types.SetValueMust(types.StringType, setItems)
     } else {
         data.Services = types.SetNull(types.StringType)
+    }
+    if obj, ok := item["siteId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.SiteId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.SiteId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if arr, ok := item["siteId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.SiteId = types.StringValue(string(jsonBytes))
+        } else {
+            data.SiteId = types.StringNull()
+        }
+    } else if val, ok := item["siteId"].(string); ok {
+        data.SiteId = types.StringValue(val)
+    } else {
+        data.SiteId = types.StringNull()
     }
     if obj, ok := item["slug"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

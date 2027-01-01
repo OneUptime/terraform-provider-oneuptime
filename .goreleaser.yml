@@ -40,6 +40,9 @@ builds:
         goarch: arm
     flags:
       - -trimpath
+      # No commit in the binary: a release builds it before the tagged commit
+      # exists, and the tag has to build the same zip.
+      - -buildvcs=false
     ldflags:
       - -s -w -X main.version={{ .Version }}
 

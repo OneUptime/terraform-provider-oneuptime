@@ -26,7 +26,7 @@ resource "oneuptime_security_event_connection" "example" {
 
 - `name` (String) Friendly name for this connection.
 - `provider_value` (String) Which security product this connection polls, e.g. 'microsoft-sentinel' or 'crowdstrike-falcon'. Fixed once created. Allowed values: `microsoft-sentinel`, `microsoft-defender-xdr`, `crowdstrike-falcon`, `splunk`, `elastic-security`, `aws-security-hub`, `okta`, `google-secops`, `microsoft-entra-id`, `google-workspace`, `cloudflare`, `crowdsec`, `neuvector`. Changing it makes Terraform replace the resource.
-- `secrets` (String, Sensitive) Provider-specific secrets (client secret, API token, secret access key) as a JSON object. Encrypted at rest and never returned by the API.
+- `secrets` (String, Sensitive) Provider-specific secrets (client secret, API token, secret access key) as a JSON object, or {} for a connection that has none. Encrypted at rest and never returned by the API.
 
 ### Optional
 

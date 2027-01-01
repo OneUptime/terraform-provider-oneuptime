@@ -38,6 +38,7 @@ type UserOverrideResourceModel struct {
     Id types.String `tfsdk:"id"`
     EndsAt RFC3339Value `tfsdk:"ends_at"`
     OnCallDutyPolicyId types.String `tfsdk:"on_call_duty_policy_id"`
+    OnCallDutyPolicyScheduleId types.String `tfsdk:"on_call_duty_policy_schedule_id"`
     OverrideUserId types.String `tfsdk:"override_user_id"`
     ProjectId types.String `tfsdk:"project_id"`
     RouteAlertsToUserId types.String `tfsdk:"route_alerts_to_user_id"`
@@ -64,7 +65,7 @@ func (r *UserOverrideResource) Schema(ctx context.Context, req resource.SchemaRe
 
 func (r *UserOverrideResource) schemaDefinition() schema.Schema {
     return schema.Schema{
-        MarkdownDescription: "While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call policy applies to that policy only; one without a policy applies to every on-call policy. One person's overrides on the same policy, or their global ones, may not overlap in time.",
+        MarkdownDescription: "While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call schedule applies to their shifts on that schedule only, whichever on-call policies page it. An override on an on-call policy applies to that policy only. One on neither applies to every on-call policy. Where several apply at once, the one on the schedule is used, then the one on the policy, then the one for every policy. One person's overrides on the same schedule, on the same policy, or for every policy, may not overlap in time.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -83,7 +84,7 @@ func (r *UserOverrideResource) schemaDefinition() schema.Schema {
                 },
             },
             "on_call_duty_policy_id": schema.StringAttribute{
-                MarkdownDescription: "ID of the on-call policy this override applies to. Leave it empty for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`.",
+                MarkdownDescription: "ID of the on-call policy this override applies to. Leave it empty for an override on an on-call schedule, or for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`.",
                 Optional: true,
                 Computed: true,
                 PlanModifiers: []planmodifier.String{
@@ -92,6 +93,17 @@ func (r *UserOverrideResource) schemaDefinition() schema.Schema {
                     stringplanmodifier.RequiresReplace(),
                 },
                 Validators: RecordIDValidators("oneuptime_on_call_policy"),
+            },
+            "on_call_duty_policy_schedule_id": schema.StringAttribute{
+                MarkdownDescription: "ID of the on-call schedule this override applies to: the shifts of the user who is away on this schedule, and nothing else, whichever on-call policies page it, now or later. An override is on a schedule, on an on-call policy, or on neither for a global override, never on both. The ID of a `oneuptime_on_call_policy_schedule`.",
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    KeepSpelling("ID"),
+                    stringplanmodifier.UseStateForUnknown(),
+                    stringplanmodifier.RequiresReplace(),
+                },
+                Validators: RecordIDValidators("oneuptime_on_call_policy_schedule"),
             },
             "override_user_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the user who is away. While the override is in force, alerts that would page this user go to the user in Route Alerts To User ID instead. With no Route Alerts To User ID, they are skipped: each of their turns in an on-call schedule goes to the next person in the rotation who is not away. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `override_user_email`.",
@@ -278,6 +290,9 @@ func (r *UserOverrideResource) Create(ctx context.Context, req resource.CreateRe
     if !data.OnCallDutyPolicyId.IsNull() && !data.OnCallDutyPolicyId.IsUnknown() {
         requestDataMap["onCallDutyPolicyId"] = data.OnCallDutyPolicyId.ValueString()
     }
+    if !data.OnCallDutyPolicyScheduleId.IsNull() && !data.OnCallDutyPolicyScheduleId.IsUnknown() {
+        requestDataMap["onCallDutyPolicyScheduleId"] = data.OnCallDutyPolicyScheduleId.ValueString()
+    }
     if !data.OverrideUserId.IsNull() && !data.OverrideUserId.IsUnknown() {
         requestDataMap["overrideUserId"] = data.OverrideUserId.ValueString()
     }
@@ -365,6 +380,7 @@ func (r *UserOverrideResource) Create(ctx context.Context, req resource.CreateRe
     selectParam := map[string]interface{}{
         "endsAt": true,
         "onCallDutyPolicyId": true,
+        "onCallDutyPolicyScheduleId": true,
         "overrideUserId": true,
         "projectId": true,
         "routeAlertsToUserId": true,
@@ -463,6 +479,50 @@ func (r *UserOverrideResource) Create(ctx context.Context, req resource.CreateRe
         data.OnCallDutyPolicyId = types.StringValue(val)
     } else {
         data.OnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["onCallDutyPolicyScheduleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["onCallDutyPolicyScheduleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["onCallDutyPolicyScheduleId"].(string); ok {
+        data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+    } else {
+        data.OnCallDutyPolicyScheduleId = types.StringNull()
     }
     if obj, ok := dataMap["overrideUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -902,6 +962,7 @@ func (r *UserOverrideResource) Read(ctx context.Context, req resource.ReadReques
     selectParam := map[string]interface{}{
         "endsAt": true,
         "onCallDutyPolicyId": true,
+        "onCallDutyPolicyScheduleId": true,
         "overrideUserId": true,
         "projectId": true,
         "routeAlertsToUserId": true,
@@ -1007,6 +1068,50 @@ func (r *UserOverrideResource) Read(ctx context.Context, req resource.ReadReques
         data.OnCallDutyPolicyId = types.StringValue(val)
     } else {
         data.OnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["onCallDutyPolicyScheduleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["onCallDutyPolicyScheduleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["onCallDutyPolicyScheduleId"].(string); ok {
+        data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+    } else {
+        data.OnCallDutyPolicyScheduleId = types.StringNull()
     }
     if obj, ok := dataMap["overrideUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -1504,6 +1609,7 @@ func (r *UserOverrideResource) Update(ctx context.Context, req resource.UpdateRe
     selectParam := map[string]interface{}{
         "endsAt": true,
         "onCallDutyPolicyId": true,
+        "onCallDutyPolicyScheduleId": true,
         "overrideUserId": true,
         "projectId": true,
         "routeAlertsToUserId": true,
@@ -1597,6 +1703,50 @@ func (r *UserOverrideResource) Update(ctx context.Context, req resource.UpdateRe
         data.OnCallDutyPolicyId = types.StringValue(val)
     } else {
         data.OnCallDutyPolicyId = types.StringNull()
+    }
+    if obj, ok := dataMap["onCallDutyPolicyScheduleId"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+            } else {
+                data.OnCallDutyPolicyScheduleId = types.StringValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if arr, ok := dataMap["onCallDutyPolicyScheduleId"].([]interface{}); ok {
+        // A JSON array column: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallDutyPolicyScheduleId = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallDutyPolicyScheduleId = types.StringNull()
+        }
+    } else if val, ok := dataMap["onCallDutyPolicyScheduleId"].(string); ok {
+        data.OnCallDutyPolicyScheduleId = types.StringValue(val)
+    } else {
+        data.OnCallDutyPolicyScheduleId = types.StringNull()
     }
     if obj, ok := dataMap["overrideUserId"].(map[string]interface{}); ok {
         // Handle ObjectID type responses and wrapper objects (e.g., Version, DateTime, Name types)
@@ -2065,6 +2215,9 @@ func (r *UserOverrideResource) ImportState(ctx context.Context, req resource.Imp
 func (r *UserOverrideResource) keepPlannedValues(data *UserOverrideResourceModel, plan *UserOverrideResourceModel, config *UserOverrideResourceModel) {
     if config.OnCallDutyPolicyId.IsNull() && !plan.OnCallDutyPolicyId.IsUnknown() {
         data.OnCallDutyPolicyId = plan.OnCallDutyPolicyId
+    }
+    if config.OnCallDutyPolicyScheduleId.IsNull() && !plan.OnCallDutyPolicyScheduleId.IsUnknown() {
+        data.OnCallDutyPolicyScheduleId = plan.OnCallDutyPolicyScheduleId
     }
     if config.OverrideUserId.IsNull() && !plan.OverrideUserId.IsUnknown() {
         data.OverrideUserId = plan.OverrideUserId

@@ -33,8 +33,8 @@ func init() {
         {Order: 498, New: NewStatusPageSubscriberNotificationTemplateDataSource},
         {Order: 502, New: NewStorageArrayOwnerRuleDataSource},
         {Order: 507, New: NewTeamComplianceSettingDataSource},
-        {Order: 560, New: NewXcpNgPoolDataSource},
-        {Order: 579, New: NewOpenstackCloudLabelRuleLegacyDataSource},
+        {Order: 559, New: NewXcpNgPoolDataSource},
+        {Order: 578, New: NewOpenstackCloudLabelRuleLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 351, Name: "openstack_cloud_label_rule", LegacyName: "open_stack_cloud_label_rule", New: NewOpenstackCloudLabelRuleDataSource, NewLegacy: NewOpenstackCloudLabelRuleLegacyDataSource},
     })

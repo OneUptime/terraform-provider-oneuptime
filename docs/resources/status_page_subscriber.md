@@ -28,6 +28,7 @@ resource "oneuptime_status_page_subscriber" "example" {
 - `internal_note` (String) Any notes or text you would like to add to this subscriber object. This is for internal use only.
 - `is_subscribed_to_all_event_types` (Boolean) Is Subscriber Subscribed to All Event Types (like Incidents, Maintenance Events, Announcements) on this status page? Defaults to `true`.
 - `is_subscribed_to_all_resources` (Boolean) Is Subscriber Subscribed to All Resources on this status page? Defaults to `true`.
+- `is_subscribed_to_reports` (Boolean) Whether this subscriber gets the status page's reports by email. If left out, this follows the status page's Send Reports to New Subscribers setting.
 - `is_subscription_confirmed` (Boolean) Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email). It can become true without this too, and then stays true: a false given here is only what the record starts with, and never sets it back. Defaults to `false`.
 - `is_unsubscribed` (Boolean) Is Subscriber Unsubscribed? It can become true without this too, and then stays true: a false given here is only what the record starts with, and never sets it back. Defaults to `false`.
 - `language` (String) The language this subscriber is notified in. Empty means the status page's default language.

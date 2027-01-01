@@ -107,7 +107,7 @@ func (r *TeamMemberResource) schemaDefinition() schema.Schema {
                 },
             },
             "has_accepted_invitation": schema.BoolAttribute{
-                MarkdownDescription: "Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once.",
+                MarkdownDescription: "Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once, and so does everyone on a server whose master admin has people added without an invitation.",
                 Computed: true,
             },
             "invitation_accepted_at": schema.StringAttribute{

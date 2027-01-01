@@ -6182,6 +6182,27 @@ func (r *NetworkDeviceResource) Update(ctx context.Context, req resource.UpdateR
     if !data.WalkInterfaces.IsUnknown() && !state.WalkInterfaces.IsUnknown() && !data.WalkInterfaces.Equal(state.WalkInterfaces) {
         requestDataMap["walkInterfaces"] = data.WalkInterfaces.ValueBool()
     }
+
+    // A saved credential is only sent to the address it was entered for: another one takes what is configured along (see savedcredentials.go).
+    if ValueChanged(data.Hostname, state.Hostname) || ValueChanged(data.SnmpPort, state.SnmpPort) {
+        if !data.SnmpCommunityString.IsNull() && !data.SnmpCommunityString.IsUnknown() {
+            requestDataMap["snmpCommunityString"] = data.SnmpCommunityString.ValueString()
+        }
+        if !data.SnmpV3Auth.IsNull() && !data.SnmpV3Auth.IsUnknown() {
+            var snmpv3authData interface{}
+        if err := json.Unmarshal([]byte(data.SnmpV3Auth.ValueString()), &snmpv3authData); err == nil {
+            requestDataMap["snmpV3Auth"] = snmpv3authData
+        } else {
+            requestDataMap["snmpV3Auth"] = data.SnmpV3Auth.ValueString()
+        }
+        }
+        if !data.SnmpV3AuthKey.IsNull() && !data.SnmpV3AuthKey.IsUnknown() {
+            requestDataMap["snmpV3AuthKey"] = data.SnmpV3AuthKey.ValueString()
+        }
+        if !data.SnmpV3PrivKey.IsNull() && !data.SnmpV3PrivKey.IsUnknown() {
+            requestDataMap["snmpV3PrivKey"] = data.SnmpV3PrivKey.ValueString()
+        }
+    }
     listChanges.AddTo(networkDeviceRequest)
 
     // Only call the API when there are changed fields to send. An empty

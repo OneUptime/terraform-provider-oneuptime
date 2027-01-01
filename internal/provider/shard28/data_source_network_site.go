@@ -71,7 +71,7 @@ func (d *NetworkSiteDataSource) Metadata(ctx context.Context, req datasource.Met
 
 func (d *NetworkSiteDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Self-nesting sites (Account Type -> Region / Franchisee -> Market -> Unit) that group Network Devices into a drill-down hierarchy with a persisted health rollup. Look up an existing network site by `id`, or by any of its other arguments (`name`, `address`, `alert_severity_id`, ...): each one set must match, and exactly one network site may match them all.",
+        MarkdownDescription: "Self-nesting sites (Account Type -> Region / Franchisee -> Market -> Unit) that group Network Devices and Monitors into a drill-down hierarchy with a persisted health rollup. Look up an existing network site by `id`, or by any of its other arguments (`name`, `address`, `alert_severity_id`, ...): each one set must match, and exactly one network site may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
@@ -121,7 +121,7 @@ func (d *NetworkSiteDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
             },
             "current_monitor_status_id": schema.StringAttribute{
-                MarkdownDescription: "Whats the current rolled-up status ID of this site? Computed from the devices and child sites below it. The ID of a `oneuptime_monitor_status`.",
+                MarkdownDescription: "Whats the current rolled-up status ID of this site? Computed from the network devices and monitors at this site and at every site below it. The ID of a `oneuptime_monitor_status`.",
                 Optional: true,
                 Computed: true,
                 Validators: RecordIDValidators("oneuptime_monitor_status"),
@@ -137,7 +137,7 @@ func (d *NetworkSiteDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
             },
             "health_rollup_policy": schema.StringAttribute{
-                MarkdownDescription: "How this site's status is derived from the devices beneath it: WorstStatus (any device offline makes the site offline) or PercentThreshold (the share of devices that are down decides).",
+                MarkdownDescription: "How this site's status is derived from the devices and monitors beneath it: WorstStatus (any of them offline makes the site offline) or PercentThreshold (the share of them that is down decides).",
                 Optional: true,
                 Computed: true,
             },
@@ -201,7 +201,7 @@ func (d *NetworkSiteDataSource) Schema(ctx context.Context, req datasource.Schem
                 Computed: true,
             },
             "offline_threshold_percent": schema.NumberAttribute{
-                MarkdownDescription: "With the PercentThreshold rollup policy: the share of reporting devices beneath this site that must be non-operational before the site itself is marked offline. Below it (but above zero) the site is degraded.",
+                MarkdownDescription: "With the PercentThreshold rollup policy: the share of the reporting devices and monitors beneath this site that must be non-operational before the site itself is marked offline. Below it (but above zero) the site is degraded.",
                 Optional: true,
                 Computed: true,
             },

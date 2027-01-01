@@ -45,6 +45,9 @@ resource "oneuptime_incident_episode" "example" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this incident episode was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
+- `acknowledged_by_actor_type` (String) What acknowledged this incident episode: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this incident episode (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `all_incidents_resolved_at` (String) When all incidents in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.
 - `created_by_actor_id` (String) ID of the API key, workflow or MCP client authorization that created this object. Empty when a person or OneUptime itself created it.

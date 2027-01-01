@@ -72,6 +72,9 @@ type ServiceLevelObjectiveDataSourceModel struct {
     NextEvaluationAt types.String `tfsdk:"next_evaluation_at"`
     ProjectId types.String `tfsdk:"project_id"`
     RequestFilter types.String `tfsdk:"request_filter"`
+    ServiceHours types.String `tfsdk:"service_hours"`
+    ServiceHoursHolidayCalendarId types.String `tfsdk:"service_hours_holiday_calendar_id"`
+    ServiceHoursTimezone types.String `tfsdk:"service_hours_timezone"`
     Services types.Set `tfsdk:"services"`
     SliType types.String `tfsdk:"sli_type"`
     SloStatus types.String `tfsdk:"slo_status"`
@@ -301,6 +304,21 @@ func (d *ServiceLevelObjectiveDataSource) Schema(ctx context.Context, req dataso
                 Optional: true,
                 Computed: true,
             },
+            "service_hours": schema.StringAttribute{
+                MarkdownDescription: "When the service this objective is about is promised to work: daily or weekly windows, in the same form as an on-call schedule layer's restriction times, read in the time zone of the service hours. Only this time counts for the SLI, the error budget, the burn rates and the monthly report: an outage outside it costs nothing, and a night without one earns nothing. Checks, incidents and alerts go on around the clock. Empty: around the clock. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "service_hours_holiday_calendar_id": schema.StringAttribute{
+                MarkdownDescription: "The ID of a holiday calendar whose holidays are outside the service hours: nothing on them counts. Empty: the service hours of every day count. The ID of a `oneuptime_holiday_calendar`.",
+                Optional: true,
+                Computed: true,
+                Validators: RecordIDValidators("oneuptime_holiday_calendar"),
+            },
+            "service_hours_timezone": schema.StringAttribute{
+                MarkdownDescription: "The IANA time zone the service hours are in: Europe/London. Written without the service hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.",
+                Optional: true,
+                Computed: true,
+            },
             "services": schema.SetAttribute{
                 MarkdownDescription: "Services whose requests this Service Level Objective measures, for the Request Success and Request Latency SLI types. Their requests are counted from their traces. IDs of `oneuptime_service` resources.",
                 Computed: true,
@@ -497,6 +515,14 @@ func (d *ServiceLevelObjectiveDataSource) Read(ctx context.Context, req datasour
         filters["requestFilter"] = data.RequestFilter.ValueString()
         filterNames = append(filterNames, "request_filter = "+fmt.Sprintf("%q", data.RequestFilter.ValueString()))
     }
+    if !data.ServiceHoursHolidayCalendarId.IsNull() && !data.ServiceHoursHolidayCalendarId.IsUnknown() {
+        filters["serviceHoursHolidayCalendarId"] = data.ServiceHoursHolidayCalendarId.ValueString()
+        filterNames = append(filterNames, "service_hours_holiday_calendar_id = "+fmt.Sprintf("%q", data.ServiceHoursHolidayCalendarId.ValueString()))
+    }
+    if !data.ServiceHoursTimezone.IsNull() && !data.ServiceHoursTimezone.IsUnknown() {
+        filters["serviceHoursTimezone"] = data.ServiceHoursTimezone.ValueString()
+        filterNames = append(filterNames, "service_hours_timezone = "+fmt.Sprintf("%q", data.ServiceHoursTimezone.ValueString()))
+    }
     if !data.SliType.IsNull() && !data.SliType.IsUnknown() {
         filters["sliType"] = data.SliType.ValueString()
         filterNames = append(filterNames, "sli_type = "+fmt.Sprintf("%q", data.SliType.ValueString()))
@@ -588,6 +614,9 @@ func (d *ServiceLevelObjectiveDataSource) Read(ctx context.Context, req datasour
         "nextEvaluationAt": true,
         "projectId": true,
         "requestFilter": true,
+        "serviceHours": true,
+        "serviceHoursHolidayCalendarId": true,
+        "serviceHoursTimezone": true,
         "services": true,
         "sliType": true,
         "sloStatus": true,
@@ -1404,6 +1433,78 @@ func (d *ServiceLevelObjectiveDataSource) Read(ctx context.Context, req datasour
         data.RequestFilter = types.StringValue(val)
     } else {
         data.RequestFilter = types.StringNull()
+    }
+    if obj, ok := item["serviceHours"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHours = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHours = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHours = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHours = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHours"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHours = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHours = types.StringNull()
+        }
+    } else if val, ok := item["serviceHours"].(string); ok {
+        data.ServiceHours = types.StringValue(val)
+    } else {
+        data.ServiceHours = types.StringNull()
+    }
+    if obj, ok := item["serviceHoursHolidayCalendarId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHoursHolidayCalendarId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHoursHolidayCalendarId = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursHolidayCalendarId = types.StringNull()
+        }
+    } else if val, ok := item["serviceHoursHolidayCalendarId"].(string); ok {
+        data.ServiceHoursHolidayCalendarId = types.StringValue(val)
+    } else {
+        data.ServiceHoursHolidayCalendarId = types.StringNull()
+    }
+    if obj, ok := item["serviceHoursTimezone"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.ServiceHoursTimezone = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.ServiceHoursTimezone = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if arr, ok := item["serviceHoursTimezone"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.ServiceHoursTimezone = types.StringValue(string(jsonBytes))
+        } else {
+            data.ServiceHoursTimezone = types.StringNull()
+        }
+    } else if val, ok := item["serviceHoursTimezone"].(string); ok {
+        data.ServiceHoursTimezone = types.StringValue(val)
+    } else {
+        data.ServiceHoursTimezone = types.StringNull()
     }
     if val, ok := item["services"].([]interface{}); ok {
         var setItems []attr.Value

@@ -29,10 +29,10 @@ func init() {
         {Order: 434, New: NewEntityCriticalityDataSource},
         {Order: 488, New: NewStatusPageOwnerRuleDataSource},
         {Order: 528, New: NewTraceSavedViewDataSource},
-        {Order: 537, New: NewVmwareHealthRuleOverrideDataSource},
-        {Order: 561, New: NewXcpNgPoolFeedDataSource},
-        {Order: 585, New: NewVmwareHealthRuleOverrideLegacyDataSource},
+        {Order: 536, New: NewVmwareHealthRuleOverrideDataSource},
+        {Order: 560, New: NewXcpNgPoolFeedDataSource},
+        {Order: 584, New: NewVmwareHealthRuleOverrideLegacyDataSource},
     }, []LegacyDataSourceAlias{
-        {Order: 537, Name: "vmware_health_rule_override", LegacyName: "v_mware_health_rule_override", New: NewVmwareHealthRuleOverrideDataSource, NewLegacy: NewVmwareHealthRuleOverrideLegacyDataSource},
+        {Order: 536, Name: "vmware_health_rule_override", LegacyName: "v_mware_health_rule_override", New: NewVmwareHealthRuleOverrideDataSource, NewLegacy: NewVmwareHealthRuleOverrideLegacyDataSource},
     })
 }

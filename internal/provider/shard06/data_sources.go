@@ -28,8 +28,8 @@ func init() {
         {Order: 509, New: NewTeamCustomRoleDataSource},
         {Order: 519, New: NewTelemetryIngestionKeyDataSource},
         {Order: 524, New: NewTraceDropFilterDataSource},
-        {Order: 554, New: NewWorkflowVersionDataSource},
-        {Order: 581, New: NewOpenstackCloudTeamOwnerLegacyDataSource},
+        {Order: 553, New: NewWorkflowVersionDataSource},
+        {Order: 580, New: NewOpenstackCloudTeamOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 353, Name: "openstack_cloud_team_owner", LegacyName: "open_stack_cloud_team_owner", New: NewOpenstackCloudTeamOwnerDataSource, NewLegacy: NewOpenstackCloudTeamOwnerLegacyDataSource},
     })

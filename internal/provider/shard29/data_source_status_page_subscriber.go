@@ -38,6 +38,7 @@ type StatusPageSubscriberDataSourceModel struct {
     IsAddedByTeam types.Bool `tfsdk:"is_added_by_team"`
     IsSubscribedToAllEventTypes types.Bool `tfsdk:"is_subscribed_to_all_event_types"`
     IsSubscribedToAllResources types.Bool `tfsdk:"is_subscribed_to_all_resources"`
+    IsSubscribedToReports types.Bool `tfsdk:"is_subscribed_to_reports"`
     IsSubscriptionConfirmed types.Bool `tfsdk:"is_subscription_confirmed"`
     IsUnsubscribed types.Bool `tfsdk:"is_unsubscribed"`
     Language types.String `tfsdk:"language"`
@@ -110,6 +111,11 @@ func (d *StatusPageSubscriberDataSource) Schema(ctx context.Context, req datasou
             },
             "is_subscribed_to_all_resources": schema.BoolAttribute{
                 MarkdownDescription: "Is Subscriber Subscribed to All Resources on this status page?",
+                Optional: true,
+                Computed: true,
+            },
+            "is_subscribed_to_reports": schema.BoolAttribute{
+                MarkdownDescription: "Whether this subscriber gets the status page's reports by email. If left out, this follows the status page's Send Reports to New Subscribers setting.",
                 Optional: true,
                 Computed: true,
             },
@@ -270,6 +276,10 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         filters["isSubscribedToAllResources"] = data.IsSubscribedToAllResources.ValueBool()
         filterNames = append(filterNames, "is_subscribed_to_all_resources = "+fmt.Sprintf("%t", data.IsSubscribedToAllResources.ValueBool()))
     }
+    if !data.IsSubscribedToReports.IsNull() && !data.IsSubscribedToReports.IsUnknown() {
+        filters["isSubscribedToReports"] = data.IsSubscribedToReports.ValueBool()
+        filterNames = append(filterNames, "is_subscribed_to_reports = "+fmt.Sprintf("%t", data.IsSubscribedToReports.ValueBool()))
+    }
     if !data.IsSubscriptionConfirmed.IsNull() && !data.IsSubscriptionConfirmed.IsUnknown() {
         filters["isSubscriptionConfirmed"] = data.IsSubscriptionConfirmed.ValueBool()
         filterNames = append(filterNames, "is_subscription_confirmed = "+fmt.Sprintf("%t", data.IsSubscriptionConfirmed.ValueBool()))
@@ -335,6 +345,7 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         "isAddedByTeam": true,
         "isSubscribedToAllEventTypes": true,
         "isSubscribedToAllResources": true,
+        "isSubscribedToReports": true,
         "isSubscriptionConfirmed": true,
         "isUnsubscribed": true,
         "language": true,
@@ -573,6 +584,11 @@ func (d *StatusPageSubscriberDataSource) Read(ctx context.Context, req datasourc
         data.IsSubscribedToAllResources = types.BoolValue(val)
     } else {
         data.IsSubscribedToAllResources = types.BoolNull()
+    }
+    if val, ok := item["isSubscribedToReports"].(bool); ok {
+        data.IsSubscribedToReports = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToReports = types.BoolNull()
     }
     if val, ok := item["isSubscriptionConfirmed"].(bool); ok {
         data.IsSubscriptionConfirmed = types.BoolValue(val)

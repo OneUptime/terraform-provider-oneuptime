@@ -2939,6 +2939,27 @@ func (r *NetworkDeviceDiscoveryScanResource) Update(ctx context.Context, req res
         requestDataMap["useShortDeviceNames"] = data.UseShortDeviceNames.ValueBool()
     }
 
+    // A saved credential is only sent to the address it was entered for: another one takes what is configured along (see savedcredentials.go).
+    if ValueChanged(data.Cidr, state.Cidr) || ValueChanged(data.SnmpPort, state.SnmpPort) {
+        if !data.SnmpCommunityString.IsNull() && !data.SnmpCommunityString.IsUnknown() {
+            requestDataMap["snmpCommunityString"] = data.SnmpCommunityString.ValueString()
+        }
+        if !data.SnmpConfigs.IsNull() && !data.SnmpConfigs.IsUnknown() {
+            var snmpconfigsData interface{}
+        if err := json.Unmarshal([]byte(data.SnmpConfigs.ValueString()), &snmpconfigsData); err == nil {
+            requestDataMap["snmpConfigs"] = snmpconfigsData
+        } else {
+            requestDataMap["snmpConfigs"] = data.SnmpConfigs.ValueString()
+        }
+        }
+        if !data.SnmpV3AuthKey.IsNull() && !data.SnmpV3AuthKey.IsUnknown() {
+            requestDataMap["snmpV3AuthKey"] = data.SnmpV3AuthKey.ValueString()
+        }
+        if !data.SnmpV3PrivKey.IsNull() && !data.SnmpV3PrivKey.IsUnknown() {
+            requestDataMap["snmpV3PrivKey"] = data.SnmpV3PrivKey.ValueString()
+        }
+    }
+
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
     // this method never writes unverified plan values into state.

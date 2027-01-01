@@ -25,6 +25,6 @@ func init() {
         {Order: 405, New: NewScheduledMaintenanceTeamOwnerDataSource},
         {Order: 407, New: NewScheduledEventPublicNoteDataSource},
         {Order: 429, New: NewSecurityCasePullRequestDataSource},
-        {Order: 563, New: NewXcpNgPoolOwnerRuleDataSource},
+        {Order: 562, New: NewXcpNgPoolOwnerRuleDataSource},
     }, nil)
 }

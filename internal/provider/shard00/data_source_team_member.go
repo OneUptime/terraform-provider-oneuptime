@@ -59,7 +59,7 @@ func (d *TeamMemberDataSource) Schema(ctx context.Context, req datasource.Schema
                 Computed: true,
             },
             "has_accepted_invitation": schema.BoolAttribute{
-                MarkdownDescription: "Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once.",
+                MarkdownDescription: "Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once, and so does everyone on a server whose master admin has people added without an invitation.",
                 Optional: true,
                 Computed: true,
             },

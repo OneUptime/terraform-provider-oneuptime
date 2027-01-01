@@ -134,6 +134,7 @@ type ProjectDataSourceModel struct {
     LetCustomerSupportAccessProject types.Bool `tfsdk:"let_customer_support_access_project"`
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     LimitIncidentsToOneEpisode types.Bool `tfsdk:"limit_incidents_to_one_episode"`
+    LimitOnCallSmsAndCalls types.Bool `tfsdk:"limit_on_call_sms_and_calls"`
     LogsDailyIngestionBudgetInGb types.Number `tfsdk:"logs_daily_ingestion_budget_in_gb"`
     LogsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"logs_ingestion_rate_limit_in_mb_per_second"`
     ManageSignInWithSso types.Bool `tfsdk:"manage_sign_in_with_sso"`
@@ -143,6 +144,10 @@ type ProjectDataSourceModel struct {
     MetricsIngestionRateLimitInMbPerSecond types.Number `tfsdk:"metrics_ingestion_rate_limit_in_mb_per_second"`
     Name types.String `tfsdk:"name"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
+    OnCallLimitExemptSeverityIds types.String `tfsdk:"on_call_limit_exempt_severity_ids"`
+    OnCallLimitMinutes types.Number `tfsdk:"on_call_limit_minutes"`
+    OnCallPhoneCallLimit types.Number `tfsdk:"on_call_phone_call_limit"`
+    OnCallSmsLimit types.Number `tfsdk:"on_call_sms_limit"`
     PaymentProviderCustomerId types.String `tfsdk:"payment_provider_customer_id"`
     PaymentProviderMeteredSubscriptionId types.String `tfsdk:"payment_provider_metered_subscription_id"`
     PaymentProviderMeteredSubscriptionStatus types.String `tfsdk:"payment_provider_metered_subscription_status"`
@@ -755,6 +760,11 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
                 Optional: true,
                 Computed: true,
             },
+            "limit_on_call_sms_and_calls": schema.BoolAttribute{
+                MarkdownDescription: "Whether an alert storm may send one person only so many on-call SMS messages and calls. When on, a person gets at most On-Call SMS Limit SMS messages, and On-Call Phone Call Limit calls, within On-Call Limit Window. Further ones are held, and one summary goes out in their place once the window is over. Escalation, acknowledgement, push notifications, email and chat messages are not affected. Off by default.",
+                Optional: true,
+                Computed: true,
+            },
             "logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
                 MarkdownDescription: "Set by the instance admin. The most logs this project may send in a budget day, in GB, counted at the size they are stored in; once used up they are refused until the budget resets. Empty: the instance default. 0: no limit for this project.",
                 Optional: true,
@@ -797,6 +807,25 @@ func (d *ProjectDataSource) Schema(ctx context.Context, req datasource.SchemaReq
             },
             "notify_status_page_subscribers_of_new_incidents_by_default": schema.BoolAttribute{
                 MarkdownDescription: "Whether the Notify Status Page Subscribers box starts ticked when someone declares an incident in the dashboard, Slack or Microsoft Teams. When enabled, status page subscribers are notified of a new incident unless the person declaring it unticks the box. When disabled, the box starts unticked and subscribers are notified only if it is ticked. Incidents declared by OneUptime AI, where nothing asks, follow it too: while it is disabled they are declared without notifying. Incidents created by monitors, the API and workflows are not affected: each keeps its own Notify Status Page Subscribers value. On by default.",
+                Optional: true,
+                Computed: true,
+            },
+            "on_call_limit_exempt_severity_ids": schema.StringAttribute{
+                MarkdownDescription: "The ids of the incident severities and alert severities whose pages Limit On-Call SMS and Calls never holds. Not set (the default) is the project's most severe incident severity and alert severity. An empty list lets none through. A JSON value: read it with `jsondecode()`.",
+                Computed: true,
+            },
+            "on_call_limit_minutes": schema.NumberAttribute{
+                MarkdownDescription: "Within how many minutes the SMS messages and calls of one person are counted while Limit On-Call SMS and Calls is on, and how long one that is held waits for its summary at most: a whole number from 1 to 30, 5 unless changed.",
+                Optional: true,
+                Computed: true,
+            },
+            "on_call_phone_call_limit": schema.NumberAttribute{
+                MarkdownDescription: "The most on-call calls one person gets within On-Call Limit Window while Limit On-Call SMS and Calls is on: a whole number from 1 to 100, 5 unless changed.",
+                Optional: true,
+                Computed: true,
+            },
+            "on_call_sms_limit": schema.NumberAttribute{
+                MarkdownDescription: "The most on-call SMS messages one person gets within On-Call Limit Window while Limit On-Call SMS and Calls is on: a whole number from 1 to 100, 10 unless changed.",
                 Optional: true,
                 Computed: true,
             },
@@ -1565,6 +1594,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         filters["limitIncidentsToOneEpisode"] = data.LimitIncidentsToOneEpisode.ValueBool()
         filterNames = append(filterNames, "limit_incidents_to_one_episode = "+fmt.Sprintf("%t", data.LimitIncidentsToOneEpisode.ValueBool()))
     }
+    if !data.LimitOnCallSmsAndCalls.IsNull() && !data.LimitOnCallSmsAndCalls.IsUnknown() {
+        filters["limitOnCallSmsAndCalls"] = data.LimitOnCallSmsAndCalls.ValueBool()
+        filterNames = append(filterNames, "limit_on_call_sms_and_calls = "+fmt.Sprintf("%t", data.LimitOnCallSmsAndCalls.ValueBool()))
+    }
     if !data.LogsDailyIngestionBudgetInGb.IsNull() && !data.LogsDailyIngestionBudgetInGb.IsUnknown() {
         filters["logsDailyIngestionBudgetInGB"] = LookupNumber(data.LogsDailyIngestionBudgetInGb)
         filterNames = append(filterNames, "logs_daily_ingestion_budget_in_gb = "+data.LogsDailyIngestionBudgetInGb.ValueBigFloat().String())
@@ -1600,6 +1633,18 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     if !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() {
         filters["notifyStatusPageSubscribersOfNewIncidentsByDefault"] = data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()
         filterNames = append(filterNames, "notify_status_page_subscribers_of_new_incidents_by_default = "+fmt.Sprintf("%t", data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()))
+    }
+    if !data.OnCallLimitMinutes.IsNull() && !data.OnCallLimitMinutes.IsUnknown() {
+        filters["onCallLimitMinutes"] = LookupNumber(data.OnCallLimitMinutes)
+        filterNames = append(filterNames, "on_call_limit_minutes = "+data.OnCallLimitMinutes.ValueBigFloat().String())
+    }
+    if !data.OnCallPhoneCallLimit.IsNull() && !data.OnCallPhoneCallLimit.IsUnknown() {
+        filters["onCallPhoneCallLimit"] = LookupNumber(data.OnCallPhoneCallLimit)
+        filterNames = append(filterNames, "on_call_phone_call_limit = "+data.OnCallPhoneCallLimit.ValueBigFloat().String())
+    }
+    if !data.OnCallSmsLimit.IsNull() && !data.OnCallSmsLimit.IsUnknown() {
+        filters["onCallSmsLimit"] = LookupNumber(data.OnCallSmsLimit)
+        filterNames = append(filterNames, "on_call_sms_limit = "+data.OnCallSmsLimit.ValueBigFloat().String())
     }
     if !data.PaymentProviderCustomerId.IsNull() && !data.PaymentProviderCustomerId.IsUnknown() {
         filters["paymentProviderCustomerId"] = data.PaymentProviderCustomerId.ValueString()
@@ -1976,6 +2021,7 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "letCustomerSupportAccessProject": true,
         "limitAlertsToOneEpisode": true,
         "limitIncidentsToOneEpisode": true,
+        "limitOnCallSmsAndCalls": true,
         "logsDailyIngestionBudgetInGB": true,
         "logsIngestionRateLimitInMBPerSecond": true,
         "manageSignInWithSso": true,
@@ -1985,6 +2031,10 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
         "metricsIngestionRateLimitInMBPerSecond": true,
         "name": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "onCallLimitExemptSeverityIds": true,
+        "onCallLimitMinutes": true,
+        "onCallPhoneCallLimit": true,
+        "onCallSmsLimit": true,
         "paymentProviderCustomerId": true,
         "paymentProviderMeteredSubscriptionId": true,
         "paymentProviderMeteredSubscriptionStatus": true,
@@ -3080,6 +3130,11 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.LimitIncidentsToOneEpisode = types.BoolNull()
     }
+    if val, ok := item["limitOnCallSmsAndCalls"].(bool); ok {
+        data.LimitOnCallSmsAndCalls = types.BoolValue(val)
+    } else {
+        data.LimitOnCallSmsAndCalls = types.BoolNull()
+    }
     data.LogsDailyIngestionBudgetInGb = NumberFromAPI(data.LogsDailyIngestionBudgetInGb, item["logsDailyIngestionBudgetInGB"])
     data.LogsIngestionRateLimitInMbPerSecond = NumberFromAPI(data.LogsIngestionRateLimitInMbPerSecond, item["logsIngestionRateLimitInMBPerSecond"])
     if val, ok := item["manageSignInWithSso"].(bool); ok {
@@ -3124,6 +3179,33 @@ func (d *ProjectDataSource) Read(ctx context.Context, req datasource.ReadRequest
     } else {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolNull()
     }
+    if obj, ok := item["onCallLimitExemptSeverityIds"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallLimitExemptSeverityIds = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.OnCallLimitExemptSeverityIds = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.OnCallLimitExemptSeverityIds = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.OnCallLimitExemptSeverityIds = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = types.StringNull()
+        }
+    } else if arr, ok := item["onCallLimitExemptSeverityIds"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.OnCallLimitExemptSeverityIds = types.StringValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = types.StringNull()
+        }
+    } else if val, ok := item["onCallLimitExemptSeverityIds"].(string); ok {
+        data.OnCallLimitExemptSeverityIds = types.StringValue(val)
+    } else {
+        data.OnCallLimitExemptSeverityIds = types.StringNull()
+    }
+    data.OnCallLimitMinutes = NumberFromAPI(data.OnCallLimitMinutes, item["onCallLimitMinutes"])
+    data.OnCallPhoneCallLimit = NumberFromAPI(data.OnCallPhoneCallLimit, item["onCallPhoneCallLimit"])
+    data.OnCallSmsLimit = NumberFromAPI(data.OnCallSmsLimit, item["onCallSmsLimit"])
     if obj, ok := item["paymentProviderCustomerId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.PaymentProviderCustomerId = types.StringValue(val)

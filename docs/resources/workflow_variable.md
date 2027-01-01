@@ -26,7 +26,7 @@ resource "oneuptime_workflow_variable" "example" {
 
 ### Optional
 
-- `content` (String) Content of the variable. Required for Static variables. Not used by OAuth 2.0 variables, whose value is the access token OneUptime fetches.
+- `content` (String, Sensitive) Content of the variable. Required for Static variables. Not used by OAuth 2.0 variables, whose value is the access token OneUptime fetches.
 - `description` (String) Friendly description that will help you remember.
 - `is_secret` (Boolean) Is this variable a secret. If true, then it'll not be in the logs. Defaults to `false`.
 - `oauth_additional_parameters` (String) OAuth 2.0 variables only. Extra form parameters sent with every token request, such as audience for Auth0 or resource for Azure AD v1. Readable by anyone who can read the variable, so do not put secrets here. A JSON value: write it with `jsonencode()`.

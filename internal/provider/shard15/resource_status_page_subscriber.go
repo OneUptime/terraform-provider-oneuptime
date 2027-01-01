@@ -45,6 +45,7 @@ type StatusPageSubscriberResourceModel struct {
     InternalNote types.String `tfsdk:"internal_note"`
     IsSubscribedToAllEventTypes types.Bool `tfsdk:"is_subscribed_to_all_event_types"`
     IsSubscribedToAllResources types.Bool `tfsdk:"is_subscribed_to_all_resources"`
+    IsSubscribedToReports types.Bool `tfsdk:"is_subscribed_to_reports"`
     IsSubscriptionConfirmed types.Bool `tfsdk:"is_subscription_confirmed"`
     IsUnsubscribed types.Bool `tfsdk:"is_unsubscribed"`
     Language types.String `tfsdk:"language"`
@@ -115,6 +116,14 @@ func (r *StatusPageSubscriberResource) schemaDefinition() schema.Schema {
                 Optional: true,
                 Computed: true,
                 Default: booldefault.StaticBool(true),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "is_subscribed_to_reports": schema.BoolAttribute{
+                MarkdownDescription: "Whether this subscriber gets the status page's reports by email. If left out, this follows the status page's Send Reports to New Subscribers setting.",
+                Optional: true,
+                Computed: true,
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
                 },
@@ -404,6 +413,9 @@ func (r *StatusPageSubscriberResource) Create(ctx context.Context, req resource.
     if !data.IsSubscribedToAllResources.IsNull() && !data.IsSubscribedToAllResources.IsUnknown() {
         requestDataMap["isSubscribedToAllResources"] = data.IsSubscribedToAllResources.ValueBool()
     }
+    if !data.IsSubscribedToReports.IsNull() && !data.IsSubscribedToReports.IsUnknown() {
+        requestDataMap["isSubscribedToReports"] = data.IsSubscribedToReports.ValueBool()
+    }
     if !data.IsSubscriptionConfirmed.IsNull() && !data.IsSubscriptionConfirmed.IsUnknown() {
         requestDataMap["isSubscriptionConfirmed"] = data.IsSubscriptionConfirmed.ValueBool()
     }
@@ -501,6 +513,7 @@ func (r *StatusPageSubscriberResource) Create(ctx context.Context, req resource.
         "internalNote": true,
         "isSubscribedToAllEventTypes": true,
         "isSubscribedToAllResources": true,
+        "isSubscribedToReports": true,
         "isSubscriptionConfirmed": true,
         "isUnsubscribed": true,
         "language": true,
@@ -605,6 +618,11 @@ func (r *StatusPageSubscriberResource) Create(ctx context.Context, req resource.
     }
     if val, ok := dataMap["isSubscribedToAllResources"].(bool); ok {
         data.IsSubscribedToAllResources = types.BoolValue(val)
+    }
+    if val, ok := dataMap["isSubscribedToReports"].(bool); ok {
+        data.IsSubscribedToReports = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToReports = types.BoolNull()
     }
     if val, ok := dataMap["isSubscriptionConfirmed"].(bool); ok {
         data.IsSubscriptionConfirmed = types.BoolValue(val)
@@ -1319,6 +1337,7 @@ func (r *StatusPageSubscriberResource) Read(ctx context.Context, req resource.Re
         "internalNote": true,
         "isSubscribedToAllEventTypes": true,
         "isSubscribedToAllResources": true,
+        "isSubscribedToReports": true,
         "isSubscriptionConfirmed": true,
         "isUnsubscribed": true,
         "language": true,
@@ -1424,6 +1443,11 @@ func (r *StatusPageSubscriberResource) Read(ctx context.Context, req resource.Re
     }
     if val, ok := dataMap["isSubscribedToAllResources"].(bool); ok {
         data.IsSubscribedToAllResources = types.BoolValue(val)
+    }
+    if val, ok := dataMap["isSubscribedToReports"].(bool); ok {
+        data.IsSubscribedToReports = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToReports = types.BoolNull()
     }
     if val, ok := dataMap["isSubscriptionConfirmed"].(bool); ok {
         data.IsSubscriptionConfirmed = types.BoolValue(val)
@@ -2162,6 +2186,9 @@ func (r *StatusPageSubscriberResource) Update(ctx context.Context, req resource.
     if !data.IsSubscribedToAllResources.IsUnknown() && !state.IsSubscribedToAllResources.IsUnknown() && !data.IsSubscribedToAllResources.Equal(state.IsSubscribedToAllResources) {
         requestDataMap["isSubscribedToAllResources"] = data.IsSubscribedToAllResources.ValueBool()
     }
+    if !data.IsSubscribedToReports.IsUnknown() && !state.IsSubscribedToReports.IsUnknown() && !data.IsSubscribedToReports.Equal(state.IsSubscribedToReports) {
+        requestDataMap["isSubscribedToReports"] = data.IsSubscribedToReports.ValueBool()
+    }
     if data.IsSubscriptionConfirmed.ValueBool() && !state.IsSubscriptionConfirmed.ValueBool() {
         requestDataMap["isSubscriptionConfirmed"] = data.IsSubscriptionConfirmed.ValueBool()
     }
@@ -2231,6 +2258,7 @@ func (r *StatusPageSubscriberResource) Update(ctx context.Context, req resource.
         "internalNote": true,
         "isSubscribedToAllEventTypes": true,
         "isSubscribedToAllResources": true,
+        "isSubscribedToReports": true,
         "isSubscriptionConfirmed": true,
         "isUnsubscribed": true,
         "language": true,
@@ -2330,6 +2358,11 @@ func (r *StatusPageSubscriberResource) Update(ctx context.Context, req resource.
     }
     if val, ok := dataMap["isSubscribedToAllResources"].(bool); ok {
         data.IsSubscribedToAllResources = types.BoolValue(val)
+    }
+    if val, ok := dataMap["isSubscribedToReports"].(bool); ok {
+        data.IsSubscribedToReports = types.BoolValue(val)
+    } else {
+        data.IsSubscribedToReports = types.BoolNull()
     }
     if val, ok := dataMap["isSubscriptionConfirmed"].(bool); ok {
         data.IsSubscriptionConfirmed = types.BoolValue(val)
@@ -3086,6 +3119,9 @@ func (r *StatusPageSubscriberResource) keepPlannedValues(data *StatusPageSubscri
     }
     if config.IsSubscribedToAllResources.IsNull() && !plan.IsSubscribedToAllResources.IsUnknown() {
         data.IsSubscribedToAllResources = plan.IsSubscribedToAllResources
+    }
+    if config.IsSubscribedToReports.IsNull() && !plan.IsSubscribedToReports.IsUnknown() {
+        data.IsSubscribedToReports = plan.IsSubscribedToReports
     }
     if !plan.IsSubscriptionConfirmed.IsUnknown() {
         data.IsSubscriptionConfirmed = plan.IsSubscriptionConfirmed

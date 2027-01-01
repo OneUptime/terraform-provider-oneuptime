@@ -164,8 +164,13 @@ type ProjectResourceModel struct {
     KeepIncidentsWithCompletedPostmortem types.Bool `tfsdk:"keep_incidents_with_completed_postmortem"`
     LimitAlertsToOneEpisode types.Bool `tfsdk:"limit_alerts_to_one_episode"`
     LimitIncidentsToOneEpisode types.Bool `tfsdk:"limit_incidents_to_one_episode"`
+    LimitOnCallSmsAndCalls types.Bool `tfsdk:"limit_on_call_sms_and_calls"`
     ManageSignInWithSso types.Bool `tfsdk:"manage_sign_in_with_sso"`
     NotifyStatusPageSubscribersOfNewIncidentsByDefault types.Bool `tfsdk:"notify_status_page_subscribers_of_new_incidents_by_default"`
+    OnCallLimitExemptSeverityIds JSONSubsetValue `tfsdk:"on_call_limit_exempt_severity_ids"`
+    OnCallLimitMinutes types.Number `tfsdk:"on_call_limit_minutes"`
+    OnCallPhoneCallLimit types.Number `tfsdk:"on_call_phone_call_limit"`
+    OnCallSmsLimit types.Number `tfsdk:"on_call_sms_limit"`
     ProjectLogsDailyIngestionBudgetInGb types.Number `tfsdk:"project_logs_daily_ingestion_budget_in_gb"`
     ProjectMetricsDailyIngestionBudgetInGb types.Number `tfsdk:"project_metrics_daily_ingestion_budget_in_gb"`
     ProjectProfilesDailyIngestionBudgetInGb types.Number `tfsdk:"project_profiles_daily_ingestion_budget_in_gb"`
@@ -1387,6 +1392,15 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                     boolplanmodifier.UseStateForUnknown(),
                 },
             },
+            "limit_on_call_sms_and_calls": schema.BoolAttribute{
+                MarkdownDescription: "Whether an alert storm may send one person only so many on-call SMS messages and calls. When on, a person gets at most On-Call SMS Limit SMS messages, and On-Call Phone Call Limit calls, within On-Call Limit Window. Further ones are held, and one summary goes out in their place once the window is over. Escalation, acknowledgement, push notifications, email and chat messages are not affected. Off by default.",
+                Optional: true,
+                Computed: true,
+                Default: booldefault.StaticBool(false),
+                PlanModifiers: []planmodifier.Bool{
+                    boolplanmodifier.UseStateForUnknown(),
+                },
+            },
             "manage_sign_in_with_sso": schema.BoolAttribute{
                 MarkdownDescription: "When on, while the project requires SSO, people whose every project requires SSO and has this on set no password, passkeys or two-factor authentication in OneUptime.",
                 Optional: true,
@@ -1403,6 +1417,49 @@ func (r *ProjectResource) schemaDefinition() schema.Schema {
                 Default: booldefault.StaticBool(true),
                 PlanModifiers: []planmodifier.Bool{
                     boolplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "on_call_limit_exempt_severity_ids": schema.StringAttribute{
+                MarkdownDescription: "The ids of the incident severities and alert severities whose pages Limit On-Call SMS and Calls never holds. Not set (the default) is the project's most severe incident severity and alert severity. An empty list lets none through. A JSON value: write it with `jsonencode()`.",
+                CustomType: JSONSubsetType{},
+                Optional: true,
+                Computed: true,
+                PlanModifiers: []planmodifier.String{
+                    JSONSubsetKeepImported(),
+                    stringplanmodifier.UseStateForUnknown(),
+                },
+                Validators: []validator.String{
+                    JSONEnvelopeValidator(),
+                },
+            },
+            "on_call_limit_minutes": schema.NumberAttribute{
+                MarkdownDescription: "Within how many minutes the SMS messages and calls of one person are counted while Limit On-Call SMS and Calls is on, and how long one that is held waits for its summary at most: a whole number from 1 to 30, 5 unless changed.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(5)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "on_call_phone_call_limit": schema.NumberAttribute{
+                MarkdownDescription: "The most on-call calls one person gets within On-Call Limit Window while Limit On-Call SMS and Calls is on: a whole number from 1 to 100, 5 unless changed.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(5)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
+                },
+            },
+            "on_call_sms_limit": schema.NumberAttribute{
+                MarkdownDescription: "The most on-call SMS messages one person gets within On-Call Limit Window while Limit On-Call SMS and Calls is on: a whole number from 1 to 100, 10 unless changed.",
+                Optional: true,
+                Computed: true,
+                Default: numberdefault.StaticBigFloat(big.NewFloat(10)),
+                PlanModifiers: []planmodifier.Number{
+                    NumberKeepSameAPINumber(),
+                    numberplanmodifier.UseStateForUnknown(),
                 },
             },
             "project_logs_daily_ingestion_budget_in_gb": schema.NumberAttribute{
@@ -2205,8 +2262,13 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
         "keepIncidentsWithCompletedPostmortem": true,
         "limitAlertsToOneEpisode": true,
         "limitIncidentsToOneEpisode": true,
+        "limitOnCallSmsAndCalls": true,
         "manageSignInWithSso": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "onCallLimitExemptSeverityIds": true,
+        "onCallLimitMinutes": true,
+        "onCallPhoneCallLimit": true,
+        "onCallSmsLimit": true,
         "projectLogsDailyIngestionBudgetInGB": true,
         "projectMetricsDailyIngestionBudgetInGB": true,
         "projectProfilesDailyIngestionBudgetInGB": true,
@@ -3853,12 +3915,62 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
     if val, ok := dataMap["limitIncidentsToOneEpisode"].(bool); ok {
         data.LimitIncidentsToOneEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["limitOnCallSmsAndCalls"].(bool); ok {
+        data.LimitOnCallSmsAndCalls = types.BoolValue(val)
+    }
     if val, ok := dataMap["manageSignInWithSso"].(bool); ok {
         data.ManageSignInWithSso = types.BoolValue(val)
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["onCallLimitExemptSeverityIds"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["onCallLimitExemptSeverityIds"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["onCallLimitExemptSeverityIds"].(string); ok {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+    } else {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+    }
+    data.OnCallLimitMinutes = NumberFromAPI(data.OnCallLimitMinutes, dataMap["onCallLimitMinutes"])
+    data.OnCallPhoneCallLimit = NumberFromAPI(data.OnCallPhoneCallLimit, dataMap["onCallPhoneCallLimit"])
+    data.OnCallSmsLimit = NumberFromAPI(data.OnCallSmsLimit, dataMap["onCallSmsLimit"])
     data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
     data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
     data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
@@ -5132,8 +5244,13 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
         "keepIncidentsWithCompletedPostmortem": true,
         "limitAlertsToOneEpisode": true,
         "limitIncidentsToOneEpisode": true,
+        "limitOnCallSmsAndCalls": true,
         "manageSignInWithSso": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "onCallLimitExemptSeverityIds": true,
+        "onCallLimitMinutes": true,
+        "onCallPhoneCallLimit": true,
+        "onCallSmsLimit": true,
         "projectLogsDailyIngestionBudgetInGB": true,
         "projectMetricsDailyIngestionBudgetInGB": true,
         "projectProfilesDailyIngestionBudgetInGB": true,
@@ -6781,12 +6898,62 @@ func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, re
     if val, ok := dataMap["limitIncidentsToOneEpisode"].(bool); ok {
         data.LimitIncidentsToOneEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["limitOnCallSmsAndCalls"].(bool); ok {
+        data.LimitOnCallSmsAndCalls = types.BoolValue(val)
+    }
     if val, ok := dataMap["manageSignInWithSso"].(bool); ok {
         data.ManageSignInWithSso = types.BoolValue(val)
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["onCallLimitExemptSeverityIds"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["onCallLimitExemptSeverityIds"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["onCallLimitExemptSeverityIds"].(string); ok {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+    } else {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+    }
+    data.OnCallLimitMinutes = NumberFromAPI(data.OnCallLimitMinutes, dataMap["onCallLimitMinutes"])
+    data.OnCallPhoneCallLimit = NumberFromAPI(data.OnCallPhoneCallLimit, dataMap["onCallPhoneCallLimit"])
+    data.OnCallSmsLimit = NumberFromAPI(data.OnCallSmsLimit, dataMap["onCallSmsLimit"])
     data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
     data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
     data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
@@ -7945,6 +8112,7 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "default_paging_ladder": !data.DefaultPagingLadder.Equal(state.DefaultPagingLadder),
         "default_table_columns": !data.DefaultTableColumns.Equal(state.DefaultTableColumns),
         "keep_incidents_in_postmortem_status_ids": !data.KeepIncidentsInPostmortemStatusIds.Equal(state.KeepIncidentsInPostmortemStatusIds),
+        "on_call_limit_exempt_severity_ids": !data.OnCallLimitExemptSeverityIds.Equal(state.OnCallLimitExemptSeverityIds),
         "telemetry_retention_config": !data.TelemetryRetentionConfig.Equal(state.TelemetryRetentionConfig),
     }
 
@@ -8258,6 +8426,9 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if !data.LimitIncidentsToOneEpisode.IsUnknown() && !state.LimitIncidentsToOneEpisode.IsUnknown() && !data.LimitIncidentsToOneEpisode.Equal(state.LimitIncidentsToOneEpisode) {
         requestDataMap["limitIncidentsToOneEpisode"] = data.LimitIncidentsToOneEpisode.ValueBool()
     }
+    if !data.LimitOnCallSmsAndCalls.IsUnknown() && !state.LimitOnCallSmsAndCalls.IsUnknown() && !data.LimitOnCallSmsAndCalls.Equal(state.LimitOnCallSmsAndCalls) {
+        requestDataMap["limitOnCallSmsAndCalls"] = data.LimitOnCallSmsAndCalls.ValueBool()
+    }
     if !data.ManageSignInWithSso.IsUnknown() && !state.ManageSignInWithSso.IsUnknown() && !data.ManageSignInWithSso.Equal(state.ManageSignInWithSso) {
         requestDataMap["manageSignInWithSso"] = data.ManageSignInWithSso.ValueBool()
     }
@@ -8269,6 +8440,23 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     }
     if !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() && !state.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.Equal(state.NotifyStatusPageSubscribersOfNewIncidentsByDefault) {
         requestDataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"] = data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()
+    }
+    if !data.OnCallLimitExemptSeverityIds.IsUnknown() && !state.OnCallLimitExemptSeverityIds.IsUnknown() && !data.OnCallLimitExemptSeverityIds.Equal(state.OnCallLimitExemptSeverityIds) {
+        var oncalllimitexemptseverityidsData interface{}
+        if err := json.Unmarshal([]byte(data.OnCallLimitExemptSeverityIds.ValueString()), &oncalllimitexemptseverityidsData); err == nil {
+            requestDataMap["onCallLimitExemptSeverityIds"] = oncalllimitexemptseverityidsData
+        } else {
+            requestDataMap["onCallLimitExemptSeverityIds"] = data.OnCallLimitExemptSeverityIds.ValueString()
+        }
+    }
+    if !data.OnCallLimitMinutes.IsUnknown() && !state.OnCallLimitMinutes.IsUnknown() && !data.OnCallLimitMinutes.Equal(state.OnCallLimitMinutes) {
+        requestDataMap["onCallLimitMinutes"] = r.bigFloatToFloat64(data.OnCallLimitMinutes.ValueBigFloat())
+    }
+    if !data.OnCallPhoneCallLimit.IsUnknown() && !state.OnCallPhoneCallLimit.IsUnknown() && !data.OnCallPhoneCallLimit.Equal(state.OnCallPhoneCallLimit) {
+        requestDataMap["onCallPhoneCallLimit"] = r.bigFloatToFloat64(data.OnCallPhoneCallLimit.ValueBigFloat())
+    }
+    if !data.OnCallSmsLimit.IsUnknown() && !state.OnCallSmsLimit.IsUnknown() && !data.OnCallSmsLimit.Equal(state.OnCallSmsLimit) {
+        requestDataMap["onCallSmsLimit"] = r.bigFloatToFloat64(data.OnCallSmsLimit.ValueBigFloat())
     }
     if !data.PaymentProviderPlanId.IsUnknown() && !state.PaymentProviderPlanId.IsUnknown() && !data.PaymentProviderPlanId.Equal(state.PaymentProviderPlanId) {
         requestDataMap["paymentProviderPlanId"] = data.PaymentProviderPlanId.ValueString()
@@ -8550,8 +8738,13 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
         "keepIncidentsWithCompletedPostmortem": true,
         "limitAlertsToOneEpisode": true,
         "limitIncidentsToOneEpisode": true,
+        "limitOnCallSmsAndCalls": true,
         "manageSignInWithSso": true,
         "notifyStatusPageSubscribersOfNewIncidentsByDefault": true,
+        "onCallLimitExemptSeverityIds": true,
+        "onCallLimitMinutes": true,
+        "onCallPhoneCallLimit": true,
+        "onCallSmsLimit": true,
         "projectLogsDailyIngestionBudgetInGB": true,
         "projectMetricsDailyIngestionBudgetInGB": true,
         "projectProfilesDailyIngestionBudgetInGB": true,
@@ -10193,12 +10386,62 @@ func (r *ProjectResource) Update(ctx context.Context, req resource.UpdateRequest
     if val, ok := dataMap["limitIncidentsToOneEpisode"].(bool); ok {
         data.LimitIncidentsToOneEpisode = types.BoolValue(val)
     }
+    if val, ok := dataMap["limitOnCallSmsAndCalls"].(bool); ok {
+        data.LimitOnCallSmsAndCalls = types.BoolValue(val)
+    }
     if val, ok := dataMap["manageSignInWithSso"].(bool); ok {
         data.ManageSignInWithSso = types.BoolValue(val)
     }
     if val, ok := dataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"].(bool); ok {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = types.BoolValue(val)
     }
+    if obj, ok := dataMap["onCallLimitExemptSeverityIds"].(map[string]interface{}); ok {
+        // Handle ObjectID type responses and wrapper objects (e.g., Version, Name types)
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            // Unwrap wrapper objects - extract the inner value regardless of whether it's empty
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            // Handle numeric values that might be returned as float64
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", val))
+        } else if typeStr, typeOk := obj["_type"].(string); typeOk && r.isValidOneUptimeObjectType(typeStr) && obj["value"] != nil {
+            // For typed wrapper objects (only valid OneUptime ObjectTypes), preserve the full structure including _type
+            normalizedObj := r.normalizeURLWrappers(obj)
+            if jsonBytes, err := json.Marshal(normalizedObj); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedObj))
+            }
+        } else if obj["value"] != nil {
+            // Handle complex value types (maps, arrays) by marshaling to JSON
+            normalizedValue := r.normalizeURLWrappers(obj["value"])
+            if jsonBytes, err := json.Marshal(normalizedValue); err == nil {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+            } else {
+                data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(fmt.Sprintf("%v", normalizedValue))
+            }
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            // Fallback to JSON marshaling for other complex objects
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if arr, ok := dataMap["onCallLimitExemptSeverityIds"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(r.normalizeURLWrappers(arr)); err == nil {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(string(jsonBytes))
+        } else {
+            data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+        }
+    } else if val, ok := dataMap["onCallLimitExemptSeverityIds"].(string); ok {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetValue(val)
+    } else {
+        data.OnCallLimitExemptSeverityIds = NewJSONSubsetNull()
+    }
+    data.OnCallLimitMinutes = NumberFromAPI(data.OnCallLimitMinutes, dataMap["onCallLimitMinutes"])
+    data.OnCallPhoneCallLimit = NumberFromAPI(data.OnCallPhoneCallLimit, dataMap["onCallPhoneCallLimit"])
+    data.OnCallSmsLimit = NumberFromAPI(data.OnCallSmsLimit, dataMap["onCallSmsLimit"])
     data.ProjectLogsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectLogsDailyIngestionBudgetInGb, dataMap["projectLogsDailyIngestionBudgetInGB"])
     data.ProjectMetricsDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectMetricsDailyIngestionBudgetInGb, dataMap["projectMetricsDailyIngestionBudgetInGB"])
     data.ProjectProfilesDailyIngestionBudgetInGb = NumberFromAPI(data.ProjectProfilesDailyIngestionBudgetInGb, dataMap["projectProfilesDailyIngestionBudgetInGB"])
@@ -11373,7 +11616,7 @@ func (r *ProjectResource) ImportState(ctx context.Context, req resource.ImportSt
     resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
     // These hold the record as OneUptime keeps it, keys it fills in itself
     // included, until an update writes them (see importsettle.go).
-    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"default_metric_downsampling_retention_days", "default_paging_ladder", "default_table_columns", "keep_incidents_in_postmortem_status_ids", "telemetry_retention_config"})...)
+    resp.Diagnostics.Append(MarkImportedFromServer(ctx, resp.Private, []string{"default_metric_downsampling_retention_days", "default_paging_ladder", "default_table_columns", "keep_incidents_in_postmortem_status_ids", "on_call_limit_exempt_severity_ids", "telemetry_retention_config"})...)
 }
 
 
@@ -11742,11 +11985,26 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
     if config.LimitIncidentsToOneEpisode.IsNull() && !plan.LimitIncidentsToOneEpisode.IsUnknown() {
         data.LimitIncidentsToOneEpisode = plan.LimitIncidentsToOneEpisode
     }
+    if config.LimitOnCallSmsAndCalls.IsNull() && !plan.LimitOnCallSmsAndCalls.IsUnknown() {
+        data.LimitOnCallSmsAndCalls = plan.LimitOnCallSmsAndCalls
+    }
     if config.ManageSignInWithSso.IsNull() && !plan.ManageSignInWithSso.IsUnknown() {
         data.ManageSignInWithSso = plan.ManageSignInWithSso
     }
     if config.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !plan.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() {
         data.NotifyStatusPageSubscribersOfNewIncidentsByDefault = plan.NotifyStatusPageSubscribersOfNewIncidentsByDefault
+    }
+    if config.OnCallLimitExemptSeverityIds.IsNull() && !plan.OnCallLimitExemptSeverityIds.IsUnknown() {
+        data.OnCallLimitExemptSeverityIds = plan.OnCallLimitExemptSeverityIds
+    }
+    if config.OnCallLimitMinutes.IsNull() && !plan.OnCallLimitMinutes.IsUnknown() {
+        data.OnCallLimitMinutes = plan.OnCallLimitMinutes
+    }
+    if config.OnCallPhoneCallLimit.IsNull() && !plan.OnCallPhoneCallLimit.IsUnknown() {
+        data.OnCallPhoneCallLimit = plan.OnCallPhoneCallLimit
+    }
+    if config.OnCallSmsLimit.IsNull() && !plan.OnCallSmsLimit.IsUnknown() {
+        data.OnCallSmsLimit = plan.OnCallSmsLimit
     }
     if config.ProjectLogsDailyIngestionBudgetInGb.IsNull() && !plan.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() {
         data.ProjectLogsDailyIngestionBudgetInGb = plan.ProjectLogsDailyIngestionBudgetInGb
@@ -11805,7 +12063,7 @@ func (r *ProjectResource) keepPlannedValues(data *ProjectResourceModel, plan *Pr
 }
 
 // writeWhatNoCreateTakes gives a record that was just created what its
-// configuration sets and only an update writes: acknowledge_linked_alerts_when_incident_acknowledged, ai_context, ai_daily_autonomous_token_limit, ai_daily_fix_task_limit, ai_daily_spend_limit_in_usd, ai_daily_token_limit, ai_max_concurrent_investigations, ai_run_command_time_limit_in_minutes, ai_run_max_model_calls, ai_run_max_tokens, ai_run_max_tool_calls, ai_run_time_limit_in_minutes, alert_ai_daily_autonomous_token_limit, alert_ai_daily_fix_task_limit, alert_ai_investigation_time_limit_in_minutes, alert_ai_max_concurrent_investigations, alert_investigation_dedupe_window_minutes, alert_investigation_minimum_severity_id, alert_retention_in_days, auto_ai_recharge_by_balance_in_usd, auto_recharge_ai_when_current_balance_falls_in_usd, auto_recharge_sms_or_call_by_balance_in_usd, auto_recharge_sms_or_call_when_current_balance_falls_in_usd, call_message_template, call_voice, default_metric_cardinality_budget, default_metric_downsampling_retention_days, default_network_topology_layout, default_paging_ladder, default_table_columns, default_telemetry_retention_in_days, detect_voicemail_on_calls, disable_dashboard_recording, disable_on_call_notification_fallback, discovered_device_retention_in_days, do_not_add_global_probes_by_default_on_new_monitors, enable_ai, enable_auto_recharge_ai_balance, enable_auto_recharge_sms_or_call_balance, enable_call_notifications, enable_sms_notifications, enable_telegram_notifications, enable_whats_app_notifications, incident_ai_daily_autonomous_token_limit, incident_ai_daily_fix_task_limit, incident_ai_investigation_time_limit_in_minutes, incident_ai_max_concurrent_investigations, incident_investigation_dedupe_window_minutes, incident_investigation_minimum_severity_id, incident_retention_in_days, keep_incidents_in_postmortem_status_ids, keep_incidents_with_completed_postmortem, limit_alerts_to_one_episode, limit_incidents_to_one_episode, manage_sign_in_with_sso, notify_status_page_subscribers_of_new_incidents_by_default, project_logs_daily_ingestion_budget_in_gb, project_metrics_daily_ingestion_budget_in_gb, project_profiles_daily_ingestion_budget_in_gb, project_security_events_daily_ingestion_budget_in_gb, project_traces_daily_ingestion_budget_in_gb, publish_telemetry_usage_metrics, require_approval_for_incident_public_notes, require_approval_for_scheduled_maintenance_public_notes, require_incoming_request_secret, require_on_call_policy_when_declaring_incident, require_phone_method_for_on_call, require_sso_for_login, require_sso_with_sso_provider_id, require_two_approvals_for_riskier_fixes, resolve_incident_when_all_linked_alerts_resolved, resolve_linked_alerts_when_incident_resolved, start_incidents_declared_by_hand_acknowledged, telemetry_retention_config.
+// configuration sets and only an update writes: acknowledge_linked_alerts_when_incident_acknowledged, ai_context, ai_daily_autonomous_token_limit, ai_daily_fix_task_limit, ai_daily_spend_limit_in_usd, ai_daily_token_limit, ai_max_concurrent_investigations, ai_run_command_time_limit_in_minutes, ai_run_max_model_calls, ai_run_max_tokens, ai_run_max_tool_calls, ai_run_time_limit_in_minutes, alert_ai_daily_autonomous_token_limit, alert_ai_daily_fix_task_limit, alert_ai_investigation_time_limit_in_minutes, alert_ai_max_concurrent_investigations, alert_investigation_dedupe_window_minutes, alert_investigation_minimum_severity_id, alert_retention_in_days, auto_ai_recharge_by_balance_in_usd, auto_recharge_ai_when_current_balance_falls_in_usd, auto_recharge_sms_or_call_by_balance_in_usd, auto_recharge_sms_or_call_when_current_balance_falls_in_usd, call_message_template, call_voice, default_metric_cardinality_budget, default_metric_downsampling_retention_days, default_network_topology_layout, default_paging_ladder, default_table_columns, default_telemetry_retention_in_days, detect_voicemail_on_calls, disable_dashboard_recording, disable_on_call_notification_fallback, discovered_device_retention_in_days, do_not_add_global_probes_by_default_on_new_monitors, enable_ai, enable_auto_recharge_ai_balance, enable_auto_recharge_sms_or_call_balance, enable_call_notifications, enable_sms_notifications, enable_telegram_notifications, enable_whats_app_notifications, incident_ai_daily_autonomous_token_limit, incident_ai_daily_fix_task_limit, incident_ai_investigation_time_limit_in_minutes, incident_ai_max_concurrent_investigations, incident_investigation_dedupe_window_minutes, incident_investigation_minimum_severity_id, incident_retention_in_days, keep_incidents_in_postmortem_status_ids, keep_incidents_with_completed_postmortem, limit_alerts_to_one_episode, limit_incidents_to_one_episode, limit_on_call_sms_and_calls, manage_sign_in_with_sso, notify_status_page_subscribers_of_new_incidents_by_default, on_call_limit_exempt_severity_ids, on_call_limit_minutes, on_call_phone_call_limit, on_call_sms_limit, project_logs_daily_ingestion_budget_in_gb, project_metrics_daily_ingestion_budget_in_gb, project_profiles_daily_ingestion_budget_in_gb, project_security_events_daily_ingestion_budget_in_gb, project_traces_daily_ingestion_budget_in_gb, publish_telemetry_usage_metrics, require_approval_for_incident_public_notes, require_approval_for_scheduled_maintenance_public_notes, require_incoming_request_secret, require_on_call_policy_when_declaring_incident, require_phone_method_for_on_call, require_sso_for_login, require_sso_with_sso_provider_id, require_two_approvals_for_riskier_fixes, resolve_incident_when_all_linked_alerts_resolved, resolve_linked_alerts_when_incident_resolved, start_incidents_declared_by_hand_acknowledged, telemetry_retention_config.
 // The Crossplane provider sends it with the reconcile after the create.
 func (r *ProjectResource) writeWhatNoCreateTakes(ctx context.Context, data *ProjectResourceModel, config *ProjectResourceModel) error {
     requestDataMap := map[string]interface{}{}
@@ -11991,11 +12249,31 @@ func (r *ProjectResource) writeWhatNoCreateTakes(ctx context.Context, data *Proj
     if !config.LimitIncidentsToOneEpisode.IsNull() && !data.LimitIncidentsToOneEpisode.IsNull() && !data.LimitIncidentsToOneEpisode.IsUnknown() {
         requestDataMap["limitIncidentsToOneEpisode"] = data.LimitIncidentsToOneEpisode.ValueBool()
     }
+    if !config.LimitOnCallSmsAndCalls.IsNull() && !data.LimitOnCallSmsAndCalls.IsNull() && !data.LimitOnCallSmsAndCalls.IsUnknown() {
+        requestDataMap["limitOnCallSmsAndCalls"] = data.LimitOnCallSmsAndCalls.ValueBool()
+    }
     if !config.ManageSignInWithSso.IsNull() && !data.ManageSignInWithSso.IsNull() && !data.ManageSignInWithSso.IsUnknown() {
         requestDataMap["manageSignInWithSso"] = data.ManageSignInWithSso.ValueBool()
     }
     if !config.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsNull() && !data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.IsUnknown() {
         requestDataMap["notifyStatusPageSubscribersOfNewIncidentsByDefault"] = data.NotifyStatusPageSubscribersOfNewIncidentsByDefault.ValueBool()
+    }
+    if !config.OnCallLimitExemptSeverityIds.IsNull() && !data.OnCallLimitExemptSeverityIds.IsNull() && !data.OnCallLimitExemptSeverityIds.IsUnknown() {
+        var oncalllimitexemptseverityidsData interface{}
+        if err := json.Unmarshal([]byte(data.OnCallLimitExemptSeverityIds.ValueString()), &oncalllimitexemptseverityidsData); err == nil {
+            requestDataMap["onCallLimitExemptSeverityIds"] = oncalllimitexemptseverityidsData
+        } else {
+            requestDataMap["onCallLimitExemptSeverityIds"] = data.OnCallLimitExemptSeverityIds.ValueString()
+        }
+    }
+    if !config.OnCallLimitMinutes.IsNull() && !data.OnCallLimitMinutes.IsNull() && !data.OnCallLimitMinutes.IsUnknown() {
+        requestDataMap["onCallLimitMinutes"] = r.bigFloatToFloat64(data.OnCallLimitMinutes.ValueBigFloat())
+    }
+    if !config.OnCallPhoneCallLimit.IsNull() && !data.OnCallPhoneCallLimit.IsNull() && !data.OnCallPhoneCallLimit.IsUnknown() {
+        requestDataMap["onCallPhoneCallLimit"] = r.bigFloatToFloat64(data.OnCallPhoneCallLimit.ValueBigFloat())
+    }
+    if !config.OnCallSmsLimit.IsNull() && !data.OnCallSmsLimit.IsNull() && !data.OnCallSmsLimit.IsUnknown() {
+        requestDataMap["onCallSmsLimit"] = r.bigFloatToFloat64(data.OnCallSmsLimit.ValueBigFloat())
     }
     if !config.ProjectLogsDailyIngestionBudgetInGb.IsNull() && !data.ProjectLogsDailyIngestionBudgetInGb.IsNull() && !data.ProjectLogsDailyIngestionBudgetInGb.IsUnknown() {
         requestDataMap["projectLogsDailyIngestionBudgetInGB"] = r.bigFloatToFloat64(data.ProjectLogsDailyIngestionBudgetInGb.ValueBigFloat())

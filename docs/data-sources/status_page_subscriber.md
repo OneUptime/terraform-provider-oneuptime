@@ -36,6 +36,7 @@ data "oneuptime_status_page_subscriber" "by_id" {
 - `is_added_by_team` (Boolean) Whether your team added this subscriber (from the dashboard, with an API key or by a workflow) rather than the subscriber signing up on the status page. Set by OneUptime when the subscriber is created; any value sent for it is ignored.
 - `is_subscribed_to_all_event_types` (Boolean) Is Subscriber Subscribed to All Event Types (like Incidents, Maintenance Events, Announcements) on this status page?
 - `is_subscribed_to_all_resources` (Boolean) Is Subscriber Subscribed to All Resources on this status page?
+- `is_subscribed_to_reports` (Boolean) Whether this subscriber gets the status page's reports by email. If left out, this follows the status page's Send Reports to New Subscribers setting.
 - `is_subscription_confirmed` (Boolean) Has subscriber confirmed their subscription? (for example, by clicking on a confirmation link in an email).
 - `is_unsubscribed` (Boolean) Is Subscriber Unsubscribed?
 - `language` (String) The language this subscriber is notified in. Empty means the status page's default language.

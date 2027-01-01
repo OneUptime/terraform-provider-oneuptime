@@ -49,7 +49,7 @@ func (d *RunnerTeamOwnerDataSource) Metadata(ctx context.Context, req datasource
 
 func (d *RunnerTeamOwnerDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Add teams as owners to your runbook agents. Look up an existing runner team owner by `id`, or by any of its other arguments (`created_by_actor_id`, `created_by_actor_type`, `created_by_user_id`, ...): each one set must match, and exactly one runner team owner may match them all.",
+        MarkdownDescription: "Add teams as owners to your Runners. Look up an existing runner team owner by `id`, or by any of its other arguments (`created_by_actor_id`, `created_by_actor_type`, `created_by_user_id`, ...): each one set must match, and exactly one runner team owner may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{

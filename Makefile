@@ -4,7 +4,7 @@ HOSTNAME=registry.terraform.io
 NAMESPACE=oneuptime
 NAME=oneuptime
 BINARY=terraform-provider-${NAME}
-VERSION=19.0.0
+VERSION=19.1.0
 OS_ARCH=$(shell go env GOOS)_$(shell go env GOARCH)
 
 default: install

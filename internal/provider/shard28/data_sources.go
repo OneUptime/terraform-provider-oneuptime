@@ -31,9 +31,9 @@ func init() {
         {Order: 423, New: NewSecurityCaseCustomFieldDataSource},
         {Order: 457, New: NewServiceFeedDataSource},
         {Order: 486, New: NewStatusPageMonitorRuleDataSource},
-        {Order: 556, New: NewWorkspaceNotificationRuleDataSource},
-        {Order: 565, New: NewXcpNgPoolUserOwnerDataSource},
-        {Order: 566, New: NewAiAgentTeamOwnerLegacyDataSource},
+        {Order: 555, New: NewWorkspaceNotificationRuleDataSource},
+        {Order: 564, New: NewXcpNgPoolUserOwnerDataSource},
+        {Order: 565, New: NewAiAgentTeamOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 1, Name: "ai_agent_team_owner", LegacyName: "ai_agent_owner_team", New: NewAiAgentTeamOwnerDataSource, NewLegacy: NewAiAgentTeamOwnerLegacyDataSource},
     })

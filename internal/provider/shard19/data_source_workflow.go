@@ -37,6 +37,7 @@ type WorkflowDataSourceModel struct {
     CreatedByActorType types.String `tfsdk:"created_by_actor_type"`
     CreatedByUserId types.String `tfsdk:"created_by_user_id"`
     Description types.String `tfsdk:"description"`
+    FailingSince types.String `tfsdk:"failing_since"`
     Graph types.String `tfsdk:"graph"`
     GraphRevision types.Number `tfsdk:"graph_revision"`
     IncomingEmailSecretKey types.String `tfsdk:"incoming_email_secret_key"`
@@ -110,6 +111,10 @@ func (d *WorkflowDataSource) Schema(ctx context.Context, req datasource.SchemaRe
             "description": schema.StringAttribute{
                 MarkdownDescription: "Friendly description that will help you remember.",
                 Optional: true,
+                Computed: true,
+            },
+            "failing_since": schema.StringAttribute{
+                MarkdownDescription: "When this workflow started failing: the first of its runs that failed since one last went well. Empty while it works. A run that somebody starts by hand and that fails does not count.",
                 Computed: true,
             },
             "graph": schema.StringAttribute{
@@ -368,6 +373,7 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
         "createdByActorType": true,
         "createdByUserId": true,
         "description": true,
+        "failingSince": true,
         "graph": true,
         "graphRevision": true,
         "incomingEmailSecretKey": true,
@@ -644,6 +650,30 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
         data.Description = types.StringValue(val)
     } else {
         data.Description = types.StringNull()
+    }
+    if obj, ok := item["failingSince"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.FailingSince = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.FailingSince = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.FailingSince = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.FailingSince = types.StringValue(string(jsonBytes))
+        } else {
+            data.FailingSince = types.StringNull()
+        }
+    } else if arr, ok := item["failingSince"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.FailingSince = types.StringValue(string(jsonBytes))
+        } else {
+            data.FailingSince = types.StringNull()
+        }
+    } else if val, ok := item["failingSince"].(string); ok {
+        data.FailingSince = types.StringValue(val)
+    } else {
+        data.FailingSince = types.StringNull()
     }
     if obj, ok := item["graph"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

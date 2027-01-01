@@ -30,6 +30,9 @@ type AlertEpisodeDataSource struct {
 // AlertEpisodeDataSourceModel describes the data source data model.
 type AlertEpisodeDataSourceModel struct {
     Id types.String `tfsdk:"id"`
+    AcknowledgedAt types.String `tfsdk:"acknowledged_at"`
+    AcknowledgedByActorType types.String `tfsdk:"acknowledged_by_actor_type"`
+    AcknowledgedByUserId types.String `tfsdk:"acknowledged_by_user_id"`
     AlertCount types.Number `tfsdk:"alert_count"`
     AlertGroupingRuleId types.String `tfsdk:"alert_grouping_rule_id"`
     AlertSeverityId types.String `tfsdk:"alert_severity_id"`
@@ -79,13 +82,28 @@ func (d *AlertEpisodeDataSource) Metadata(ctx context.Context, req datasource.Me
 
 func (d *AlertEpisodeDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
     resp.Schema = schema.Schema{
-        MarkdownDescription: "Manage alert episodes (groups of related alerts) for your project Look up an existing alert episode by `id`, or by any of its other arguments (`alert_count`, `alert_grouping_rule_id`, `alert_severity_id`, ...): each one set must match, and exactly one alert episode may match them all.",
+        MarkdownDescription: "Manage alert episodes (groups of related alerts) for your project Look up an existing alert episode by `id`, or by any of its other arguments (`acknowledged_by_actor_type`, `acknowledged_by_user_id`, `alert_count`, ...): each one set must match, and exactly one alert episode may match them all.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{
                 MarkdownDescription: "Look up by unique identifier. Leave unset to look up by the other arguments instead.",
                 Optional: true,
                 Computed: true,
+            },
+            "acknowledged_at": schema.StringAttribute{
+                MarkdownDescription: "When this alert episode was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.",
+                Computed: true,
+            },
+            "acknowledged_by_actor_type": schema.StringAttribute{
+                MarkdownDescription: "What acknowledged this alert episode: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.",
+                Optional: true,
+                Computed: true,
+            },
+            "acknowledged_by_user_id": schema.StringAttribute{
+                MarkdownDescription: "User ID who acknowledged this alert episode (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).",
+                Optional: true,
+                Computed: true,
+                Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
             "alert_count": schema.NumberAttribute{
                 MarkdownDescription: "Denormalized count of alerts in this episode.",
@@ -328,6 +346,14 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
     // Every other argument set in configuration narrows the lookup.
     filters := map[string]interface{}{}
     filterNames := []string{}
+    if !data.AcknowledgedByActorType.IsNull() && !data.AcknowledgedByActorType.IsUnknown() {
+        filters["acknowledgedByActorType"] = data.AcknowledgedByActorType.ValueString()
+        filterNames = append(filterNames, "acknowledged_by_actor_type = "+fmt.Sprintf("%q", data.AcknowledgedByActorType.ValueString()))
+    }
+    if !data.AcknowledgedByUserId.IsNull() && !data.AcknowledgedByUserId.IsUnknown() {
+        filters["acknowledgedByUserId"] = data.AcknowledgedByUserId.ValueString()
+        filterNames = append(filterNames, "acknowledged_by_user_id = "+fmt.Sprintf("%q", data.AcknowledgedByUserId.ValueString()))
+    }
     if !data.AlertCount.IsNull() && !data.AlertCount.IsUnknown() {
         filters["alertCount"] = LookupNumber(data.AlertCount)
         filterNames = append(filterNames, "alert_count = "+data.AlertCount.ValueBigFloat().String())
@@ -461,6 +487,9 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
     }
 
     selectParam := map[string]interface{}{
+        "acknowledgedAt": true,
+        "acknowledgedByActorType": true,
+        "acknowledgedByUserId": true,
         "alertCount": true,
         "alertGroupingRuleId": true,
         "alertSeverityId": true,
@@ -585,6 +614,78 @@ func (d *AlertEpisodeDataSource) Read(ctx context.Context, req datasource.ReadRe
         data.Id = types.StringValue(val)
     } else {
         data.Id = types.StringNull()
+    }
+    if obj, ok := item["acknowledgedAt"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AcknowledgedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AcknowledgedAt = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AcknowledgedAt = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AcknowledgedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedAt = types.StringNull()
+        }
+    } else if arr, ok := item["acknowledgedAt"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AcknowledgedAt = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedAt = types.StringNull()
+        }
+    } else if val, ok := item["acknowledgedAt"].(string); ok {
+        data.AcknowledgedAt = types.StringValue(val)
+    } else {
+        data.AcknowledgedAt = types.StringNull()
+    }
+    if obj, ok := item["acknowledgedByActorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AcknowledgedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AcknowledgedByActorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AcknowledgedByActorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AcknowledgedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedByActorType = types.StringNull()
+        }
+    } else if arr, ok := item["acknowledgedByActorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AcknowledgedByActorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedByActorType = types.StringNull()
+        }
+    } else if val, ok := item["acknowledgedByActorType"].(string); ok {
+        data.AcknowledgedByActorType = types.StringValue(val)
+    } else {
+        data.AcknowledgedByActorType = types.StringNull()
+    }
+    if obj, ok := item["acknowledgedByUserId"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.AcknowledgedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.AcknowledgedByUserId = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.AcknowledgedByUserId = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.AcknowledgedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedByUserId = types.StringNull()
+        }
+    } else if arr, ok := item["acknowledgedByUserId"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.AcknowledgedByUserId = types.StringValue(string(jsonBytes))
+        } else {
+            data.AcknowledgedByUserId = types.StringNull()
+        }
+    } else if val, ok := item["acknowledgedByUserId"].(string); ok {
+        data.AcknowledgedByUserId = types.StringValue(val)
+    } else {
+        data.AcknowledgedByUserId = types.StringNull()
     }
     data.AlertCount = NumberFromAPI(data.AlertCount, item["alertCount"])
     if obj, ok := item["alertGroupingRuleId"].(map[string]interface{}); ok {

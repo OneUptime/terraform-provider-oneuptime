@@ -26,6 +26,6 @@ func init() {
         {Order: 443, New: NewSecurityPlaybookDataSource},
         {Order: 445, New: NewProtectedEntityDataSource},
         {Order: 525, New: NewTracePipelineDataSource},
-        {Order: 550, New: NewWorkflowOwnerRuleDataSource},
+        {Order: 549, New: NewWorkflowOwnerRuleDataSource},
     }, nil)
 }

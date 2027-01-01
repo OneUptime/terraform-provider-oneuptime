@@ -25,6 +25,6 @@ func init() {
         {Order: 471, New: NewSloHistoryDataSource},
         {Order: 480, New: NewStatusPageFooterLinkDataSource},
         {Order: 497, New: NewSubscriberNotificationTemplateDataSource},
-        {Order: 551, New: NewWorkflowTeamOwnerDataSource},
+        {Order: 550, New: NewWorkflowTeamOwnerDataSource},
     }, nil)
 }

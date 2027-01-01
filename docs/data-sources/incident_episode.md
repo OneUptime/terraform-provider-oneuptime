@@ -15,8 +15,8 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_incident_episode" "example" {
-  assigned_to_team_id    = oneuptime_team.example.id
-  assigned_to_user_email = "alice@example.com"
+  acknowledged_by_user_id = data.oneuptime_user.example.id
+  assigned_to_user_email  = "alice@example.com"
 }
 
 # Or by id:
@@ -29,6 +29,8 @@ data "oneuptime_incident_episode" "by_id" {
 
 ### Optional
 
+- `acknowledged_by_actor_type` (String) What acknowledged this incident episode: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this incident episode (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `assigned_to_team_id` (String) Team ID that is assigned to this episode. The ID of a `oneuptime_team`.
 - `assigned_to_user_email` (String) Look it up by the email address of the person in `assigned_to_user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
 - `assigned_to_user_id` (String) User ID who is assigned to this episode. The ID of a `oneuptime_user` (see the data source). Or look them up by email address, in `assigned_to_user_email`.
@@ -64,6 +66,7 @@ data "oneuptime_incident_episode" "by_id" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this incident episode was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
 - `all_incidents_resolved_at` (String) When all incidents in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.
 - `declared_at` (String) When this episode was declared.

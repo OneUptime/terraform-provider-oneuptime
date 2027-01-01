@@ -2,12 +2,12 @@
 page_title: "oneuptime_user_override Resource - oneuptime"
 subcategory: "On-Call & Escalation"
 description: |-
-  While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call policy applies to that policy only; one without a policy applies to every on-call policy. One person's overrides on the same policy, or their global ones, may not overlap in time.
+  While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call schedule applies to their shifts on that schedule only, whichever on-call policies page it. An override on an on-call policy applies to that policy only. One on neither applies to every on-call policy. Where several apply at once, the one on the schedule is used, then the one on the policy, then the one for every policy. One person's overrides on the same schedule, on the same policy, or for every policy, may not overlap in time.
 ---
 
 # oneuptime_user_override (Resource)
 
-While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call policy applies to that policy only; one without a policy applies to every on-call policy. One person's overrides on the same policy, or their global ones, may not overlap in time.
+While someone is away, a user override sends the alerts that would page them to the person who covers, for a set time. With nobody named to cover, it skips them instead: each of their turns in an on-call schedule goes to the next person in the rotation. An override on an on-call schedule applies to their shifts on that schedule only, whichever on-call policies page it. An override on an on-call policy applies to that policy only. One on neither applies to every on-call policy. Where several apply at once, the one on the schedule is used, then the one on the policy, then the one for every policy. One person's overrides on the same schedule, on the same policy, or for every policy, may not overlap in time.
 
 ## Example Usage
 
@@ -28,7 +28,8 @@ resource "oneuptime_user_override" "example" {
 
 ### Optional
 
-- `on_call_duty_policy_id` (String) ID of the on-call policy this override applies to. Leave it empty for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_id` (String) ID of the on-call policy this override applies to. Leave it empty for an override on an on-call schedule, or for a global override, which applies to every on-call policy. The ID of a `oneuptime_on_call_policy`. Changing it makes Terraform replace the resource.
+- `on_call_duty_policy_schedule_id` (String) ID of the on-call schedule this override applies to: the shifts of the user who is away on this schedule, and nothing else, whichever on-call policies page it, now or later. An override is on a schedule, on an on-call policy, or on neither for a global override, never on both. The ID of a `oneuptime_on_call_policy_schedule`. Changing it makes Terraform replace the resource.
 - `override_user_email` (String) The email address of the person in `override_user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.
 - `override_user_id` (String) ID of the user who is away. While the override is in force, alerts that would page this user go to the user in Route Alerts To User ID instead. With no Route Alerts To User ID, they are skipped: each of their turns in an on-call schedule goes to the next person in the rotation who is not away. The ID of a `oneuptime_user` (see the data source). Or name them by email address, in `override_user_email`. Changing it makes Terraform replace the resource.
 - `route_alerts_to_user_email` (String) The email address of the person in `route_alerts_to_user_id`, instead of their ID: someone in this project, or invited to it. Give one of the two.

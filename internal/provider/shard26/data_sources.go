@@ -25,6 +25,6 @@ func init() {
         {Order: 476, New: NewStatusPageAnnouncementDataSource},
         {Order: 508, New: NewTeamCustomFieldDataSource},
         {Order: 520, New: NewTeamOrLabelBudgetDataSource},
-        {Order: 562, New: NewXcpNgPoolLabelRuleDataSource},
+        {Order: 561, New: NewXcpNgPoolLabelRuleDataSource},
     }, nil)
 }

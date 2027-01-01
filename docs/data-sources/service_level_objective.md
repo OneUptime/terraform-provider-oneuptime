@@ -55,6 +55,8 @@ data "oneuptime_service_level_objective" "by_id" {
 - `multi_monitor_mode` (String) How downtime is counted when multiple monitors are attached. 'Any Monitor Down' counts time when any monitor is down. 'Monitor Seconds Average' averages downtime across monitors.
 - `name` (String) Name of this Service Level Objective.
 - `request_filter` (String) For request SLI types: count only the requests that match this traces search of span attributes and the span's name, such as @http.route:/checkout* -@http.route:/health. Empty counts every request of the SLO's services.
+- `service_hours_holiday_calendar_id` (String) The ID of a holiday calendar whose holidays are outside the service hours: nothing on them counts. Empty: the service hours of every day count. The ID of a `oneuptime_holiday_calendar`.
+- `service_hours_timezone` (String) The IANA time zone the service hours are in: Europe/London. Written without the service hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.
 - `sli_type` (String) What this objective measures: Monitor Uptime (the share of time its monitors are up), Request Success (the share of its services' requests that did not fail), Request Latency (the share of its services' requests served within the latency threshold) or Metric (the share of the events in a counter or a histogram its services send that were good).
 - `slo_status` (String) Current status of this Service Level Objective (Healthy, At Risk, Budget Exhausted, Misconfigured, Paused). Computed by the worker.
 - `slug` (String) Friendly globally unique name for your object.
@@ -82,6 +84,7 @@ data "oneuptime_service_level_objective" "by_id" {
 - `monitors` (Set of String) Monitors whose uptime is measured by this Service Level Objective (for Monitor Uptime SLIs). IDs of `oneuptime_monitor` resources.
 - `next_evaluation_at` (String) When this Service Level Objective is next due for evaluation. Computed by the worker.
 - `project_id` (String) ID of your OneUptime Project in which this object belongs. The ID of a `oneuptime_project`.
+- `service_hours` (String) When the service this objective is about is promised to work: daily or weekly windows, in the same form as an on-call schedule layer's restriction times, read in the time zone of the service hours. Only this time counts for the SLI, the error budget, the burn rates and the monthly report: an outage outside it costs nothing, and a night without one earns nothing. Checks, incidents and alerts go on around the clock. Empty: around the clock. A JSON value: read it with `jsondecode()`.
 - `services` (Set of String) Services whose requests this Service Level Objective measures, for the Request Success and Request Latency SLI types. Their requests are counted from their traces. IDs of `oneuptime_service` resources.
 - `status_change_notification_sent_at` (String) The last time a status-change notification was sent to owners. Computed by the worker.
 - `updated_at` (String) Date and Time when the object was updated.

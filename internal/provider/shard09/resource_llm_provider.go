@@ -2052,6 +2052,13 @@ func (r *LlmProviderResource) Update(ctx context.Context, req resource.UpdateReq
         requestDataMap["requestTimeoutInSeconds"] = r.bigFloatToFloat64(data.RequestTimeoutInSeconds.ValueBigFloat())
     }
 
+    // A saved credential is only sent to the address it was entered for: another one takes what is configured along (see savedcredentials.go).
+    if ValueChanged(data.BaseUrl, state.BaseUrl) {
+        if !data.ApiKey.IsNull() && !data.ApiKey.IsUnknown() {
+            requestDataMap["apiKey"] = data.ApiKey.ValueString()
+        }
+    }
+
     // Only call the API when there are changed fields to send. An empty
     // update body is rejected by the API; state is still refreshed below so
     // this method never writes unverified plan values into state.

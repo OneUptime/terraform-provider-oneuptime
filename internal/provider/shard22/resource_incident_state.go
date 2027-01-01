@@ -16,10 +16,13 @@ import (
     "net/url"
     "strings"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+    "github.com/hashicorp/terraform-plugin-framework/attr"
+    "sort"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/resource/schema/numberplanmodifier"
+    "github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
     "github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
@@ -47,6 +50,7 @@ type IncidentStateResourceModel struct {
     IsCreatedState types.Bool `tfsdk:"is_created_state"`
     IsResolvedState types.Bool `tfsdk:"is_resolved_state"`
     Name types.String `tfsdk:"name"`
+    OnlyForLabels types.Set `tfsdk:"only_for_labels"`
     Order types.Number `tfsdk:"order"`
     ProjectId types.String `tfsdk:"project_id"`
     ArchivedAt RFC3339Value `tfsdk:"archived_at"`
@@ -141,6 +145,16 @@ func (r *IncidentStateResource) schemaDefinition() schema.Schema {
                 PlanModifiers: []planmodifier.String{
                     KeepSpelling("Text"),
                 },
+            },
+            "only_for_labels": schema.SetAttribute{
+                MarkdownDescription: "Offer this state only on incidents and incident episodes that have at least one of these labels. Leave it empty to offer it on all of them. It limits what people are offered, in the dashboard, in the mobile app and in chat: the API and workflows can still move any incident into it. The created, acknowledged and resolved states are offered on every incident, so they can't have labels here. IDs of `oneuptime_label` resources.",
+                Optional: true,
+                Computed: true,
+                ElementType: types.StringType,
+                PlanModifiers: []planmodifier.Set{
+                    setplanmodifier.UseStateForUnknown(),
+                },
+                Validators: RecordIDSetValidators("oneuptime_label"),
             },
             "order": schema.NumberAttribute{
                 MarkdownDescription: "Where this state sits in the project's list of incident states: 1 is the top. Incidents only ever move down the list, and an incident in a state at or below the acknowledged (or resolved) state counts as acknowledged (or resolved), so the created, acknowledged and resolved states have to stay in that order. A new state without a number goes just above the resolved state. Setting a number places the state there and moves no other: two at one number are read the older first. In the dashboard, drag the rows to reorder them.",
@@ -311,6 +325,9 @@ func (r *IncidentStateResource) Create(ctx context.Context, req resource.CreateR
     if !data.Name.IsNull() && !data.Name.IsUnknown() {
         requestDataMap["name"] = data.Name.ValueString()
     }
+    if !data.OnlyForLabels.IsNull() && !data.OnlyForLabels.IsUnknown() {
+        requestDataMap["onlyForLabels"] = r.convertTerraformSetToInterface(data.OnlyForLabels)
+    }
     if !data.Order.IsNull() && !data.Order.IsUnknown() {
         requestDataMap["order"] = r.bigFloatToFloat64(data.Order.ValueBigFloat())
     }
@@ -373,6 +390,7 @@ func (r *IncidentStateResource) Create(ctx context.Context, req resource.CreateR
         "isCreatedState": true,
         "isResolvedState": true,
         "name": true,
+        "onlyForLabels": true,
         "order": true,
         "projectId": true,
         "archivedAt": true,
@@ -567,6 +585,38 @@ func (r *IncidentStateResource) Create(ctx context.Context, req resource.CreateR
         data.Name = types.StringValue(val)
     } else {
         data.Name = types.StringNull()
+    }
+    if val, ok := dataMap["onlyForLabels"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.OnlyForLabels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.OnlyForLabels = types.SetValueMust(types.StringType, []attr.Value{})
     }
     data.Order = NumberFromAPI(data.Order, dataMap["order"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
@@ -1009,6 +1059,7 @@ func (r *IncidentStateResource) Read(ctx context.Context, req resource.ReadReque
         "isCreatedState": true,
         "isResolvedState": true,
         "name": true,
+        "onlyForLabels": true,
         "order": true,
         "projectId": true,
         "archivedAt": true,
@@ -1204,6 +1255,38 @@ func (r *IncidentStateResource) Read(ctx context.Context, req resource.ReadReque
         data.Name = types.StringValue(val)
     } else {
         data.Name = types.StringNull()
+    }
+    if val, ok := dataMap["onlyForLabels"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.OnlyForLabels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.OnlyForLabels = types.SetValueMust(types.StringType, []attr.Value{})
     }
     data.Order = NumberFromAPI(data.Order, dataMap["order"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
@@ -1680,6 +1763,9 @@ func (r *IncidentStateResource) Update(ctx context.Context, req resource.UpdateR
     if !data.Name.IsUnknown() && !state.Name.IsUnknown() && !data.Name.Equal(state.Name) {
         requestDataMap["name"] = data.Name.ValueString()
     }
+    if !data.OnlyForLabels.IsUnknown() && !state.OnlyForLabels.IsUnknown() && !data.OnlyForLabels.Equal(state.OnlyForLabels) {
+        requestDataMap["onlyForLabels"] = r.convertTerraformSetToInterface(data.OnlyForLabels)
+    }
     if !data.Order.IsUnknown() && !state.Order.IsUnknown() && !data.Order.Equal(state.Order) {
         requestDataMap["order"] = r.bigFloatToFloat64(data.Order.ValueBigFloat())
     }
@@ -1716,6 +1802,7 @@ func (r *IncidentStateResource) Update(ctx context.Context, req resource.UpdateR
         "isCreatedState": true,
         "isResolvedState": true,
         "name": true,
+        "onlyForLabels": true,
         "order": true,
         "projectId": true,
         "archivedAt": true,
@@ -1905,6 +1992,38 @@ func (r *IncidentStateResource) Update(ctx context.Context, req resource.UpdateR
         data.Name = types.StringValue(val)
     } else {
         data.Name = types.StringNull()
+    }
+    if val, ok := dataMap["onlyForLabels"].([]interface{}); ok {
+        // Convert API response list to Terraform set
+        var setItems []attr.Value
+        for _, item := range val {
+            if itemMap, ok := item.(map[string]interface{}); ok {
+                // Handle objects with _id field (OneUptime format)
+                if id, ok := itemMap["_id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else if id, ok := itemMap["id"].(string); ok {
+                    setItems = append(setItems, types.StringValue(id))
+                } else {
+                    // Convert entire object to JSON string if no id field
+                    if jsonBytes, err := json.Marshal(itemMap); err == nil {
+                        setItems = append(setItems, types.StringValue(string(jsonBytes)))
+                    }
+                }
+            } else if str, ok := item.(string); ok {
+                // Handle direct string values
+                setItems = append(setItems, types.StringValue(str))
+            }
+        }
+        // Sort set items for deterministic state representation
+        sort.Slice(setItems, func(i, j int) bool {
+            iStr := setItems[i].(types.String).ValueString()
+            jStr := setItems[j].(types.String).ValueString()
+            return iStr < jStr
+        })
+        data.OnlyForLabels = types.SetValueMust(types.StringType, setItems)
+    } else {
+        // For sets, always use empty set instead of null to match default values
+        data.OnlyForLabels = types.SetValueMust(types.StringType, []attr.Value{})
     }
     data.Order = NumberFromAPI(data.Order, dataMap["order"])
     if obj, ok := dataMap["projectId"].(map[string]interface{}); ok {
@@ -2383,6 +2502,9 @@ func (r *IncidentStateResource) keepPlannedValues(data *IncidentStateResourceMod
     }
     if config.IsResolvedState.IsNull() && !plan.IsResolvedState.IsUnknown() {
         data.IsResolvedState = plan.IsResolvedState
+    }
+    if config.OnlyForLabels.IsNull() && !plan.OnlyForLabels.IsUnknown() {
+        data.OnlyForLabels = plan.OnlyForLabels
     }
     if config.Order.IsNull() && !plan.Order.IsUnknown() {
         data.Order = plan.Order

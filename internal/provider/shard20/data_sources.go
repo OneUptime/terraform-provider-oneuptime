@@ -25,6 +25,6 @@ func init() {
         {Order: 463, New: NewSloLabelRuleDataSource},
         {Order: 467, New: NewServiceLevelObjectiveUserOwnerDataSource},
         {Order: 474, New: NewSpanDataSource},
-        {Order: 545, New: NewWebhookLogDataSource},
+        {Order: 544, New: NewWebhookLogDataSource},
     }, nil)
 }

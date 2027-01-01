@@ -30,8 +30,8 @@ func init() {
         {Order: 472, New: NewSmsLogDataSource},
         {Order: 522, New: NewThreatIntelFeedDataSource},
         {Order: 527, New: NewTraceRecordingRuleDataSource},
-        {Order: 575, New: NewEscalationRuleTeamLegacyDataSource},
-        {Order: 582, New: NewOpenstackCloudUserOwnerLegacyDataSource},
+        {Order: 574, New: NewEscalationRuleTeamLegacyDataSource},
+        {Order: 581, New: NewOpenstackCloudUserOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 331, Name: "escalation_rule_team", LegacyName: "team_on_call_duty_escalation_rule", New: NewEscalationRuleTeamDataSource, NewLegacy: NewEscalationRuleTeamLegacyDataSource},
         {Order: 354, Name: "openstack_cloud_user_owner", LegacyName: "open_stack_cloud_user_owner", New: NewOpenstackCloudUserOwnerDataSource, NewLegacy: NewOpenstackCloudUserOwnerLegacyDataSource},

@@ -60,7 +60,7 @@ func (r *RunnerTeamOwnerResource) Schema(ctx context.Context, req resource.Schem
 
 func (r *RunnerTeamOwnerResource) schemaDefinition() schema.Schema {
     return schema.Schema{
-        MarkdownDescription: "Add teams as owners to your runbook agents.",
+        MarkdownDescription: "Add teams as owners to your Runners.",
 
         Attributes: map[string]schema.Attribute{
             "id": schema.StringAttribute{

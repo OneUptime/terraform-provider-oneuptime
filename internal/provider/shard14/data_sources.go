@@ -24,6 +24,6 @@ func init() {
         {Order: 415, New: NewAutomaticResponsePolicyDataSource},
         {Order: 468, New: NewServiceOwnerRuleDataSource},
         {Order: 483, New: NewStatusPageHistoryChartBarColorDataSource},
-        {Order: 553, New: NewWorkflowVariableDataSource},
+        {Order: 552, New: NewWorkflowVariableDataSource},
     }, nil)
 }

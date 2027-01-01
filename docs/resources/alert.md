@@ -65,6 +65,9 @@ resource "oneuptime_alert" "example" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this alert was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
+- `acknowledged_by_actor_type` (String) What acknowledged this alert: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this alert (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `alert_episode_id` (String) The ID of the latest episode this alert is a member of, if any. Read-only: set by OneUptime when the alert is added to or removed from an episode's members (Alert Episode Member). The ID of a `oneuptime_alert_episode`.
 - `alert_number` (Number) Alert Number.
 - `alert_number_with_prefix` (String) Alert number with prefix (e.g., 'ALT-42' or '#42').

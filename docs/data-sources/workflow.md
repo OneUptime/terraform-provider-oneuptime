@@ -53,6 +53,7 @@ data "oneuptime_workflow" "by_id" {
 
 - `archived_at` (String) When this workflow was archived. Empty while it is not archived.
 - `created_at` (String) Date and Time when the object was created.
+- `failing_since` (String) When this workflow started failing: the first of its runs that failed since one last went well. Empty while it works. A run that somebody starts by hand and that fails does not count.
 - `graph` (String) Workflow Graph in JSON. Ideally, create this via UI and not via API. A JSON value: read it with `jsondecode()`.
 - `incoming_email_secret_key` (String, Sensitive) The secret part of the Incoming Email trigger's address (workflow-<key>@<inbound email domain>). Anyone who has the address can start the workflow, so only people who can edit the workflow can read the key. Given to the workflow when its graph first has an Incoming Email trigger; set a new UUID to reset the address. Unique across all workflows.
 - `labels` (Set of String) Labels to group and filter by. IDs of `oneuptime_label` resources.

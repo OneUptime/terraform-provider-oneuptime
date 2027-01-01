@@ -56,6 +56,7 @@ type IncidentLabelRuleDataSourceModel struct {
     MonitorDescriptionPattern types.String `tfsdk:"monitor_description_pattern"`
     MonitorLabels types.Set `tfsdk:"monitor_labels"`
     MonitorNamePattern types.String `tfsdk:"monitor_name_pattern"`
+    MonitorType types.String `tfsdk:"monitor_type"`
     Monitors types.Set `tfsdk:"monitors"`
     Name types.String `tfsdk:"name"`
     ProjectId types.String `tfsdk:"project_id"`
@@ -204,6 +205,11 @@ func (d *IncidentLabelRuleDataSource) Schema(ctx context.Context, req datasource
                 Optional: true,
                 Computed: true,
             },
+            "monitor_type": schema.StringAttribute{
+                MarkdownDescription: "Only trigger for incidents that affect a monitor of this type (for example, SSL Certificate or Ping). Leave empty to trigger for incidents with monitors of any type, or with none. A rule that has criteria goes by them until a setting like this one is written: see criteria.",
+                Optional: true,
+                Computed: true,
+            },
             "monitors": schema.SetAttribute{
                 MarkdownDescription: "Only trigger for incidents from these monitors. Leave empty to match incidents from any monitor. A rule that has criteria goes by them until a setting like this one is written: see criteria. IDs of `oneuptime_monitor` resources.",
                 Computed: true,
@@ -333,6 +339,10 @@ func (d *IncidentLabelRuleDataSource) Read(ctx context.Context, req datasource.R
         filters["monitorNamePattern"] = data.MonitorNamePattern.ValueString()
         filterNames = append(filterNames, "monitor_name_pattern = "+fmt.Sprintf("%q", data.MonitorNamePattern.ValueString()))
     }
+    if !data.MonitorType.IsNull() && !data.MonitorType.IsUnknown() {
+        filters["monitorType"] = data.MonitorType.ValueString()
+        filterNames = append(filterNames, "monitor_type = "+fmt.Sprintf("%q", data.MonitorType.ValueString()))
+    }
     if !data.Name.IsNull() && !data.Name.IsUnknown() {
         filters["name"] = data.Name.ValueString()
         filterNames = append(filterNames, "name = "+fmt.Sprintf("%q", data.Name.ValueString()))
@@ -380,6 +390,7 @@ func (d *IncidentLabelRuleDataSource) Read(ctx context.Context, req datasource.R
         "monitorDescriptionPattern": true,
         "monitorLabels": true,
         "monitorNamePattern": true,
+        "monitorType": true,
         "monitors": true,
         "name": true,
         "projectId": true,
@@ -959,6 +970,30 @@ func (d *IncidentLabelRuleDataSource) Read(ctx context.Context, req datasource.R
         data.MonitorNamePattern = types.StringValue(val)
     } else {
         data.MonitorNamePattern = types.StringNull()
+    }
+    if obj, ok := item["monitorType"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.MonitorType = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.MonitorType = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if arr, ok := item["monitorType"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.MonitorType = types.StringValue(string(jsonBytes))
+        } else {
+            data.MonitorType = types.StringNull()
+        }
+    } else if val, ok := item["monitorType"].(string); ok {
+        data.MonitorType = types.StringValue(val)
+    } else {
+        data.MonitorType = types.StringNull()
     }
     if val, ok := item["monitors"].([]interface{}); ok {
         var setItems []attr.Value

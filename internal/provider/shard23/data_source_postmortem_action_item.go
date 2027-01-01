@@ -42,8 +42,10 @@ type PostmortemActionItemDataSourceModel struct {
     LastModifiedByActorId types.String `tfsdk:"last_modified_by_actor_id"`
     LastModifiedByActorType types.String `tfsdk:"last_modified_by_actor_type"`
     LastModifiedByUserId types.String `tfsdk:"last_modified_by_user_id"`
+    Link types.String `tfsdk:"link"`
     MonitorId types.String `tfsdk:"monitor_id"`
     OwnerUserId types.String `tfsdk:"owner_user_id"`
+    Priority types.String `tfsdk:"priority"`
     ProjectId types.String `tfsdk:"project_id"`
     Status types.String `tfsdk:"status"`
     Title types.String `tfsdk:"title"`
@@ -135,6 +137,11 @@ func (d *PostmortemActionItemDataSource) Schema(ctx context.Context, req datasou
                 Computed: true,
                 Validators: DataSourceRecordIDValidators("oneuptime_user"),
             },
+            "link": schema.StringAttribute{
+                MarkdownDescription: "Where the work is tracked: the http or https address of its issue or task in any tracker, such as Jira or ServiceNow. Tracking the action items a note lists sets it from the first link each one has.",
+                Optional: true,
+                Computed: true,
+            },
             "monitor_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the monitor created for this action item. Empty until one is. The ID of a `oneuptime_monitor`.",
                 Optional: true,
@@ -146,6 +153,11 @@ func (d *PostmortemActionItemDataSource) Schema(ctx context.Context, req datasou
                 Optional: true,
                 Computed: true,
                 Validators: PersonIDValidators("owner_user_email", false),
+            },
+            "priority": schema.StringAttribute{
+                MarkdownDescription: "How much the action item matters: High, Medium or Low. Empty when nobody gave it one.",
+                Optional: true,
+                Computed: true,
             },
             "project_id": schema.StringAttribute{
                 MarkdownDescription: "ID of the project this action item belongs to. The ID of a `oneuptime_project`.",
@@ -250,6 +262,10 @@ func (d *PostmortemActionItemDataSource) Read(ctx context.Context, req datasourc
         filters["lastModifiedByUserId"] = data.LastModifiedByUserId.ValueString()
         filterNames = append(filterNames, "last_modified_by_user_id = "+fmt.Sprintf("%q", data.LastModifiedByUserId.ValueString()))
     }
+    if !data.Link.IsNull() && !data.Link.IsUnknown() {
+        filters["link"] = data.Link.ValueString()
+        filterNames = append(filterNames, "link = "+fmt.Sprintf("%q", data.Link.ValueString()))
+    }
     if !data.MonitorId.IsNull() && !data.MonitorId.IsUnknown() {
         filters["monitorId"] = data.MonitorId.ValueString()
         filterNames = append(filterNames, "monitor_id = "+fmt.Sprintf("%q", data.MonitorId.ValueString()))
@@ -257,6 +273,10 @@ func (d *PostmortemActionItemDataSource) Read(ctx context.Context, req datasourc
     if !data.OwnerUserId.IsNull() && !data.OwnerUserId.IsUnknown() {
         filters["ownerUserId"] = data.OwnerUserId.ValueString()
         filterNames = append(filterNames, "owner_user_id = "+fmt.Sprintf("%q", data.OwnerUserId.ValueString()))
+    }
+    if !data.Priority.IsNull() && !data.Priority.IsUnknown() {
+        filters["priority"] = data.Priority.ValueString()
+        filterNames = append(filterNames, "priority = "+fmt.Sprintf("%q", data.Priority.ValueString()))
     }
     if !data.Status.IsNull() && !data.Status.IsUnknown() {
         filters["status"] = data.Status.ValueString()
@@ -305,8 +325,10 @@ func (d *PostmortemActionItemDataSource) Read(ctx context.Context, req datasourc
         "lastModifiedByActorId": true,
         "lastModifiedByActorType": true,
         "lastModifiedByUserId": true,
+        "link": true,
         "monitorId": true,
         "ownerUserId": true,
+        "priority": true,
         "projectId": true,
         "status": true,
         "title": true,
@@ -732,6 +754,30 @@ func (d *PostmortemActionItemDataSource) Read(ctx context.Context, req datasourc
     } else {
         data.LastModifiedByUserId = types.StringNull()
     }
+    if obj, ok := item["link"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Link = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Link = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Link = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Link = types.StringValue(string(jsonBytes))
+        } else {
+            data.Link = types.StringNull()
+        }
+    } else if arr, ok := item["link"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Link = types.StringValue(string(jsonBytes))
+        } else {
+            data.Link = types.StringNull()
+        }
+    } else if val, ok := item["link"].(string); ok {
+        data.Link = types.StringValue(val)
+    } else {
+        data.Link = types.StringNull()
+    }
     if obj, ok := item["monitorId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {
             data.MonitorId = types.StringValue(val)
@@ -779,6 +825,30 @@ func (d *PostmortemActionItemDataSource) Read(ctx context.Context, req datasourc
         data.OwnerUserId = types.StringValue(val)
     } else {
         data.OwnerUserId = types.StringNull()
+    }
+    if obj, ok := item["priority"].(map[string]interface{}); ok {
+        if val, ok := obj["_id"].(string); ok && val != "" {
+            data.Priority = types.StringValue(val)
+        } else if val, ok := obj["value"].(string); ok {
+            data.Priority = types.StringValue(val)
+        } else if val, ok := obj["value"].(float64); ok {
+            data.Priority = types.StringValue(fmt.Sprintf("%v", val))
+        } else if jsonBytes, err := json.Marshal(obj); err == nil {
+            data.Priority = types.StringValue(string(jsonBytes))
+        } else {
+            data.Priority = types.StringNull()
+        }
+    } else if arr, ok := item["priority"].([]interface{}); ok {
+        // A JSON array column, such as a runbook's steps: the array, as JSON
+        if jsonBytes, err := json.Marshal(arr); err == nil {
+            data.Priority = types.StringValue(string(jsonBytes))
+        } else {
+            data.Priority = types.StringNull()
+        }
+    } else if val, ok := item["priority"].(string); ok {
+        data.Priority = types.StringValue(val)
+    } else {
+        data.Priority = types.StringNull()
     }
     if obj, ok := item["projectId"].(map[string]interface{}); ok {
         if val, ok := obj["_id"].(string); ok && val != "" {

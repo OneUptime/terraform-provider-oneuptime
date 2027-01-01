@@ -15,8 +15,8 @@ Look one up by `id`, or by any of its other arguments: every argument you set mu
 
 ```terraform
 data "oneuptime_alert_episode" "example" {
-  alert_grouping_rule_id = oneuptime_alert_grouping_rule.example.id
-  assigned_to_user_email = "alice@example.com"
+  acknowledged_by_user_id = data.oneuptime_user.example.id
+  assigned_to_user_email  = "alice@example.com"
 }
 
 # Or by id:
@@ -29,6 +29,8 @@ data "oneuptime_alert_episode" "by_id" {
 
 ### Optional
 
+- `acknowledged_by_actor_type` (String) What acknowledged this alert episode: User, ApiKey, Workflow, McpClient (for a person), MasterAdmin or System (OneUptime). Set by OneUptime.
+- `acknowledged_by_user_id` (String) User ID who acknowledged this alert episode (if a User did). Set by OneUptime. The ID of a `oneuptime_user` (see the data source).
 - `alert_count` (Number) Denormalized count of alerts in this episode.
 - `alert_grouping_rule_id` (String) Alert Grouping Rule ID that created this episode. The ID of a `oneuptime_alert_grouping_rule`.
 - `alert_severity_id` (String) Alert Severity ID. The ID of a `oneuptime_alert_severity`.
@@ -61,6 +63,7 @@ data "oneuptime_alert_episode" "by_id" {
 
 ### Read-Only
 
+- `acknowledged_at` (String) When this alert episode was last acknowledged. Empty while it is open, and when it was resolved without anyone acknowledging it. Set by OneUptime.
 - `all_alerts_resolved_at` (String) When all alerts in this episode were first detected as resolved. Used for resolve delay calculation.
 - `created_at` (String) Date and Time when the object was created.
 - `first_paged_at` (String) When an on-call policy or a direct page first notified someone about this episode. Empty until someone is paged. Set by OneUptime.

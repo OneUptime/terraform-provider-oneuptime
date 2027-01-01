@@ -83,7 +83,10 @@ data "oneuptime_status_page" "by_id" {
 - `report_period_type` (String) Should the report cover a rolling number of days, or the previous whole calendar period?
 - `report_timezone` (String) The timezone report periods and send times are resolved in. A monthly report in this timezone runs from the 1st at 00:00 to the last day at 23:59.
 - `require_sso_for_login` (Boolean) Should SSO be required to login to Private Status Page.
+- `send_reports_to_new_subscribers` (Boolean) Whether a new email subscriber gets this status page's reports when nobody chooses for them. Each subscriber can change it for themselves, and those who are subscribed already keep what they have.
 - `send_subscriber_notifications` (Boolean) Does this status page tell its subscribers anything? Off, it sends them nothing - no message about an incident, an episode, scheduled maintenance or an announcement, and no report - however the event was created. Its subscribers are kept, and the channel switches still decide how visitors can sign up.
+- `service_hours_holiday_calendar_id` (String) The ID of a holiday calendar whose holidays are outside the service hours: nothing on them counts. Empty: the service hours of every day count. The ID of a `oneuptime_holiday_calendar`.
+- `service_hours_timezone` (String) The IANA time zone the service hours are in: Europe/London. Written without the service hours, a new zone keeps them on its clock: 09:00 to 17:00 stays 09:00 to 17:00, on the same days.
 - `show_announcement_history_in_days` (Number) How many days of announcement history should be shown on the status page (in days)?
 - `show_announcements_on_status_page` (Boolean) Show Announcements on Status Page?
 - `show_episode_history_in_days` (Number) How many days of episode history to show on the status page.
@@ -122,5 +125,6 @@ data "oneuptime_status_page" "by_id" {
 - `report_recurring_interval` (String) How often a report goes out. Left out when reports are turned on, it is every month. A JSON value: read it with `jsondecode()`.
 - `report_start_date_time` (String) When the first report goes out. Every later one follows it by the recurring interval, at the same time of day. Left out when reports are turned on, it is 09:00 in the report timezone at the start of the next period of the interval: the next 1st of the month for a monthly schedule (the default), the next Monday for a weekly one, the next day for a daily one and the next 1 January for a yearly one. An hourly schedule starts at the next full hour.
 - `send_next_report_by` (String) When the next report goes out. The server works it out from the schedule.
+- `service_hours` (String) When the services on this status page are promised to work: daily or weekly windows, in the same form as an on-call schedule layer's restriction times, read in the time zone of the service hours. Only this time counts for the uptime the page shows, its percentages and daily bars, and for its report. Incidents, their updates and the current status show around the clock. Empty: around the clock. A JSON value: read it with `jsondecode()`.
 - `subscriber_timezones` (String) Timezones of subscribers to this status page. A JSON value: read it with `jsondecode()`.
 - `updated_at` (String) Date and Time when the object was updated.

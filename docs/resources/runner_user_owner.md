@@ -2,12 +2,12 @@
 page_title: "oneuptime_runner_user_owner Resource - oneuptime"
 subcategory: "Runbooks & Runners"
 description: |-
-  Add users as owners to your runbook agents.
+  Add users as owners to your Runners.
 ---
 
 # oneuptime_runner_user_owner (Resource)
 
-Add users as owners to your runbook agents.
+Add users as owners to your Runners.
 
 ## Example Usage
 

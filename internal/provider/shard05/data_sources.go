@@ -30,14 +30,14 @@ func init() {
         {Order: 465, New: NewSloOwnerRuleDataSource},
         {Order: 470, New: NewServiceUserOwnerDataSource},
         {Order: 473, New: NewSmtpConfigDataSource},
-        {Order: 539, New: NewVcenterDataSource},
-        {Order: 548, New: NewWorkflowLabelRuleDataSource},
-        {Order: 569, New: NewIotFleetLegacyDataSource},
-        {Order: 578, New: NewOpenstackCloudFeedLegacyDataSource},
-        {Order: 587, New: NewVcenterLegacyDataSource},
+        {Order: 538, New: NewVcenterDataSource},
+        {Order: 547, New: NewWorkflowLabelRuleDataSource},
+        {Order: 568, New: NewIotFleetLegacyDataSource},
+        {Order: 577, New: NewOpenstackCloudFeedLegacyDataSource},
+        {Order: 586, New: NewVcenterLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 248, Name: "iot_fleet", LegacyName: "io_t_fleet", New: NewIotFleetDataSource, NewLegacy: NewIotFleetLegacyDataSource},
         {Order: 350, Name: "openstack_cloud_feed", LegacyName: "open_stack_cloud_feed", New: NewOpenstackCloudFeedDataSource, NewLegacy: NewOpenstackCloudFeedLegacyDataSource},
-        {Order: 539, Name: "vcenter", LegacyName: "v_center", New: NewVcenterDataSource, NewLegacy: NewVcenterLegacyDataSource},
+        {Order: 538, Name: "vcenter", LegacyName: "v_center", New: NewVcenterDataSource, NewLegacy: NewVcenterLegacyDataSource},
     })
 }

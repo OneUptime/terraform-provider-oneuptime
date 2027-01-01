@@ -47,6 +47,7 @@ data "oneuptime_alert_owner_rule" "by_id" {
 - `last_modified_by_user_id` (String) ID of the person who last changed this object, or the member an MCP client changed it for. Empty when an API key or a workflow last changed it. The ID of a `oneuptime_user` (see the data source).
 - `monitor_description_pattern` (String) Regex (case-insensitive) matched against the alert's monitor description. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `monitor_name_pattern` (String) Regex (case-insensitive) matched against the alert's monitor name. A rule that has criteria goes by them until a setting like this one is written: see criteria.
+- `monitor_type` (String) Only trigger for alerts from monitors of this type (for example, SSL Certificate or Ping). Leave empty to trigger for alerts from any monitor type. A rule that has criteria goes by them until a setting like this one is written: see criteria.
 - `name` (String) Name of this alert owner rule.
 - `notify_owners` (Boolean) Send notifications to owner users and teams when they are added by this rule.
 

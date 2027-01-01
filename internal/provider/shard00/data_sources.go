@@ -25,13 +25,13 @@ func init() {
         {Order: 494, New: NewStatusPageScimLogDataSource},
         {Order: 505, New: NewTableViewDataSource},
         {Order: 510, New: NewTeamMemberDataSource},
-        {Order: 538, New: NewVmwareHealthSettingDataSource},
-        {Order: 540, New: NewVcenterFeedDataSource},
-        {Order: 555, New: NewWorkspaceNotificationLogDataSource},
-        {Order: 586, New: NewVmwareHealthSettingLegacyDataSource},
-        {Order: 588, New: NewVcenterFeedLegacyDataSource},
+        {Order: 537, New: NewVmwareHealthSettingDataSource},
+        {Order: 539, New: NewVcenterFeedDataSource},
+        {Order: 554, New: NewWorkspaceNotificationLogDataSource},
+        {Order: 585, New: NewVmwareHealthSettingLegacyDataSource},
+        {Order: 587, New: NewVcenterFeedLegacyDataSource},
     }, []LegacyDataSourceAlias{
-        {Order: 538, Name: "vmware_health_setting", LegacyName: "v_mware_health_setting", New: NewVmwareHealthSettingDataSource, NewLegacy: NewVmwareHealthSettingLegacyDataSource},
-        {Order: 540, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedDataSource, NewLegacy: NewVcenterFeedLegacyDataSource},
+        {Order: 537, Name: "vmware_health_setting", LegacyName: "v_mware_health_setting", New: NewVmwareHealthSettingDataSource, NewLegacy: NewVmwareHealthSettingLegacyDataSource},
+        {Order: 539, Name: "vcenter_feed", LegacyName: "v_center_feed", New: NewVcenterFeedDataSource, NewLegacy: NewVcenterFeedLegacyDataSource},
     })
 }

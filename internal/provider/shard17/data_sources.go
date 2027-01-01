@@ -28,11 +28,11 @@ func init() {
         {Order: 454, New: NewServiceDataSource},
         {Order: 526, New: NewTracePipelineProcessorDataSource},
         {Order: 530, New: NewUserOnCallLogTimelineDataSource},
-        {Order: 544, New: NewVcenterUserOwnerDataSource},
-        {Order: 573, New: NewIotFleetUserOwnerLegacyDataSource},
-        {Order: 592, New: NewVcenterUserOwnerLegacyDataSource},
+        {Order: 543, New: NewVcenterUserOwnerDataSource},
+        {Order: 572, New: NewIotFleetUserOwnerLegacyDataSource},
+        {Order: 591, New: NewVcenterUserOwnerLegacyDataSource},
     }, []LegacyDataSourceAlias{
         {Order: 252, Name: "iot_fleet_user_owner", LegacyName: "io_t_fleet_user_owner", New: NewIotFleetUserOwnerDataSource, NewLegacy: NewIotFleetUserOwnerLegacyDataSource},
-        {Order: 544, Name: "vcenter_user_owner", LegacyName: "v_center_user_owner", New: NewVcenterUserOwnerDataSource, NewLegacy: NewVcenterUserOwnerLegacyDataSource},
+        {Order: 543, Name: "vcenter_user_owner", LegacyName: "v_center_user_owner", New: NewVcenterUserOwnerDataSource, NewLegacy: NewVcenterUserOwnerLegacyDataSource},
     })
 }

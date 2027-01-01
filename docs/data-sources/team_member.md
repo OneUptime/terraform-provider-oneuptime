@@ -29,7 +29,7 @@ data "oneuptime_team_member" "by_id" {
 
 ### Optional
 
-- `has_accepted_invitation` (Boolean) Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once.
+- `has_accepted_invitation` (Boolean) Whether the person has joined: false while their invitation waits, true once they accept it. Someone in the project already joins at once, and so does everyone on a server whose master admin has people added without an invitation.
 - `id` (String) Look up by unique identifier. Leave unset to look up by the other arguments instead.
 - `invitee_name` (String) The name typed when the person was invited, shown in place of their own until they accept.
 - `team_id` (String) ID of the team the person is in. The ID of a `oneuptime_team`.

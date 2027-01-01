@@ -19,6 +19,6 @@ func init() {
         {Order: 357, New: NewPodmanHostFeedDataSource},
         {Order: 367, New: NewProjectDataSource},
         {Order: 432, New: NewSecurityCaseTaskDataSource},
-        {Order: 552, New: NewWorkflowUserOwnerDataSource},
+        {Order: 551, New: NewWorkflowUserOwnerDataSource},
     }, nil)
 }
